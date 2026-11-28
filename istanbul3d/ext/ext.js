@@ -3,6 +3,7 @@ import { PLACES, REGIONS, REGIONS_EN, NEW_LABELS, AREAS } from './places.js';
 import { addMosques } from './mosques.js';
 import { addLandmarks } from './landmarks.js';
 import { addBoats } from './boats.js';
+import { installInfo } from './info.js';
 
 const LQ = new URLSearchParams(location.search).get('lang');
 const EN = LQ ? LQ === 'en' : !(navigator.language || 'tr').toLowerCase().startsWith('tr');
@@ -136,8 +137,9 @@ function buildUI(M) {
   const q = el('input', 'x-q'); q.type = 'search'; q.placeholder = T('Yer ara…', 'Search…'); q.setAttribute('aria-label', T('Yer ara', 'Search places'));
   const list = el('div', 'x-list');
   panel.append(q, list);
-  const card = el('div', 'x-card'); card.hidden = true;
-  document.body.append(bar, panel, card);
+  document.body.append(bar, panel);
+  const info = installInfo(M, places, T, EN, flyTo, () => { if (window.innerWidth < 700) toggle(false); });
+  const open = (p) => info.show(p);
 
   const norm = (s) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
   function render() {
@@ -156,16 +158,9 @@ function buildUI(M) {
     }
     if (!list.children.length) list.append(el('div', 'x-empty', T('Sonuç yok', 'No results')));
   }
-  function open(p) {
-    flyTo(M, p);
-    card.innerHTML = `<button class="x-close" type="button" aria-label="${T('Kapat', 'Close')}">×</button><b>${esc(p.k)}</b>${p.y ? `<span class="x-y">${esc(p.y)}</span>` : ''}<p>${esc(T(p.tr, p.en))}</p>`;
-    card.hidden = false;
-    card.querySelector('.x-close').onclick = () => { card.hidden = true; };
-    if (window.innerWidth < 700) toggle(false);
-  }
   function toggle(on) { panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { render(); if (window.innerWidth >= 700) q.focus(); } }
   btn.onclick = () => toggle(panel.hidden);
-  home.onclick = () => { card.hidden = true; flyTo(M, { v: M.__views.overview_east ? 'overview_east' : 'overview' }); };
+  home.onclick = () => { info.close(); flyTo(M, { v: M.__views.overview_east ? 'overview_east' : 'overview' }); };
   q.oninput = render;
   // etikete tıklayınca bilgi kartı
   const byName = new Map(places.map((p) => [p.k, p]));
@@ -177,7 +172,7 @@ function buildUI(M) {
     L.el.addEventListener('click', (e) => { e.stopPropagation(); open(p); });
   }
   labelsDiv.classList.add('x-labels');
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { card.hidden = true; toggle(false); } });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
 }
 
 whenReady((M) => {
@@ -197,7 +192,7 @@ whenReady((M) => {
   try { if (M.__three) addBoats(M, M.__three); } catch (e) { console.warn('boats', e); }
   buildUI(M);
   const hint = document.getElementById('badge');
-  if (hint) hint.textContent = T('yükseklikler yaklaşık · etikete dokun: bilgi', 'heights approximate · tap a label for info');
+  if (hint) hint.textContent = T('yükseklikler yaklaşık · yapıya dokun: bilgi', 'heights approximate · tap a building for info');
   if (!/[?&]nofree/.test(location.search)) {
     setTimeout(() => { M.__freed = freeCpuCopies(M); }, 1500);
     M.__onBatch = () => { setTimeout(() => { M.__freed = (M.__freed || 0) + freeCpuCopies(M); }, 300); }; // aşamalı yüklenen bloklar

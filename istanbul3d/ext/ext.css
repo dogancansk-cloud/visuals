@@ -26,3 +26,29 @@
   .x-panel{left:8px;right:8px;width:auto;top:84px;max-height:55%}
   .x-card{left:8px;right:8px;width:auto;top:auto;bottom:112px;max-height:40%;overflow:auto}
 }
+.x-info{position:fixed;right:8px;top:52px;bottom:12px;z-index:13;width:380px;max-width:calc(100% - 16px);background:#fffffffa;border-radius:14px;box-shadow:0 4px 18px #00000038;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:#222;display:flex;flex-direction:column;overflow:hidden}
+.x-info[hidden]{display:none}
+.x-info-h{position:relative;padding:16px 44px 12px 18px;background:#141c30;color:#fff}
+.x-info-h h2{margin:0;font-size:21px;line-height:1.2}
+.x-info-h .x-close{color:#fff;right:6px;top:8px;font-size:26px}
+.x-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.x-chips span{font-size:12px;background:#ffffff22;border-radius:999px;padding:2px 9px;color:#e9d9b4}
+.x-info-b{padding:14px 18px 18px;overflow:auto;-webkit-overflow-scrolling:touch}
+.x-info-b h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8a6d2f;margin:18px 0 6px}
+.x-info-b p{margin:0 0 8px}
+.x-lead{font-size:16px}
+.x-facts{margin:10px 0 0;border-top:1px solid #e8e2d6}
+.x-facts div{display:flex;gap:12px;justify-content:space-between;padding:7px 0;border-bottom:1px solid #e8e2d6;font-size:14px}
+.x-facts dt{color:#8a7a6a}.x-facts dd{margin:0;text-align:right}
+.x-tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid #c9a96e}
+.x-tl li{position:relative;padding:0 0 10px 6px}
+.x-tl li::before{content:"";position:absolute;left:-20px;top:7px;width:10px;height:10px;border-radius:50%;background:#c9a96e}
+.x-tl b{display:block;color:#7a2f12;font-size:14px}
+.x-src{margin:0;padding-left:18px;font-size:13px;color:#555}.x-src a{color:#7a2f12}
+.x-soon{color:#8a7a6a;font-size:13px;font-style:italic;margin-top:12px}
+.x-share{margin-top:16px;border:1px solid #d6cfc0;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;color:#333;cursor:pointer}
+.x-labels .lbl.x-hov,.x-labels .lbl.x-sel{background:#141c30;color:#fff}
+@media(max-width:700px){
+  .x-info{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:58%;border-radius:16px 16px 0 0}
+  .x-info-b{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
