@@ -59,7 +59,7 @@ vec3 facade(vec3 tint){
   }
   // ---- pencereler: ~3,2 m katlar, ~3 m gözler, her duvar kenarına ortalanmış ----
   float seed = floor(vWf.y * 10.0 + 0.5) / 10.0, u = vUv2.x, v = vUv2.y, wh = vWb.x, el = vWb.y, st = vWb.w;
-  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = st >= 8.0;
+  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = mod(floor(st / 8.0), 2.0) >= 1.0, wood = st >= 16.0;
   float fh = 3.2 * (0.95 + 0.1 * h1(seed * 17.0));
   float bw0 = (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29.0));
   float nb = max(1.0, floor(el / bw0 + 0.3)), bw = el / nb;
@@ -73,6 +73,8 @@ vec3 facade(vec3 tint){
   float fade = smoothstep(0.38, 1.1, px);
   float nearF = 1.0 - smoothstep(0.025, 0.09, px);                       // ince ayrıntılar yalnız yakında
   col *= 0.84 + 0.16 * smoothstep(0.0, 2.0, v);                          // dipte hafif gölge
+  if (v < 0.0) return col * (0.74 + 0.07 * step(0.5, fract(v / 0.9)) * nearF);  // yokuşta zemin kat çizgisinin altı: taş kaide
+  if (wood) col *= 1.0 - 0.13 * mix(0.45, step(fract(v / 0.17), 0.14), nearF);    // ahşap ev: yatay kaplama tahtaları
   if (wh < 4.0 || bw < 1.6) return col;
   vec3 c = col;
   float style = h1(seed * 61.0);                                         // duvar başına cephe tarzı
@@ -88,7 +90,7 @@ vec3 facade(vec3 tint){
     float glass = rectm(wx, wy, 0.0, gw, 0.0, gh, pe), frame = rectm(wx, wy, -fwm, gw + fwm, -fwm, gh + fwm, pe);
     if (arch) { float r = gw * 0.5, dq = length(vec2(wx - r, max(wy - (gh - r), 0.0))); glass *= 1.0 - smoothstep(r - pe, r + pe, dq); frame *= 1.0 - smoothstep(r + fwm - pe, r + fwm + pe, dq); }
     float k = h1(bi * 7.1 + f * 3.7 + seed), k2 = h1(k * 13.7 + seed);
-    vec3 fc = style > 0.72 ? vec3(0.21, 0.14, 0.10) : (res ? vec3(0.88, 0.88, 0.86) : vec3(0.78, 0.76, 0.72)); // doğrama: ahşap / beyaz / taş
+    vec3 fc = wood ? (style > 0.5 ? vec3(0.90, 0.88, 0.82) : vec3(0.16, 0.11, 0.08)) : style > 0.72 ? vec3(0.21, 0.14, 0.10) : (res ? vec3(0.88, 0.88, 0.86) : vec3(0.78, 0.76, 0.72)); // doğrama: ahşap / beyaz / taş
     c *= 1.0 - 0.3 * rectm(wx, wy, -0.12, gw + 0.12, -fwm - 0.17, -fwm - 0.07, pe);                           // denizlik gölgesi
     if (!arch && style > 0.45 && style < 0.72) {                                                             // pencere üstü silme (kornij)
       c = mix(c, col * 1.2, rectm(wx, wy, -0.2, gw + 0.2, gh + fwm + 0.03, gh + fwm + 0.12, pe));
@@ -244,10 +246,10 @@ export class Buildings {
   /** çarpışma: parçalara göre duvar parçaları */
   readonly colliders = new Map<number, Float32Array>();
   onCollidersChanged: (() => void) | null = null;
-  constructor(buf: ArrayBuffer, index: number[][], look: { oldZ: number; sa: number[]; gk: number[] }, readonly CH: number) {
+  constructor(buf: ArrayBuffer, index: number[][], look: { oldZ: number; sa: number[]; gk: number[] }, readonly CH: number, ground?: { grid: { x0: number; z0: number; step: number; nx: number; nz: number }; gh: ArrayBuffer }, zones?: (string | number)[][]) {
     this.chunks = index.map((r, ci) => ({ ci, cx: (r[0] + 0.5) * CH, cz: (r[1] + 0.5) * CH }));
     this.w = new BWorker();
-    this.w.postMessage({ type: 'init', buf, index, look });
+    this.w.postMessage({ type: 'init', buf, index, look, grid: ground?.grid, gh: ground?.gh, zones });
     this.w.onmessage = (e) => this.done(e.data);
     this.group.name = 'buildings';
   }

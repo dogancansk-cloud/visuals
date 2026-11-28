@@ -6,11 +6,21 @@ import { ShapeUtils, Vector2 } from 'three';
 type Ring = number[]; type Poly = Ring[];
 interface Bld { k: number; w: number; r: number; fl: number; base: number; eave: number; rh: number; c: number; hip: number[] | null; p: Poly[]; inn: Poly[] }
 interface Look { oldZ: number; sa: number[]; gk: number[] }
-interface Req { type: 'init'; buf: ArrayBuffer; index: number[][]; look: Look }
+interface GridInfo { x0: number; z0: number; step: number; nx: number; nz: number }
+type Zone = [string, number, number, number];
+interface Req { type: 'init'; buf: ArrayBuffer; index: number[][]; look: Look; grid?: GridInfo; gh?: ArrayBuffer; zones?: Zone[] }
 interface Build { type: 'build'; id: number; chunk: number; lod: number }
 
 let BUF: DataView; let INDEX: number[][]; let CH = 250;
 let LOOK: Look = { oldZ: 0, sa: [0, 0], gk: [0, 0] };
+let GH: Int16Array | null = null; let GG: GridInfo = { x0: 0, z0: 0, step: 10, nx: 2, nz: 2 }; let ZONES: Zone[] = [];
+/** zemin yüksekliği (m): yokuştaki binalarda zemin kat çizgisini bulmak için */
+function gh(x: number, z: number) {
+  if (!GH) return -1e9; const fx = Math.min(Math.max((x - GG.x0) / GG.step, 0), GG.nx - 1.001), fz = Math.min(Math.max((z - GG.z0) / GG.step, 0), GG.nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * GG.nx + i;
+  return ((GH[k] * (1 - u) + GH[k + 1] * u) * (1 - v) + (GH[k + GG.nx] * (1 - u) + GH[k + GG.nx + 1] * u) * v) / 100;
+}
+const zoneOf = (x: number, z: number) => { for (const [n, zx, zz, r] of ZONES) if (Math.hypot(x - zx, z - zz) < r) return n; return ''; };
+const pipR = (r: Ring, x: number, z: number) => { let inside = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside; return inside; };
 const hex = (s: string) => { const n = parseInt(s.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map((v) => Math.pow(v, 2.2)); };
 
 function decode(ci: number): { ox: number; oz: number; list: Bld[] } {
@@ -162,6 +172,10 @@ const ROOFC = ['#b85a3c', '#a94a34', '#c8683e', '#9a4a36', '#c47458', '#cf8a6c',
 const FLATC = ['#e4e0d8', '#d2cfca', '#d8ccb6', '#c8c3ba'];
 const RESC = ['#f0e2c4', '#ddd6cc', '#f3ede0', '#e8d3a4', '#ecd8bc', '#d6cfc4', '#efcfb4', '#d4dccc', '#f0d890', '#b8553a', '#a84c36'];
 const RESP = [0.11, 0.11, 0.11, 0.1, 0.1, 0.08, 0.06, 0.05, 0.04, 0.12, 0.12];
+// semt paletleri: Balat'ın renkli evleri, eski ahşap evler, Beyoğlu apartmanları
+const BALATC = ['#e59aa6', '#6fbab2', '#f0c95a', '#6f9fd0', '#9cc487', '#e89a62', '#b9a0d8', '#cf6a5a', '#f2e6c8', '#7fb0c8', '#d98c8c', '#a8c66a'];
+const WOODC = ['#6b4a35', '#8a7560', '#a8875a', '#7d4a3a', '#5a4a40', '#93826c', '#b89a6a', '#4f5a52'];
+const BEYC = ['#e8dcc6', '#d9cdb8', '#cfc8bc', '#e6cfc0', '#c9cdd2', '#e9e2d0', '#d8c0a8', '#bfc4b8', '#e2b9a6'];
 const GALC = ['#8c7c6a', '#a3907a', '#7a6e62', '#c4aa82', '#d6bd94', '#b59b7a', '#c86a40', '#9a8672'];
 const METALC = ['#7d828c', '#6f7a80', '#8a8a90', '#5f6b70'];
 const AWNING = ['#b8402f', '#2f6a4a', '#2f5f8f', '#d0752b', '#7d3a5e', '#c9a32a', '#3a7d7d', '#9c4f2e'].map(hex);
@@ -193,6 +207,16 @@ function face(b: B, p0: number[], p1: number[], p2: number[], p3: number[], n: n
   if (ok) { b.tri(p0, p1, p2, col, false, [U[0], U[1], U[2]], kind, el); b.tri(p0, p2, p3, col, false, [U[0], U[2], U[3]], kind, el); }
   else { b.tri(p0, p2, p1, col, false, [U[0], U[2], U[1]], kind, el); b.tri(p0, p3, p2, col, false, [U[0], U[3], U[2]], kind, el); }
 }
+/** yönlü kutu (çatı donanımı, baca): dört yan + üst */
+function box3(b: B, cx: number, cz: number, y0: number, y1: number, hx: number, hz: number, ang: number, col: number[]) {
+  const c = Math.cos(ang), s = Math.sin(ang), P = (a: number, d: number, y: number) => [cx + c * a - s * d, y, cz + s * a + c * d];
+  const N = (a: number, d: number) => [c * a - s * d, 0, s * a + c * d];
+  face(b, P(-hx, hz, y0), P(hx, hz, y0), P(hx, hz, y1), P(-hx, hz, y1), N(0, 1), col);
+  face(b, P(-hx, -hz, y0), P(hx, -hz, y0), P(hx, -hz, y1), P(-hx, -hz, y1), N(0, -1), mul(col, 0.9));
+  face(b, P(hx, -hz, y0), P(hx, hz, y0), P(hx, hz, y1), P(hx, -hz, y1), N(1, 0), mul(col, 0.94));
+  face(b, P(-hx, -hz, y0), P(-hx, hz, y0), P(-hx, hz, y1), P(-hx, -hz, y1), N(-1, 0), mul(col, 0.86));
+  face(b, P(-hx, -hz, y1), P(hx, -hz, y1), P(hx, hz, y1), P(-hx, hz, y1), [0, 1, 0], mul(col, 1.05));
+}
 /** dış halkayı duvarlarla aynı yönde gez: her kenar için başlangıç, yön, dış normal, uzunluk ve cephe boyunca konum (run) */
 function edges(ring: Ring) {
   let r = ring; if (area(r) > 0) { const rr: number[] = []; for (let i = r.length - 2; i >= 0; i -= 2) rr.push(r[i], r[i + 1]); r = rr; }
@@ -217,7 +241,7 @@ function edgeBox(b: B, e: E, s0: number, s1: number, d0: number, d1: number, y0:
 }
 
 /** cephe süsleri: saçak, dükkân tenteleri, cumba (lod ≤ 1), balkonlar (lod 0). Aralıklar gölgelendiricideki pencere ızgarasıyla aynı. */
-function facade(b: B, o: Bld, wall: number[], lod: number, st: number) {
+function facade(b: B, o: Bld, wall: number[], lod: number, st: number, wood = false) {
   const h = o.eave - o.base; if (h < 4.5) return;
   const E = edges(o.p[0][0]); if (!E.length) return;
   const seed = b.seed, res = (st & 8) !== 0;
@@ -240,11 +264,11 @@ function facade(b: B, o: Bld, wall: number[], lod: number, st: number) {
   }
   // cumba (İstanbul'a özgü çıkma): en uzun kenarda, ortadaki pencere gözünde
   let cumba: [E, number] | null = null;
-  if ((st & 2) && h > 8 && h < 26) {
+  if ((st & 2) && h > (wood ? 5.6 : 8) && h < 26) {
     const e = E.reduce((a, c) => (c.len > a.len ? c : a)); const { nb, bw } = bays(e);
-    if (nb >= 3 && bw >= 2.2) {
-      const bi = Math.floor(nb / 2), s0 = bi * bw, s1 = s0 + bw, d = 0.8, y0 = o.base + fh, y1 = o.base + Math.floor((h - 0.4) / fh) * fh;
-      if (y1 - y0 > fh * 0.9) {
+    if (nb >= (wood ? 1 : 3) && bw >= (wood ? 1.9 : 2.2)) {
+      const bi = Math.floor(nb / 2), s0 = bi * bw, s1 = s0 + bw, d = wood ? 0.7 : 0.8, y0 = o.base + fh, y1 = wood ? o.eave - 0.32 : o.base + Math.floor((h - 0.4) / fh) * fh;
+      if (y1 - y0 > fh * (wood ? 0.6 : 0.9)) {
         const cc = mul(wall, 1.05);
         const uv = [[s0, y0 - o.base], [s1, y0 - o.base], [s1, y1 - o.base], [s0, y1 - o.base]];
         const st0 = b.st; b.st = st & ~3; face(b, at(e, s0, d, y0), at(e, s1, d, y0), at(e, s1, d, y1), at(e, s0, d, y1), [e.nx, 0, e.nz], cc, 1, uv, e.len); b.st = st0;
@@ -302,21 +326,39 @@ function buildChunk(ci: number, lod: number) {
       if (r2 < 0.12) { metalRoof = true; rl = 7; } else { metalRoof = false; rl = 6; if (r2 < 0.32) { kind = 4; rl = 2; } }
     }
     if (gal && !modern) { wall = jitter(GALC[Math.floor(hs(bi * 11.3) * GALC.length)], bi, 0.5); if (hs(bi * 10.9) < 0.55) wl = hs(bi * 13.1) < 0.6 ? 3 : 4; }
+    // ---- semt karakteri ----
+    const zn = ZONES.length ? zoneOf(lx, lz) : ''; let stZ = -1, wood = false;
+    if (zn === 'balat' && h < 23) { wall = jitter(BALATC[Math.floor(hs(bi * 14.3) * BALATC.length)], bi, 0.6); wl = 0; wood = hs(bi * 15.1) < 0.6; stZ = 8 + (hs(bi * 5.9) < 0.62 ? 2 : 0) + (hs(bi * 6.7) < 0.22 ? 4 : 0) + (wood ? 16 : 0); if (kind === 4 || kind === 0) { /* düz çatı kalsın */ } }
+    else if ((zn === 'suleymaniye' || zn === 'zeyrek' || zn === 'kumkapi') && h < 14 && kind !== 4 && hs(bi * 15.1) < 0.7) { wood = true; wall = jitter(WOODC[Math.floor(hs(bi * 14.3) * WOODC.length)], bi, 0.7); wl = 0; stZ = 8 + 16 + (hs(bi * 5.9) < 0.7 ? 2 : 0) + (hs(bi * 6.7) < 0.15 ? 4 : 0); }
+    else if (zn === 'han' && !modern) { wl = [3, 4, 5, 3][Math.floor(hs(bi * 13.1) * 4)]; wall = jitter(GALC[Math.floor(hs(bi * 11.3) * GALC.length)], bi, 0.5); stZ = hs(bi * 6.7) < 0.78 && h >= 6 ? 4 : 0; }
+    else if ((zn === 'beyoglu' || zn === 'cihangir') && !modern && h >= 9) { wall = jitter(BEYC[Math.floor(hs(bi * 14.3) * BEYC.length)], bi, 0.5); if (wl === 3 || wl === 5) wl = 0; stZ = 8 + (hs(bi * 4.1) < 0.72 ? 1 : 0) + (hs(bi * 5.9) < 0.45 ? 2 : 0) + (hs(bi * 6.7) < 0.62 ? 4 : 0); }
     let roof = metalRoof ? jitter(METALC[bi % METALC.length], bi + 11, 0.6) : jitter(ROOFC[(o.r + bi) % ROOFC.length], bi + 7, 1.4);
     if (!metalRoof && hs(bi * 12.7) < 0.14) roof = mix(roof, hex('#9a8a80'), 0.3);
     const fc = jitter(FLATC[o.r % FLATC.length], bi + 3, 0.6);
     // gölgelendiriciye giden tarz: cumba her zaman geometri; balkon yakında (lod 0) geometri, uzakta koyu bant
-    const full = st, shaderSt = lod === 0 ? st & ~3 : st & ~2;
-    b.seed = Math.floor(hs(bi * 1.7) * 997) / 10; b.base = o.base; b.wh = h; b.wl = wl; b.rl = rl; b.st = shaderSt;
+    const full = stZ >= 0 ? stZ : st, shaderSt = lod === 0 ? full & ~3 : full & ~2;
+    // yokuş: zemin kat çizgisi binanın en yüksek zemin noktasına oturur; aşağıda kalan kısım taş kaide olur (dükkânlar toprağa gömülmez)
+    let gmax = -1e9; for (let i = 0; i < ext.length; i += 2) gmax = Math.max(gmax, gh(ext[i], ext[i + 1]));
+    let shift = GH ? Math.max(0, Math.min(gmax - o.base, h - 3.4, 6)) : 0; if (shift < 0.3) shift = 0;
+    const of: Bld = shift ? { ...o, base: o.base + shift } : o, hf = h - shift;
+    b.seed = Math.floor(hs(bi * 1.7) * 997) / 10; b.base = of.base; b.wh = hf; b.wl = wl; b.rl = rl; b.st = shaderSt;
     const tall = h > 4;
     if (lod === 2) {
-      const top = o.eave + (o.hip && kind >= 1 && kind <= 3 ? o.hip[5] * 0.45 : 0); b.wh = h;
+      const top = o.eave + (o.hip && kind >= 1 && kind <= 3 ? o.hip[5] * 0.45 : 0); b.wh = hf;
       for (const poly of o.p) { const rr = simplify(poly[0], 2.5); walls(b, rr, o.base, top, wall, false, tall); cap(b, [rr], top, kind >= 1 && kind <= 3 && o.hip ? roof : fc, kind >= 1 && kind <= 3 && o.hip ? 0 : 3); }
       continue;
     }
     for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall));
     if (o.hip && (kind === 1 || kind === 2 || kind === 3)) {
       fittedRoof(b, o.p, o.hip, kind, o.eave, roof, mul(roof, 0.8), wall);
+      { // bacalar: çatı yüzeyine oturur
+        const [hcx, hcz, ang, L, W, rh] = o.hip, P = roofPlanes(kind, L, W, rh), ux = Math.cos(ang), uz = Math.sin(ang), n = L * W > 60 ? (hs(bi * 3.3) < 0.45 ? 2 : 1) : hs(bi * 3.3) < 0.6 ? 1 : 0;
+        for (let q = 0; q < n; q++) {
+          const s = (hs(bi * 2.1 + q * 7.7) - 0.5) * L * 0.5, t = (q % 2 ? -1 : 1) * W * (0.14 + 0.1 * hs(bi * 4.7 + q)); let m = 1e9; for (const pl of P) m = Math.min(m, pv(pl, s, t)); m = Math.max(0, m);
+          const x = hcx + ux * s - uz * t, z = hcz + uz * s + ux * t; if (!pipR(ext, x, z)) continue;
+          const brick = mix(hex('#9a5a44'), wall, 0.35); box3(b, x, z, o.eave + m - 0.4, o.eave + m + 1.0 + 0.5 * hs(bi + q), 0.32, 0.42, ang, brick); box3(b, x, z, o.eave + m + 1.0 + 0.5 * hs(bi + q), o.eave + m + 1.12 + 0.5 * hs(bi + q), 0.4, 0.5, ang, hex('#cfc8bc'));
+        }
+      }
     } else if (kind === 5 && o.inn.length && o.rh > 0) {
       bandRoof(b, o.p, o.inn, o.eave, o.rh, roof, fc);
     } else {
@@ -324,8 +366,18 @@ function buildChunk(ci: number, lod: number) {
         cap(b, poly, o.eave, fc);
         if (h > 6) for (const ring of poly.slice(0, 1)) walls(b, ring, o.eave, o.eave + 0.8, wall, false, false); // düz çatı korkuluğu
       }
+      if (h > 6) { // düz çatı donanımı: merdiven çıkışı, su deposu, güneş paneli, klima, çanak anten
+        const ang = hs(bi * 1.3) * 3.14, y = o.eave; let placed = 0;
+        const spot = (q: number): number[] | null => { for (let tr = 0; tr < 4; tr++) { const a = hs(bi * 3.7 + q * 5.1 + tr) * 6.28, r = 1.5 + hs(bi * 2.9 + q + tr * 3.3) * 5.5, x = lx + Math.cos(a) * r, z = lz + Math.sin(a) * r; if (pipR(ext, x, z) && pipR(ext, x + 1.6, z) && pipR(ext, x - 1.6, z) && pipR(ext, x, z + 1.6) && pipR(ext, x, z - 1.6)) return [x, z]; } return null; };
+        if (hs(bi * 21.1) < 0.6) { const p = spot(1); if (p) { box3(b, p[0], p[1], y, y + 2.3, 1.3, 1.5, ang, mul(wall, 0.95)); box3(b, p[0], p[1], y + 2.3, y + 2.42, 1.45, 1.65, ang, fc); placed++; } }
+        if (hs(bi * 22.3) < 0.5) { const p = spot(2); if (p) { box3(b, p[0], p[1], y, y + 0.5, 0.45, 0.45, ang, hex('#6a6c70')); box3(b, p[0], p[1], y + 0.5, y + 1.55, 0.55, 0.55, ang, hs(bi * 9.1) < 0.55 ? hex('#2f6fb0') : hex('#d5d8da')); placed++; } }
+        if (hs(bi * 23.9) < 0.45) { const p = spot(3); if (p) { const c = Math.cos(ang), s2 = Math.sin(ang), P4 = (a: number, d: number, yy: number) => [p[0] + c * a - s2 * d, yy, p[1] + s2 * a + c * d]; face(b, P4(-0.9, -0.6, y + 0.25), P4(0.9, -0.6, y + 0.25), P4(0.9, 0.6, y + 1.05), P4(-0.9, 0.6, y + 1.05), [0, 1, 0], hex('#1c2a44')); box3(b, p[0] - s2 * 0.75, p[1] + c * 0.75, y + 0.9, y + 1.3, 0.85, 0.2, ang, hex('#c9ccd0')); placed++; } }
+        if (hs(bi * 25.7) < 0.4) { const p = spot(4); if (p) box3(b, p[0], p[1], y, y + 0.7, 0.45, 0.3, ang, hex('#d0d2d0')); }
+        if (hs(bi * 27.1) < 0.4) { const p = spot(5); if (p) { const c = Math.cos(ang + 1), s2 = Math.sin(ang + 1); box3(b, p[0], p[1], y, y + 1.1, 0.04, 0.04, ang, DARK); face(b, [p[0] - c * 0.4, y + 0.8, p[1] - s2 * 0.4], [p[0] + c * 0.4, y + 0.8, p[1] + s2 * 0.4], [p[0] + c * 0.4 - s2 * 0.3, y + 1.5, p[1] + s2 * 0.4 + c * 0.3], [p[0] - c * 0.4 - s2 * 0.3, y + 1.5, p[1] - s2 * 0.4 + c * 0.3], [-s2, 0.5, c], hex('#e4e4e2')); } }
+        void placed;
+      }
     }
-    facade(b, o, wall, lod, full);
+    facade(b, of, wall, lod, full, wood);
     // çarpışma: dış duvar parçaları
     if (h > 2.2) for (const poly of o.p) for (const rg of poly) for (let i = 0; i < rg.length; i += 2) { const j = (i + 2) % rg.length; seg.push(rg[i], rg[i + 1], rg[j], rg[j + 1]); }
   }
@@ -334,7 +386,7 @@ function buildChunk(ci: number, lod: number) {
 
 self.onmessage = (e: MessageEvent<Req | Build>) => {
   const m = e.data;
-  if (m.type === 'init') { BUF = new DataView(m.buf); INDEX = m.index; LOOK = m.look; return; }
+  if (m.type === 'init') { BUF = new DataView(m.buf); INDEX = m.index; LOOK = m.look; if (m.gh && m.grid) { GH = new Int16Array(m.gh); GG = m.grid; } ZONES = m.zones || []; return; }
   if (m.type === 'build') {
     const r = buildChunk(m.chunk, m.lod);
     (self as unknown as Worker).postMessage({ id: m.id, chunk: m.chunk, lod: m.lod, ...r }, [r.pos.buffer, r.nor.buffer, r.col.buffer, r.wa.buffer, r.wb.buffer, r.seg.buffer]);

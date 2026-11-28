@@ -4,9 +4,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
+import { seatedGeom } from '../game/people';
+import { fxPatch } from '../game/vehicles';
 
 export interface Pier { name: string; x: number; z: number; ox: number; oz: number }
 export interface ShoreData { lines: { c: number; p: number[]; n: string }[]; piers: Pier[] }
+const SITC = ['#c0392b', '#2e6f9e', '#e9e4d2', '#3d8b5f', '#d8a23a', '#6a4c93', '#8a8f96', '#e07b39'];
 export const QW = 10.6; // rıhtımın denize uzanan genişliği
 const KERB = 0.7, KH = 0.22, BOTTOM = -2.6;
 
@@ -38,7 +41,7 @@ function signTexture(name: string) {
 export class Shore {
   readonly group = new THREE.Group();
   private bollards: number[] = []; private boats: number[] = []; private benches: number[] = []; // x, y, z, yaw
-  private benchMesh!: THREE.InstancedMesh;
+  private benchMesh!: THREE.InstancedMesh; private sitMesh!: THREE.InstancedMesh;
   private bollMesh: THREE.InstancedMesh; private boatMesh: THREE.InstancedMesh;
   private last = new THREE.Vector2(1e9, 1e9); private glow: THREE.MeshBasicMaterial[] = []; private lit: THREE.MeshLambertMaterial[] = [];
   readonly piers: Pier[];
@@ -101,7 +104,8 @@ export class Shore {
     this.boatMesh = new THREE.InstancedMesh(boatGeom(), new THREE.MeshLambertMaterial({ vertexColors: true }), 48);
     { const wood = '#8a5a33', ir = '#2b2d31', bp = [tint(new THREE.BoxGeometry(1.7, 0.06, 0.46).translate(0, 0.46, 0), wood), tint(new THREE.BoxGeometry(1.7, 0.36, 0.05).rotateX(-0.18).translate(0, 0.78, -0.25), wood)]; for (const x of [-0.72, 0.72]) bp.push(tint(new THREE.BoxGeometry(0.06, 0.46, 0.4).translate(x, 0.23, 0), ir), tint(new THREE.BoxGeometry(0.06, 0.5, 0.05).rotateX(-0.18).translate(x, 0.72, -0.24), ir));
       this.benchMesh = new THREE.InstancedMesh(mergeGeometries(bp)!, new THREE.MeshLambertMaterial({ vertexColors: true }), 40); }
-    for (const me of [this.bollMesh, this.boatMesh, this.benchMesh]) { me.count = 0; me.frustumCulled = false; me.castShadow = true; this.group.add(me); }
+    this.sitMesh = new THREE.InstancedMesh(seatedGeom(), fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), 40);
+    for (const me of [this.bollMesh, this.boatMesh, this.benchMesh, this.sitMesh]) { me.count = 0; me.frustumCulled = false; me.castShadow = true; this.group.add(me); }
     for (const p of data.piers) this.buildPier(p);
   }
 
@@ -149,7 +153,10 @@ export class Shore {
     let a = 0; const B = this.bollards, r2 = 260 * 260;
     for (let i = 0; i < B.length && a < 260; i += 4) { const dx = B[i] - px, dz = B[i + 2] - pz; if (dx * dx + dz * dz > r2) continue; p.set(B[i], B[i + 1], B[i + 2]); q.identity(); M.compose(p, q, s); this.bollMesh.setMatrixAt(a++, M); }
     this.bollMesh.count = a; this.bollMesh.instanceMatrix.needsUpdate = true;
-    { let e = 0; const E = this.benches; for (let i = 0; i < E.length && e < 40; i += 4) { const dx = E[i] - px, dz = E[i + 2] - pz; if (dx * dx + dz * dz > r2) continue; p.set(E[i], E[i + 1], E[i + 2]); q.setFromAxisAngle(up, E[i + 3]); M.compose(p, q, s); this.benchMesh.setMatrixAt(e++, M); } this.benchMesh.count = e; this.benchMesh.instanceMatrix.needsUpdate = true; }
+    { let e = 0, ns = 0; const E = this.benches; for (let i = 0; i < E.length && e < 40; i += 4) { const dx = E[i] - px, dz = E[i + 2] - pz; if (dx * dx + dz * dz > r2) continue; p.set(E[i], E[i + 1], E[i + 2]); q.setFromAxisAngle(up, E[i + 3]); M.compose(p, q, s); this.benchMesh.setMatrixAt(e, M); e++;
+        const hsh = Math.abs(Math.sin(E[i] * 12.9898 + E[i + 2] * 78.233) * 43758.5453) % 1; // bankların yarısında bir ya da iki kişi oturur
+        for (let k = 0; k < 2; k++) if (hsh < (k ? 0.22 : 0.5) && ns < 40) { const off = k ? 0.42 : -0.38, cy = Math.cos(E[i + 3]), sy = Math.sin(E[i + 3]); p.set(E[i] + cy * off, E[i + 1], E[i + 2] - sy * off); M.compose(p, q, s); this.sitMesh.setMatrixAt(ns, M); this.sitMesh.setColorAt(ns++, c.set(SITC[Math.floor(hsh * 97 + k * 3) % SITC.length])); } }
+      this.benchMesh.count = e; this.benchMesh.instanceMatrix.needsUpdate = true; this.sitMesh.count = ns; this.sitMesh.instanceMatrix.needsUpdate = true; if (this.sitMesh.instanceColor) this.sitMesh.instanceColor.needsUpdate = true; }
     let b = 0; const T = this.boats, rb2 = 700 * 700, PAL = ['#ffffff', '#3a6ea5', '#c0392b', '#2a9d8f', '#f2e9d0', '#1f3a5f'];
     for (let i = 0; i < T.length && b < 48; i += 4) { const dx = T[i] - px, dz = T[i + 2] - pz; if (dx * dx + dz * dz > rb2) continue; p.set(T[i], 0, T[i + 2]); q.setFromAxisAngle(up, T[i + 3]); M.compose(p, q, s); this.boatMesh.setMatrixAt(b, M); this.boatMesh.setColorAt(b, c.set(PAL[(i / 4) % PAL.length])); b++; }
     this.boatMesh.count = b; this.boatMesh.instanceMatrix.needsUpdate = true; if (this.boatMesh.instanceColor) this.boatMesh.instanceColor.needsUpdate = true;

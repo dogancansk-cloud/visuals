@@ -50,10 +50,10 @@ export class Explore {
     // anıt keşfi
     for (const l of this.lms) {
       if (this.found.has(l.id)) continue;
-      if (Math.hypot(l.x - car.x, l.z - car.z) < (RADIUS[l.id] ?? 55)) {
+      if (Math.hypot(l.x - car.x, l.z - car.z) < (RADIUS[l.id] ?? l.r ?? 55)) {
         this.found.add(l.id); this.save(); this.chip();
         this.ui.cardTitle.textContent = `Keşfedildi: ${l.name}  (${this.found.size}/${this.lms.length})`;
-        this.ui.cardText.textContent = FACTS[l.id] || ''; this.ui.card.classList.add('on'); this.cardT = 9; this.ui.chime();
+        this.ui.cardText.textContent = l.fact || FACTS[l.id] || ''; this.ui.card.classList.add('on'); this.cardT = 9; this.ui.chime();
       }
     }
     if (this.cardT > 0) { this.cardT -= dt; if (this.cardT <= 0) this.ui.card.classList.remove('on'); }

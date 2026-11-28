@@ -64,6 +64,7 @@ const lmPos = {};
   const PR = { ayasofya: 100, sultanahmet: 95, yenicami: 70, rustempasa: 30, galata: 14, nusretiye: 32, ayatriada: 28, stantoine: 60, dikilitas: 7, ormedikilitas: 7, yilanlisutun: 7, almancesmesi: 7 };
   const pads = [];
   for (const [id, r] of Object.entries(PR)) { const f = path.resolve(MAP, `../models/${id}.anchor.json`); if (!fs.existsSync(f)) continue; const a = J(f); pads.push([(a.anchor.lon - lo0) * kx0, -(a.anchor.lat - la0) * 110574, r, r > 20 ? 30 : 10]); lmPos[id] = pads[pads.length - 1]; }
+  { const L = scene.landmarks.find((l) => l.id === 'suleymaniye'); if (L) { pads.push([L.label[0], L.label[1], 85, 30]); lmPos.suleymaniye = pads[pads.length - 1]; } }
   for (const [x, z, r, bl] of pads) {
     const ci = Math.round((x - GX0) / STEP), cj = Math.round((z - GZ0) / STEP), n = Math.ceil((r + bl) / STEP);
     const h0 = H[cj * NX + ci];
@@ -326,6 +327,7 @@ const onRoad = (ext) => {
   return false;
 };
 let hidden = 0, roadHit = 0, roadArea = 0, seaDrop = 0;
+const SULEY = (scene.landmarks.find((l) => l.id === 'suleymaniye')?.prims || []).filter((q) => q.t === 'prism' || q.t === 'pave').map((q) => q.p[0][0]);
 for (const b of src) {
   if (!b.p || !b.p.length || !b.p[0] || !b.p[0][0] || b.p[0][0].length < 6) continue;
   const ext = b.p[0][0];
@@ -337,6 +339,7 @@ for (const b of src) {
   for (const poly of b.p) for (let i = 0; i < poly[0].length; i += 2) { const h = sampleF(poly[0][i], poly[0][i + 1]); mn = Math.min(mn, h); mx = Math.max(mx, h); cx += poly[0][i]; cz += poly[0][i + 1]; n++; }
   cx /= n; cz /= n;
   if (isWater(cx, cz)) { seaDrop++; continue; } // denizin içinde kalan bina
+  if (SULEY.some((ring) => pip(ring, cx, cz))) { seaDrop++; continue; } // Süleymaniye külliyesi ayrı modelle çizilir
   if (Object.entries({ ayasofya: 45, sultanahmet: 50, yenicami: 34, rustempasa: 16, galata: 8, nusretiye: 14, ayatriada: 14, stantoine: 20 }).some(([id, rr]) => lmPos[id] && Math.hypot(cx - lmPos[id][0], cz - lmPos[id][1]) < rr)) { seaDrop++; continue; } // anıt modelinin içinde kalan sıradan bina
   const base = mn - 0.4; // temel zemine gömülür, havada kalmaz
   const eave = Math.max((mn + mx) / 2 + b.h, mx + 2.6); // yokuş üstü tarafta da en az bir kat
@@ -506,6 +509,53 @@ for (const id of LM) {
   landmarks.push({ id, name: a.name, model: a.model_web, x: +x.toFixed(2), z: +z.toFixed(2), y: +sampleF(x, z).toFixed(2), ry: a.three_rotation_y_rad, s: a.scale_m });
 }
 
+// ---------- ek anıtlar: eski haritanın hazır verisinden (kubbeler, minareler, Süleymaniye, surlar, su kemeri) ----------
+{
+  const yap = J(`${MAP}/yapilar.json`), w11 = J(`${MAP}/wm11_landmarks.json`), w15 = J(`${MAP}/wm15.json`), aq = J(`${MAP}/aqueduct.json`), wallsJ = J(`${MAP}/walls.json`), kap = J(`${MAP}/kapalicarsi.json`), dol = J(`${MAP}/dolmabahce_fix.json`);
+  const inMap = (x, z) => inScene(x, z) || inZone(x, z);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  // camiler: kubbe + minareler (büyük modeli olanların yanındakiler hariç)
+  const sul = scene.landmarks.find((l) => l.id === 'suleymaniye');
+  const big = [...landmarks.map((l) => [l.x, l.z]), [sul.label[0], sul.label[1]]];
+  const mosques = J(`${MAP}/mosques.json`).mosques.filter((m) => inMap(m.x, m.z) && !isWater(m.x, m.z) && !big.some(([x, z]) => Math.hypot(x - m.x, z - m.z) < 75))
+    .map((m) => [r1(m.x), r1(m.z), m.r, m.y, (m.m || []).filter((q) => !isWater(q[0], q[1])).map((q) => [r1(q[0]), r1(q[1]), q[2], q[3]])]);
+  // surlar: yolu kesen parçalar çıkarılır (kapı boşluğu)
+  let cut = 0;
+  const boxes = [];
+  for (const b of wallsJ.boxes) { // uzun parçalar ~10 m'lik dilimlere bölünür; yolun üstüne gelen dilim atılır
+    if (b[7] === 'scarp') continue; const [x, , z, len, h, th, ang, ty] = b, cx = Math.cos(ang), sx = Math.sin(ang), n = Math.max(1, Math.round(len / 10)), sl = len / n;
+    for (let q = 0; q < n; q++) {
+      const o = -len / 2 + (q + 0.5) * sl, px = x + cx * o, pz = z - sx * o; if (!inMap(px, pz) || isWater(px, pz)) continue;
+      let hit = false; for (const e of [-sl / 2, 0, sl / 2]) { const nr = roadNear(px + cx * e, pz - sx * e, 16); if (nr && nr[0] < nr[1] + th / 2 + 1.2 && nr[2] <= 6) hit = true; }
+      if (hit) { cut++; continue; } boxes.push([px, 0, pz, sl + 0.05, h, th, ang, ty]);
+    }
+  }
+  const towers = wallsJ.tpolys.filter((t) => inMap(t.p[0], t.p[1])).map((t) => ({ p: t.p.map(r1), h: t.h }));
+  fs.writeFileSync(`${OUT}/monuments.json`, JSON.stringify({ mosques, suleymaniye: { x: sul.label[0], z: sul.label[1], prims: sul.prims }, walls: boxes.map((b) => [r1(b[0]), r1(b[2]), r1(b[3]), b[4], b[5], +b[6].toFixed(4), b[7]]), towers, ytowers: wallsJ.ytowers, aqueduct: { line: aq.line, w: aq.w, hmax: aq.hmax }, beyazit: w15.beyazit_tower }));
+  // keşif noktaları: bilgi metni Doğancan'ın yapı tablosundan (yapilar.json, özetin ilk cümlesi)
+  // özetin ilk cümlesi; "II." ya da "I." gibi kısaltmalarda kesilmez
+  const fact = (k) => { const t = (yap[k]?.ozet_tr || '').trim(); for (let i = 40; i < t.length; i++) { if (!'.!?'.includes(t[i])) continue; if (i + 1 < t.length && !(t[i + 1] === ' ' && /[A-ZÇĞİÖŞÜ0-9]/.test(t[i + 2] || ''))) continue; const w = t.slice(0, i).split(/\s/).pop(); if (/^([IVXLC]+|[A-ZÇĞİÖŞÜ]|\d+)$/.test(w)) continue; return t.slice(0, i + 1); } return t; };
+  for (const L of landmarks) { const key = { ayasofya: 'Ayasofya', sultanahmet: 'Sultanahmet Camii', yenicami: 'Yeni Cami', galata: 'Galata Kulesi', rustempasa: 'Rüstem Paşa Camii', nusretiye: 'Nusretiye Camii', stantoine: 'Sent Antuan', topkapi: 'Topkapı Sarayı', dikilitas: 'Dikilitaş', almancesmesi: 'Alman Çeşmesi' }[L.id]; if (key && yap[key]) L.fact = fact(key); }
+  const cen = (ring) => { let x = 0, z = 0; for (let i = 0; i < ring.length; i += 2) { x += ring[i]; z += ring[i + 1]; } return [x / (ring.length / 2), z / (ring.length / 2)]; };
+  const mid = aq.line[aq.line.length >> 1];
+  const wallPt = (() => { let best = null, bd = 1e9; for (const b of boxes) { if (b[7] !== 'wall') continue; const nr = roadNear(b[0], b[2], 60); const d = (nr ? nr[0] : 500) + Math.abs(b[2] - 1400) * 0.05; if (d < bd) { bd = d; best = [b[0], b[2]]; } } return best; })();
+  const galB = (() => { const a = shoreOut.piers.find((q) => q.name === 'EMİNÖNÜ'), c = shoreOut.piers.find((q) => q.name === 'KARAKÖY'); if (!a || !c) return null; let best = null, bd = 400; for (const r of R) { if (!r.bridge || r.w[0] > 3) continue; const m = r.pts[r.pts.length >> 1], d = Math.hypot(m[0] - (a.x + c.x) / 2 + 160, m[1] - (a.z + c.z) / 2); if (d < bd && isWater(m[0], m[1])) { bd = d; best = m; } } return best; })();
+  const EX = [
+    ['suleymaniye', 'Süleymaniye Camii', 'Süleymaniye', sul.label, 130], ['kapalicarsi', 'Kapalıçarşı', 'Kapalıçarşı', cen(kap.outline), 210], ['nuruosmaniye', 'Nuruosmaniye Camii', 'Nuruosmaniye', [w11.nuruosmaniye.x, w11.nuruosmaniye.z], 75],
+    ['misir', 'Mısır Çarşısı', 'Mısır Çarşısı', [w11.misir.x, w11.misir.z], 90], ['fatih', 'Fatih Camii', 'Fatih Camii', [w11.fatih.x, w11.fatih.z], 120], ['kucukayasofya', 'Küçük Ayasofya', 'Küçük Ayasofya', [w11.kucukayasofya.x, w11.kucukayasofya.z], 70],
+    ['beyazitkulesi', 'Beyazıt Kulesi', 'Beyazıt Kulesi', [w15.beyazit_tower.x, w15.beyazit_tower.z], 90], ['bozdogan', 'Bozdoğan Kemeri', 'Bozdoğan Kemeri', mid, 90], ['surlar', 'Kara Surları', 'Kara Surları', wallPt, 90],
+    ['yedikule', 'Yedikule', 'Yedikule', w15.yedikule?.rtowers?.[1], 150], ['galatakoprusu', 'Galata Köprüsü', 'Galata Köprüsü', galB, 60], ['taksim', 'Taksim Cumhuriyet Anıtı', 'Taksim', [w11.taksim_anit.x, w11.taksim_anit.z], 70],
+    ['dolmabahce', 'Dolmabahçe Sarayı', 'Dolmabahçe', cen(dol.platform.ring), 170], ['ciragan', 'Çırağan Sarayı', 'Çırağan Sarayı', [w11.ciragan.x, w11.ciragan.z], 130],
+  ];
+  const added = [];
+  for (const [id, name, key, pos, r] of EX) {
+    if (!pos || !inMap(pos[0], pos[1])) continue; let ok = false; for (let a = 0; a < 16 && !ok; a++) for (const d of [0, r * 0.5, r * 0.9]) { if (roadNear(pos[0] + Math.cos(a * 0.39) * d, pos[1] + Math.sin(a * 0.39) * d, 14)) { ok = true; break; } }
+    if (!ok) continue; // arabayla yaklaşılamıyor
+    landmarks.push({ id, name, model: null, x: +pos[0].toFixed(1), z: +pos[1].toFixed(1), y: +sampleF(pos[0], pos[1]).toFixed(2), ry: 0, s: 1, r, fact: fact(key) }); added.push(id);
+  }
+  log(`ek anıtlar: ${mosques.length} cami (${mosques.reduce((a, m) => a + m[4].length, 0)} minare), sur ${boxes.length} parça (${cut} parça yol için açıldı), ${towers.length} burç; keşif +${added.length}: ${added.join(' ')}`);
+}
+
 { // binalar: anıt modelinin içinde kalan sıradan binalar, denizde kalanlar; başlangıç noktaları
   const PRm = { ayasofya: 45, sultanahmet: 50, yenicami: 34, rustempasa: 16, galata: 8, nusretiye: 14, ayatriada: 14, stantoine: 20 };
   const hit = {}; let seaB = 0;
@@ -522,6 +572,8 @@ fs.writeFileSync(`${OUT}/meta.json`, JSON.stringify({
   spawns: spawns.spawns,
   landmarks,
   // eski haritanın görünüm kuralları için: tarihî yarımada sınırı (z), Sultanahmet ve Galata merkezleri
+  // semt karakteri: [ad, x, z, yarıçap]
+  zones: [['balat', 41.0298, 28.9478, 500], ['suleymaniye', 41.0172, 28.9612, 400], ['zeyrek', 41.0200, 28.9560, 300], ['han', 41.0150, 28.9690, 430], ['beyoglu', 41.0335, 28.9785, 620], ['cihangir', 41.0318, 28.9840, 350], ['kumkapi', 41.0045, 28.9640, 420]].map(([n, la, lo, r]) => [n, Math.round((lo - lon0) * kx), Math.round(-(la - lat0) * 110574), r]),
   look: { oldZ: -(41.0195 - lat0) * 110574, sa: [(28.9784 - lon0) * kx, -(41.0066 - lat0) * 110574], gk: [(28.9741 - lon0) * kx, -(41.0256 - lat0) * 110574] },
 }));
 log('bitti');

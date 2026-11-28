@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { nightU } from './night';
 
-export interface LM { id: string; name: string; model: string; x: number; z: number; y: number; ry: number; s: number }
+export interface LM { id: string; name: string; model: string | null; x: number; z: number; y: number; ry: number; s: number; r?: number; fact?: string }
 
 /** geniş bir yamaca yayılan model (Topkapı ve surları): her köşe, bulunduğu yerin zemin yüksekliğine göre kaydırılır */
 function drape(root: THREE.Object3D, H: (x: number, z: number) => number, y0: number) {
@@ -23,6 +23,7 @@ export async function loadLandmarks(list: LM[], base: string, group: THREE.Group
   // gece: anıtlar alttan sarı projektörle aydınlatılmış gibi kendi renginde ışır
   mat.onBeforeCompile = (sh) => { sh.uniforms.uNight = nightU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.62 * uNight;'); };
   for (const L of list) {
+    if (!L.model) continue; // modeli olmayan keşif noktası (yapı başka yerden çizilir)
     try {
       const gltf = await loader.loadAsync(`${base}models/${L.model}`);
       const lod = new THREE.LOD(); lod.name = L.name;

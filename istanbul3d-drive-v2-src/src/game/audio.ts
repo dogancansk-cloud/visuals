@@ -71,6 +71,8 @@ export class Audio {
   meow(vol: number) { if (!this.ctx) return; const b = 620 + Math.random() * 160; this.tone('sawtooth', [[0, b], [0.3, b * 1.45], [1, b * 0.85]], 0.55, vol * 0.09, 0, 1500); }
   /** kuş cıvıltısı (parklar) */
   chirp(vol: number) { if (!this.ctx) return; const b = 3200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.floor(Math.random() * 3); i++) this.tone('sine', [[0, b], [0.5, b * 1.3], [1, b * 0.9]], 0.07, vol * 0.05, i * 0.11 + Math.random() * 0.03); }
+  /** kanat sesi: güvercinler havalanırken */
+  flutter(vol: number) { if (!this.ctx) return; const ctx = this.ctx, t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = this.noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.8; const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); for (let i = 0; i < 14; i++) { g.gain.linearRampToValueAtTime(vol * 0.16 * (1 - i / 14), t + i * 0.07 + 0.02); g.gain.linearRampToValueAtTime(vol * 0.02, t + i * 0.07 + 0.06); } g.gain.linearRampToValueAtTime(0.0001, t + 1.1); s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 1.2); }
   /** uzaktan korna */
   farHorn(vol: number) { if (!this.ctx) return; const f = 380 + Math.random() * 120; this.tone('square', [[0, f], [1, f]], 0.25 + Math.random() * 0.3, vol * 0.035, 0, 700); }
   /** çarpma sesi, şiddet 0..1 */

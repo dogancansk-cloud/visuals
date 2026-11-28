@@ -5,7 +5,7 @@ import type { Ground } from './ground';
 import type { Roads } from './roads';
 import type { Obstacle } from '../game/car';
 import { tramCarGeom, fleetMaterial } from '../game/vehicles';
-import { staticPerson } from '../game/people';
+import { standGeom, seatedGeom, bake } from '../game/people';
 
 // ---------- tramvay ----------
 interface Line { p: Float32Array; cum: Float32Array; len: number; next?: Line } // p: x, y, z
@@ -126,8 +126,87 @@ export function simitCarts(spots: number[][]) {
   for (let i = 0; i < 6; i++) one.push(box(0.3, 0.05, 1.06, -0.75 + i * 0.3, 2.14, 0, i % 2 ? '#f2efe6' : '#c8281e')); // çizgili tente
   for (const x of [-0.5, 0.5]) one.push(col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, 0.42), C('#2a2c30')), col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, -0.42), C('#2a2c30')));
   for (let i = 0; i < 18; i++) { const row = Math.floor(i / 6), k = i % 6; one.push(col(new THREE.TorusGeometry(0.09, 0.034, 5, 10).rotateX(Math.PI / 2 - 0.25).translate(-0.58 + k * 0.232, 1.19 + row * 0.075, 0.18 - row * 0.14), C(i % 4 ? '#b5732a' : '#9c5f1f'))); } // simitler
-  one.push(...staticPerson('#f1ede4', '#30343c', 0).map((g) => g.translate(0, 0, -0.85)));
+  one.push(bake(standGeom(), '#f1ede4').translate(0, 0, -0.85));
   const base = mergeGeometries(one)!;
   for (const [x, y, z, yaw] of spots) parts.push(base.clone().rotateY(yaw).translate(x, y, z));
   const mesh = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
+}
+
+// ---------- canlı noktalar: köprüde oltacılar, iskelelerde çay bahçesi, meydanlarda güvercinler ----------
+const paintG = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+const SHIRTS = ['#c0392b', '#2e6f9e', '#e9e4d2', '#3d8b5f', '#d8a23a', '#6a4c93', '#8a8f96', '#30343c', '#e07b39'];
+/** Galata Köprüsü'nün iki yanında oltasını denize sarkıtmış balıkçılar (tek parça, sabit) */
+export function anglers(R: Roads, G: Ground, at: { x: number; z: number } | undefined) {
+  const parts: THREE.BufferGeometry[] = []; if (!at) return new THREE.Group();
+  let n = 0; const h = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (const w of R.ways) {
+    if (!w.bridge || !w.ys || w.code > 3) continue; let near = false; for (let k = 0; k < w.pts.length; k += 2) if (Math.hypot(w.pts[k] - at.x, w.pts[k + 1] - at.z) < 230) { near = true; break; } if (!near) continue;
+    for (let k = 1; k < w.pts.length / 2 - 1 && n < 40; k++) {
+      const x = w.pts[2 * k], z = w.pts[2 * k + 1]; if (G.kindAt(x, z) !== 1 || Math.hypot(x - at.x, z - at.z) > 230) continue;
+      let dx = w.pts[2 * k + 2] - w.pts[2 * k - 2], dz = w.pts[2 * k + 3] - w.pts[2 * k - 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      for (const s of [-1, 1]) {
+        if (h(x + s, z) > 0.42 || n >= 40) continue; const off = w.width / 2 + 0.45, px = x - dz * s * off + dx * (h(z, x) - 0.5) * 3, pz = z + dx * s * off + dz * (h(z, x) - 0.5) * 3, yaw = Math.atan2(-dz * s, dx * s), y = w.ys[k] + 0.08;
+        const one = mergeGeometries([bake(standGeom(n % 3 ? '#30343c' : '#4a5568'), SHIRTS[n % SHIRTS.length]), paintG(new THREE.CylinderGeometry(0.012, 0.02, 3.4, 4).rotateX(0.95).translate(0.18, 1.75, 1.55), '#2a2a2a'), paintG(new THREE.BoxGeometry(0.28, 0.3, 0.2).translate(0.45, 0.15, 0.1), n % 2 ? '#2e6f9e' : '#c9ccd0')])!;
+        parts.push(one.rotateY(yaw).translate(px, y, pz)); n++;
+      }
+    }
+  }
+  const m = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = true; return m;
+}
+/** çay bahçesi: masalar, tabureler, oturan insanlar. Konumlar: [x, y, z, yaw] */
+export function teaGardens(spots: number[][]) {
+  const parts: THREE.BufferGeometry[] = []; let n = 0;
+  for (const [x, y, z, yaw] of spots) {
+    const one: THREE.BufferGeometry[] = [];
+    for (let t = 0; t < 4; t++) {
+      const tx = (t % 2) * 2.6 - 1.3, tz = Math.floor(t / 2) * 2.6;
+      one.push(paintG(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 10).translate(tx, 0.72, tz), '#e8e2d2'), paintG(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 5).translate(tx, 0.36, tz), '#2b2d31'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx + 0.12, 0.78, tz + 0.05), '#b3261e'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx - 0.14, 0.78, tz - 0.08), '#b3261e'));
+      for (let c = 0; c < 3; c++) { const a = c * 2.1 + t, sx = tx + Math.cos(a) * 0.85, sz = tz + Math.sin(a) * 0.85; one.push(paintG(new THREE.CylinderGeometry(0.17, 0.15, 0.44, 8).translate(sx, 0.22, sz), '#8a5a33')); if ((n + c + t) % 4 !== 0) one.push(bake(seatedGeom(), SHIRTS[(n + c * 2 + t) % SHIRTS.length]).rotateY(Math.atan2(tx - sx, tz - sz)).translate(sx, 0, sz)); }
+    }
+    parts.push(mergeGeometries(one)!.rotateY(yaw).translate(x, y, z)); n++;
+  }
+  const m = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = true; m.receiveShadow = true; return m;
+}
+/** güvercinler: meydanda yem toplar; araba yaklaşınca toplu hâlde havalanır */
+export class Pigeons {
+  readonly mesh: THREE.InstancedMesh; private uTime = { value: 0 }; private N = 16;
+  private fx = 0; private fz = 0; private state: 'none' | 'ground' | 'fly' = 'none'; private t = 0; private cool = 2; private b: { ox: number; oz: number; a: number; va: number; vx: number; vz: number }[] = [];
+  onFlush: (() => void) | null = null;
+  constructor(private G: Ground, private R: Roads) {
+    const wing = (s: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0.03 * s, 0.02, 0.07, 0.3 * s, 0.02, 0.02, 0.03 * s, 0.02, -0.08], 3)); return paintG(g, '#6f7782'); };
+    const geo = mergeGeometries([paintG(new THREE.SphereGeometry(1, 6, 5).scale(0.06, 0.065, 0.13).translate(0, 0.07, 0), '#8a919c'), paintG(new THREE.SphereGeometry(0.04, 5, 4).translate(0, 0.14, 0.11), '#5d6b78'), wing(1), wing(-1)].map((g) => { g.deleteAttribute('normal'); return g; }))!;
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = this.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed.y += abs(position.x) * sin(uTime * 22.0 + instanceMatrix[3][0] * 3.1) * 0.9;\n#endif'); };
+    this.mesh = new THREE.InstancedMesh(geo, mat, this.N); this.mesh.count = 0; this.mesh.frustumCulled = false;
+    for (let i = 0; i < this.N; i++) this.b.push({ ox: 0, oz: 0, a: 0, va: 0, vx: 0, vz: 0 });
+  }
+  private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private P = new THREE.Vector3(); private S = new THREE.Vector3();
+  update(dt: number, t: number, car: { x: number; z: number; speed: number }, night: number) {
+    this.uTime.value = t; this.t += dt;
+    if (this.state === 'none' || (this.state === 'ground' && Math.hypot(this.fx - car.x, this.fz - car.z) > 170)) {
+      this.state = 'none'; this.mesh.count = 0; this.cool -= dt; if (this.cool > 0 || night > 0.6) return; this.cool = 2.5;
+      for (let k = 0; k < 24; k++) { // yakında bir meydan (ya da park kenarı) ara; yolun üstü olmasın
+        const a = Math.random() * 6.28, r = 25 + Math.random() * 90, x = car.x + Math.cos(a) * r, z = car.z + Math.sin(a) * r; if (this.G.kindAt(x, z) !== 3 || this.R.nearest(x, z, 5, (w) => w.code <= 6)) continue;
+        this.fx = x; this.fz = z; this.state = 'ground'; for (const b of this.b) { const aa = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * 4.5; b.ox = Math.cos(aa) * rr; b.oz = Math.sin(aa) * rr; b.a = Math.random() * 6.28; b.va = 0; } break;
+      }
+      if (this.state === 'none') return;
+    }
+    if (this.state === 'ground' && car.speed > 1.5 && Math.hypot(this.fx - car.x, this.fz - car.z) < 11) {
+      this.state = 'fly'; this.t = 0; this.onFlush?.(); const away = Math.atan2(this.fz - car.z, this.fx - car.x);
+      for (const b of this.b) { const a = away + (Math.random() - 0.5) * 1.6, v = 6 + Math.random() * 3; b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; }
+    }
+    if (this.state === 'fly' && this.t > 7) { this.state = 'none'; this.cool = 5; this.mesh.count = 0; return; }
+    const g0 = this.G.H(this.fx, this.fz);
+    this.b.forEach((b, i) => {
+      if (this.state === 'ground') {
+        if (Math.random() < dt * 0.5) b.va = (Math.random() - 0.5) * 3; b.a += b.va * dt; b.va *= 0.96; const step = Math.abs(b.va) > 0.3 ? 0 : 0.25; b.ox += Math.sin(b.a) * step * dt; b.oz += Math.cos(b.a) * step * dt;
+        const x = this.fx + b.ox, z = this.fz + b.oz; this.P.set(x, this.G.H(x, z) + 0.03, z); this.e.set(0.25 + 0.25 * Math.max(0, Math.sin(t * 5 + i * 1.7)), b.a, 0, 'YXZ'); this.S.set(0.3, 1.3, 1.3);
+      } else {
+        const tt = this.t, x = this.fx + b.ox + b.vx * tt, z = this.fz + b.oz + b.vz * tt, y = g0 + 0.2 + 9 * (1 - Math.exp(-tt * 0.7)) + Math.sin(tt * 2 + i) * 0.4;
+        this.P.set(x, y, z); this.e.set(-0.25, Math.atan2(b.vx, b.vz), 0, 'YXZ'); this.S.set(1.5, 1.5, 1.5);
+      }
+      this.q.setFromEuler(this.e); this.M.compose(this.P, this.q, this.S); this.mesh.setMatrixAt(i, this.M);
+    });
+    this.mesh.count = this.N; this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }

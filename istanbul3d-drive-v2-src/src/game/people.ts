@@ -32,3 +32,21 @@ export function staticPerson(shirt: string, pants: string, variant: 0 | 1 | 2 = 
   for (const s of [-1, 1]) out.push(tintTo(armGeom(), shirt).rotateX(-0.5).translate(s * PED.shoulderX, PED.shoulder, 0), tintTo(legGeom(), pants).translate(s * PED.hipX, PED.hip, 0));
   return out;
 }
+
+/** oturan figür (bank, çay bahçesi): oturma yüksekliği 0,46 m, yüzü +z'ye. Beyaz gömlek örnek rengiyle boyanır. */
+export function seatedGeom() {
+  const PANTS = new THREE.Color('#30343c'), HAIR = new THREE.Color('#2a1e16'), bx = (w: number, h: number, l: number, x: number, y: number, z: number, c: THREE.Color) => part(new THREE.BoxGeometry(w, h, l).translate(x, y, z), c);
+  const parts = [bx(0.36, 0.5, 0.2, 0, 0.78, -0.02, W), part(new THREE.SphereGeometry(0.11, 8, 6).translate(0, 1.17, 0), SKIN), part(new THREE.SphereGeometry(0.118, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.52).translate(0, 1.185, -0.015), HAIR)];
+  for (const s of [-1, 1]) parts.push(bx(0.14, 0.13, 0.44, s * 0.1, 0.53, 0.2, PANTS), bx(0.12, 0.46, 0.12, s * 0.1, 0.24, 0.4, PANTS), bx(0.11, 0.07, 0.24, s * 0.1, 0.035, 0.45, SHOE), part(new THREE.BoxGeometry(0.09, 0.36, 0.1).rotateX(-0.7).translate(s * 0.22, 0.78, 0.1), W), part(new THREE.SphereGeometry(0.045, 6, 5).translate(s * 0.2, 0.62, 0.24), SKIN));
+  return finish(parts);
+}
+/** aFx'li geometriyi sabit renge boyar (örneklenmeyen, tek parça sahneler için) */
+export function bake(g: THREE.BufferGeometry, hex: string) { const c = new THREE.Color(hex), col = g.attributes.color, fx = g.attributes.aFx; for (let i = 0; i < col.count; i++) if (fx.getX(i) > 0.5) col.setXYZ(i, c.r, c.g, c.b); g.deleteAttribute('aFx'); return g; }
+
+/** ayakta duran sade figür (az üçgenli; oltacı, satıcı gibi sabit sahneler için). Beyaz gömlek boyanır. */
+export function standGeom(pants = '#30343c') {
+  const PANTS = new THREE.Color(pants), HAIR = new THREE.Color('#2a1e16'), bx = (w: number, h: number, l: number, x: number, y: number, z: number, c: THREE.Color) => part(new THREE.BoxGeometry(w, h, l).translate(x, y, z), c);
+  const parts = [bx(0.38, 0.56, 0.21, 0, 1.17, 0, W), part(new THREE.SphereGeometry(0.11, 8, 6).translate(0, 1.62, 0), SKIN), part(new THREE.SphereGeometry(0.118, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.52).translate(0, 1.635, -0.015), HAIR)];
+  for (const s of [-1, 1]) parts.push(bx(0.15, 0.86, 0.16, s * 0.095, 0.47, 0, PANTS), bx(0.12, 0.07, 0.25, s * 0.095, 0.035, 0.05, SHOE), part(new THREE.BoxGeometry(0.1, 0.5, 0.11).rotateX(-0.9).translate(s * 0.24, 1.22, 0.2), W), part(new THREE.SphereGeometry(0.048, 6, 5).translate(s * 0.24, 1.07, 0.4), SKIN));
+  return finish(parts);
+}
