@@ -13,6 +13,8 @@ import { Items, GALATA_ITEMS, type ItemLayout } from './items';
 import { buildBazaarTrack, F_HALL } from './kc/kcpath';
 import { Bazaar } from './kc/bazaar';
 import { buildBosphorusTrack, F_WOOD, F_GAP, BG_MARKS } from './bg/bgpath';
+import { buildSultanahmetTrack, F_CIST, F_TRENCH, F_SGAP, SA_MARKS } from './sa/sapath';
+import { Sultanahmet, SA_SUN } from './sa/sultanahmet';
 import { F_RAMP, F_BRIDGE, F_TUNNEL, F_SPIRAL } from './trackpath';
 import { F_SEA } from './bg/bgpath';
 import { F_GATE } from './kc/kcpath';
@@ -33,9 +35,9 @@ import { ICONS, ITEM_NAME, MiniMap, Msg, fmt } from './hud';
 const LAPS = 3;
 const Q = new URLSearchParams(location.search);
 const store0 = (() => { try { return localStorage.getItem('bd.pist'); } catch { return null; } })();
-const PIST: 'galata' | 'kc' | 'bg' = Q.get('pist') === 'kc' ? 'kc' : Q.get('pist') === 'bg' ? 'bg' : 'galata'; // açılış her zaman Galata; pist ana ekrandan seçilir
+const PIST: 'galata' | 'kc' | 'bg' | 'sa' = Q.get('pist') === 'kc' ? 'kc' : Q.get('pist') === 'bg' ? 'bg' : Q.get('pist') === 'sa' ? 'sa' : 'galata'; // açılış her zaman Galata; pist ana ekrandan seçilir
 void store0;
-export const PISTS = { galata: 'Galata Kulesi', kc: 'Kapalıçarşı', bg: 'Boğaz' } as const;
+export const PISTS = { galata: 'Galata Kulesi', kc: 'Kapalıçarşı', bg: 'Boğaz', sa: 'Sultanahmet' } as const;
 const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const store = { get(k: string) { try { return localStorage.getItem('bd.' + k); } catch { return null; } }, set(k: string, v: string) { try { localStorage.setItem('bd.' + k, v); } catch { /* yok */ } } };
@@ -50,7 +52,7 @@ renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const ink = new Ink(renderer, mobile ? 0 : 4);
-ink.mat.uniforms.vivid.value = PIST === 'bg' ? 0.7 : 1.05; // canlı renkler
+ink.mat.uniforms.vivid.value = PIST === 'bg' || PIST === 'sa' ? 0.7 : 1.05; // canlı renkler
 ink.bloomStrength = PIST === 'kc' ? 0.7 : 0.5;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.3, 2000);
@@ -60,6 +62,10 @@ if (PIST === 'galata') {
   // parlak öğle: beyaz güneş, mavi gök ışığı, sıcak zemin yansıması
   hemi = new THREE.HemisphereLight(0xe2f1ff, 0xd8c4a4, 2.2);
   sun = new THREE.DirectionalLight(0xfff3da, 2.8);
+} else if (PIST === 'sa') {
+  scene.fog = new THREE.Fog(0xcfe9ff, 300, 1600);
+  hemi = new THREE.HemisphereLight(0xe8f3ff, 0xd9c8a4, 2.3);
+  sun = new THREE.DirectionalLight(0xfff2d6, 2.8);
 } else if (PIST === 'bg') {
   // Boğaz: parlak öğle, masmavi gök
   { // gök: tepede koyu mavi, ufka doğru açılır
@@ -84,7 +90,7 @@ sun.shadow.mapSize.set(mobile ? 1536 : 2048, mobile ? 1536 : 2048);
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 400 });
 sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06;
 scene.add(sun, sun.target);
-const SUN_FROM = PIST === 'galata' ? SUN_DIR : PIST === 'bg' ? BG_SUN : new THREE.Vector3(0.25, 1, 0.15).normalize();
+const SUN_FROM = PIST === 'galata' ? SUN_DIR : PIST === 'bg' ? BG_SUN : PIST === 'sa' ? SA_SUN : new THREE.Vector3(0.25, 1, 0.15).normalize();
 
 const loadBar = $('#loading .lbar i'), loadPct = $('#lpct'), loadTxt = $('#ltxt');
 let loadShown = 0;
@@ -129,6 +135,30 @@ if (PIST === 'galata') {
     lifeCfg = { cats: 22, vendors: [34, M.ferries[1][1] + 46, M.galata[1] + 30, M.dolma + 20, M.yali[0] + 14], gulls: 34, ferries: false };
   }
   setLoad(0.9, 'Martılar havalanıyor…'); await frameWait();
+} else if (PIST === 'sa') {
+  setLoad(0.1, 'Meydan süpürülüyor…'); await frameWait();
+  track = new Track(buildSultanahmetTrack());
+  const T = track.T, M = SA_MARKS;
+  const cobble = tex.make(256, 256, (c, w, h) => { c.fillStyle = '#a9a297'; c.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let k = 0; k < 16; k++) { c.fillStyle = ['#c2bbb0', '#b3aca1', '#bab3a8', '#c9c2b6', '#aea79c'][(r * 3 + k * 7 + (r * k) % 3) % 5]; c.fillRect(k * 16 + (r % 2) * 8 + 1, r * 16 + 1, 14, 14); } }, true);
+  const marble = tex.make(64, 64, (c, w, h) => { c.fillStyle = '#f4efe4'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8473a'; c.fillRect(0, 0, w, h / 2); }, true);
+  const parapet = tex.make(128, 64, (c, w, h) => { c.fillStyle = '#eadfc8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#cdbf9f'; c.lineWidth = 3; for (let k = 0; k < 4; k++) c.strokeRect(k * 32, 0, 32, h); c.fillStyle = '#d6c8aa'; c.fillRect(0, 0, w, 8); }, true);
+  track.build(scene, tex, { road: cobble, curb: marble, wall: parapet, rail: parapet, under: 0x8a6a56, hide: (i) => !!(T.flags[i] & F_SGAP), supports: false });
+  setLoad(0.4, 'Kubbeler yerleştiriliyor…'); await frameWait();
+  const sa = new Sultanahmet(scene, track, tex, mobile);
+  world = sa; props = sa;
+  {
+    const free = (q: number) => { for (let k = -10; k <= 10; k++) if (T.flags[track.wrap(Math.round(q) + k)] & (F_SGAP | F_RAMP)) return false; return true; };
+    const sim: [number, number, number][] = [];
+    for (let q = 24, k = 0; q < track.L - 30; q += 62, k++) if (free(q) && free(q + 20)) sim.push([q, [0, 3, -3, 0, -2, 2][k % 6], 5]);
+    const mid = (r: [number, number], t = 0.5) => r[0] + (r[1] - r[0]) * t;
+    itemLayout = {
+      boxes: [mid(M.west, 0.6), mid(M.hippo, 0.72), mid(M.east, 0.75), mid(M.square), mid(M.climb, 0.7), mid(M.sogukcesme, 0.6), mid(M.cist, 0.45)].filter(free),
+      simits: sim,
+      pads: [mid(M.hippo, 0.12), mid(M.east, 0.12), mid(M.square, 0.2), mid(M.climb, 0.35), mid(M.cist, 0.1)].map((q) => ({ s0: q, s1: q + 7, d: 0, w: 5.5 })),
+    };
+    lifeCfg = { cats: 22, vendors: [mid(M.west, 0.3), mid(M.east, 0.5), mid(M.square, 0.3), mid(M.climb, 0.3)], gulls: 26, ferries: false };
+  }
+  setLoad(0.9, 'Güvercinler yemleniyor…'); await frameWait();
 } else {
   setLoad(0.1, 'Çarşı kapıları açılıyor…'); await frameWait();
   track = new Track(buildBazaarTrack());
@@ -150,6 +180,7 @@ if (PIST === 'galata') {
 // pist kenarındaki insanlar: seyirciler ve yürüyenler
 const crowd = (() => {
   const F = track.T.flags;
+  if (PIST === 'sa') return new Crowd(scene, track, { ok: (i) => !(F[i] & (F_CIST | F_TRENCH | F_SGAP | F_RAMP)) && !(i > SA_MARKS.sogukcesme[0] - 6 && i < SA_MARKS.sogukcesme[1] + 16), near: 2.4, far: 5.5, every: 2, walkers: 50 }, mobile);
   if (PIST === 'bg') return new Crowd(scene, track, { ok: (i) => !(F[i] & (F_SEA | F_BRIDGE | F_GAP)), near: 2.4, far: 6.0, every: 2, walkers: 44 }, mobile);
   if (PIST === 'kc') return new Crowd(scene, track, { ok: (i) => !(F[i] & (F_BRIDGE | F_GATE)), near: 2.0, far: 3.0, every: 2, walkers: 72, carriers: true }, mobile);
   return new Crowd(scene, track, { ok: (i) => !(F[i] & (F_BRIDGE | F_TUNNEL | F_SPIRAL)), near: 2.5, far: 4.1, every: 3, walkers: 34, yAt: (x, z) => world.hAt(x, z), okSide: (i, sd) => !(sd === TRAM.side && inTram(i, 10)) }, mobile);
@@ -210,6 +241,7 @@ const tod = new Tod(scene, hemi, sun, SUN_FROM, ink, PIST === 'kc');
 const lamps = (() => {
   const F = track.T.flags, every = Math.max(4, Math.round(17 / (track.L / track.T.n)));
   if (PIST === 'kc') return new Lamps(scene, track, null, mobile);
+  if (PIST === 'sa') return new Lamps(scene, track, { every, off: 0.8, ok: (i) => !(F[i] & (F_CIST | F_TRENCH | F_SGAP | F_RAMP)) }, mobile);
   if (PIST === 'bg') return new Lamps(scene, track, { every, off: 0.7, ok: (i) => !(F[i] & (F_GAP | F_WOOD)), color: (i) => (F[i] & F_BRIDGE || F[i] & F_SEA ? [0xff5ad0, 0x6fb8ff, 0xb48cff][Math.floor(i / every) % 3] : 0xffd9a0) }, mobile);
   return new Lamps(scene, track, { every, off: 0.9, ok: (i) => !(F[i] & F_TUNNEL) }, mobile);
 })();
@@ -716,7 +748,7 @@ function hitNote(v: Kart, by: string, owner: Kart | null) {
 
 // ---------- karakter seçimi: kule önünde döner kaide ----------
 const showroom = new THREE.Group(); scene.add(showroom); showroom.visible = false;
-const SR_S = PIST === 'galata' ? 698 : PIST === 'bg' ? 70 : 300, SR = track.point(SR_S, 0);
+const SR_S = PIST === 'galata' ? 698 : PIST === 'bg' ? 70 : PIST === 'sa' ? 60 : 300, SR = track.point(SR_S, 0);
 // Galata: kule çıkışındaki köprü, arkada kule · Kapalıçarşı: Sandal Bedesteni salonu
 const srRight = PIST === 'galata' ? new THREE.Vector3(SR.x - track.T.tower.x, 0, SR.z - track.T.tower.z).normalize() : new THREE.Vector3(track.T.tx[track.idxOf(SR_S)], 0, track.T.tz[track.idxOf(SR_S)]);
 {
@@ -747,7 +779,7 @@ function showSelect() {
     <button class="selArrow l" id="sPrev" aria-label="Önceki">‹</button><button class="selArrow r" id="sNext" aria-label="Sonraki">›</button>
     <div class="selBottom">
       <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
-      <div class="selRow"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">3 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
+      <div class="selRow"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${(Object.keys(PISTS) as string[])[((Object.keys(PISTS) as string[]).indexOf(PIST) + 1) % 4]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
       <button class="btn ghost" id="bBack">Geri</button><button class="btn" id="bGo">Başla</button></div>
     </div></div>`;
   const pick = (i: number) => { charIdx = (i + CHARS.length) % CHARS.length; store.set('char', String(charIdx)); audio.click(); showSelect(); };
@@ -765,7 +797,7 @@ function showSelect() {
 }
 // ---------------------------------------------------------------- kupa
 function startCup() {
-  cup = { order: ['galata', 'kc', 'bg'], i: 0, pts: CHARS.map(() => 0), char: charIdx, diff, done: -1, last: CHARS.map(() => 0) };
+  cup = { order: ['galata', 'kc', 'sa', 'bg'], i: 0, pts: CHARS.map(() => 0), char: charIdx, diff, done: -1, last: CHARS.map(() => 0) };
   cupStore.set(cup); ev('cup_start'); cupGo();
 }
 function endCup() { cup = null; cupStore.set(null); }
@@ -783,7 +815,7 @@ function cupTable(c: Cup) { return `<table class="res">${cupRank(c).map((ci, n) 
 function showCupIntro() {
   if (!cup) return showTitle();
   state = 'title'; view = 'title'; setHud(false);
-  menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/3 · ${PISTS[PIST]}</h2>${cupTable(cup)}
+  menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2>${cupTable(cup)}
     <div class="row"><button class="btn" id="cGo">Başla</button><button class="btn ghost" id="cQuit">Kupadan çık</button></div></div>`;
   $('#cGo').onclick = () => { audio.start(); audio.click(); startCountdown(); };
   $('#cQuit').onclick = () => { audio.start(); audio.click(); endCup(); showTitle(); };
@@ -853,7 +885,7 @@ function showResults() {
   const recLine = onMeta ? '' : `<div class="recline">${newRec ? '<b class="nr">Yeni rekor!</b> ' : ''}Süren <b>${fmt(player.finishTime)}</b>${myBestLap ? ` · en iyi turun <b>${fmt(myBestLap)}</b>` : ''}${rec.race && !newRec && rec.race < player.finishTime - 0.005 ? ` · rekorun ${fmt(rec.race)}` : ''}</div>`;
   if (cup && !onMeta) {
     const last = cup.i >= cup.order.length - 1;
-    menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/3 · ${PISTS[PIST]}</h2><table class="res" id="resT">${resRows()}</table>${recLine}
+    menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2><table class="res" id="resT">${resRows()}</table>${recLine}
       <div class="row"><button class="btn" id="cNext">${last ? 'Kupa töreni' : `Sonraki: ${PISTS[cup.order[cup.i + 1] as keyof typeof PISTS]}`}</button><button class="btn ghost" id="cQuit">Kupadan çık</button></div></div>`;
     $('#cNext').onclick = () => { audio.click(); cupCommit(); if (!cup) return; if (last) showCupFinal(); else { cup.i++; cupStore.set(cup); cupGo(); } };
     $('#cQuit').onclick = () => { audio.click(); audio.music(false); endCup(); showTitle(); };
