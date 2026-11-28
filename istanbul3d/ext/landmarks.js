@@ -199,9 +199,43 @@ async function kucukAyasofya(B, T, M) {
   polyFacade(B, T, k.outline, y0, 12.4, { rows: [[2.05, 2.0], [7.45, 2.2]], spacing: 4.4, ww: 0.85, minEdge: 4.5, arch: true, win: WIN });
 }
 
+// ---------- 15 Temmuz Şehitler Köprüsü (Boğaziçi Köprüsü): asma köprü, şematik ----------
+const BRIDGE = { w: [3975, -2595], e: [5100, -2230], deck: 64, tower: 165 };
+function bosphorusBridge(B, T, M) {
+  const [wx, wz] = BRIDGE.w, [ex, ez] = BRIDGE.e, L = Math.hypot(ex - wx, ez - wz), W = frame(wx, wz, Math.atan2(-(ez - wz), ex - wx));
+  const D = BRIDGE.deck, H = BRIDGE.tower, STEEL = [0.66, 0.68, 0.70], ROAD = [0.30, 0.30, 0.32], CAB = [0.80, 0.80, 0.78], side = 250, hv = 15;
+  T.box(W, -side, L + side, -hv - 2, hv + 2, D - 3, D, STEEL, false);
+  B.quad(W(-side, -hv - 2, D), W(L + side, -hv - 2, D), W(L + side, hv + 2, D), W(-side, hv + 2, D), ROAD);
+  for (const s of [-1, 1]) T.box(W, -side, L + side, s * (hv + 1.4) - 0.3, s * (hv + 1.4) + 0.3, D, D + 1.3, STEEL, true);   // korkuluk
+  for (const u of [0, L]) {
+    for (const s of [-1, 1]) T.box(W, u - 3.5, u + 3.5, s * hv - 2.6, s * hv + 2.6, -2, H, STEEL, true);
+    for (const y of [D - 9, 112, H - 7]) T.box(W, u - 2.6, u + 2.6, -hv, hv, y, y + 5, sh(STEEL, 0.94), true);
+    T.box(W, u - 14, u + 14, -hv - 8, hv + 8, -2, 3, STONE2, true);                                                         // ayak tabanı
+  }
+  const cableY = (u) => { if (u < 0) return D + 1 + (H - D - 1) * (1 + u / side); if (u > L) return D + 1 + (H - D - 1) * (1 - (u - L) / side); const k = (u - L / 2) / (L / 2); return D + 5 + (H - D - 5) * k * k; };
+  const N = 44;
+  for (const s of [-1, 1]) {
+    const v = s * hv;
+    for (let i = 0; i < N; i++) {
+      const u0 = -side + ((L + 2 * side) * i) / N, u1 = -side + ((L + 2 * side) * (i + 1)) / N, y0 = cableY(u0), y1 = cableY(u1);
+      B.quad(W(u0, v, y0 - 0.7), W(u1, v, y1 - 0.7), W(u1, v, y1 + 0.7), W(u0, v, y0 + 0.7), CAB);
+      B.quad(W(u0, v - 0.7, y0), W(u1, v - 0.7, y1), W(u1, v + 0.7, y1), W(u0, v + 0.7, y0), sh(CAB, 0.9));
+    }
+    for (let u = 30; u < L - 20; u += 30) { const y = cableY(u); if (y - D < 2) continue; B.quad(W(u - 0.3, v, D), W(u + 0.3, v, D), W(u + 0.3, v, y), W(u - 0.3, v, y), CAB); }
+  }
+  // yaklaşım viyadükleri: ayaklar + karaya inen rampa
+  for (const [u0, dir] of [[-side, -1], [L + side, 1]]) {
+    for (let k = 1; k <= 3; k++) { const u = (dir < 0 ? 0 : L) + dir * k * 62; const p = W(u, 0, 0), g = Math.max(0, M.__ground(p[0], p[2])); T.box(W, u - 2, u + 2, -hv, hv, g - 1, D - 3, STONE2, false); }
+    const R = 420, a = u0, b = u0 + dir * R, pb = W(b, 0, 0), gb = Math.max(0, M.__ground(pb[0], pb[2])) + 0.4, EARTH = [0.66, 0.60, 0.50];
+    B.quad(W(a, -hv - 2, D), W(b, -hv - 2, gb), W(b, hv + 2, gb), W(a, hv + 2, D), ROAD);
+    for (const s of [-1, 1]) { B.tri(W(a, s * (hv + 2), D), W(b, s * (hv + 2), gb), W(a, s * (hv + 2), gb), EARTH); B.tri(W(a, s * (hv + 2), gb), W(b, s * (hv + 2), gb), W(a, s * (hv + 14), gb - 1), sh(EARTH, 0.92)); B.tri(W(a, s * (hv + 2), D), W(a, s * (hv + 14), gb - 1), W(b, s * (hv + 2), gb), sh(EARTH, 0.96)); }
+    B.quad(W(a, -hv - 2, gb - 1), W(a, hv + 2, gb - 1), W(a, hv + 2, D - 3), W(a, -hv - 2, D - 3), STONE2);
+  }
+}
+
 export async function addLandmarks(M, ctor) {
   const B = Builder(), T = tools(B);
-  const jobs = [['dolmabahce', () => dolmabahce(B, T, M)], ['ciragan', () => ciragan(B, T, M)], ['selimiye', () => selimiye(B, T, M)], ['tekfur', () => tekfur(B, T, M)], ['kucukayasofya', () => kucukAyasofya(B, T, M)]];
+  const jobs = [['dolmabahce', () => dolmabahce(B, T, M)], ['ciragan', () => ciragan(B, T, M)], ['selimiye', () => selimiye(B, T, M)], ['tekfur', () => tekfur(B, T, M)], ['kucukayasofya', () => kucukAyasofya(B, T, M)], ['bridge', () => bosphorusBridge(B, T, M)]];
   for (const [n, f] of jobs) { try { await f(); } catch (e) { console.warn('landmark skipped', n, e); } }
   const g = new ctor.Geometry();
   g.setAttribute('position', new ctor.Attr(new Float32Array(B.pos), 3));

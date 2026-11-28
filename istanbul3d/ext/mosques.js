@@ -18,6 +18,7 @@ export const MOSQUES = [
   { n: 'Yeni Valide', x: 3023.6, z: -143.7, a: 152, w: 26, hh: 14, r: 10, drum: 3.6, semis: [], oct: true, por: { d: 8, n: 5 }, mins: [{ s: -1, h: 48, k: 2 }, { s: 1, h: 48, k: 2 }] },
   { n: 'Selimiye Camii', x: 3141.0, z: 1530.0, a: 132, w: 24, hh: 14, r: 10.5, drum: 2.8, semis: [], por: { d: 8, n: 5 }, wings: true, mins: [{ s: -1, h: 46, k: 1 }, { s: 1, h: 46, k: 1 }] },
   { n: 'Şemsi Paşa Camii', x: 2719.0, z: -268.0, a: 45, w: 12.5, hh: 8, r: 5.2, drum: 1.8, semis: [], por: { d: 5.5, n: 3 }, mins: [{ s: 1, h: 27, k: 1 }] },
+  { n: 'Ortaköy Camii', x: 3610.0, z: -2542.0, a: 152, w: 19, hh: 13, r: 9.2, drum: 2.6, semis: [], por: { d: 7, n: 5 }, mins: [{ s: -1, h: 38, k: 2 }, { s: 1, h: 38, k: 2 }] },
   { n: 'Çinili Camii', x: 4215.6, z: 400.0, a: 130.5, w: 14, hh: 8.5, r: 5.6, drum: 2, semis: [], por: { d: 6, n: 3 }, mins: [{ s: -1, h: 29, k: 1 }] },
 ];
 

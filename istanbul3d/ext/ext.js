@@ -2,6 +2,7 @@
 import { PLACES, REGIONS, REGIONS_EN, NEW_LABELS, AREAS } from './places.js';
 import { addMosques } from './mosques.js';
 import { addLandmarks } from './landmarks.js';
+import { addBoats } from './boats.js';
 
 const LQ = new URLSearchParams(location.search).get('lang');
 const EN = LQ ? LQ === 'en' : !(navigator.language || 'tr').toLowerCase().startsWith('tr');
@@ -185,7 +186,15 @@ whenReady((M) => {
   try {
     if (M.__three) addMosques(M, M.__three);
   } catch (e) { console.warn('asia mosques', e); }
+  try {
+    M.__label('Ortaköy Camii', 3610, M.__ground(3610, -2556) + 52, -2556, '');
+    M.__label('15 Temmuz Şehitler Köprüsü', 4537, 124, -2412, '');
+    M.__label('Galata Köprüsü', -496, 22, 387, 'near');
+    M.__label('Atatürk Köprüsü', -1193, 22, -122, 'near');
+    M.__label('Haliç Metro Köprüsü', -1034, 60, 77, 'near');
+  } catch (e) { console.warn('extra labels', e); }
   if (M.__three) addLandmarks(M, M.__three).catch((e) => console.warn('landmarks', e));
+  try { if (M.__three) addBoats(M, M.__three); } catch (e) { console.warn('boats', e); }
   buildUI(M);
   const hint = document.getElementById('badge');
   if (hint) hint.textContent = T('yükseklikler yaklaşık · etikete dokun: bilgi', 'heights approximate · tap a label for info');
