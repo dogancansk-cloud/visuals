@@ -8,8 +8,8 @@ import { tramCarGeom, fleetMaterial } from '../game/vehicles';
 import { staticPerson } from '../game/people';
 
 // ---------- tramvay ----------
-interface Line { p: Float32Array; cum: Float32Array; len: number } // p: x, y, z
-interface Tram { line: Line; s: number; wait: number; next: number; v: number }
+interface Line { p: Float32Array; cum: Float32Array; len: number; next?: Line } // p: x, y, z
+interface Tram { line: Line; s: number; wait: number; next: number; v: number; stuck?: number }
 const CARS = 3, GAP = 9.75;
 export class Trams {
   readonly group = new THREE.Group(); obstacles: Obstacle[] = [];
@@ -17,6 +17,8 @@ export class Trams {
   carPos: number[] = [];
   private lines: Line[] = []; private trams: Tram[] = []; private mesh: THREE.InstancedMesh;
   onBell: ((dist: number) => void) | null = null;
+  /** önü kapalı mı (araba, oyuncu): (x, z) çevresinde engel varsa true */
+  blocked: ((x: number, z: number) => boolean) | null = null;
   constructor(data: number[][], R: Roads, G: Ground) {
     const railPos: number[] = [];
     for (const raw of data) {
@@ -35,6 +37,8 @@ export class Trams {
       if (line.len >= 600) { const k = Math.max(1, Math.round(line.len / 1700)); for (let q = 0; q < k; q++) this.trams.push({ line, s: 30 + (line.len - 60) * (q + 0.37) / k, wait: 0, next: 0, v: 0 }); }
     }
     for (const t of this.trams) t.next = t.s + 200 + Math.random() * 250;
+    // hat sonu: ucu başka bir hattın başına yakınsa (gidiş-dönüş çifti) tramvay oradan devam eder
+    for (const L of this.lines) { const n = L.p.length / 3, ex = L.p[3 * n - 3], ez = L.p[3 * n - 1]; let bd = 90; for (const M of this.lines) { if (M === L || M.len < 300) continue; const d = Math.hypot(M.p[0] - ex, M.p[2] - ez); if (d < bd) { bd = d; L.next = M; } } }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(railPos, 3)); rg.computeVertexNormals();
     const rails = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: '#2c2e33', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -10 })); rails.frustumCulled = false; rails.renderOrder = 3; this.group.add(rails);
     this.mesh = new THREE.InstancedMesh(tramCarGeom(), fleetMaterial(), Math.max(1, this.trams.length * CARS)); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.group.add(this.mesh);
@@ -51,8 +55,10 @@ export class Trams {
       if (t.wait > 0) { t.wait -= dt; t.v = 0; if (t.wait <= 0 && d < 170) this.onBell?.(d); }
       else {
         t.v += Math.sign(9.5 - t.v) * Math.min(Math.abs(9.5 - t.v), 1.2 * dt); if (t.next - t.s < 30) t.v = Math.min(t.v, Math.max(0.6, Math.sqrt(2 * 1.0 * Math.max(0, t.next - t.s))));
+        t.stuck = t.v < 0.2 ? (t.stuck || 0) + dt : 0; if ((t.stuck || 0) > 14) t.stuck = 0; // 8 sn'den uzun kilitlenirse yavaşça ilerler
+        if (d < 320 && this.blocked && (t.stuck || 0) < 8) { const a = this.at(t.line, t.s + 4.7 + 5, this.B), b2 = this.blocked(a.x, a.z); const c = this.at(t.line, t.s + 4.7 + 11, this.B); if (b2) t.v = Math.max(0, t.v - 9 * dt); else if (this.blocked(c.x, c.z)) t.v = Math.min(t.v, 2.5); }
         t.s += t.v * dt;
-        if (t.s >= t.line.len - 2) { t.s = 30; t.next = 230 + Math.random() * 250; t.wait = d < 400 ? 0 : 0; }        // hat sonu: başa döner
+        if (t.s >= t.line.len - 2) { if (t.line.next) t.line = t.line.next; t.s = 30; t.next = 150 + Math.random() * 250; t.wait = 9; t.v = 0; }        // hat sonu: başa döner
         else if (t.s >= t.next) { t.wait = 7; t.next = t.s + 380 + Math.random() * 220; }                                // durak
       }
       if (d > 700) continue;
@@ -115,11 +121,11 @@ export function simitCarts(spots: number[][]) {
   const col = (g: THREE.BufferGeometry, c: THREE.Color) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const box = (w: number, h: number, l: number, x: number, y: number, z: number, hex: string) => col(new THREE.BoxGeometry(w, h, l).translate(x, y, z), C(hex));
   const one: THREE.BufferGeometry[] = [];
-  one.push(box(1.5, 0.55, 0.78, 0, 0.82, 0, '#b3261e'), box(1.56, 0.05, 0.84, 0, 1.11, 0, '#e8e2d2'), box(1.42, 0.5, 0.7, 0, 1.38, 0, '#d7e6ea'), box(1.5, 0.05, 0.78, 0, 1.65, 0, '#b3261e'));
+  one.push(box(1.5, 0.55, 0.78, 0, 0.82, 0, '#b3261e'), box(1.56, 0.05, 0.84, 0, 1.11, 0, '#e8e2d2'), box(1.5, 0.05, 0.78, 0, 1.65, 0, '#b3261e'));
   for (const [x, z] of [[-0.72, -0.36], [0.72, -0.36], [-0.72, 0.36], [0.72, 0.36]]) one.push(box(0.04, 1.0, 0.04, x, 1.62, z, '#e8e2d2'));
   for (let i = 0; i < 6; i++) one.push(box(0.3, 0.05, 1.06, -0.75 + i * 0.3, 2.14, 0, i % 2 ? '#f2efe6' : '#c8281e')); // çizgili tente
-  for (const x of [-0.5, 0.5]) one.push(col(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.3, 0.42), C('#2a2c30')), col(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.3, -0.42), C('#2a2c30')));
-  for (let i = 0; i < 9; i++) one.push(col(new THREE.TorusGeometry(0.085, 0.03, 5, 10).rotateX(Math.PI / 2 - 0.3).translate(-0.5 + (i % 5) * 0.25, 1.2 + Math.floor(i / 5) * 0.07, 0.2 - Math.floor(i / 5) * 0.12), C('#b5732a'))); // simitler
+  for (const x of [-0.5, 0.5]) one.push(col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, 0.42), C('#2a2c30')), col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, -0.42), C('#2a2c30')));
+  for (let i = 0; i < 18; i++) { const row = Math.floor(i / 6), k = i % 6; one.push(col(new THREE.TorusGeometry(0.09, 0.034, 5, 10).rotateX(Math.PI / 2 - 0.25).translate(-0.58 + k * 0.232, 1.19 + row * 0.075, 0.18 - row * 0.14), C(i % 4 ? '#b5732a' : '#9c5f1f'))); } // simitler
   one.push(...staticPerson('#f1ede4', '#30343c', 0).map((g) => g.translate(0, 0, -0.85)));
   const base = mergeGeometries(one)!;
   for (const [x, y, z, yaw] of spots) parts.push(base.clone().rotateY(yaw).translate(x, y, z));

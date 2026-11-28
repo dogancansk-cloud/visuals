@@ -115,6 +115,7 @@ async function main() {
     for (const p of shoreData.piers) { const x = p.x + p.ox * (QW - 5) - p.oz * 15, z = p.z + p.oz * (QW - 5) + p.ox * 15; spots.push([x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.ox, -p.oz)]); }
     for (const L of meta.landmarks as { x: number; z: number }[]) { const n = roads.nearest(L.x, L.z, 170, (w) => w.code >= 3 && w.code <= 7 && !w.bridge); if (!n) continue; const s = (L.x - n.px) * -n.dz + (L.z - n.pz) * n.dx > 0 ? 1 : -1, off = roads.halfAt(n.w, n.k, n.t) + 1.9, x = n.px - n.dz * s * off, z = n.pz + n.dx * s * off; spots.push([x, G.H(x, z) + 0.1, z, Math.atan2(n.dz * s, -n.dx * s)]); }
     scene.add(simitCarts(spots)); }
+  trams.blocked = (x, z) => Math.hypot(car.x - x, car.z - z) < 3.2 || traffic.near(x, z, 3);
   trams.onBell = (d) => audio.tramBell(Math.max(0.15, 1 - d / 170));
   ferries.onHorn = (x, z) => { const d = Math.hypot(x - car.x, z - car.z); if (d < 900) audio.ferryHorn(Math.max(0.12, 1 - d / 900)); };
   let gullT = 4, chirpT = 6, hornT = 15;
