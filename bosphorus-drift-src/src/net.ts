@@ -40,7 +40,9 @@ export async function connect(kind: 'firebase' | 'local'): Promise<Backend> {
 
 async function firebaseBackend(): Promise<Backend> {
   const [app, auth, db] = await Promise.all([fbApp(), import('firebase/auth'), import('firebase/database')]);
-  const cred = await auth.signInAnonymously(auth.getAuth(app));
+  // uygulama içinde (capacitor://) getAuth takılır; kalıcılığı elle seçmek gerekir
+  const inApp = location.protocol === 'capacitor:';
+  const cred = await auth.signInAnonymously(inApp ? auth.initializeAuth(app, { persistence: auth.indexedDBLocalPersistence }) : auth.getAuth(app));
   const d = db.getDatabase(app), R = (p: string) => db.ref(d, `${ROOT}/${p}`);
   let offset = 0; db.onValue(db.ref(d, '.info/serverTimeOffset'), (s) => { offset = Number(s.val()) || 0; });
   const fail = (e: unknown) => console.warn('[net]', e);

@@ -509,7 +509,9 @@ type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFu
 const fsEl = document.documentElement as FsEl, fsDoc = document as FsDoc;
 const fsCan = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
 /** ana ekrandan uygulama gibi açılmış mı (adres çubuğu yok) */
-const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+/** App Store uygulamasının içinde mi (Capacitor) */
+const isApp = location.protocol === 'capacitor:' || 'Capacitor' in window;
+const standalone = isApp || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const fsOn = () => !!(document.fullscreenElement || fsDoc.webkitFullscreenElement);
 async function setFull(on: boolean) {
   try {
@@ -659,7 +661,7 @@ function showLobby() {
   menu.querySelectorAll<HTMLElement>('.seg button[data-b]').forEach((b) => (b.onclick = () => { audio.click(); r.setMeta({ bots: b.dataset.b === '1' }); }));
   const sh = document.getElementById('lShare');
   if (sh) sh.onclick = async () => {
-    audio.click(); const u = new URL(location.href); u.search = ''; u.searchParams.set('oda', r.code);
+    audio.click(); const u = new URL(isApp ? 'https://dogancansk-cloud.github.io/visuals/bosphorus-drift/' : location.href); u.search = ''; u.searchParams.set('oda', r.code);
     const text = `Bosphorus Drift'te yarışalım! Oda kodu: ${r.code}`;
     try { if (navigator.share) await navigator.share({ title: 'Bosphorus Drift', text, url: u.toString() }); else { await navigator.clipboard.writeText(`${text} ${u}`); sh.textContent = 'Kopyalandı'; } } catch { /* vazgeçti */ }
   };
