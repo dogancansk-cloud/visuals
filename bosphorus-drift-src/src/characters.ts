@@ -11,11 +11,11 @@ export const CHARS: CharDef[] = [
   { id: 'simitci', name: 'Simitçi', color: 0xffc61a, accent: 0xe0352f, blurb: 'Tablası hiç düşmez', stats: [4, 4, 3] },
   { id: 'kaptan', name: 'Vapur Kaptanı', color: 0x2748c8, accent: 0xffffff, blurb: 'Boğaz’ın eski kurdu', stats: [5, 3, 3] },
   { id: 'balikci', name: 'Balıkçı', color: 0x0fb9a3, accent: 0xffd21a, blurb: 'Oltası hep hazır', stats: [4, 3, 4] },
-  { id: 'tekir', name: 'Tekir', color: 0x74d62c, accent: 0x2b2833, blurb: 'Sessiz ve hızlı', stats: [2, 5, 4] },
+  { id: 'tekir', name: 'Tekir', color: 0x74d62c, accent: 0x2b2833, blurb: 'Sessiz ve hızlı', stats: [2, 5, 4], price: 500 },
   { id: 'guvercin', name: 'Güvercin', color: 0x9a5cf0, accent: 0x34d6b0, blurb: 'Her meydanda tanıdığı var', stats: [2, 4, 5] },
   { id: 'kopek', name: 'Sokak Köpeği', color: 0xff8a1f, accent: 0x3b2f8f, blurb: 'Mahallenin bekçisi', stats: [5, 2, 4] },
   { id: 'hamal', name: 'Hamal', color: 0x8a5a34, accent: 0xf2c94c, blurb: 'Sırtındaki yük onu yavaşlatmaz', stats: [4, 2, 5], price: 1000 },
-  { id: 'midyeci', name: 'Midyeci', color: 0x1f2a44, accent: 0xffd23a, blurb: 'Limonu hep yanında', stats: [3, 5, 3], price: 1000 },
+  { id: 'midyeci', name: 'Midyeci', color: 0x1f2a44, accent: 0xffd23a, blurb: 'Tepsisi başında, limonu hazır', stats: [3, 5, 3], price: 1000 },
 ];
 
 // ---------------------------------------------------------------- Garaj: görünüm (yarışı etkilemez)
@@ -50,7 +50,7 @@ export const TRAILS: Trail[] = [
   { id: 'gokkusagi', name: 'Gökkuşağı', colors: [0xff4f4f, 0xffb02e, 0xffe14d, 0x4fd16a, 0x3fa7ff, 0xa66bff], price: 500 },
 ];
 /** şapkanın kafa üstündeki yüksekliği: kendi başlığı olan karakterlerde yukarı alınır */
-const HAT_Y: Record<string, number> = { simitci: 0.78, kaptan: 0.66, balikci: 0.55, hamal: 0.5 };
+const HAT_Y: Record<string, number> = { simitci: 0.78, midyeci: 0.78, kaptan: 0.66, balikci: 0.55, hamal: 0.5 };
 function hatModel(id: string, ch: string): THREE.Object3D {
   const g = new THREE.Group(), y = HAT_Y[ch] ?? 0.36;
   if (id === 'fes') {
@@ -324,19 +324,23 @@ const DRIVERS: Record<string, (p: THREE.Group, anim: Anim[]) => void> = {
     const SH = 0x1f2a44;
     humanBody(p, SH, SH);
     add(p, RB(0.06, 0.4, 0.5, 0.03), 0xffffff, 0.27, 0.16, 0, false); // önlük
-    // yanında midye tablası: siyah kabuklar, limon dilimleri
-    const tray = D(new THREE.Group()); tray.position.set(0.1, 0.06, -0.52); p.add(tray);
-    add(tray, C(0.34, 0.32, 0.06, 20), 0xd9d9e0, 0, 0, 0);
-    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = k === 8 ? 0 : 0.2; const m = add(tray, S(0.07, 8, 6), 0x1a1a24, Math.cos(a) * r, 0.06, Math.sin(a) * r); m.scale.set(1.4, 0.5, 0.8); m.rotation.y = a; }
-    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; const l = add(tray, C(0.06, 0.06, 0.03, 10), 0xffe14d, Math.cos(a) * 0.12, 0.1, Math.sin(a) * 0.12, false); l.rotation.x = 0.3; }
-    anim.push((t, v) => { tray.rotation.x = Math.sin(t * 7) * 0.05 * Math.min(1, v / 15); });
     const h = humanHead(p);
     eyes(h, 0.42, { r: 0.105, brow: 0x1a1410, tilt: 0.2, az: 0.36, el: 0.15 });
     add(h, S(0.1, 12, 10), SKIN2, 0.42, -0.03, 0);
     smile(h, 0x8a3b2e, 0.35, -0.19, 0.11, 2.1);
     const hair = add(h, S(0.43, 16, 10), 0x1a1410, -0.08, 0.06, 0); hair.scale.set(0.92, 0.85, 1.03);
     add(h, CONE(0.12, 0.2, 6), 0x1a1410, 0.18, 0.36, 0).rotation.z = -0.9; // kâkül
-    anim.push((t, _v, s) => { h.rotation.y = -s * 0.3; h.rotation.z = Math.sin(t * 3) * 0.03; });
+    // başta bez halka ve midye tepsisi: açık midye dolmalar, ortada limonlar
+    const cloth = add(h, new THREE.TorusGeometry(0.2, 0.09, 8, 16), 0xffffff, 0, 0.38, 0); cloth.rotation.x = Math.PI / 2;
+    const tray = D(new THREE.Group()); tray.position.set(0, 0.47, 0); h.add(tray);
+    add(tray, C(0.62, 0.58, 0.07, 24), 0xc9ccd6, 0, 0, 0);
+    add(tray, new THREE.TorusGeometry(0.61, 0.035, 6, 24), 0x9aa0ae, 0, 0.04, 0).rotation.x = Math.PI / 2;
+    const shell = new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(1.5, 0.5, 0.9); shell.rotateX(Math.PI);
+    const rice = new THREE.SphereGeometry(0.11, 10, 6); rice.scale(1.45, 0.35, 0.82);
+    const ring = (n: number, r: number, y: number, off: number) => { for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + off; const g = D(new THREE.Group()); g.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.rotation.y = -a; tray.add(g); add(g, shell, 0x16161f, 0, 0.06, 0); add(g, rice, 0xe8a24a, 0, 0.07, 0, false); } };
+    ring(9, 0.44, 0.04, 0); ring(5, 0.22, 0.12, 0.3);
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; const l = add(tray, C(0.07, 0.07, 0.035, 12), 0xffe14d, Math.cos(a) * 0.06, 0.24, Math.sin(a) * 0.06, false); l.rotation.set(1.2, a, 0); }
+    anim.push((t, v, s) => { h.rotation.y = -s * 0.3; h.rotation.z = Math.sin(t * 3) * 0.03; tray.rotation.z = s * 0.1; tray.rotation.x = Math.sin(t * 5) * 0.03 * Math.min(1, v / 15); });
   },
   kedi(p, anim) { cat(p, anim, { fur: 0xff9a3c, dark: 0xd96a1a, belly: 0xfff6e8, iris: 0x5fd35a, stripes: false, extra: 'bandana' }); },
   tekir(p, anim) { cat(p, anim, { fur: 0xa7a3a0, dark: 0x5d5863, belly: 0xf1ece6, iris: 0xffd21a, stripes: true, extra: 'goggles' }); },
