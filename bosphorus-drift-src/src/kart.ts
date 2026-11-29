@@ -1,7 +1,7 @@
 // Kart fiziği (oyuncu ve rakipler ortak). Atari tarzı, CTR esintili tek tuş drift + 3 kademe turbo.
 import * as THREE from 'three';
 import { Track, type Frame } from './track';
-import { CHARS, buildKart, type CharDef, type KartModel } from './characters';
+import { CHARS, buildKart, trailOf, type CharDef, type KartModel, type Look } from './characters';
 
 export interface Ctl { gas: number; brake: number; steer: number; drift: boolean; item: boolean }
 export type ItemKind = 'marti' | 'cay' | 'nazar' | 'turbo' | 'simit' | 'duduk' | 'kedi';
@@ -46,8 +46,11 @@ export class Kart {
   private prevDrift = false; private prevItem = false;
   wantItem = false;
   steerVis = 0; lean = 0; driftVis = 0; squash = 0;
-  constructor(readonly track: Track, charIdx: number, readonly isPlayer: boolean, public ev: KartEvents = {}) {
-    this.def = CHARS[charIdx]; this.model = buildKart(this.def); this.model.root.scale.setScalar(KART_SCALE);
+  /** Garaj görünümü: turbo ve drift izinin renkleri */
+  trail: THREE.Color[] | null = null;
+  constructor(readonly track: Track, charIdx: number, readonly isPlayer: boolean, public ev: KartEvents = {}, look?: Look) {
+    this.def = CHARS[charIdx]; this.model = buildKart(this.def, look); this.model.root.scale.setScalar(KART_SCALE);
+    const tr = trailOf(look); if (tr) this.trail = tr.colors.map((c) => new THREE.Color(c));
   }
 
   place0(s: number, d: number) {

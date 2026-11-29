@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export interface CharDef { id: string; name: string; color: number; accent: number; blurb: string; stats: [number, number, number] }
+export interface CharDef { id: string; name: string; color: number; accent: number; blurb: string; stats: [number, number, number]; /** Garaj'da simitle açılır */ price?: number }
 export const CHARS: CharDef[] = [
   { id: 'marti', name: 'Martı', color: 0x1e9bff, accent: 0xffc21a, blurb: 'Simit kapmada usta', stats: [3, 4, 4] },
   { id: 'kedi', name: 'Sokak Kedisi', color: 0xf0304a, accent: 0xfff2d9, blurb: 'Dar sokakların kralı', stats: [3, 3, 5] },
@@ -14,7 +14,72 @@ export const CHARS: CharDef[] = [
   { id: 'tekir', name: 'Tekir', color: 0x74d62c, accent: 0x2b2833, blurb: 'Sessiz ve hızlı', stats: [2, 5, 4] },
   { id: 'guvercin', name: 'Güvercin', color: 0x9a5cf0, accent: 0x34d6b0, blurb: 'Her meydanda tanıdığı var', stats: [2, 4, 5] },
   { id: 'kopek', name: 'Sokak Köpeği', color: 0xff8a1f, accent: 0x3b2f8f, blurb: 'Mahallenin bekçisi', stats: [5, 2, 4] },
+  { id: 'hamal', name: 'Hamal', color: 0x8a5a34, accent: 0xf2c94c, blurb: 'Sırtındaki yük onu yavaşlatmaz', stats: [4, 2, 5], price: 1000 },
+  { id: 'midyeci', name: 'Midyeci', color: 0x1f2a44, accent: 0xffd23a, blurb: 'Limonu hep yanında', stats: [3, 5, 3], price: 1000 },
 ];
+
+// ---------------------------------------------------------------- Garaj: görünüm (yarışı etkilemez)
+export interface Look { paint?: string; hat?: string; trail?: string }
+export interface Paint { id: string; name: string; color: number; accent: number; price: number; team?: boolean }
+export const PAINTS: Paint[] = [
+  { id: 'altin', name: 'Altın', color: 0xf2b632, accent: 0x7a4a12, price: 200 },
+  { id: 'gece', name: 'Gece Mavisi', color: 0x1b2a6b, accent: 0x6fd3ff, price: 150 },
+  { id: 'nar', name: 'Nar', color: 0xc8102e, accent: 0xffd27a, price: 150 },
+  { id: 'cini', name: 'Çini', color: 0x1f6fd6, accent: 0xffffff, price: 200 },
+  { id: 'lale', name: 'Lale', color: 0xff4f9a, accent: 0x3dbb5a, price: 200 },
+  { id: 'kara', name: 'Kara', color: 0x2b2833, accent: 0xffc233, price: 250 },
+  { id: 'sk', name: 'Sarı-Kırmızı', color: 0xffc21a, accent: 0xd7141c, price: 300, team: true },
+  { id: 'sl', name: 'Sarı-Lacivert', color: 0xffd400, accent: 0x0a2a6b, price: 300, team: true },
+  { id: 'sb', name: 'Siyah-Beyaz', color: 0x1a1a1a, accent: 0xffffff, price: 300, team: true },
+  { id: 'bm', name: 'Bordo-Mavi', color: 0x7a1630, accent: 0x2f8fdc, price: 300, team: true },
+];
+export interface Hat { id: string; name: string; price: number }
+export const HATS: Hat[] = [
+  { id: 'fes', name: 'Fes', price: 300 },
+  { id: 'kasket', name: 'Kasket', price: 300 },
+  { id: 'gozluk', name: 'Güneş gözlüğü', price: 400 },
+  { id: 'nazar', name: 'Nazar kolye', price: 350 },
+  { id: 'tac', name: 'Altın taç', price: 600 },
+];
+export interface Trail { id: string; name: string; colors: number[]; price: number }
+export const TRAILS: Trail[] = [
+  { id: 'cini', name: 'Çini mavisi', colors: [0x2f8fff, 0x9fe0ff], price: 250 },
+  { id: 'lale', name: 'Lale', colors: [0xff4f9a, 0xffb3d1], price: 250 },
+  { id: 'altin', name: 'Altın', colors: [0xffc233, 0xfff1a8], price: 300 },
+  { id: 'yesil', name: 'Zümrüt', colors: [0x2fd27a, 0xb8ffd4], price: 250 },
+  { id: 'gokkusagi', name: 'Gökkuşağı', colors: [0xff4f4f, 0xffb02e, 0xffe14d, 0x4fd16a, 0x3fa7ff, 0xa66bff], price: 500 },
+];
+/** şapkanın kafa üstündeki yüksekliği: kendi başlığı olan karakterlerde yukarı alınır */
+const HAT_Y: Record<string, number> = { simitci: 0.78, kaptan: 0.66, balikci: 0.55, hamal: 0.5 };
+function hatModel(id: string, ch: string): THREE.Object3D {
+  const g = new THREE.Group(), y = HAT_Y[ch] ?? 0.36;
+  if (id === 'fes') {
+    add(g, C(0.2, 0.25, 0.32, 16), 0xc8102e, 0, y + 0.12, 0);
+    add(g, C(0.205, 0.205, 0.02, 16), 0x9a0c22, 0, y + 0.28, 0, false);
+    limb(g, 0x1a1722, [0, y + 0.29, 0], [-0.18, y + 0.14, 0.05], 0.02);
+    add(g, S(0.05, 8, 6), 0x1a1722, -0.2, y + 0.1, 0.06, false);
+  } else if (id === 'kasket') {
+    add(g, S(0.34, 16, 10), 0x5a5f6b, 0, y - 0.02, 0).scale.set(1.05, 0.42, 1.05);
+    const v = add(g, C(0.24, 0.24, 0.03, 14), 0x3f434d, 0.24, y - 0.08, 0); v.scale.set(1, 1, 1.2); v.rotation.z = -0.2;
+  } else if (id === 'tac') {
+    add(g, C(0.24, 0.26, 0.16, 12, ), 0xffc233, 0, y + 0.06, 0);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; add(g, CONE(0.06, 0.16, 5), 0xffc233, Math.cos(a) * 0.22, y + 0.2, Math.sin(a) * 0.22); add(g, S(0.035, 6, 5), [0xe0303a, 0x2f8fdc, 0x3fae5a][k % 3], Math.cos(a) * 0.25, y + 0.08, Math.sin(a) * 0.25, false); }
+  } else if (id === 'gozluk') {
+    const gy = HAT_Y[ch] ? 0.06 : 0.06, gx = ch === 'marti' || ch === 'guvercin' ? 0.3 : ch === 'kedi' || ch === 'tekir' || ch === 'kopek' ? 0.36 : 0.38;
+    for (const sd of [-1, 1]) add(g, RB(0.06, 0.13, 0.18, 0.03), 0x15131c, gx, gy, sd * 0.14, false);
+    add(g, RB(0.04, 0.03, 0.12, 0.01), 0x15131c, gx, gy + 0.03, 0, false);
+    for (const sd of [-1, 1]) limb(g, 0x15131c, [gx, gy + 0.03, sd * 0.22], [0, gy + 0.05, sd * 0.4], 0.015);
+  } else if (id === 'nazar') {
+    add(g, new THREE.TorusGeometry(0.24, 0.018, 6, 20), 0xd9c8a4, 0.06, -0.42, 0, false).rotation.x = Math.PI / 2;
+    const n = add(g, C(0.1, 0.1, 0.04, 16), 0x1f5fd6, 0.3, -0.5, 0, false); n.rotation.z = Math.PI / 2;
+    const w = add(g, C(0.065, 0.065, 0.045, 14), 0xffffff, 0.305, -0.5, 0, false); w.rotation.z = Math.PI / 2;
+    const b = add(g, C(0.035, 0.035, 0.05, 12), 0x5fb6ff, 0.31, -0.5, 0, false); b.rotation.z = Math.PI / 2;
+    const p = add(g, C(0.016, 0.016, 0.055, 8), 0x0d1a3a, 0.315, -0.5, 0, false); p.rotation.z = Math.PI / 2;
+  }
+  return g;
+}
+export const paintOf = (look?: Look) => PAINTS.find((p) => p.id === look?.paint);
+export const trailOf = (look?: Look) => TRAILS.find((t) => t.id === look?.trail);
 
 let grad: THREE.Texture | null = null;
 function gradient() {
@@ -108,9 +173,9 @@ function wheel(r: number, w: number, hub: number) {
   return g;
 }
 
-export function buildKart(def: CharDef): KartModel {
+export function buildKart(def: CharDef, look?: Look): KartModel {
   const root = new THREE.Group(), body = D(new THREE.Group()); root.add(body);
-  const col = def.color, acc = def.accent;
+  const pt = paintOf(look), col = pt ? pt.color : def.color, acc = pt ? pt.accent : def.accent;
   // --- gövde: yuvarlak hatlı, önü alçalan şasi ---
   add(body, RB(2.0, 0.3, 1.16, 0.13), col, -0.05, 0.44, 0);
   const nose = add(body, S(0.6, 18, 12), col, 1.0, 0.47, 0); nose.scale.set(1.25, 0.42, 0.86);
@@ -151,6 +216,12 @@ export function buildKart(def: CharDef): KartModel {
   const driver = D(new THREE.Group()); driver.position.set(-0.3, 0.9, 0); body.add(driver);
   const anim: Anim[] = [];
   DRIVERS[def.id](driver, anim);
+  if (look?.hat) {
+    // kafa: sürücünün altındaki en yüksek hareketli grup
+    let head: THREE.Object3D | null = null;
+    for (const c of driver.children) if (c.userData.dyn && (!head || c.position.y > head.position.y)) head = c;
+    if (head) head.add(hatModel(look.hat, def.id));
+  }
   bake(root);
   return { root, body, wheels, front, driver, exhaust: [new THREE.Vector3(-1.56, 1.0, 0.4), new THREE.Vector3(-1.56, 1.0, -0.4)], anim };
 }
@@ -225,6 +296,47 @@ const DRIVERS: Record<string, (p: THREE.Group, anim: Anim[]) => void> = {
     eyes(h, 0.4, { r: 0.125, iris: 0xffe36b, brow: 0x6f7c8e, tilt: 0.45, az: 0.5, el: 0.2 });
     const tuft = add(h, CONE(0.07, 0.2, 6), W, -0.12, 0.4, 0); tuft.rotation.z = 0.7;
     anim.push((t, _v, s) => { h.rotation.y = -s * 0.3; h.rotation.z = Math.sin(t * 2.3) * 0.03; });
+  },
+  hamal(p, anim) {
+    const VEST = 0x8a5a34, SH = 0xf3ead8;
+    humanBody(p, SH, SH);
+    add(p, S(0.325, 16, 12), VEST, -0.02, 0.12, 0).scale.set(0.84, 0.96, 1.1);
+    add(p, RB(0.5, 0.06, 0.66, 0.03), 0x5a3a20, 0.0, 0.0, 0, false); // kuşak
+    // sırtında semer ve küfe, üstünde ip bağlı çuvallar
+    const kufe = D(new THREE.Group()); kufe.position.set(-0.42, 0.42, 0); p.add(kufe);
+    add(kufe, RB(0.26, 0.62, 0.62, 0.08), 0x6b4a2e, 0, 0, 0);
+    add(kufe, RB(0.5, 0.08, 0.7, 0.03), 0xa0703e, -0.08, 0.32, 0);
+    add(kufe, RB(0.46, 0.34, 0.56, 0.1), 0xd9b98a, -0.1, 0.55, 0);
+    add(kufe, RB(0.36, 0.28, 0.44, 0.09), 0xc9a26e, -0.1, 0.84, 0.02);
+    for (const z of [-0.18, 0.18]) add(kufe, RB(0.5, 0.6, 0.03, 0.01), 0x7a5232, -0.1, 0.68, z, false);
+    anim.push((t, v) => { kufe.rotation.z = Math.sin(t * 6) * 0.04 * Math.min(1, v / 15); });
+    const h = humanHead(p);
+    eyes(h, 0.42, { r: 0.1, brow: 0x2b2019, tilt: -0.1, az: 0.36, el: 0.14 });
+    add(h, S(0.11, 12, 10), SKIN2, 0.42, -0.04, 0).scale.set(1, 0.9, 0.95);
+    for (const sd of [-1, 1]) { const m = add(h, CAP(0.06, 0.22), 0x2b2019, 0.38, -0.16, sd * 0.13, false); m.rotation.x = Math.PI / 2 + sd * 0.4; }
+    smile(h, 0x8a3b2e, 0.34, -0.21, 0.09, 1.5);
+    // başında yemeni
+    const sc = add(h, S(0.43, 16, 10), 0x3a5a3a, -0.04, 0.08, 0); sc.scale.set(0.98, 0.7, 1.04);
+    add(h, new THREE.TorusGeometry(0.4, 0.05, 6, 20), 0x2e4a2e, -0.02, 0.06, 0, false).rotation.x = Math.PI / 2;
+    anim.push((_t, _v, s) => { h.rotation.y = -s * 0.25; });
+  },
+  midyeci(p, anim) {
+    const SH = 0x1f2a44;
+    humanBody(p, SH, SH);
+    add(p, RB(0.06, 0.4, 0.5, 0.03), 0xffffff, 0.27, 0.16, 0, false); // önlük
+    // yanında midye tablası: siyah kabuklar, limon dilimleri
+    const tray = D(new THREE.Group()); tray.position.set(0.1, 0.06, -0.52); p.add(tray);
+    add(tray, C(0.34, 0.32, 0.06, 20), 0xd9d9e0, 0, 0, 0);
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = k === 8 ? 0 : 0.2; const m = add(tray, S(0.07, 8, 6), 0x1a1a24, Math.cos(a) * r, 0.06, Math.sin(a) * r); m.scale.set(1.4, 0.5, 0.8); m.rotation.y = a; }
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; const l = add(tray, C(0.06, 0.06, 0.03, 10), 0xffe14d, Math.cos(a) * 0.12, 0.1, Math.sin(a) * 0.12, false); l.rotation.x = 0.3; }
+    anim.push((t, v) => { tray.rotation.x = Math.sin(t * 7) * 0.05 * Math.min(1, v / 15); });
+    const h = humanHead(p);
+    eyes(h, 0.42, { r: 0.105, brow: 0x1a1410, tilt: 0.2, az: 0.36, el: 0.15 });
+    add(h, S(0.1, 12, 10), SKIN2, 0.42, -0.03, 0);
+    smile(h, 0x8a3b2e, 0.35, -0.19, 0.11, 2.1);
+    const hair = add(h, S(0.43, 16, 10), 0x1a1410, -0.08, 0.06, 0); hair.scale.set(0.92, 0.85, 1.03);
+    add(h, CONE(0.12, 0.2, 6), 0x1a1410, 0.18, 0.36, 0).rotation.z = -0.9; // kâkül
+    anim.push((t, _v, s) => { h.rotation.y = -s * 0.3; h.rotation.z = Math.sin(t * 3) * 0.03; });
   },
   kedi(p, anim) { cat(p, anim, { fur: 0xff9a3c, dark: 0xd96a1a, belly: 0xfff6e8, iris: 0x5fd35a, stripes: false, extra: 'bandana' }); },
   tekir(p, anim) { cat(p, anim, { fur: 0xa7a3a0, dark: 0x5d5863, belly: 0xf1ece6, iris: 0xffd21a, stripes: true, extra: 'goggles' }); },

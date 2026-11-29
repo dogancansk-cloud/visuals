@@ -29,7 +29,9 @@ import { Bosphorus, BG_SUN } from './bg/bosphorus';
 import { Particles } from './fx';
 import { Input } from './input';
 import { Audio } from './audio';
-import { CHARS, buildKart } from './characters';
+import { CHARS, buildKart, PAINTS, HATS, TRAILS, type Look } from './characters';
+import { shop, PLACE_BONUS } from './shop';
+import { adsAvailable, rewarded, interstitial, buyNoAds, restoreNoAds, noAdsPrice } from './ads';
 import { ICONS, ITEM_NAME, MiniMap, Msg, fmt } from './hud';
 
 const LAPS = 3;
@@ -198,6 +200,8 @@ const mini = new MiniMap($<HTMLCanvasElement>('#mini'), track);
 type State = 'title' | 'select' | 'count' | 'race' | 'done';
 let state: State = 'title', paused = false;
 let charIdx = Math.max(0, Math.min(CHARS.length - 1, Number(Q.get('char') ?? store.get('char') ?? 0) || 0));
+if (!shop.charOpen(charIdx) && !Q.has('char')) charIdx = 0;
+const myLook = () => shop.look(CHARS[charIdx].id);
 let diff = (store.get('diff') as 'kolay' | 'normal' | 'zor') || 'normal';
 audio.muted = store.get('mute') === '1';
 // ---- kupa: üç pist art arda, sıraya göre puan. Pist değişimi sayfayı yenilediği için durum oturumda saklanır.
@@ -253,13 +257,14 @@ function setupRace() {
   for (const k of karts) scene.remove(k.model.root);
   items.reset(); trails.reset();
   karts = []; ais = [];
-  const order = CHARS.map((_, i) => i).filter((i) => i !== charIdx);
-  const grid = CHARS.map((_, i) => i); const pSlot = 5;
+  // rakipler: kalan karakterlerden rastgele 7'si (kilitli yeni karakterler de rakip olarak çıkabilir)
+  const order = CHARS.map((_, i) => i).filter((i) => i !== charIdx).sort(() => Math.random() - 0.5);
+  const grid = [0, 1, 2, 3, 4, 5, 6, 7]; const pSlot = 5;
   const skills = diff === 'kolay' ? [0.2, 0.25, 0.3, 0.34, 0.38, 0.42, 0.45] : diff === 'zor' ? [0.8, 0.83, 0.86, 0.9, 0.93, 0.96, 1.0] : [0.5, 0.53, 0.56, 0.6, 0.64, 0.7, 0.75];
   let ai = 0;
   for (const slot of grid) {
     const isP = slot === pSlot, ci = isP ? charIdx : order[ai];
-    const k = new Kart(track, ci, isP, kartEvents);
+    const k = new Kart(track, ci, isP, kartEvents, isP ? myLook() : undefined);
     const row = Math.floor(slot / 2), side = slot % 2 ? 3.2 : -3.2;
     k.place0(track.L - 8 - row * 7.5, side);
     k.model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
@@ -278,7 +283,7 @@ function setupRace() {
 
 const kartEvents = {
   onBoost(k: Kart, level: number) {
-    burst(k, level >= 3 ? C.l3 : level === 2 ? C.l2 : C.l1, 10 + level * 8, 7);
+    burst(k, k.trail ? k.trail[0] : level >= 3 ? C.l3 : level === 2 ? C.l2 : C.l1, 10 + level * 8, 7);
     if (k !== player) return;
     fovKick = 4 + level * 3; shake = Math.max(shake, 0.1 + level * 0.07); flashV = 0.1 + level * 0.07;
     audio.boost(level);
@@ -352,17 +357,17 @@ function kartFx(k: Kart) {
   const close = k.pos.distanceToSquared(camera.position) < 70 * 70; if (!close) return;
   if (k.drifting && k.grounded) {
     const ready = k.boosts > 0;
-    const col = k.boosts >= 3 ? C.l3 : k.boosts === 2 ? C.l2 : k.boosts === 1 ? C.l1 : C.grey;
+    const col = k.trail && k.boosts > 0 ? k.trail[Math.floor(Math.random() * k.trail.length)] : k.boosts >= 3 ? C.l3 : k.boosts === 2 ? C.l2 : k.boosts === 1 ? C.l1 : C.grey;
     for (const sd of [-1, 1]) {
       const p = local(k, -0.8, 0.15, sd * 0.85);
       if (ready || k.boosts > 0) fx.emit(p.x, p.y, p.z, (Math.random() - 0.5) * 4, Math.random() * 3 + 1, (Math.random() - 0.5) * 4, col, 1, 0.22, 0.35, 12);
       // lastik dumanı: hıza göre yoğunlaşır, arkaya ve dışa savrulur
-      if (Math.random() < 0.35 + Math.min(0.5, k.speed / 60)) fx.emit(p.x, p.y + 0.15, p.z, -Math.cos(k.yaw) * 2 + (Math.random() - 0.5) * 1.5, 0.9 + Math.random() * 0.9, -Math.sin(k.yaw) * 2 + (Math.random() - 0.5) * 1.5, C.white, 0.34, 0.75 + Math.random() * 0.55, 0.55 + Math.random() * 0.3);
+      if (Math.random() < 0.35 + Math.min(0.5, k.speed / 60)) fx.emit(p.x, p.y + 0.15, p.z, -Math.cos(k.yaw) * 2 + (Math.random() - 0.5) * 1.5, 0.9 + Math.random() * 0.9, -Math.sin(k.yaw) * 2 + (Math.random() - 0.5) * 1.5, k.trail ? k.trail[(Math.random() * k.trail.length) | 0] : C.white, k.trail ? 0.5 : 0.34, 0.75 + Math.random() * 0.55, 0.55 + Math.random() * 0.3);
     }
   }
   if (k.boostT > 0) for (const e of k.model.exhaust) {
     const p = local(k, e.x, e.y, e.z), b = -12;
-    fx.emit(p.x, p.y, p.z, Math.cos(k.yaw) * b * 0.3 + (Math.random() - 0.5), Math.random(), Math.sin(k.yaw) * b * 0.3 + (Math.random() - 0.5), Math.random() < 0.5 ? C.flame : C.flame2, 1, 0.55, 0.22);
+    fx.emit(p.x, p.y, p.z, Math.cos(k.yaw) * b * 0.3 + (Math.random() - 0.5), Math.random(), Math.sin(k.yaw) * b * 0.3 + (Math.random() - 0.5), k.trail ? k.trail[(Math.random() * k.trail.length) | 0] : Math.random() < 0.5 ? C.flame : C.flame2, 1, 0.55, 0.22);
   } else if (k.speed > 2 && k.speed < 20 && Math.random() < 0.1) {
     const e = k.model.exhaust[0], p = local(k, e.x, e.y, e.z);
     fx.emit(p.x, p.y, p.z, 0, 0.8, 0, C.white, 0.2, 0.3, 0.4);
@@ -494,6 +499,9 @@ function onPlayerFinish() {
   if (!auto && !Q.has('at') && !onMeta) { newRec = !!rec.race && raceT < rec.race; if (!rec.race || raceT < rec.race) rec.race = raceT; }
   store.set('rec.' + PIST, JSON.stringify(rec)); msg.show('BİTTİ!', 'big');
   if (onMeta && room) room.setMe({ fin: onMeta.race });
+  // simit ödülü: yarışta elde tutulan simitler + sıra bonusu (otomatik sürüşte verilmez)
+  earned = auto && !Q.has('ads') ? 0 : player.simit + (PLACE_BONUS[player.place - 1] || 5); doubled = false; shop.add(earned);
+  if (shop.raceDone() % 6 === 0) adDue = true;
   ev(onMeta ? 'online_finish' : 'finish', { pist: PIST, place: player.place }); if (player.place === 1) ev(onMeta ? 'online_win' : 'win');
   playerAI = new AI(player, track, 0.7);
   const win = player.place === 1;
@@ -557,14 +565,28 @@ function makePortraits() {
   rt.dispose();
 }
 
+/** Reklamsız satın alma paneli */
+async function showNoAds() {
+  const price = await noAdsPrice();
+  menu.innerHTML = `<div class="panel"><h2>Reklamsız</h2>
+    <p>Tek seferlik <b>${price}</b>. Ara reklamlar kalkar; simit ikiye katlama ve günlük hediye reklam izlemeden gelir.</p>
+    <div class="row col"><button class="btn" id="naBuy">Satın al · ${price}</button><button class="btn alt" id="naRes">Satın almayı geri yükle</button><button class="btn ghost" id="naBack">Geri</button></div><div class="note" id="naNote"></div></div>`;
+  const note = $('#naNote');
+  $('#naBuy').onclick = async () => { note.textContent = 'Bekleniyor…'; if (await buyNoAds()) { ev('iap_noads'); showTitle(); } else note.textContent = 'Satın alma tamamlanmadı.'; };
+  $('#naRes').onclick = async () => { note.textContent = 'Kontrol ediliyor…'; if (await restoreNoAds()) showTitle(); else note.textContent = 'Bu Apple hesabında satın alma bulunamadı.'; };
+  $('#naBack').onclick = () => { audio.click(); showTitle(); };
+}
 function showTitle() {
   if (cup) endCup();
   state = 'title'; view = 'title'; paused = false; setHud(false); podium.hide(); setTod(0); weather.clear(); audio.rain(0);
   menu.innerHTML = `<div class="title"><div class="logo">BOSPHORUS<br>DRIFT<small>${PISTS[PIST].toLocaleUpperCase("tr")}</small></div>
     <div class="seg pist tpist">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div>
     <div class="row"><button class="btn" id="bPlay">Yarış</button><button class="btn on" id="bOn">Online</button><button class="btn alt" id="bHow">Nasıl oynanır</button></div>
-    </div><div class="corner l"><button class="btn ghost" id="bMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button></div><div class="corner r">${fsBtnHtml('bFs')}</div>`;
+    ${adsAvailable && shop.giftReady() ? `<div class="row"><button class="btn gift" id="bGift">🎁 Günlük hediye: 100 simit${shop.noAds ? '' : ' (reklam)'}</button></div>` : ''}
+    </div><div class="wallet t">🥯 <b>${shop.simit}</b></div><div class="corner l"><button class="btn ghost" id="bMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button></div><div class="corner r">${adsAvailable && !shop.noAds ? '<button class="btn ghost" id="bNoAds">Reklamsız</button>' : ''}${fsBtnHtml('bFs')}</div>`;
   bindFs('bFs', showTitle);
+  const gf = document.getElementById('bGift'); if (gf) gf.onclick = async () => { gf.setAttribute('disabled', ''); audio.start(); if (await rewarded()) { shop.takeGift(100); ev('ad_gift'); audio.boost(2); } showTitle(); };
+  const na = document.getElementById('bNoAds'); if (na) na.onclick = () => { audio.start(); audio.click(); void showNoAds(); };
   $('#bPlay').onclick = () => { audio.start(); audio.click(); if (mobile && fsCan && store.get('fs') === '1') void setFull(true); showSelect(); };
   $('#bHow').onclick = () => { audio.start(); audio.click(); showHelp(showTitle); };
   $('#bOn').onclick = () => { audio.start(); audio.click(); if (mobile && fsCan && store.get('fs') === '1') void setFull(true); showOnline(); };
@@ -597,7 +619,7 @@ function showOnline(note = '') {
   const me = (): PlayerInfo | null => {
     const n = ($<HTMLInputElement>('#oName').value || '').trim().slice(0, 12);
     if (n.length < 2) { say('Önce en az 2 harfli bir takma ad yaz.'); return null; }
-    store.set('name', n); return { name: n, char: charIdx, t: 0 };
+    store.set('name', n); return { name: n, char: charIdx, t: 0, look: myLook() };
   };
   const go = async (how: 'quick' | 'new' | 'join') => {
     audio.start(); audio.click(); const p = me(); if (!p) return;
@@ -650,13 +672,13 @@ function showLobby() {
     <div class="lcols"><div class="lcol">${m.pub ? '' : '<div class="row"><button class="btn ghost" id="lShare">Kodu paylaş</button></div>'}
     <div class="plist">${ids.map((id) => { const p = r.players[id]; return `<div class="pl${id === r.uid ? ' me' : ''}"><img src="${portraits[p.char] || ''}" alt=""><b>${esc(p.name)}</b>${id === m.host ? '<i>oda sahibi</i>' : ''}</div>`; }).join('')}<div class="pl empty">${ids.length}/8 oyuncu</div></div></div>
     <div class="lcol"><div class="lbl">Karakterin</div>
-    <div class="chips small">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
+    <div class="chips small">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}${shop.charOpen(i) ? '' : ' locked'}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
     <div class="lbl">Pist${host ? '' : `: ${PISTS[PIST]}`} · Bilgisayar rakipler${host ? '' : `: ${m.bots ? 'var' : 'yok'}`}</div>
     ${host ? `<div class="selRow"><div class="seg pist">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === m.pist ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div>
       <div class="seg"><button data-b="1" class="${m.bots ? 'sel' : ''}">Rakip var</button><button data-b="0" class="${m.bots ? '' : 'sel'}">Yok</button></div></div>` : ''}</div></div>
     <div class="note">${status}</div>
     <div class="row">${host && !m.pub && m.state === 'lobby' ? `<button class="btn" id="lGo"${busy.length ? ' disabled' : ''}>Başlat</button>` : ''}<button class="btn ghost" id="lLeave">Odadan çık</button></div></div>`;
-  menu.querySelectorAll<HTMLElement>('.chip').forEach((b) => (b.onclick = () => { charIdx = Number(b.dataset.i); store.set('char', String(charIdx)); audio.click(); r.setMe({ char: charIdx }); showLobby(); }));
+  menu.querySelectorAll<HTMLElement>('.chip').forEach((b) => (b.onclick = () => { if (!shop.charOpen(Number(b.dataset.i))) return; charIdx = Number(b.dataset.i); store.set('char', String(charIdx)); audio.click(); r.setMe({ char: charIdx, look: myLook() }); showLobby(); }));
   menu.querySelectorAll<HTMLElement>('.seg button[data-p]').forEach((b) => (b.onclick = () => { audio.click(); r.setMeta({ pist: b.dataset.p! }); }));
   menu.querySelectorAll<HTMLElement>('.seg button[data-b]').forEach((b) => (b.onclick = () => { audio.click(); r.setMeta({ bots: b.dataset.b === '1' }); }));
   const sh = document.getElementById('lShare');
@@ -683,7 +705,7 @@ function startOnlineRace(m: Meta) {
   for (const k of karts) scene.remove(k.model.root);
   items.reset(); trails.reset(); karts = []; ais = []; botSkill.clear();
   m.grid.forEach((g, slot) => {
-    const mine = g.id === r.uid, k = new Kart(track, g.char, mine, kartEvents);
+    const mine = g.id === r.uid, k = new Kart(track, g.char, mine, kartEvents, g.look);
     k.netId = g.id; k.label = g.bot ? '' : g.name; k.remote = !mine && !(g.bot && r.isHost);
     k.place0(track.L - 8 - Math.floor(slot / 2) * 7.5, slot % 2 ? 3.2 : -3.2);
     k.model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
@@ -761,28 +783,29 @@ const srRight = PIST === 'galata' ? new THREE.Vector3(SR.x - track.T.tower.x, 0,
   showroom.position.copy(SR);
 }
 let srKart: ReturnType<typeof buildKart> | null = null, srIdx = -1;
-function setShowroomKart(i: number) {
-  if (srIdx === i) return; srIdx = i;
+function setShowroomKart(i: number, force = false) {
+  if (srIdx === i && !force) return; srIdx = i;
   if (srKart) showroom.remove(srKart.root);
-  srKart = buildKart(CHARS[i]); srKart.root.position.y = 0.52; srKart.root.scale.setScalar(1.25);
+  srKart = buildKart(CHARS[i], shop.look(CHARS[i].id)); srKart.root.position.y = 0.52; srKart.root.scale.setScalar(1.25);
   srKart.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   showroom.add(srKart.root);
 }
 const STAT_NAMES = ['Hız', 'İvme', 'Yol tutuş'];
 function showSelect() {
   state = 'select'; podium.hide(); if (todNow) setTod(0); if (!portraits.length) makePortraits();
-  showroom.visible = true; setShowroomKart(charIdx);
+  showroom.visible = true; setShowroomKart(charIdx, true);
   for (const k of karts) k.model.root.visible = false;
-  const c = CHARS[charIdx];
+  const c = CHARS[charIdx], open = shop.charOpen(charIdx);
   menu.innerHTML = `<div class="cs">
-    <div class="selInfo"><small>KARAKTER ${charIdx + 1}/${CHARS.length}</small><h1>${c.name}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}
+    <div class="wallet">🥯 <b>${shop.simit}</b></div>
+    <div class="selInfo"><small>KARAKTER ${charIdx + 1}/${CHARS.length}</small><h1>${c.name}${open ? '' : ' 🔒'}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}
       ${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><div class="bars">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</div></div>`).join('')}
     </div>
     <button class="selArrow l" id="sPrev" aria-label="Önceki">‹</button><button class="selArrow r" id="sNext" aria-label="Sonraki">›</button>
     <div class="selBottom">
-      <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
+      <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}${shop.charOpen(i) ? '' : ' locked'}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
       <div class="selRow"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${(Object.keys(PISTS) as string[])[((Object.keys(PISTS) as string[]).indexOf(PIST) + 1) % 4]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
-      <button class="btn ghost" id="bBack">Geri</button><button class="btn" id="bGo">Başla</button></div>
+      <button class="btn ghost" id="bBack">Geri</button><button class="btn alt" id="bGar">Garaj</button>${open ? '<button class="btn" id="bGo">Başla</button>' : `<button class="btn" id="bUnlock"${shop.simit < (c.price || 0) ? ' disabled' : ''}>Aç · 🥯 ${c.price}</button>`}</div>
     </div></div>`;
   const pick = (i: number) => { charIdx = (i + CHARS.length) % CHARS.length; store.set('char', String(charIdx)); audio.click(); showSelect(); };
   menu.querySelectorAll<HTMLElement>('.chip').forEach((b) => (b.onclick = () => pick(Number(b.dataset.i))));
@@ -795,8 +818,54 @@ function showSelect() {
   }));
   $('#bBack').onclick = () => { audio.click(); showroom.visible = false; showTitle(); };
   menu.querySelectorAll<HTMLElement>('.seg button[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m as typeof mode; audio.click(); showSelect(); }));
-  $('#bGo').onclick = () => { audio.click(); if (mode === 'kupa') startCup(); else startCountdown(); };
+  const go = document.getElementById('bGo'); if (go) go.onclick = () => { audio.click(); if (mode === 'kupa') startCup(); else void raceWithAd(startCountdown); };
+  const un = document.getElementById('bUnlock'); if (un) un.onclick = () => { if (shop.buy('char:' + c.id, c.price || 0)) { audio.boost(3); ev('shop_char_' + c.id); showSelect(); } };
+  $('#bGar').onclick = () => { audio.click(); showGarage('paint'); };
 }
+// ---------------------------------------------------------------- Garaj
+type GTab = 'paint' | 'hat' | 'trail';
+let garPreview: Look | null = null;
+function showGarage(tab: GTab, sel?: string) {
+  state = 'select'; showroom.visible = true;
+  const ch = CHARS[charIdx], cur = shop.look(ch.id), prev: Look = { ...cur };
+  if (sel !== undefined) prev[tab] = sel || undefined;
+  garPreview = prev;
+  if (srKart) showroom.remove(srKart.root);
+  srKart = buildKart(ch, prev); srKart.root.position.y = 0.52; srKart.root.scale.setScalar(1.25); srIdx = -1;
+  srKart.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; }); showroom.add(srKart.root);
+  const list: { id: string; name: string; price: number; sw: string; key: string }[] =
+    tab === 'paint' ? PAINTS.map((p) => ({ id: p.id, name: p.name, price: p.price, key: `paint:${ch.id}:${p.id}`, sw: `linear-gradient(135deg,#${hex(p.color)} 55%,#${hex(p.accent)} 55%)` }))
+    : tab === 'hat' ? HATS.map((h) => ({ id: h.id, name: h.name, price: h.price, key: `hat:${h.id}`, sw: '' }))
+    : TRAILS.map((t) => ({ id: t.id, name: t.name, price: t.price, key: `trail:${t.id}`, sw: `linear-gradient(90deg,${t.colors.map((c) => '#' + hex(c)).join(',')})` }));
+  const pick = sel !== undefined ? sel : cur[tab] || '';
+  const it = list.find((x) => x.id === pick), owned = !it || shop.owns(it.key), equipped = (cur[tab] || '') === pick;
+  const HAT_ICON: Record<string, string> = { fes: '🟥', kasket: '🧢', gozluk: '🕶️', nazar: '🧿', tac: '👑' };
+  menu.innerHTML = `<div class="cs gar">
+    <div class="wallet">🥯 <b>${shop.simit}</b></div>
+    <div class="garPanel"><small>GARAJ · ${ch.name}</small>
+      <div class="seg gtabs">${(['paint', 'hat', 'trail'] as GTab[]).map((t) => `<button data-t="${t}" class="${t === tab ? 'sel' : ''}">${{ paint: 'Renk', hat: 'Aksesuar', trail: 'İz' }[t]}</button>`).join('')}</div>
+      <div class="glist">
+        <button class="gi${pick === '' ? ' sel' : ''}" data-id=""><i class="sw none"></i><span>${tab === 'paint' ? 'Orijinal' : 'Yok'}</span><em>${(cur[tab] || '') === '' ? '✓' : ''}</em></button>
+        ${list.map((x) => `<button class="gi${x.id === pick ? ' sel' : ''}" data-id="${x.id}"><i class="sw" style="${x.sw ? `background:${x.sw}` : ''}">${tab === 'hat' ? HAT_ICON[x.id] || '' : ''}</i><span>${x.name}</span><em>${(cur[tab] || '') === x.id ? '✓' : shop.owns(x.key) ? '' : '🥯 ' + x.price}</em></button>`).join('')}
+      </div>
+      ${tab === 'paint' ? '<p class="gnote">Renk bu karaktere özel; aksesuar ve iz bütün karakterlerde kullanılır.</p>' : ''}
+    </div>
+    <div class="selBottom"><div class="selRow">
+      <button class="btn ghost" id="gBack">Geri</button>
+      ${equipped ? '<button class="btn" disabled>Kullanılıyor</button>' : owned ? '<button class="btn" id="gUse">Kullan</button>' : `<button class="btn" id="gBuy"${shop.simit < it!.price ? ' disabled' : ''}>Satın al · 🥯 ${it!.price}</button>`}
+    </div>${!owned && shop.simit < it!.price ? `<div class="gnote c">${it!.price - shop.simit} simit daha lazım. Yarışlarda simit toplayarak kazanırsın.</div>` : ''}</div>
+  </div>`;
+  menu.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => (b.onclick = () => { audio.click(); showGarage(b.dataset.t as GTab); }));
+  menu.querySelectorAll<HTMLElement>('.gi').forEach((b) => (b.onclick = () => { audio.click(); showGarage(tab, b.dataset.id!); }));
+  const use = () => { const l = shop.look(ch.id); if (pick) l[tab] = pick; else delete l[tab]; shop.setLook(ch.id, l); audio.lap(); showGarage(tab); };
+  const ub = document.getElementById('gUse'); if (ub) ub.onclick = use;
+  const bb = document.getElementById('gBuy'); if (bb) bb.onclick = () => { if (it && shop.buy(it.key, it.price)) { ev('shop_' + tab + '_' + it.id); use(); } };
+  $('#gBack').onclick = () => { audio.click(); garPreview = null; setShowroomKart(charIdx, true); showSelect(); };
+}
+const hex = (c: number) => c.toString(16).padStart(6, '0');
+/** her 6 bitirilen yarışta bir, sıradaki yarıştan önce ara reklam (uygulamada; Reklamsız'da yok) */
+let adDue = false, earned = 0, doubled = false;
+async function raceWithAd(start: () => void) { if (adDue && adsAvailable) { adDue = false; await interstitial(); } start(); }
 // ---------------------------------------------------------------- kupa
 function startCup() {
   cup = { order: ['galata', 'kc', 'sa', 'bg'], i: 0, pts: CHARS.map(() => 0), char: charIdx, diff, done: -1, last: CHARS.map(() => 0) };
@@ -872,6 +941,16 @@ function showPause() {
 }
 function resume() { paused = false; menu.innerHTML = ''; audio.music(true); last = performance.now(); }
 /** yarış bitince: kürsü sahnesi, altta kısa özet; "Sonuçlar" ile tablo açılır */
+/** yarış sonu simit satırı ve "ikiye katla" düğmesi */
+function rewardHtml() {
+  if (!earned) return '';
+  const can = adsAvailable && !doubled;
+  return `<div class="reward">🥯 <b>+${doubled ? earned * 2 : earned}</b> simit${can ? ` <button class="btn mini" id="x2">${shop.noAds ? 'İkiye katla' : '▶ Reklam izle, ikiye katla'}</button>` : doubled ? ' <span class="x2ok">ikiye katlandı</span>' : ''}</div>`;
+}
+function bindReward(redraw: () => void) {
+  const b = document.getElementById('x2'); if (!b) return;
+  b.onclick = async () => { b.setAttribute('disabled', ''); audio.click(); if (await rewarded()) { shop.add(earned); doubled = true; ev('ad_x2'); audio.boost(2); } redraw(); };
+}
 function showPodium() {
   $('#hud').classList.add('hide');
   const order = [...karts].sort((a, b) => a.place - b.place), top = order.slice(0, 3), me = player.place;
@@ -879,24 +958,27 @@ function showPodium() {
   if (me <= 3) life.fireworks(SR);
   menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? 'Kazandın! 🏆' : me <= 3 ? `Kürsüdesin: ${me}. oldun!` : `${me}. oldun`}</h2>
     <div class="podnames">${top.map((k, i) => `<span class="${k === player ? 'me' : ''}"><b>${i + 1}</b>${esc(nm(k))}</span>`).join('')}</div>
-    <div class="row"><button class="btn" id="pdRes">Sonuçlar</button></div></div>`;
+    ${rewardHtml()}<div class="row"><button class="btn" id="pdRes">Sonuçlar</button></div></div>`;
   $('#pdRes').onclick = () => { audio.click(); showResults(); resLast = ''; };
+  bindReward(() => { podium.hide(); showPodium(); });
 }
 function showResults() {
   $('#hud').classList.add('hide');
   const recLine = onMeta ? '' : `<div class="recline">${newRec ? '<b class="nr">Yeni rekor!</b> ' : ''}Süren <b>${fmt(player.finishTime)}</b>${myBestLap ? ` · en iyi turun <b>${fmt(myBestLap)}</b>` : ''}${rec.race && !newRec && rec.race < player.finishTime - 0.005 ? ` · rekorun ${fmt(rec.race)}` : ''}</div>`;
   if (cup && !onMeta) {
     const last = cup.i >= cup.order.length - 1;
-    menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2><table class="res" id="resT">${resRows()}</table>${recLine}
+    menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
       <div class="row"><button class="btn" id="cNext">${last ? 'Kupa töreni' : `Sonraki: ${PISTS[cup.order[cup.i + 1] as keyof typeof PISTS]}`}</button><button class="btn ghost" id="cQuit">Kupadan çık</button></div></div>`;
-    $('#cNext').onclick = () => { audio.click(); cupCommit(); if (!cup) return; if (last) showCupFinal(); else { cup.i++; cupStore.set(cup); cupGo(); } };
+    $('#cNext').onclick = () => { audio.click(); cupCommit(); if (!cup) return; if (last) showCupFinal(); else { cup.i++; cupStore.set(cup); void raceWithAd(cupGo); } };
     $('#cQuit').onclick = () => { audio.click(); audio.music(false); endCup(); showTitle(); };
+    bindReward(showResults);
     return;
   }
-  menu.innerHTML = `<div class="panel"><h2>${player.place === 1 ? 'Kazandın! 🏆' : 'Yarış bitti'}</h2><table class="res" id="resT">${resRows()}</table>${recLine}
-    <div class="row">${onMeta ? '<button class="btn" id="rLobby">Lobiye dön</button><button class="btn ghost" id="rLeave">Odadan çık</button>' : '<button class="btn" id="rAgain">Tekrar yarış</button><button class="btn alt" id="rSel">Karakter seç</button>'}</div><div class="credit">© 2026 Doğancan Işık · Bosphorus Drift · ilk sürüm</div></div>`;
-  if (onMeta) { $('#rLobby').onclick = () => { audio.click(); room?.backToLobby(); showLobby(); }; $('#rLeave').onclick = () => { audio.click(); leaveRoom(); }; return; }
-  $('#rAgain').onclick = () => { audio.click(); startCountdown(); };
+  menu.innerHTML = `<div class="panel"><h2>${player.place === 1 ? 'Kazandın! 🏆' : 'Yarış bitti'}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
+    <div class="row">${onMeta ? '<button class="btn" id="rLobby">Lobiye dön</button><button class="btn ghost" id="rLeave">Odadan çık</button>' : '<button class="btn" id="rAgain">Tekrar yarış</button><button class="btn alt" id="rSel">Karakter seç</button>'}</div><div class="credit">© 2026 Doğancan Işık · Bosphorus Drift · 1.1</div></div>`;
+  if (onMeta) { bindReward(showResults); $('#rLobby').onclick = () => { audio.click(); room?.backToLobby(); showLobby(); }; $('#rLeave').onclick = () => { audio.click(); leaveRoom(); }; return; }
+  bindReward(showResults);
+  $('#rAgain').onclick = () => { audio.click(); void raceWithAd(startCountdown); };
   $('#rSel').onclick = () => { audio.click(); audio.music(false); showSelect(); };
 }
 /** sonuç tablosu: diğerleri bitirdikçe dereceleri yazılır, yoldakiler kalan turu gösterir */
@@ -1024,7 +1106,7 @@ setLoad(1, 'Hazır!');
 setTimeout(() => $('#loading').remove(), 250);
 if (Q.has('sel')) { audio.start(); showSelect(); } else if (cup) showCupIntro(); else if (Q.has('oda')) showOnline(myName() ? '' : 'Odaya katılmak için takma adını yaz, sonra “Kodla katıl”a dokun.'); else showTitle();
 // pist değişimi sonrası odaya kendiliğinden geri dön
-if (Q.has('oda') && myName()) void (async () => { try { const n = await within(ensureNet()), r = await within(Room.join(n, Q.get('oda')!, { name: myName(), char: charIdx, t: 0 })); if (r instanceof Room) { ev('room_link'); enterRoom(r); } else showOnline(r === 'full' ? 'Oda dolu (8 kişi).' : 'Bu kodla bir oda yok.'); } catch { showOnline('Bağlanılamadı. İnternetini kontrol edip tekrar dene.'); } })();
+if (Q.has('oda') && myName()) void (async () => { try { const n = await within(ensureNet()), r = await within(Room.join(n, Q.get('oda')!, { name: myName(), char: charIdx, t: 0, look: myLook() })); if (r instanceof Room) { ev('room_link'); enterRoom(r); } else showOnline(r === 'full' ? 'Oda dolu (8 kişi).' : 'Bu kodla bir oda yok.'); } catch { showOnline('Bağlanılamadı. İnternetini kontrol edip tekrar dene.'); } })();
 if (Q.has('skip')) { audio.muted = true; startCountdown(); }
 requestAnimationFrame(frame);
 (window as unknown as Record<string, unknown>).__bd = { items, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; } };

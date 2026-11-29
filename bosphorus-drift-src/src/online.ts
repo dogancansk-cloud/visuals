@@ -3,10 +3,10 @@
 // Bilgisayar rakipleri oda sahibinin cihazı sürer. İsabetleri her zaman isabet alan taraf kendi cihazında uygular.
 import type { Backend } from './net';
 import type { Kart, ItemKind } from './kart';
-import { CHARS } from './characters';
+import { type Look, CHARS } from './characters';
 
-export interface PlayerInfo { name: string; char: number; t: number; /** bitirdiği (ya da bıraktığı) son yarışın numarası */ fin?: number }
-export interface GridEntry { id: string; char: number; bot: boolean; name: string; skill: number }
+export interface PlayerInfo { name: string; char: number; t: number; /** Garaj görünümü */ look?: Look; /** bitirdiği (ya da bıraktığı) son yarışın numarası */ fin?: number }
+export interface GridEntry { id: string; char: number; bot: boolean; name: string; skill: number; look?: Look }
 export interface Meta { host: string; pist: string; bots: boolean; pub: boolean; state: 'lobby' | 'race'; startAt: number; grid: GridEntry[] | null; race: number; autoAt: number; /** lobiye dönüldükten sonra hâlâ yarışanların bekleneceği son an */ holdTo?: number }
 export type NetEvent = { k: 'use'; id: string; it: ItemKind | 'throw'; j: number } | { k: 'hit'; v: string; by: string; o: string };
 
@@ -116,7 +116,7 @@ export class Room {
   start() {
     if (!this.isHost || !this.meta || this.racing().length) return;
     const ids = Object.keys(this.players).sort((a, b) => this.players[a].t - this.players[b].t).slice(0, MAX_P);
-    const grid: GridEntry[] = ids.map((id) => ({ id, char: this.players[id].char, bot: false, name: this.players[id].name, skill: 0 }));
+    const grid: GridEntry[] = ids.map((id) => ({ id, char: this.players[id].char, bot: false, name: this.players[id].name, skill: 0, look: this.players[id].look || {} }));
     if (this.meta.bots) {
       const used = new Set(grid.map((g) => g.char)), free = CHARS.map((_, i) => i).filter((i) => !used.has(i));
       const n = MAX_P - grid.length;

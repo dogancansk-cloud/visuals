@@ -204,3 +204,19 @@ h2 { margin: 0 0 12px; font-size: 26px; font-weight: 900; }
 /* kısa ekranda pist seçimi tek düğme: dokundukça sıradaki piste geçer */
 .seg.narrow { display: none; }
 @media (max-height: 460px) { .selRow .seg.pist.wide { display: none; } .selRow .seg.narrow { display: inline-flex; } .selRow .seg button { white-space: nowrap; } }
+
+/* Garaj, cüzdan, ödül */
+.wallet { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); background: rgba(255,248,238,.92); border: 3px solid #fff; border-radius: 999px; padding: 6px 14px; font-weight: 900; color: var(--ink); font-size: 18px; box-shadow: 0 4px 0 rgba(60,58,71,.15); z-index: 3; }
+.wallet.t { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); right: calc(14px + env(safe-area-inset-right)); }
+.chip.locked img { filter: grayscale(1) brightness(.75); } .chip.locked::after { content: '🔒'; position: absolute; right: 2px; bottom: 0; font-size: 15px; } .chip { position: relative; }
+.garPanel { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: min(330px, 46vw); max-height: calc(100% - 120px); display: flex; flex-direction: column; gap: 8px; background: rgba(255,248,238,.94); border: 4px solid #fff; border-radius: 24px; padding: 12px 14px; box-shadow: 0 6px 0 rgba(60,58,71,.15); }
+.garPanel small { font-weight: 900; letter-spacing: .08em; opacity: .6; font-size: 12px; }
+.gtabs { margin: 0; align-self: flex-start; }
+.glist { overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 2px; }
+.gi { display: flex; align-items: center; gap: 8px; border: 2px solid transparent; background: #fff; border-radius: 14px; padding: 6px 8px; font-weight: 800; font-size: 13px; color: var(--ink); text-align: left; min-width: 0; }
+.gi span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gi em { font-style: normal; font-size: 11px; opacity: .75; white-space: nowrap; }
+.gi.sel { border-color: var(--sky); } .gi .sw { width: 26px; height: 26px; border-radius: 8px; flex: none; background: #eee; display: grid; place-items: center; font-style: normal; font-size: 16px; } .gi .sw.none { background: repeating-linear-gradient(45deg,#eee 0 5px,#fff 5px 10px); }
+.gnote { margin: 0; font-size: 12px; opacity: .7; font-weight: 700; } .gnote.c { text-align: center; background: rgba(255,248,238,.9); border-radius: 12px; padding: 4px 10px; margin-top: 6px; opacity: 1; }
+.reward { margin: 8px 0 4px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; } .x2ok { color: #2a9d55; font-size: 14px; }
+.btn.mini { font-size: 14px; padding: 6px 14px; border-width: 3px; } .btn.gift { background: #ffb02e; font-size: 16px; padding: 8px 18px; }
+@media (max-height: 460px) { .garPanel { max-height: calc(100% - 80px); width: min(360px, 48vw); padding: 8px 10px; } .glist { gap: 4px; } .gi { padding: 4px 6px; font-size: 12px; } .reward { margin: 2px 0; font-size: 15px; } .wallet { font-size: 15px; padding: 4px 10px; } }
