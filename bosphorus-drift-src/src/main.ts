@@ -585,7 +585,7 @@ function showTitle() {
     ${adsAvailable && shop.giftReady() ? `<div class="row"><button class="btn gift" id="bGift">🎁 Günlük hediye: 100 simit${shop.noAds ? '' : ' (reklam)'}</button></div>` : ''}
     </div><div class="wallet t">🥯 <b>${shop.simit}</b></div><div class="corner l"><button class="btn ghost" id="bMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button></div><div class="corner r">${adsAvailable && !shop.noAds ? '<button class="btn ghost" id="bNoAds">Reklamsız</button>' : ''}${fsBtnHtml('bFs')}</div>`;
   bindFs('bFs', showTitle);
-  const gf = document.getElementById('bGift'); if (gf) gf.onclick = async () => { gf.setAttribute('disabled', ''); audio.start(); if (await rewarded()) { shop.takeGift(100); ev('ad_gift'); audio.boost(2); } showTitle(); };
+  const gf = document.getElementById('bGift'); if (gf) gf.onclick = async () => { gf.setAttribute('disabled', ''); audio.start(); if (await rewarded('gift')) { shop.takeGift(100); ev('ad_gift'); audio.boost(2); } showTitle(); };
   const na = document.getElementById('bNoAds'); if (na) na.onclick = () => { audio.start(); audio.click(); void showNoAds(); };
   $('#bPlay').onclick = () => { audio.start(); audio.click(); if (mobile && fsCan && store.get('fs') === '1') void setFull(true); showSelect(); };
   $('#bHow').onclick = () => { audio.start(); audio.click(); showHelp(showTitle); };

@@ -9,7 +9,10 @@ const fake = new URLSearchParams(location.search).get('ads') === 'test';
 export const adsAvailable = native || fake;
 
 /** AdMob birim kimlikleri (Doğancan'ın AdMob hesabından). Boşken Google'ın deneme birimleri kullanılır. */
-const UNITS = { rewarded: '', interstitial: '' };
+// AdMob: uygulama ca-app-pub-4281493374925051~3742171866 (Info.plist GADApplicationIdentifier)
+const UNITS = { rewarded: 'ca-app-pub-4281493374925051/6176763512', gift: 'ca-app-pub-4281493374925051/4233126452', interstitial: 'ca-app-pub-4281493374925051/6535856168' };
+/** ?ads=testunit: gerçek uygulamada Google'ın test reklamlarını göster */
+const testUnits = new URLSearchParams(location.search).has('testunit');
 const TEST = { rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' };
 export const PRODUCT_NOADS = 'com.dogancansk.bosphorusdrift.reklamsiz';
 
@@ -19,7 +22,7 @@ function init() {
   return (ready ??= (async () => {
     const A = cap!.Plugins.AdMob; if (!A) return;
     try { await A.trackingAuthorizationStatus?.().then((s: { status: string }) => (s.status === 'notDetermined' ? A.requestTrackingAuthorization?.() : null)); } catch { /* izin penceresi yok */ }
-    await A.initialize({ initializeForTesting: !UNITS.rewarded });
+    await A.initialize({ initializeForTesting: testUnits });
   })().catch((e) => console.warn('[ads]', e)));
 }
 
@@ -33,14 +36,14 @@ function fakeAd(label: string): Promise<boolean> {
 }
 
 /** ödüllü reklam: izlendiyse true. Reklamsız alındıysa reklamsız hemen true. */
-export async function rewarded(): Promise<boolean> {
+export async function rewarded(kind: 'x2' | 'gift' = 'x2'): Promise<boolean> {
   if (shop.noAds) return true;
   if (fake) return fakeAd('ödüllü');
   if (!native) return false;
   await init();
   const A = cap!.Plugins.AdMob; if (!A) return false;
   try {
-    await A.prepareRewardVideoAd({ adId: UNITS.rewarded || TEST.rewarded });
+    await A.prepareRewardVideoAd({ adId: testUnits ? TEST.rewarded : kind === 'gift' ? UNITS.gift : UNITS.rewarded });
     const r = await A.showRewardVideoAd();
     return !!r;
   } catch (e) { console.warn('[ads]', e); return false; }
@@ -52,7 +55,7 @@ export async function interstitial() {
   if (!native) return;
   await init();
   const A = cap!.Plugins.AdMob; if (!A) return;
-  try { await A.prepareInterstitial({ adId: UNITS.interstitial || TEST.interstitial }); await A.showInterstitial(); } catch (e) { console.warn('[ads]', e); }
+  try { await A.prepareInterstitial({ adId: testUnits ? TEST.interstitial : UNITS.interstitial }); await A.showInterstitial(); } catch (e) { console.warn('[ads]', e); }
 }
 
 // ---------------------------------------------------------------- satın alma (StoreKit)
