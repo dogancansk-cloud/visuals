@@ -108,7 +108,7 @@ html[data-theme="acik"] #app .ui .hud .stat.money .v{color:#b88a00}
 #app .ui .chip.late b{color:var(--crit)}
 #app .ui .chip.streak{background:var(--ns-acc)!important;color:var(--ns-acc-ink)!important}
 #app .ui .chip.streak b{color:var(--ns-acc-ink)}
-#app .ui .sheet{background:var(--ns-bg);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--ns-line);border-radius:26px 26px 0 0;margin-bottom:calc(-10px - env(safe-area-inset-bottom,0px));padding:10px 20px max(24px,env(safe-area-inset-bottom,0px));gap:14px;color:var(--ns-ink);max-height:min(62%,560px)}
+#app .ui .sheet{background:var(--ns-bg);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--ns-line);border-radius:26px 26px 0 0;margin-bottom:calc(-10px - env(safe-area-inset-bottom,0px));padding:10px 20px calc(max(14px,env(safe-area-inset-bottom,0px)) + 30px);gap:14px;color:var(--ns-ink);max-height:min(62%,560px)}
 @media (min-width:700px){#app .ui .sheet{border-radius:22px;margin-bottom:0}}
 .ns-ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .ns-ph h2{margin:0;font:800 28px/1 var(--display);color:var(--ns-ink)}
@@ -795,7 +795,7 @@ const SFX=(()=>{let ac=null,master=null,eng=null,nb=null;
     env(g,t0,Math.min(.03,dur/4),pk,dur);o.connect(g);g.connect(dest||master);o.start(t0);o.stop(t0+dur+.05)}
   function lp(f){const x=ac.createBiquadFilter();x.type='lowpass';x.frequency.value=f;x.connect(master);return x}
   return{
-    resume(){const a=init();if(a&&a.state==='suspended')a.resume().catch(()=>{});if(a)MUS.boot(a)},
+    resume(){const a=init();if(a&&a.state==='suspended')a.resume().catch(()=>{});if(a){MUS.boot(a);SONG.boot(a)}},
     setOn(v){SND_ON=v;if(master)master.gain.setTargetAtTime(v?.8:0,ac.currentTime,.05);if(v)this.resume()},
     bell(){if(!ok())return;const n=ac.currentTime;[0,.22].forEach(o=>{tone('sine',880,n+o,.55,.2);tone('triangle',1318.5,n+o,.55,.12)})},
     depart(){if(!ok())return;const n=ac.currentTime,f=lp(1500); // taksi teknesinin "düt düt" kornası
@@ -849,6 +849,29 @@ const MUS=(()=>{let ac=null,bus=null,timer=null,wind=null,nextGull=0,nextHorn=0,
       const surf=loop(noise(4,false),'bandpass',900,.4,.006);swell(surf.g,.006,.005,.13); // köpük hışırtısı
       wind=loop(noise(4,false),'bandpass',500,.8,.004);nextGull=ac.currentTime+4;nextHorn=ac.currentTime+25;timer=setInterval(tick,200)},
     setOn(v){MUS_ON=v;try{localStorage.setItem(MUS_KEY,v?'1':'0')}catch(_){}if(bus)bus.gain.setTargetAtTime(v?1:0,ac.currentTime,.3)}
+  }})();
+/* ---------- Müzik (isteğe bağlı): hareketli, yaz esintili pop-funk; G majör, 112 bpm, kodla üretilir ---------- */
+const SONG_KEY='bt-song';let SONG_ON=true;try{if(localStorage.getItem(SONG_KEY)==='0')SONG_ON=false}catch(_){}
+const SONG=(()=>{let ac=null,bus=null,nb=null,next=0,step=0,timer=null;
+  const F=m=>440*Math.pow(2,(m-69)/12),BPM=112,ST=60/BPM/4;
+  const CH=[[55,59,62],[52,55,59],[52,55,60],[54,57,62]],BS=[43,40,36,38];
+  const A=[[71,-1,74,-1,76,-1,74,71,-1,69,-1,67,69,-1,71,-1],[67,-1,-1,69,71,-1,69,-1,67,-1,64,-1,67,-1,-1,-1],[72,-1,71,-1,69,-1,67,-1,69,-1,71,72,74,-1,-1,-1],[74,-1,76,-1,74,-1,72,71,69,-1,-1,-1,62,-1,66,-1]];
+  const B=[[79,-1,-1,76,-1,74,76,-1,79,-1,81,-1,79,-1,76,-1],[76,-1,74,-1,71,-1,74,-1,76,-1,-1,-1,-1,-1,71,-1],[72,-1,76,-1,79,-1,76,-1,74,-1,72,-1,71,-1,72,-1],[74,-1,-1,-1,78,-1,-1,-1,79,-1,-1,-1,-1,-1,-1,-1]];
+  const SEC=['A','B','A','i'],BASS=[1,0,0,2,0,0,1,0,1,0,2,0,0,0,1,0];
+  function pl(f,t,d,type,v,att){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(att||.008));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.03)}
+  function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(48,t+.11);g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.18)}
+  function hiss(t,hp,v,d){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*.4);s.stop(t+d+.02)}
+  function sched(){if(!ac||!SONG_ON)return;while(next<ac.currentTime+.25){const t=next,i=step%16,bar=(step>>4)%4,sec=SEC[(step>>6)%4],ch=CH[bar];
+      if(i%4===0)kick(t);if(i===4||i===12)hiss(t,1500,.12,.12);if(i%4===2)hiss(t,7000,.05,.05);else if(i%2===1)hiss(t,8000,.018,.03);
+      if(BASS[i])pl(F(BS[bar]+(BASS[i]===2?12:0)),t,ST*1.8,'triangle',.2);
+      if(i%4===2)ch.forEach(m=>{pl(F(m+12),t,.16,'triangle',.035);pl(F(m+12)*2,t,.1,'sine',.012)});
+      if(sec!=='i'){const n=(sec==='A'?A:B)[bar][i];if(n>0){pl(F(n),t,ST*2.4,'sine',.07,.005);pl(F(n)*2,t,ST*1.2,'triangle',.018,.005)}}
+      next+=ST;step++}}
+  return{
+    boot(a){if(ac)return;ac=a;bus=ac.createGain();bus.gain.value=SONG_ON?.55:0;bus.connect(ac.destination);
+      nb=ac.createBuffer(1,ac.sampleRate*.5|0,ac.sampleRate);const d=nb.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+      next=ac.currentTime+.3;timer=setInterval(sched,100)},
+    setOn(v){SONG_ON=v;try{localStorage.setItem(SONG_KEY,v?'1':'0')}catch(_){}if(!ac)return;bus.gain.setTargetAtTime(v?.55:0,ac.currentTime,.3);if(v){next=Math.max(next,ac.currentTime+.1)}}
   }})();
 function playPierBell(){SFX.resume();SFX.bell()}
 document.addEventListener('pointerdown',()=>SFX.resume(),{passive:true});
@@ -2220,6 +2243,7 @@ function renderSet(){if(!setMode)return;const ing=setMode==='pause';
   h+=`<div class="ns-box">
    <div class="ns-row"><span>${t('Ses efektleri','Sound effects')}</span><button class="ns-sw" type="button" data-s="snd" aria-pressed="${SND_ON}" aria-label="${t('Ses efektleri','Sound effects')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Pil tasarrufu','Battery saver')}</span><button class="ns-sw" type="button" data-s="eco" aria-pressed="${ECO}" aria-label="${t('Pil tasarrufu','Battery saver')}"><i></i></button></div>
+   <div class="ns-row"><span>${t('Müzik','Music')}</span><button class="ns-sw" type="button" data-s="song" aria-pressed="${SONG_ON}" aria-label="${t('Müzik','Music')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Deniz sesi','Sea ambience')}</span><button class="ns-sw" type="button" data-s="mus" aria-pressed="${MUS_ON}" aria-label="${t('Deniz sesi','Sea ambience')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Gün saati','Time of day')}</span>${seg('tod',[[0,t('Oto','Auto')],[1,t('Gündüz','Day')],[2,t('Akşam','Sunset')],[3,t('Gece','Night')]],todMode)}</div>
    <div class="ns-row"><span>${t('Dil','Language')}</span>${seg('lang',[['tr','TR'],['en','EN']],LANG)}</div>
@@ -2234,6 +2258,7 @@ $('setB').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
   if(a==='close'||a==='resume')return closeSet();
   if(a==='snd'){SFX.setOn(!SND_ON);try{localStorage.setItem(SND_KEY,SND_ON?'1':'0')}catch(_){}sndUI()}
   if(a==='mus'){MUS.setOn(!MUS_ON);SFX.resume()}
+  if(a==='song'){SONG.setOn(!SONG_ON);SFX.resume()}
   if(a==='eco'){ECO=!ECO;try{localStorage.setItem('bt-eco',ECO?'1':'0')}catch(_){}resize();renderSet();return}
   if(a==='tod'){todMode=+b.dataset.v;$('todBtn').textContent=todLabel();miniBase=null}
   if(a==='lang')setLang(b.dataset.v);
