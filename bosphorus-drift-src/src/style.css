@@ -131,7 +131,7 @@ h2 { margin: 0 0 12px; font-size: 26px; font-weight: 900; }
 .selRow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .selRow .seg { margin: 0; background: rgba(255, 248, 238, .85); }
 @media (max-height: 460px) { .selInfo { padding: 8px 12px; top: 8px; width: 230px; } .selInfo h1 { font-size: 24px; } .stat { font-size: 12px; } .stat span { width: 62px; } .bars i { height: 9px; } .selInfo p { display: none; } .stat { margin: 3px 0; } .chip { width: 48px; height: 48px; border-radius: 14px; } .selRow .btn { padding: 8px 18px; font-size: 18px; } .selArrow { top: 36%; } }
-@media (max-width: 560px) and (orientation: portrait) { .selInfo { width: auto; right: 22px; } .selArrow { top: 52%; } .selArrow.l { left: 16px; } }
+@media (max-width: 560px) and (orientation: portrait) { .selInfo { width: auto; right: 22px; } .selArrow { top: 40%; z-index: 2; } .selArrow.l { left: 16px; } }
 
 .corner { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); pointer-events: auto; }
 .corner.l { left: calc(14px + env(safe-area-inset-left)); } .corner.r { right: calc(14px + env(safe-area-inset-right)); }
@@ -220,3 +220,16 @@ h2 { margin: 0 0 12px; font-size: 26px; font-weight: 900; }
 .reward { margin: 8px 0 4px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; } .x2ok { color: #2a9d55; font-size: 14px; }
 .btn.mini { font-size: 14px; padding: 6px 14px; border-width: 3px; } .btn.gift { background: #ffb02e; font-size: 16px; padding: 8px 18px; }
 @media (max-height: 460px) { .garPanel { max-height: calc(100% - 80px); width: min(360px, 48vw); padding: 8px 10px; } .glist { gap: 4px; } .gi { padding: 4px 6px; font-size: 12px; } .reward { margin: 2px 0; font-size: 15px; } .wallet { font-size: 15px; padding: 4px 10px; } }
+
+/* karakter şeridi: sığmazsa yana kayar, seçili karakter ortaya gelir */
+.selBottom .chips { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 12px 10px 8px; margin: -12px 0 -8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+.selBottom .chips::-webkit-scrollbar { display: none; }
+.selBottom .chip { flex: none; scroll-snap-align: center; }
+/* ters kontrol: direksiyon sağda, düğmeler solda */
+body.flipc #tSteer { left: auto; right: 0; }
+body.flipc #tSteer .hint { left: auto; right: calc(26px + env(safe-area-inset-right)); }
+body.flipc #tDrift { right: auto; left: calc(104px + env(safe-area-inset-left)); }
+body.flipc #tGas { right: auto; left: calc(18px + env(safe-area-inset-left)); }
+body.flipc #tItem { right: auto; left: calc(26px + env(safe-area-inset-left)); }
+body.flipc #tBrake { right: auto; left: calc(104px + env(safe-area-inset-left)); }
+@media (pointer: coarse) { body.flipc #spd { left: auto; right: calc(24px + env(safe-area-inset-right)); } }
