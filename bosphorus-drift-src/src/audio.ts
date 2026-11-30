@@ -1,4 +1,9 @@
-// Ses: tamamen Web Audio ile üretilir (dosya yok). Motor, drift, turbo, efektler ve Hicaz makamında küçük bir döngü.
+// Ses: tamamen Web Audio ile üretilir (dosya yok). Motor, drift, turbo, efektler ve müzik (Boğaz Taksi'nin parçası)
+// Boğaz Taksi müziği (bogaz_taksi.html, SONG modülü): MIDI nota numaraları, -1 = sus
+const CH = [[55, 59, 62], [52, 55, 59], [52, 55, 60], [54, 57, 62]], BS = [43, 40, 36, 38];
+const MA = [[71, -1, 74, -1, 76, -1, 74, 71, -1, 69, -1, 67, 69, -1, 71, -1], [67, -1, -1, 69, 71, -1, 69, -1, 67, -1, 64, -1, 67, -1, -1, -1], [72, -1, 71, -1, 69, -1, 67, -1, 69, -1, 71, 72, 74, -1, -1, -1], [74, -1, 76, -1, 74, -1, 72, 71, 69, -1, -1, -1, 62, -1, 66, -1]];
+const MB = [[79, -1, -1, 76, -1, 74, 76, -1, 79, -1, 81, -1, 79, -1, 76, -1], [76, -1, 74, -1, 71, -1, 74, -1, 76, -1, -1, -1, -1, -1, 71, -1], [72, -1, 76, -1, 79, -1, 76, -1, 74, -1, 72, -1, 71, -1, 72, -1], [74, -1, -1, -1, 78, -1, -1, -1, 79, -1, -1, -1, -1, -1, -1, -1]];
+const SEC = ['A', 'B', 'A', 'i'], BASS = [1, 0, 0, 2, 0, 0, 1, 0, 1, 0, 2, 0, 0, 0, 1, 0];
 export class Audio {
   ctx: AudioContext | null = null;
   private master!: GainNode; private sfx!: GainNode; private musicG!: GainNode;
@@ -14,7 +19,7 @@ export class Audio {
     const ctx = (this.ctx = new C());
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(ctx.destination);
     this.sfx = ctx.createGain(); this.sfx.gain.value = 0.7; this.sfx.connect(this.master);
-    this.musicG = ctx.createGain(); this.musicG.gain.value = 0.22; this.musicG.connect(this.master);
+    this.musicG = ctx.createGain(); this.musicG.gain.value = 0.6; this.musicG.connect(this.master);
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // motor
@@ -106,30 +111,37 @@ export class Audio {
   finish(win: boolean) { const seq = win ? [523, 659, 784, 1046, 784, 1046] : [523, 494, 440, 392]; seq.forEach((f, i) => this.tone(f, 0.22, 'square', 0.12, 0, i * 0.14)); }
   click() { this.tone(660, 0.05, 'triangle', 0.1); }
 
-  // ---- müzik: Hicaz dizisi (Re, Mi♭, Fa♯, Sol, La, Si♭, Do) ----
+  // ---- müzik: Boğaz Taksi'nin parçası (G majör pop-funk, 112 bpm); akorlar G–Em–C–D, bölümler A–B–A–ara ----
   music(on: boolean) { this.playing = on && this.musicOn; if (this.ctx && this.playing) this.nextNote = Math.max(this.nextNote, this.ctx.currentTime + 0.05); }
   tick() {
     if (!this.ctx || !this.playing) return;
-    const bpm = 138, st = 60 / bpm / 2;
-    const hz = [293.7, 311.1, 370, 392, 440, 466.2, 523.3, 587.3];
-    const mel = [0, 2, 3, 4, 3, 2, 1, 0, 4, 5, 4, 3, 2, 3, 2, 1, 0, 2, 3, 4, 6, 5, 4, 3, 4, 3, 2, 1, 2, 1, 0, -1];
-    const bass = [0, 0, 4, 4, 3, 3, 0, 0];
-    while (this.nextNote < this.ctx.currentTime + 0.2) {
-      const t = this.nextNote - this.ctx.currentTime, i = this.step % 32;
-      if (mel[i] >= 0 && i % 4 !== 3) this.mnote(hz[mel[i]] * 2, st * 0.9, 'square', 0.05, t);
-      if (i % 4 === 0) this.mnote(hz[bass[(this.step >> 2) % 8]] / 2, st * 3, 'triangle', 0.12, t);
-      if (i % 4 === 0) this.mdrum(t, 90, 0.25); if (i % 4 === 2) this.mdrum(t, 4000, 0.04); if (i % 8 === 4) this.mdrum(t, 1200, 0.12);
-      this.nextNote += st; this.step++;
+    const F = (m: number) => 440 * Math.pow(2, (m - 69) / 12), ST = 60 / 112 / 4;
+    while (this.nextNote < this.ctx.currentTime + 0.25) {
+      const t = this.nextNote - this.ctx.currentTime, i = this.step % 16, bar = (this.step >> 4) % 4, sec = SEC[(this.step >> 6) % 4], ch = CH[bar];
+      if (i % 4 === 0) this.mdrum(t, 90, 0.32);
+      if (i === 4 || i === 12) this.mhiss(t, 1500, 0.12, 0.12);
+      if (i % 4 === 2) this.mhiss(t, 7000, 0.05, 0.05); else if (i % 2 === 1) this.mhiss(t, 8000, 0.018, 0.03);
+      if (BASS[i]) this.mnote(F(BS[bar] + (BASS[i] === 2 ? 12 : 0)), ST * 1.8, 'triangle', 0.2, t, 0.008);
+      if (i % 4 === 2) for (const m of ch) { this.mnote(F(m + 12), 0.16, 'triangle', 0.035, t, 0.008); this.mnote(F(m + 12) * 2, 0.1, 'sine', 0.012, t, 0.008); }
+      if (sec !== 'i') { const n = (sec === 'A' ? MA : MB)[bar][i]; if (n > 0) { this.mnote(F(n), ST * 2.4, 'sine', 0.07, t, 0.005); this.mnote(F(n) * 2, ST * 1.2, 'triangle', 0.018, t, 0.005); } }
+      this.nextNote += ST; this.step++;
     }
   }
-  private mnote(f: number, d: number, type: OscillatorType, v: number, when: number) {
+  private mhiss(when: number, hp: number, v: number, d: number) {
+    const t = this.ctx!.currentTime + when, s = this.ctx!.createBufferSource(), fl = this.ctx!.createBiquadFilter(), g = this.ctx!.createGain();
+    s.buffer = this.noise; fl.type = 'highpass'; fl.frequency.value = hp; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(this.musicG); s.start(t, Math.random() * 0.4); s.stop(t + d + 0.02);
+  }
+  private mnote(f: number, d: number, type: OscillatorType, v: number, when: number, att = 0) {
     const t = this.ctx!.currentTime + when, o = this.ctx!.createOscillator(), g = this.ctx!.createGain();
-    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    o.connect(g); g.connect(this.musicG); o.start(t); o.stop(t + d + 0.02);
+    o.type = type; o.frequency.value = f;
+    if (att) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + att); } else g.gain.setValueAtTime(v, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.musicG); o.start(t); o.stop(t + d + 0.03);
   }
   private mdrum(when: number, f: number, v: number) {
     const t = this.ctx!.currentTime + when;
-    if (f < 200) { const o = this.ctx!.createOscillator(), g = this.ctx!.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(g); g.connect(this.musicG); o.start(t); o.stop(t + 0.17); return; }
+    if (f < 200) { const o = this.ctx!.createOscillator(), g = this.ctx!.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(g); g.connect(this.musicG); o.start(t); o.stop(t + 0.17); return; }
     const s = this.ctx!.createBufferSource(), fl = this.ctx!.createBiquadFilter(), g = this.ctx!.createGain();
     s.buffer = this.noise; fl.type = 'highpass'; fl.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     s.connect(fl); fl.connect(g); g.connect(this.musicG); s.start(t, Math.random() * 0.5); s.stop(t + 0.08);
