@@ -2324,7 +2324,6 @@ document.querySelectorAll('.theme-tg').forEach(b=>b.addEventListener('click',e=>
 }));
 $('todBtn').textContent=todLabel();
 
-
 /* =========================================================
    3B GÖRÜNÜM (Three.js). Oyunun bütün kuralları yukarıdaki 2B kodla aynı;
    burada yalnızca dünya 3B çiziliyor. Harita birimleri 2B ile birebir aynı (3B'de z = 2B'de y).
@@ -2644,11 +2643,35 @@ const SM={};const sm=c=>SM[c]||(SM[c]=lam(c));
 function mkShip(n){const K=Kit(),L=n.len,W=n.wid;
   const add=(geo,c,x=0,y=0,z=0)=>K.add(geo,c,x,y,z);
   const box=(w,h,d,c,x,y,z=0)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
-  if(n.type==='ferry'){ // Şehir Hatları vapuru: iki ucu aynı, baca ortada
-    add(hullGeo(L,W,1.8,-1.2,.2,.2),'#1f2d3a');add(hullGeo(L,W,2,.6,.2,.2),'#fbfbf8');
-    box(L*.72,3,W*.84,'#f4efe2',0,4.1);box(L*.725,1.1,W*.85,'#2a4152',0,4.4);
-    box(L*.56,2.6,W*.72,'#f4efe2',0,6.9);box(L*.565,1,W*.73,'#2a4152',0,7.1);box(L*.6,.4,W*.78,'#fbfbf8',0,8.4);
-    add(new THREE.CylinderGeometry(1.5,1.7,4.6,10),'#f0a03a',0,10.8);add(new THREE.CylinderGeometry(1.55,1.55,.9,10),'#1f2428',0,13.4);
+  if(n.type==='ferry'){ // Şehir Hatları vapuru (ŞH-Sarıyer / ŞH-Kadıköy tipi), pruva +x
+    const hl=L/2,hw=W/2,WH='#fbfbf8',BK='#1c2226',YL='#f2b705',GL='#26343f',OR='#f26b21';
+    // gövde: siyah alt bant, beyaz borda, ince sarı şerit
+    add(hullGeo(L,W,1.9,-1.4,.22,.07),BK);add(hullGeo(L,W,3.6,.5,.22,.07),WH);
+    {const g=hullGeo(L*1.004,W*1.02,.32,3.75,.22,.07);add(g,YL)}
+    // yükseltilmiş pruva (baş kasara): pruvaya doğru yükselir
+    {const sh=new THREE.Shape(),x0=L*.12,b=L*.22;sh.moveTo(x0,-hw*.99);sh.lineTo(hl-b,-hw*.99);sh.quadraticCurveTo(hl-b*.3,-hw*.74,hl,0);sh.quadraticCurveTo(hl-b*.3,hw*.74,hl-b,hw*.99);sh.lineTo(x0,hw*.99);sh.closePath();
+     const g=new THREE.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false,curveSegments:6});g.rotateX(Math.PI/2);g.translate(0,4.1+2.4,0);
+     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i);if(y>5)pa.setY(i,y+clamp((x-x0)/(hl-x0),0,1)*1.6)}g.computeVertexNormals();add(g,WH)}
+    for(const sd of[-1,1]){const g=new THREE.BoxGeometry(1.5,1.5,.16);g.rotateZ(Math.PI/4);g.rotateY(sd*.62);add(g,'#2b3238',hl-L*.07,3.2,sd*(hw*.57))} // çapa yuvası (eşkenar dörtgen)
+    // alt güverte pencereleri (bordada)
+    box(L*.7,1.15,W*1.005,GL,-L*.1,2.35);for(let x=-L*.44;x<L*.24;x+=2.3)box(.35,1.2,W*1.01,WH,x,2.35);
+    // ana güverte salonu
+    box(L*.7,3.2,W*.94,WH,-L*.1,5.75);box(L*.7,1.25,W*.95,GL,-L*.1,6.05);for(let x=-L*.44;x<L*.24;x+=2.6)box(.35,1.3,W*.96,WH,x,6.05);
+    box(L*.72,.35,W*.98,WH,-L*.1,7.5);
+    // köprü katı (öne yakın) ve köprü camları
+    box(L*.3,2.6,W*.8,WH,L*.05,8.9);box(.5,1.1,W*.74,GL,L*.2+.05,9.3);box(L*.28,1,W*.81,GL,L*.05,9.3);box(L*.33,.3,W*.86,WH,L*.05,10.35);
+    // arka açık güverte: tente, direkler, korkuluk, turuncu can simitleri
+    box(L*.34,.3,W*.88,'#eef0ee',-L*.29,10.6);for(const x of[-L*.45,-L*.29,-L*.13])for(const sd of[-1,1])box(.25,2.9,.25,WH,x,9.1,sd*W*.42);
+    for(const sd of[-1,1]){box(L*.66,.12,.12,'#d9dcdc',-L*.12,8.6,sd*W*.47);for(let x=-L*.44;x<L*.18;x+=1.7)box(.55,.55,.2,OR,x,8.35,sd*W*.48)}
+    // baca: sarı alt, beyaz üst (kırmızı çapa amblemi), siyah kapak
+    {const fx=-L*.1;const c=(r1,r2,h,col,y)=>{const g=new THREE.CylinderGeometry(r1,r2,h,14);g.scale(1.35,1,1);add(g,col,fx,y,0)};c(1.7,1.8,2.2,YL,8.8);c(1.65,1.7,2.4,WH,11.1);c(1.68,1.68,.7,BK,12.65);
+     for(const sd of[-1,1])box(.9,1.1,.12,'#c8372d',fx,11.1,sd*1.72)}
+    // sarı direkler: köprü üstünde radar direği, pruvada uzun direk, aralarında tel
+    {const mx=L*.02;for(const sd of[-1,1]){const g=new THREE.CylinderGeometry(.16,.22,6.5,6);g.rotateX(sd*.18);add(g,YL,mx,13.6,sd*.6)}box(.25,.25,3,YL,mx,14.8,0);box(.25,.25,4.2,YL,mx,16.4,0);box(.3,.35,2.4,'#e8e8e8',mx+.3,15.6,0)}
+    {const fx=L*.37;add(new THREE.CylinderGeometry(.14,.24,12,6),YL,fx,12.6,0);box(.2,.2,3,YL,fx,16.8,0)}
+    {const ax=L*.02,ay=17,bx=L*.37,by=18.4,len=Math.hypot(bx-ax,by-ay),g=new THREE.CylinderGeometry(.05,.05,len,3);g.rotateZ(-Math.PI/2+Math.atan2(by-ay,bx-ax));add(g,'#55595c',(ax+bx)/2,(ay+by)/2,0)}
+    // kıç bayrak direği ve bayrak
+    add(new THREE.CylinderGeometry(.07,.07,4,4),'#dddddd',-hl+1.2,9.6,0);box(.08,1,1.5,'#e30a17',-hl+1.2,11,.75);
   }else if(n.type==='tanker'){
     add(hullGeo(L,W,2.5,-2.2,.14,0),'#7a2a22');add(hullGeo(L,W,5,.3,.14,0),n.col);
     box(L*.7,.6,W*.82,'#9a6a4e',L*.05,5.5);box(L*.62,.9,1.4,'#b9bcc0',L*.05,6.2);box(L*.62,.9,1.4,'#b9bcc0',L*.05,6.2,W*.22);box(L*.62,.9,1.4,'#b9bcc0',L*.05,6.2,-W*.22);
@@ -2815,8 +2838,8 @@ function syncRoute(){if(!rp){if(ROUTE){scene.remove(ROUTE.g);ROUTE=null}return}
 /* gemiler: 2B oyundaki trafiğin 3B gövdeleri */
 function syncNpcs(dt){const seen=new Set();
   for(const n of NPCS){let o=NPCM.get(n);if(!o){o={m:mkShip(n),w:mkWake(60,n.wid*.6,4.5),ra:null};NPCM.set(n,o)}seen.add(n);
-    const want=n.type==='ferry'?n.a-(n.dir<0?Math.PI:0):n.a;if(o.ra==null)o.ra=want;let da=((want-o.ra+Math.PI)%TAU+TAU)%TAU-Math.PI;
-    if(Math.abs(da)>2.6&&n.type!=='ferry')o.ra=want;else o.ra+=da*Math.min(1,dt*3);
+    const want=n.a;if(o.ra==null)o.ra=want;let da=((want-o.ra+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    if(Math.abs(da)>2.6&&n.type!=='ferry')o.ra=want;else if(n.type==='ferry')o.ra+=clamp(da,-dt*.9,dt*.9);else o.ra+=da*Math.min(1,dt*3);
     const k=n.type==='tanker'?clamp(Math.min(n.s,n.r.len-n.s)/220,0,1):n.type==='cruise'?clamp((n.r.len-n.s)/220,0,1):1;
     o.m.visible=k>.02;o.m.scale.setScalar(Math.max(k,.02));o.m.position.set(n.x,wave(n.x,n.y,time)*.2,n.y);o.m.rotation.y=-o.ra;
     const mv=!(n.wait>0)&&!n.held&&k>.5;wakeStep(o.w,n.x-Math.cos(n.a)*n.len*.42,n.y-Math.sin(n.a)*n.len*.42,n.a,Math.min(1,n.spd/40),dt,mv)}
@@ -2833,7 +2856,8 @@ function camTarget(){const ca=Math.cos(boat.a),sa=Math.sin(boat.a);
   mcam.i=-1;
   const sp=Math.abs(boat.v)/Math.max(1,cap('motor')),back=30+sp*9,up=11+sp*3;let tx=boat.x-ca*back,tz=boat.y-sa*back,ty=up;const gh=hgt(tx,tz);if(gh+5>ty)ty=gh+5;
   return{x:tx,y:ty,z:tz,lx:boat.x+ca*16,ly:3,lz:boat.y+sa*16}}
-function camStep(dt,snap){const T=camTarget();
+function camStep(dt,snap){if(window.__camOv){const o=window.__camOv;camera.position.set(o[0],o[1],o[2]);camera.lookAt(o[3],o[4],o[5]);camera.clearViewOffset();cam3.x=o[0];cam3.z=o[2];return} // yalnızca test için
+  const T=camTarget();
   if(rp&&rp.e>0){const Q=rp.P.pts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of Q){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}
     const cx=(x0+x1)/2,cz=(z0+z1)/2,asp=Math.max(.5,cw/Math.max(1,ch)),ext=Math.max((x1-x0)/asp,z1-z0)+90,H=ext*.95+60,e=rp.e;
     for(const[k,v]of[['x',cx],['y',H],['z',cz+H*.16],['lx',cx],['ly',0],['lz',cz]])T[k]=lerp(T[k],v,e)}
@@ -2918,6 +2942,7 @@ function draw3(){const now=performance.now(),dt=Math.min(.05,(now-(lastT||now))/
   lmStep();renderer.render(scene,camera);overlay()}
 return{draw:draw3,resize:resize3,yaw:()=>yaw,snap:()=>camStep(0,true)};
 }
+
 
 /* ---------- Boot ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
