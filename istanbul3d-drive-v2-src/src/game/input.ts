@@ -10,7 +10,7 @@ export class Input {
   onKey: ((k: string) => void) | null = null;
   constructor(private wheelEl: HTMLElement, steerZone: HTMLElement, gasEl: HTMLElement, brakeEl: HTMLElement, hbEl: HTMLElement, hornEl: HTMLElement) {
     addEventListener('keydown', (e) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
       const k = e.key.toLowerCase(); if (!this.keys.has(k)) this.onKey?.(k);
       this.keys.add(k); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     });

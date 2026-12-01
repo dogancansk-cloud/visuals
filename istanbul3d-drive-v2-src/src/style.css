@@ -98,3 +98,21 @@ body.touch #card { bottom: auto; top: 22%; }
   #explore { top: calc(env(safe-area-inset-top) + 86px); font-size: 11px; padding: 4px 8px; }
 }
 @media (orientation: landscape) and (max-height: 500px) { #explore { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-size: 11px; padding: 3px 8px; } body.touch #speedo { bottom: calc(44px + env(safe-area-inset-bottom)); } }
+
+/* hata notları */
+#b-note { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#note-n { position: absolute; top: -5px; right: -5px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #e0473a; color: #fff; font: 700 11px/16px system-ui, sans-serif; }
+#note-n:empty { display: none; }
+#notes[hidden] { display: none; }
+#notes { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+#notes .nbox { width: min(520px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; background: #1b1e24; color: #eee; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#notes .nbox.wide { width: min(680px, 100%); }
+#notes .nhead { font-weight: 800; font-size: 17px; } #notes .nhead small { font-weight: 400; color: #aab; margin-left: 6px; font-size: 13px; }
+#notes .nshot { width: 100%; max-height: 34vh; object-fit: contain; border-radius: 8px; background: #000; } #notes .nshot.none { padding: 20px; text-align: center; color: #999; }
+#notes textarea { width: 100%; box-sizing: border-box; font: 16px/1.4 system-ui, sans-serif; border-radius: 8px; border: 1px solid #444; background: #0f1115; color: #fff; padding: 8px; resize: vertical; }
+#notes .nrow { display: flex; gap: 8px; flex-wrap: wrap; } #notes .nrow button { flex: 1; min-height: 42px; border-radius: 9px; border: 1px solid #444; background: #2a2e36; color: #eee; font: 600 15px system-ui, sans-serif; }
+#notes .nrow button.pri { background: #f2c200; color: #1b1e24; border-color: #f2c200; } #notes .nrow button:disabled { opacity: .45; }
+#notes .nlist { overflow: auto; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+#notes .nitem { display: grid; grid-template-columns: 22px 96px 1fr 32px; gap: 8px; align-items: center; background: #23272f; border-radius: 8px; padding: 6px; font-size: 14px; }
+#notes .nitem img { width: 96px; height: 54px; object-fit: cover; border-radius: 5px; } #notes .nitem small { color: #9aa; font-size: 12px; }
+#notes .nitem button { background: none; border: 0; color: #e66; font-size: 17px; } #notes .nempty, #notes .nhint { color: #9aa; font-size: 13px; margin: 0; }

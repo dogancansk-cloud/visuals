@@ -10,6 +10,7 @@ import { Props } from './world/props';
 import { loadLandmarks, type LM } from './world/landmarks';
 import { Env, WEATHER_TR, type Weather } from './env';
 import { Input } from './game/input';
+import { Notes } from './game/notes';
 import { Audio } from './game/audio';
 import { Car, Walls } from './game/car';
 import { Signals } from './game/signals';
@@ -150,6 +151,11 @@ async function main() {
   const nextCam = () => { camMode = (camMode + 1) % CAMS.length; toast(`Kamera: ${CAMS[camMode]}`, 900); };
   $('b-weather').onclick = nextWeather; $('b-time').onclick = nextHour; $('b-cam').onclick = nextCam;
   $('b-reset').onclick = () => car.resetToRoad();
+  // hata notu: o anın görüntüsü (yalnız 3B sahne, en çok 1280 px JPEG) + konum, saat, hava
+  const notes = new Notes(() => {
+    renderer.render(scene, camera); const src = renderer.domElement, k = Math.min(1, 1280 / src.width), c = document.createElement('canvas');
+    c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
+  }, () => ({ x: car.x, z: car.z, yaw: car.yaw, hour: env.hour, hourText: env.hourText(), weather: env.weather, quality: qAuto ? 'oto' : qName, street: $('street').textContent || '', speed: car.speed, spawn: QS.get('spawn') || '' }), toast);
   $('b-sound').onclick = () => { audio.start(); audio.setMuted(!audio.muted); $('b-sound').textContent = audio.muted ? '🔇' : '🔊'; };
   const qLabels: Record<string, string> = { oto: 'Oto', dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek' };
   $('b-q').textContent = qAuto ? 'Oto' : qLabels[qName];
@@ -160,6 +166,7 @@ async function main() {
   };
   $('minimap').onclick = () => $('minimap').classList.toggle('big');
   input.onKey = (k) => {
+    if (k === 'n' && !notes.open) { notes.take(); return; }
     if (k === 'c') nextCam(); else if (k === 'r') car.resetToRoad(); else if (k === 't') nextHour(); else if (k === 'y') nextWeather(); else if (k === 'm') $('minimap').classList.toggle('big');
   };
   if (QS.get('hour')) env.hour = Number(QS.get('hour'));
