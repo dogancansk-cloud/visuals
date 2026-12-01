@@ -202,7 +202,7 @@ function buildBridge(b){
 
 /* ================= Simge yapılar (konumlar 2B oyundaki haritadan) ================= */
 // Kit: bir yapının bütün parçalarını tek parçada birleştirir (telefonda hızlı çizilsin diye)
-const LMAT=new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true});
+const LMAT=new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide});
 function Kit(){const P=[],C=[],col=new THREE.Color(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
   const K={add(geo,c,x=0,y=0,z=0,ry=0){const g=geo.index?geo.toNonIndexed():geo;e.set(0,ry,0);q.setFromEuler(e);m.compose(v.set(x,y,z),q,one);g.applyMatrix4(m);col.set(c);
       const a=g.attributes.position.array;for(let i=0;i<a.length;i+=3){P.push(a[i],a[i+1],a[i+2]);C.push(col.r,col.g,col.b)}return K},
@@ -319,19 +319,29 @@ function mkShip(n){const K=Kit(),L=n.len,W=n.wid;
   const box=(w,h,d,c,x,y,z=0)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
   if(n.type==='ferry'){ // Şehir Hatları vapuru (ŞH-Sarıyer / ŞH-Kadıköy tipi), pruva +x
     const hl=L/2,hw=W/2,WH='#fbfbf8',BK='#1c2226',YL='#f2b705',GL='#26343f',OR='#f26b21';
-    // gövde: siyah alt bant, beyaz borda, ince sarı şerit
-    add(hullGeo(L,W,1.9,-1.4,.22,.07),BK);add(hullGeo(L,W,3.6,.5,.22,.07),WH);
-    {const g=hullGeo(L*1.004,W*1.02,.32,3.75,.22,.07);add(g,YL)}
-    // yükseltilmiş pruva (baş kasara): pruvaya doğru yükselir
-    {const sh=new THREE.Shape(),x0=L*.12,b=L*.22;sh.moveTo(x0,-hw*.99);sh.lineTo(hl-b,-hw*.99);sh.quadraticCurveTo(hl-b*.3,-hw*.74,hl,0);sh.quadraticCurveTo(hl-b*.3,hw*.74,hl-b,hw*.99);sh.lineTo(x0,hw*.99);sh.closePath();
-     const g=new THREE.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false,curveSegments:6});g.rotateX(Math.PI/2);g.translate(0,4.1+2.4,0);
-     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i);if(y>5)pa.setY(i,y+clamp((x-x0)/(hl-x0),0,1)*1.6)}g.computeVertexNormals();add(g,WH)}
-    for(const sd of[-1,1]){const g=new THREE.BoxGeometry(1.5,1.5,.16);g.rotateZ(Math.PI/4);g.rotateY(sd*.62);add(g,'#2b3238',hl-L*.07,3.2,sd*(hw*.57))} // çapa yuvası (eşkenar dörtgen)
-    // alt güverte pencereleri (bordada)
-    box(L*.7,1.15,W*1.005,GL,-L*.1,2.35);for(let x=-L*.44;x<L*.24;x+=2.3)box(.35,1.2,W*1.01,WH,x,2.35);
+    // kavisli gövde: pruvaya doğru yükselen borda (sheer), öne yatık sivri pruva, yukarı açılan bordalar, yuvarlak kıç
+    const yTop=u=>u>.15?4.4+2.9*Math.pow((u-.15)/.85,2.1):u<-.6?4.4+.5*Math.pow((-.6-u)/.4,2):4.4;
+    const plan=(u,b0,tip,f)=>{if(u>b0){const t=clamp((u-b0)/(tip-b0),0,1);return hw*f*Math.max(0,1-Math.pow(t,1.7))}if(u<-.8){const t=clamp((-.8-u)/.2,0,1);return hw*f*Math.sqrt(Math.max(0,1-t*t))}return hw*f};
+    const wd=u=>plan(u,.3,1,1),wl=u=>plan(u,.16,.86,.95);
+    const yBot=u=>u>.8?-1.4+clamp((u-.8)/.2,0,1)*(yTop(1)+1.4)*.93:-1.4;
+    const wAt=(u,y)=>{const yt=yTop(u);if(y>=0){const f=clamp(y/yt,0,1);return wl(u)+(wd(u)-wl(u))*Math.pow(f,.7)}return wl(u)*(1-.25*Math.pow(-y/1.4,2))};
+    const NS=64,band=(lo,hi,col,R)=>{const pos=[],idx=[];
+      for(let i=0;i<=NS;i++){const u=-1+2*i/NS,x=u*hl,yb=yBot(u),yt=yTop(u),l=lo(yt),h=hi(yt);
+        for(let r=0;r<=R;r++){const y=clamp(l+(h-l)*r/R,yb,yt),w=wAt(u,y);pos.push(x,y,w,x,y,-w)}}
+      const row=(R+1)*2;for(let i=0;i<NS;i++)for(let r=0;r<R;r++){const a2=i*row+r*2,b2=a2+2,c2=a2+row,d2=c2+2;idx.push(a2,c2,b2,b2,c2,d2,a2+1,b2+1,c2+1,b2+1,d2+1,c2+1)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);add(g,col)};
+    band(()=>-1.6,()=>.55,BK,3);band(()=>.55,yt=>yt-.6,WH,5);band(yt=>yt-.6,yt=>yt-.32,YL,1);band(yt=>yt-.32,yt=>yt,WH,1);
+    {const pos=[],idx=[];for(let i=0;i<=NS;i++){const u=-1+2*i/NS,yt=yTop(u)-.12,w=wAt(u,yt)*.98;pos.push(u*hl,yt,w,u*hl,yt,-w)}
+     for(let i=0;i<NS;i++){const a2=i*2;idx.push(a2,a2+1,a2+2,a2+1,a2+3,a2+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);add(g,'#c9c4b6')} // güverte
+    // çapa plakaları (eşkenar dörtgen), pruva bordasına yaslı
+    {const u=.84,y=4.1,x=u*hl,w=wAt(u,y),sl=Math.atan2(wAt(u-.02,y)-wAt(u+.02,y),.04*hl);
+     for(const sd of[-1,1]){const g=new THREE.BoxGeometry(1.5,1.5,.14);g.rotateZ(Math.PI/4);g.rotateY(sd*sl);add(g,'#2b3238',x,y,sd*(w+.05))}}
+    // alt güverte pencereleri: bordanın üstünde tek tek
+    for(let x=-L*.36;x<L*.22;x+=2.3){const u=x/hl,w=wAt(u,2.35)+.05;for(const sd of[-1,1])box(1.6,1.05,.12,GL,x,2.35,sd*w)}
+    const yT=yTop;
     // ana güverte salonu
-    box(L*.7,3.2,W*.94,WH,-L*.1,5.75);box(L*.7,1.25,W*.95,GL,-L*.1,6.05);for(let x=-L*.44;x<L*.24;x+=2.6)box(.35,1.3,W*.96,WH,x,6.05);
-    box(L*.72,.35,W*.98,WH,-L*.1,7.5);
+    box(L*.64,3.3,W*.88,WH,-L*.08,5.85);box(L*.64,1.25,W*.89,GL,-L*.08,6.1);for(let x=-L*.39;x<L*.24;x+=2.6)box(.35,1.3,W*.9,WH,x,6.1);
+    box(L*.66,.35,W*.92,WH,-L*.08,7.6);
     // köprü katı (öne yakın) ve köprü camları
     box(L*.3,2.6,W*.8,WH,L*.05,8.9);box(.5,1.1,W*.74,GL,L*.2+.05,9.3);box(L*.28,1,W*.81,GL,L*.05,9.3);box(L*.33,.3,W*.86,WH,L*.05,10.35);
     // arka açık güverte: tente, direkler, korkuluk, turuncu can simitleri
@@ -342,7 +352,7 @@ function mkShip(n){const K=Kit(),L=n.len,W=n.wid;
      for(const sd of[-1,1])box(.9,1.1,.12,'#c8372d',fx,11.1,sd*1.72)}
     // sarı direkler: köprü üstünde radar direği, pruvada uzun direk, aralarında tel
     {const mx=L*.02;for(const sd of[-1,1]){const g=new THREE.CylinderGeometry(.16,.22,6.5,6);g.rotateX(sd*.18);add(g,YL,mx,13.6,sd*.6)}box(.25,.25,3,YL,mx,14.8,0);box(.25,.25,4.2,YL,mx,16.4,0);box(.3,.35,2.4,'#e8e8e8',mx+.3,15.6,0)}
-    {const fx=L*.37;add(new THREE.CylinderGeometry(.14,.24,12,6),YL,fx,12.6,0);box(.2,.2,3,YL,fx,16.8,0)}
+    {const fx=L*.37,yb=yT(.74);add(new THREE.CylinderGeometry(.14,.24,12,6),YL,fx,yb+6,0);box(.2,.2,3,YL,fx,yb+10.2,0)}
     {const ax=L*.02,ay=17,bx=L*.37,by=18.4,len=Math.hypot(bx-ax,by-ay),g=new THREE.CylinderGeometry(.05,.05,len,3);g.rotateZ(-Math.PI/2+Math.atan2(by-ay,bx-ax));add(g,'#55595c',(ax+bx)/2,(ay+by)/2,0)}
     // kıç bayrak direği ve bayrak
     add(new THREE.CylinderGeometry(.07,.07,4,4),'#dddddd',-hl+1.2,9.6,0);box(.08,1,1.5,'#e30a17',-hl+1.2,11,.75);
