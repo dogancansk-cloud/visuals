@@ -3080,23 +3080,29 @@ function syncWorld(dt,day){const night=day>.62,dest={};for(const j of st.jobs)de
   BEAM.visible=night&&moored<0;if(BEAM.visible)BEAM.material.opacity=.2*clamp((day-.62)/.2,0,1);
   const lum=WMAT.uniforms.uLum.value;WAKEMAT.uniforms.uTime.value=time;WAKEMAT.uniforms.uLum.value=Math.max(.45,lum);SPRAY.mat.uniforms.uLum.value=Math.max(.5,lum)}
 
-/* ---------- GPS: teknenin önünde, hesaplanan rotayı izleyen yön oku + kalan mesafe ---------- */
-const GPSS={t:0,pts:null,len:0,ang:0,show:false,col:'#f2b705',x:0,z:0,name:''};let GPSM=null;window.__gps=GPSS;
+/* ---------- GPS: her iş için, hesaplanan rotayı izleyen yön oku + kalan mesafe. Süresi en az kalan iş en başta ---------- */
+const GPSS={show:false,rows:[],rr:0,t:0},GPSM=[],GPSJ=new Map(),GPS_MAX=6;window.__gps=GPSS;
 function buildGps(){const sh=new THREE.Shape();sh.moveTo(4.4,0);sh.lineTo(.4,2.9);sh.lineTo(.4,1.15);sh.lineTo(-4,1.15);sh.lineTo(-4,-1.15);sh.lineTo(.4,-1.15);sh.lineTo(.4,-2.9);sh.closePath();
   const geo=new THREE.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false});geo.rotateX(-Math.PI/2);
-  const g=new THREE.Group(),a=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#f2b705',fog:false,transparent:true,opacity:.95})),o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ffffff',fog:false,transparent:true,opacity:.95}));
-  o.scale.set(1.16,1,1.22);o.position.y=-.3;g.add(o,a);g.userData.a=a;g.visible=false;g.renderOrder=5;scene.add(g);GPSM=g}
-function gpsStep(dt){const G=GPSS;G.show=false;if(!GPS||moored>=0||rp||!st.jobs.length){GPSM.visible=false;G.t=0;return}
-  let j=st.jobs[0];for(const q of st.jobs)if(q.t<j.t)j=q;let tx=PIERS[j.to].wx,ty=PIERS[j.to].wy;G.name=PIERS[j.to].name;
-  if(j.tour){const k=j.td.findIndex(v=>!v);if(k>=0){const q=sights()[j.tour[k]];tx=q.x;ty=q.y;G.name='📸'}}
-  G.t-=dt;if(G.t<=0||G.tx!==tx){G.t=1;G.tx=tx;let P=null;try{delete PATHS.gps;P=wpathXY({wx:boat.x,wy:boat.y},{wx:tx,wy:ty},'gps')}catch(_){}G.pts=P&&P.pts&&P.pts.length>1?P.pts:[[boat.x,boat.y],[tx,ty]];
-    let L=0;for(let i=1;i<G.pts.length;i++)L+=Math.hypot(G.pts[i][0]-G.pts[i-1][0],G.pts[i][1]-G.pts[i-1][1]);G.len0=L;G.b0=[boat.x,boat.y]}
-  // rota üzerinde teknenin ~45 birim ilerisindeki nokta
-  let px=tx,py=ty,acc=0;const Q=G.pts;for(let i=1;i<Q.length;i++){const d=Math.hypot(Q[i][0]-boat.x,Q[i][1]-boat.y);if(d>45||i===Q.length-1){px=Q[i][0];py=Q[i][1];break}}
-  const want=Math.atan2(py-boat.y,px-boat.x);let da=((want-G.ang+Math.PI)%TAU+TAU)%TAU-Math.PI;G.ang+=da*Math.min(1,dt*6);
-  G.len=Math.max(0,G.len0-Math.hypot(boat.x-G.b0[0],boat.y-G.b0[1]));G.col=j.color;
-  const R=5+Math.sin(time*4)*1.1;G.x=boat.x+Math.cos(G.ang)*R;G.z=boat.y+Math.sin(G.ang)*R; // teknenin hemen üstünde, hep görünür
-  GPSM.visible=true;GPSM.position.set(G.x,9.6+Math.sin(time*2.2)*.25,G.z);GPSM.scale.setScalar(.58);GPSM.rotation.y=-G.ang;GPSM.userData.a.material.color.set(j.color);G.show=true}
+  for(let i=0;i<GPS_MAX;i++){const g=new THREE.Group(),a=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#f2b705',fog:false,transparent:true,opacity:.95})),o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ffffff',fog:false,transparent:true,opacity:.95}));
+    o.scale.set(1.16,1,1.22);o.position.y=-.3;g.add(o,a);g.userData.a=a;g.visible=false;g.renderOrder=5;scene.add(g);GPSM.push(g)}}
+function gpsTarget(j){let tx=PIERS[j.to].wx,ty=PIERS[j.to].wy,cam=false;if(j.tour){const k=j.td.findIndex(v=>!v);if(k>=0){const q=sights()[j.tour[k]];tx=q.x;ty=q.y;cam=true}}return{tx,ty,cam}}
+function gpsRoute(j,S,T){let P=null;try{delete PATHS.gps;P=wpathXY({wx:boat.x,wy:boat.y},{wx:T.tx,wy:T.ty},'gps')}catch(_){}S.pts=P&&P.pts&&P.pts.length>1?P.pts:[[boat.x,boat.y],[T.tx,T.ty]];
+  let L=0;for(let i=1;i<S.pts.length;i++)L+=Math.hypot(S.pts[i][0]-S.pts[i-1][0],S.pts[i][1]-S.pts[i-1][1]);S.len0=L;S.b0=[boat.x,boat.y];S.tx=T.tx}
+function gpsStep(dt){const G=GPSS;G.show=false;G.rows.length=0;for(const m of GPSM)m.visible=false;
+  if(!GPS||moored>=0||rp||!st.jobs.length){G.t=0;return}
+  const jobs=st.jobs.slice().sort((a,b)=>a.t-b.t).slice(0,GPS_MAX); // süresi en az kalan en başta
+  for(const k of GPSJ.keys())if(!st.jobs.includes(k))GPSJ.delete(k);
+  // rotalar sırayla yenilenir (her 0,35 sn'de bir iş); yeni iş ya da değişen hedef hemen hesaplanır
+  G.t-=dt;let due=G.t<=0;if(due){G.t=.35;G.rr=(G.rr+1)%jobs.length}
+  jobs.forEach((j,i)=>{let S=GPSJ.get(j);const T=gpsTarget(j);if(!S){S={ang:boat.a};GPSJ.set(j,S)}
+    if(!S.pts||S.tx!==T.tx||(due&&i===G.rr))gpsRoute(j,S,T);
+    let px=T.tx,py=T.ty;const Q=S.pts;for(let n=1;n<Q.length;n++){if(Math.hypot(Q[n][0]-boat.x,Q[n][1]-boat.y)>45||n===Q.length-1){px=Q[n][0];py=Q[n][1];break}}
+    const want=Math.atan2(py-boat.y,px-boat.x),da=((want-S.ang+Math.PI)%TAU+TAU)%TAU-Math.PI;S.ang+=da*Math.min(1,dt*6);
+    const len=Math.max(0,S.len0-Math.hypot(boat.x-S.b0[0],boat.y-S.b0[1])),m=GPSM[i],first=i===0,R=(first?5:4)+Math.sin(time*4+i)*(first?1.1:.5);
+    m.visible=true;m.position.set(boat.x+Math.cos(S.ang)*R,9.6+i*2.5+Math.sin(time*2.2+i)*.2,boat.y+Math.sin(S.ang)*R);m.rotation.y=-S.ang;m.scale.setScalar(first?.58:.36);m.userData.a.material.color.set(j.color);
+    G.rows.push({col:j.color,len,cam:T.cam,t:j.t})});
+  G.top=9.6+jobs.length*2.5+1;G.show=true}
 /* ekran üstü: ekran dışındaki hedeflere ok, motor stop yazısı, joystick, küçük harita */
 const PV=new THREE.Vector3();
 function scr(x,y,z){PV.set(x,y,z).project(camera);const bh=PV.z>1;let sx=(PV.x+1)/2*cw,sy=(1-PV.y)/2*ch;if(bh){sx=cw-sx;sy=ch+Math.abs(sy)+ch}return{sx,sy,bh}}
@@ -3106,8 +3112,11 @@ function overlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
     const sx2=Math.abs(dx)>1e-3?(cw/2-26)/Math.abs(dx):1e9,sy2=dy<0?(cy-124)/-dy:(ch-30-SAB-cy)/Math.max(1e-3,dy),f=Math.min(sx2,sy2,1e9);
     const x=clamp(cx+dx*f,26,cw-26),y=clamp(cy+dy*f,124,ch-30-SAB),a=Math.atan2(dy,dx);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=j.color;ctx.strokeStyle='#14283c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
-  if(GPSS.show){const q=scr(boat.x,12.4,boat.y),d=GPSS.len*.005,tx=(GPSS.name==='📸'?'📸 ':'')+(d<1?Math.round(d*100)*10+' m':d.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:1})+' km');
-    if(!q.bh){ctx.font='700 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';const tw=ctx.measureText(tx).width+14;ctx.fillStyle='rgba(20,40,60,.78)';ctx.beginPath();ctx.roundRect(q.sx-tw/2,q.sy-10,tw,20,10);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,q.sx,q.sy+.5)}}
+  if(GPSS.show){const q=scr(boat.x,GPSS.top,boat.y);if(!q.bh){const R=GPSS.rows,rh=21;ctx.textAlign='left';ctx.textBaseline='middle';
+      R.forEach((r,i)=>{const d=r.len*.005,first=i===0,tx=(r.cam?'📸 ':'')+(d<1?Math.round(d*100)*10+' m':d.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:1})+' km');
+        ctx.font=(first?'700 ':'600 ')+(first?FS.stun:FS.stun-1.5)+'px '+FD;const tw=ctx.measureText(tx).width+28,y=q.sy-(R.length-1-i)*rh*0-(R.length-i)*rh+rh,x=q.sx-tw/2;
+        ctx.globalAlpha=first?1:.82;ctx.fillStyle='rgba(20,40,60,.8)';ctx.beginPath();ctx.roundRect(x,y-10,tw,20,10);ctx.fill();
+        ctx.fillStyle=r.col;ctx.beginPath();ctx.arc(x+11,y,4.5,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,x+20,y+.5)});ctx.globalAlpha=1}}
   if(stun>0){const q=scr(boat.x,9,boat.y),tx=LANG==='en'?'Engine stalled · '+Math.ceil(stun)+' s':'Motor stop · '+Math.ceil(stun)+' sn';ctx.font='700 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';
     const tw=ctx.measureText(tx).width+16;ctx.fillStyle='#ef4444';ctx.beginPath();ctx.roundRect(q.sx-tw/2,q.sy-11,tw,22,8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,q.sx,q.sy+.5)}
   if(joy){ctx.strokeStyle='#ffffff';ctx.fillStyle='#ffffff';ctx.lineWidth=2;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(joy.ox,joy.oy,48,0,TAU);ctx.stroke();
