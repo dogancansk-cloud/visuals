@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vapur Hattı</title>
+<meta name="description" content="Boğaz'da vapur hatları çiz, iskeleler taşmadan yolcuları taşı. Tarayıcıda hemen oyna (prototip).">
+<meta name="theme-color" content="#8fcfd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Vapur Hattı">
+<meta property="og:description" content="Boğaz'da vapur hatları çiz, iskeleler taşmadan yolcuları taşı.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dogancansk-cloud.github.io/visuals/vapur-hatti/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%238fcfd6'/%3E%3Cpath d='M3 9h10l-2 3H5z' fill='%2314283c'/%3E%3Crect x='6' y='5' width='4' height='3' fill='%23f2b705'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+:root{
+  --water:#8fcfd6;--deep:#5aaab6;--shallow:#b7e3e8;--land:#e9ecdd;--land2:#c9d6b9;
+  --ink:#14283c;--muted:#5c6b78;--panel:#fbfbf6;--accent:#f2b705;--red:#c8372d;--good:#1f6b4a;
+  --f:"Zilla Slab","Roboto Slab",Rockwell,Georgia,serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--land);color:var(--ink);font:15px/1.35 var(--f);
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;position:fixed;inset:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 15px var(--f);color:var(--ink);cursor:pointer}
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:6px;align-items:stretch;
+  padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px));pointer-events:none}
+.chip{background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:4px 9px;pointer-events:auto;
+  display:flex;flex-direction:column;justify-content:center;min-height:44px;box-shadow:0 2px 0 var(--ink)}
+.chip small{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.1}
+.chip b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
+#cWeek{flex:1;min-width:0}
+#wbar{height:5px;border-radius:3px;background:#d9ddce;margin-top:3px;overflow:hidden}
+#wbar i{display:block;height:100%;width:0;background:var(--ink)}
+#cPiece.low b{color:var(--red)}
+.ib{min-width:44px;align-items:center;padding:4px 6px;font:700 15px var(--f)}
+.ib[aria-pressed="true"]{background:var(--accent)}
+#tok{position:fixed;left:0;right:0;z-index:5;top:calc(64px + env(safe-area-inset-top,0px));display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:none;padding:0 8px}
+#tok span{background:var(--accent);border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+#banner{position:fixed;left:50%;transform:translateX(-50%);z-index:6;top:calc(96px + env(safe-area-inset-top,0px));background:var(--red);color:#fff;
+  border:2px solid var(--ink);border-radius:10px;padding:5px 12px;font-weight:700;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));pointer-events:none}
+#bar .in{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:8px 10px;box-shadow:0 2px 0 var(--ink);pointer-events:auto;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:560px;margin:0 auto}
+#bar .tx{flex:1;min-width:150px;font-size:14px}
+#bar .tx b{font-size:16px}
+#bar .tx small{display:block;color:var(--muted);font-size:12.5px}
+.btn{min-height:44px;padding:8px 13px;border-radius:10px;border:2px solid var(--ink);background:var(--panel)}
+.btn.pri{background:var(--accent)}
+.btn.dan{background:#f3d3cf}
+.btn:disabled{opacity:.45}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(20,40,60,.55);display:flex;align-items:center;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:18px 16px;width:min(100%,400px);max-height:100%;overflow:auto}
+.card h1{margin:0 0 2px;font-size:32px;line-height:1.05}
+.card h2{margin:0 0 6px;font-size:23px}
+.card p{margin:6px 0}
+.card .sub{color:var(--muted);font-size:13.5px}
+.how{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.how li{display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:center;font-size:14.5px}
+.dot{width:24px;height:24px;border:2px solid var(--ink);background:var(--accent);border-radius:50%;justify-self:center}
+.dot.sq{border-radius:5px;position:relative}
+.dot.sq:after{content:"";position:absolute;inset:5px;border:2px solid #fff;border-radius:2px}
+.dot.ln{height:0;border:0;border-top:3px dashed var(--ink);border-radius:0;background:none;width:26px}
+.dot.rg{background:none;border:4px solid var(--red)}
+.big{width:100%;margin-top:8px;font-size:18px;min-height:52px}
+.opts{display:grid;gap:9px;margin-top:10px}
+.opt{text-align:left;padding:11px 13px;border-radius:12px;border:2px solid var(--ink);background:#fff;min-height:60px}
+.opt b{display:block;font-size:17px}
+.opt small{font-weight:400;color:var(--muted);font-size:13px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0;text-align:center}
+.stat div{border:2px solid var(--ink);border-radius:10px;padding:6px 2px}
+.stat b{display:block;font-size:22px}
+.stat small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.tag{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;background:var(--accent);vertical-align:middle}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="top" hidden>
+  <div class="chip" id="cWeek"><small id="wk">1. hafta · Pzt</small><div id="wbar"><i></i></div></div>
+  <div class="chip"><small>Yolcu</small><b id="sc">0</b></div>
+  <div class="chip" id="cPiece"><small>Parça</small><b id="pc">0</b></div>
+  <button class="chip ib" id="bSpd" aria-pressed="false" aria-label="Hız">1×</button>
+  <button class="chip ib" id="bPau" aria-pressed="false" aria-label="Duraklat">II</button>
+</div>
+<div id="tok" hidden></div>
+<div id="banner" hidden></div>
+<div id="bar" hidden><div class="in" id="barIn"></div></div>
+
+<div class="ov" id="oStart">
+  <div class="card">
+    <h1>Vapur Hattı</h1>
+    <p class="sub">Boğaz'da hat çiz, iskeleler taşmasın. <span class="tag">prototip</span></p>
+    <ul class="how">
+      <li><span class="dot"></span><span><b>Yuvarlak iskelede</b> yolcu birikir. İçindeki sayı bekleyen yolcudur.</span></li>
+      <li><span class="dot sq"></span><span>Yolcular <b>aynı renkli kare iskeleye</b> gitmek ister.</span></li>
+      <li><span class="dot ln"></span><span><b>Parmağını bir iskeleden diğerine sürükle:</b> hat çizilir, vapurlar kendiliğinden çalışır. Uzun hat daha çok parça harcar.</span></li>
+      <li><span class="dot rg"></span><span>Kırmızı halka dolarsa iskele taşar ve <b>oyun biter.</b></span></li>
+    </ul>
+    <p class="sub" id="bestL"></p>
+    <button class="btn pri big" id="bStart">Başla</button>
+  </div>
+</div>
+
+<div class="ov" id="oRew" hidden>
+  <div class="card">
+    <h2 id="rwT">Hafta bitti</h2>
+    <p class="sub">Belediyeden destek geldi. Birini seç:</p>
+    <div class="opts" id="rwO"></div>
+  </div>
+</div>
+
+<div class="ov" id="oOver" hidden>
+  <div class="card">
+    <h2>İskele taştı</h2>
+    <p id="ovT"></p>
+    <div class="stat">
+      <div><b id="ovS">0</b><small>Yolcu</small></div>
+      <div><b id="ovW">1</b><small>Hafta</small></div>
+      <div><b id="ovB">0</b><small>Rekor</small></div>
+    </div>
+    <button class="btn pri big" id="bAgain">Tekrar oyna</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   VAPUR HATTI — prototip
+   Harita Boğaz Taksi ile aynı kıyı çizgisini kullanır (kopya veri, ayrı oyun).
+   ========================================================= */
+const W=2000,H=3300,TAU=Math.PI*2;
+const $=id=>document.getElementById(id);
+
+/* ---------- Harita: su = kalın eğriler ---------- */
+const BSP=[[1640,-560,760],[1570,-300,470],[1515,-90,260],[1482,90,165],[1480,150,150],[1420,350,170],[1345,520,185],[1330,700,150],[1380,880,140],[1400,1050,135],[1370,1220,120],[1330,1380,98],[1280,1530,120],[1260,1680,110],[1210,1830,125],[1140,1970,135],[1065,2100,150],[1000,2230,165],[985,2390,190],[1012,2550,212],[1035,2700,280]];
+const GSP=[[860,2440,75],[740,2410,64],[630,2360,58],[530,2290,55],[440,2200,52],[370,2090,48],[320,1970,42],[295,1860,34]];
+const MSP=[[-150,3080,300],[250,3020,300],[620,2985,300],[1045,2935,315],[1300,3050,280],[1480,3260,250],[1650,3620,420]];
+const RECTS=[[-700,3050,2150,1700],[-1000,-2300,4000,1900]];
+function cr(a,b,c,d,t){return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t)}
+function spline(N,step){const o=[];for(let i=0;i<N.length-1;i++){const a=N[Math.max(i-1,0)],b=N[i],c=N[i+1],d=N[Math.min(i+2,N.length-1)];
+  const n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/step);for(let k=0;k<n;k++){const t=k/n;o.push([cr(a[0],b[0],c[0],d[0],t),cr(a[1],b[1],c[1],d[1],t),cr(a[2],b[2],c[2],d[2],t)])}}
+  o.push(N[N.length-1].slice());return o}
+const BLINE=spline(BSP,12);
+const SP=[...BLINE,...spline(GSP,8),...spline(MSP,26)];
+function trace(c,pad){c.beginPath();for(const p of SP){const r=p[2]+pad;if(r<=3)continue;c.moveTo(p[0]+r,p[1]);c.arc(p[0],p[1],r,0,TAU)}
+  for(const R of RECTS)c.rect(R[0]-pad,R[1]-pad,R[2]+2*pad,R[3]+2*pad)}
+const MW=W/4,MH=H/4;
+function mask(pad){const c=document.createElement('canvas');c.width=MW;c.height=MH;const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#000';x.fillRect(0,0,MW,MH);x.scale(.25,.25);x.fillStyle='#fff';trace(x,pad);x.fill();
+  const d=x.getImageData(0,0,MW,MH).data,m=new Uint8Array(MW*MH);for(let i=0;i<m.length;i++)m[i]=d[i*4]>127?1:0;return m}
+const mWater=mask(0),mNav=mask(-12);
+function at(m,x,y){if(x<10||y<10||x>W-10||y>H-10)return 0;return m[((y/4)|0)*MW+((x/4)|0)]}
+const KIZ={x:1125,y:2415};
+const navOK=(x,y)=>at(mNav,x,y)&&Math.hypot(x-KIZ.x,y-KIZ.y)>26;
+function march(x,y,dx,dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;for(let i=0;i<500&&at(mWater,x,y);i++){x+=dx*2;y+=dy*2}return{x,y,dx,dy}}
+
+/* ---------- İskeleler (ad, su içi başlangıç, kıyıya yön, açılma aşaması) ---------- */
+const PD=[
+ ['Eminönü',772,2450,0,1,0],['Karaköy',788,2420,0,-1,0],['Üsküdar',1000,2230,1,0,0],['Beşiktaş',1065,2100,-1,0,0],
+ ['Kabataş',1000,2172,-1,0,0],['Kuzguncuk',1065,2100,1,0,0],['Harem',990,2550,1,0,0],['Kasımpaşa',630,2360,.45,-.89,0],
+ ['Fener',530,2290,-.62,.78,1],['Hasköy',440,2200,.78,-.62,1],['Ortaköy',1140,1970,-1,0,1],['Beylerbeyi',1140,1970,1,0,1],
+ ['Haydarpaşa',1000,2700,1,.1,1],['Balat',440,2200,-.78,.62,1],
+ ['Sütlüce',370,2090,.89,-.46,2],['Eyüp',320,1970,-1,.15,2],['Çengelköy',1210,1830,1,0,2],['Arnavutköy',1260,1680,-1,0,2],
+ ['Bebek',1280,1530,-1,0,2],['Kandilli',1280,1530,1,0,2],['Kadıköy',1300,3050,.75,-.66,2],
+ ['Anadolu Hisarı',1330,1380,1,0,3],['Kanlıca',1370,1220,1,0,3],['Emirgan',1370,1220,-1,0,3],['İstinye',1400,1050,-1,0,3],
+ ['Çubuklu',1400,1050,1,0,3],['Yenikapı',420,3000,0,-1,3],
+ ['Yeniköy',1380,880,-1,0,4],['Paşabahçe',1380,880,1,0,4],['Tarabya',1330,700,-1,0,4],['Beykoz',1330,700,1,0,4],
+ ['Sarıyer',1420,350,-1,0,4],['Rumeli Kavağı',1480,150,-1,0,4],['Anadolu Kavağı',1480,150,1,0,4]
+];
+const HUBS=['Karaköy','Kabataş','Beşiktaş','Üsküdar','Kadıköy','Eyüp','İstinye','Beykoz','Sarıyer','Haydarpaşa','Bebek'];
+const COLS=[{c:'#f2b705',t:'#14283c',n:'sarı'},{c:'#c8372d',t:'#fff',n:'kırmızı'},{c:'#7b4bb3',t:'#fff',n:'mor'},{c:'#1f7a4d',t:'#fff',n:'yeşil'},{c:'#e05a9c',t:'#fff',n:'pembe'}];
+const NEWCOL_AT=[0,5,10,16,23];           // şu kadar iskele açılınca yeni renk gelir
+const BASE=PD.map((d,i)=>{const s=march(d[1],d[2],d[3],d[4]);let off=22,wx,wy;
+  do{wx=s.x-s.dx*off;wy=s.y-s.dy*off;off+=4}while(!navOK(wx,wy)&&off<70);
+  return{id:i,name:d[0],x:s.x,y:s.y,dx:s.dx,dy:s.dy,wx,wy,mx:s.x-s.dx*9,my:s.y-s.dy*9,stage:d[5]}});
+
+/* ---------- Su üzerinde yol bulma (A*) ---------- */
+const CS=16,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS),GN=GW*GH;
+const navG=new Uint8Array(GN);
+for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++)navG[gy*GW+gx]=navOK((gx+.5)*CS,(gy+.5)*CS)?1:0;
+function nearCell(x,y){const gx=x/CS|0,gy=y/CS|0;let best=-1,bd=1e9;
+  for(let r=0;r<8&&best<0;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const cx=gx+i,cy=gy+j;if(cx<0||cy<0||cx>=GW||cy>=GH)continue;
+    if(!navG[cy*GW+cx])continue;const d=Math.hypot((cx+.5)*CS-x,(cy+.5)*CS-y);if(d<bd){bd=d;best=cy*GW+cx}}
+  return best}
+const _g=new Float32Array(GN),_from=new Int32Array(GN),_cl=new Uint8Array(GN);
+function astar(sx,sy,tx,ty){const s=nearCell(sx,sy),t=nearCell(tx,ty);if(s<0||t<0)return null;
+  _g.fill(1e9);_from.fill(-1);_cl.fill(0);const tX=t%GW,tY=t/GW|0;
+  const hf=i=>{const dx=Math.abs(i%GW-tX),dy=Math.abs((i/GW|0)-tY);return (dx+dy)+(1.4142-2)*Math.min(dx,dy)};
+  const hp=[];const push=(f,i)=>{hp.push([f,i]);let k=hp.length-1;while(k>0){const p=(k-1)>>1;if(hp[p][0]<=hp[k][0])break;[hp[p],hp[k]]=[hp[k],hp[p]];k=p}};
+  const pop=()=>{const top=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){let a=2*k+1,b=a+1,m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return top};
+  _g[s]=0;push(hf(s),s);
+  while(hp.length){const u=pop()[1];if(_cl[u])continue;_cl[u]=1;if(u===t)break;const ux=u%GW,uy=u/GW|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=GW||vy>=GH)continue;
+      const v=vy*GW+vx;if(!navG[v]||_cl[v])continue;if(dx&&dy&&(!navG[uy*GW+vx]||!navG[vy*GW+ux]))continue;
+      const ng=_g[u]+(dx&&dy?1.4142:1);if(ng<_g[v]){_g[v]=ng;_from[v]=u;push(ng+hf(v),v)}}}
+  if(!_cl[t])return null;const out=[];for(let u=t;u>=0;u=_from[u])out.push([(u%GW+.5)*CS,((u/GW|0)+.5)*CS]);return out.reverse()}
+function los(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/6);for(let k=1;k<n;k++){const t=k/n;if(!navOK(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false}return true}
+function mkPath(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
+const pathCache=new Map();
+function waterPath(a,b){               // a,b: BASE iskele kayıtları; a'dan b'ye su yolu
+  const key=a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id;let pts=pathCache.get(key);
+  if(pts===undefined){const A=a.id<b.id?a:b,B=a.id<b.id?b:a;const cells=astar(A.wx,A.wy,B.wx,B.wy);
+    if(!cells)pts=null;else{let raw=[[A.wx,A.wy],...cells,[B.wx,B.wy]];
+      const pl=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;for(;j>i+1;j--)if(los(raw[i],raw[j]))break;pl.push(raw[j]);i=j}
+      let dn=[pl[0]];for(let k=1;k<pl.length;k++){const p=pl[k-1],q=pl[k],d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(d/60));for(let m=1;m<=n;m++)dn.push([p[0]+(q[0]-p[0])*m/n,p[1]+(q[1]-p[1])*m/n])}
+      for(let it=0;it<2&&dn.length>2;it++){const o=[dn[0]];for(let k=0;k<dn.length-1;k++){const p=dn[k],q=dn[k+1];o.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75])}o.push(dn[dn.length-1]);dn=o}
+      pts=[[A.mx,A.my],...dn,[B.mx,B.my]]}
+    pathCache.set(key,pts)}
+  if(!pts)return null;return mkPath(a.id<b.id?pts:pts.slice().reverse())}
+function posAt(path,s){const c=path.cum,p=path.pts;if(s<=0)s=0;if(s>=path.len)s=path.len;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
+  const seg=c[hi]-c[lo]||1,t=(s-c[lo])/seg;return{x:p[lo][0]+(p[hi][0]-p[lo][0])*t,y:p[lo][1]+(p[hi][1]-p[lo][1])*t,a:Math.atan2(p[hi][1]-p[lo][1],p[hi][0]-p[lo][0])}}
+const pieceCost=len=>Math.max(1,Math.round(len/100));
+
+/* ---------- Oyun durumu ---------- */
+const V=70,FAST=1.8,CAP=6,WEEK=60,LOAD_T=.7,UNLOAD_T=1,XR=20,GAP=34,OVER_T=28;
+const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+let S=null,P=[];                       // P: iskelelerin oyun içi hali
+let lid=1,bid=1;
+function newGame(){
+  P=BASE.map(b=>({...b,on:false,type:0,col:0,wait:0,cap:12,of:0,acc:0,rate:1,born:0,boats:[],berths:1,busy:0}));
+  S={t:0,week:1,score:0,pieces:14,lanes:[],boats:[],gv:1,tok:{vapur:0,hizli:0,genis:0},nextPier:12,stage:0,ncol:1,
+     tanker:null,nextTanker:150,fx:[],over:false,modal:false,pause:false,speed:1,sel:null,made:0,hintT:0,tankWarn:0};
+  lid=1;bid=1;
+  openPier('Eminönü',1,0);openPier('Üsküdar',0,0);openPier('Beşiktaş',0,0);
+  fitCam(true);
+}
+const byName=n=>P.find(p=>p.name===n);
+function openPier(name,type,col){const p=typeof name==='string'?byName(name):name;p.on=true;p.type=type;p.col=col;p.born=S.t;p.rate=.85+Math.random()*.35;
+  if(type===0)addBoat(p);S.gv++;return p}
+function addBoat(p){const b={id:bid++,home:p.id,st:'dock',load:0,hops:null,hi:0,s:0,x:p.mx,y:p.my,a:0,t:0,ret:false,at:-1,fr:null,gv:0};p.boats.push(b);S.boats.push(b)}
+const laneBetween=(a,b)=>S.lanes.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
+function addLane(a,b){                 // döner: '' başarı, yoksa neden
+  if(a===b)return 'Aynı iskele';if(!P[a].on||!P[b].on)return 'İskele kapalı';if(laneBetween(a,b))return 'Bu hat zaten var';
+  const path=waterPath(P[a],P[b]);if(!path)return 'Buraya yol yok';const cost=pieceCost(path.len);
+  if(cost>S.pieces)return 'Parça yetmiyor ('+cost+' gerek)';
+  S.pieces-=cost;S.lanes.push({id:lid++,a,b,pts:path.pts,cum:path.cum,len:path.len,cost,fast:false,cross:[],dead:false});
+  S.gv++;S.made++;recross();beep(660,.07);return ''}
+function removeLane(l){const i=S.lanes.indexOf(l);if(i<0)return;S.lanes.splice(i,1);l.dead=true;S.pieces+=l.cost;if(l.fast)S.tok.hizli++;S.gv++;recross();beep(330,.07)}
+function recross(){                    // hatların kesiştiği noktalar
+  for(const l of S.lanes)l.cross=[];
+  for(let i=0;i<S.lanes.length;i++)for(let j=i+1;j<S.lanes.length;j++){const A=S.lanes[i],Bn=S.lanes[j];
+    for(let u=0;u<A.pts.length-1;u++){const p=A.pts[u],q=A.pts[u+1];
+      for(let v=0;v<Bn.pts.length-1;v++){const r=Bn.pts[v],s=Bn.pts[v+1];
+        const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(Math.abs(d)<1e-6)continue;
+        const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,w=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;
+        if(t<0||t>1||w<0||w>1)continue;
+        const sa=A.cum[u]+t*(A.cum[u+1]-A.cum[u]),sb=Bn.cum[v]+w*(Bn.cum[v+1]-Bn.cum[v]);
+        if(sa<45||sa>A.len-45||sb<45||sb>Bn.len-45)continue;
+        if(A.cross.some(c=>c.o===Bn.id&&Math.abs(c.s-sa)<60))continue;
+        const x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;
+        A.cross.push({s:sa,o:Bn.id,so:sb,x,y});Bn.cross.push({s:sb,o:A.id,so:sa,x,y,dup:true})}}}}
+function findRoute(from,goal){         // en kısa süreli yol; goal(i) -> hedef mi
+  const n=P.length,dist=new Array(n).fill(1e12),prev=new Array(n).fill(null),done=new Uint8Array(n);dist[from]=0;
+  for(;;){let u=-1,bd=1e12;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];u=i}if(u<0)return null;
+    if(u!==from&&goal(u)){const hops=[];for(let c=u;c!==from;c=prev[c].u)hops.push({lane:prev[c].lane,dir:prev[c].dir});return hops.reverse()}
+    done[u]=1;for(const l of S.lanes){let v,dir;if(l.a===u){v=l.b;dir=1}else if(l.b===u){v=l.a;dir=-1}else continue;
+      const w=dist[u]+l.len/(l.fast?FAST:1)+12;if(w<dist[v]){dist[v]=w;prev[v]={lane:l,dir,u}}}}}
+const destGoal=col=>i=>P[i].on&&P[i].type===1&&P[i].col===col;
+function connected(p){return !!findRoute(p.id,destGoal(p.col))}
+
+/* ---------- Simülasyon ---------- */
+let laneBoats=new Map();
+function step(dt){
+  if(S.over)return;S.t+=dt;
+  const wk=Math.floor(S.t/WEEK)+1;
+  if(wk>S.week){S.week=wk;offerReward();}
+  // yolcu üretimi
+  const rate=.085*Math.pow(1.12,S.week-1);
+  for(const p of P){if(!p.on||p.type!==0)continue;
+    if(S.t-p.born>5){p.acc+=rate*p.rate*dt;while(p.acc>=1){p.acc-=1;p.wait++}}
+    if(p.wait>p.cap){p.of+=dt/OVER_T;if(p.of>=1){gameOver(p);return}}else p.of=Math.max(0,p.of-dt/12)}
+  // yeni iskele
+  S.nextPier-=dt;if(S.nextPier<=0){spawnPier();S.nextPier=20}
+  // tanker
+  S.nextTanker-=dt;if(S.nextTanker<=6&&!S.tanker&&S.tankWarn<=0&&S.nextTanker>0){S.tankWarn=6;banner('Tanker geliyor: vapurlar yol verecek',6)}
+  if(S.tankWarn>0)S.tankWarn-=dt;
+  if(S.nextTanker<=0&&!S.tanker){startTanker();S.nextTanker=55+Math.random()*30}
+  if(S.tanker){const T=S.tanker;T.s+=42*dt;if(T.s>=T.path.len)S.tanker=null;else{const q=posAt(T.path,T.s);T.x=q.x;T.y=q.y;T.a=q.a}}
+  // vapurlar
+  laneBoats=new Map();for(const b of S.boats)if(b.st==='sail'){const h=b.hops[b.hi];let a=laneBoats.get(h.lane.id);if(!a)laneBoats.set(h.lane.id,a=[]);a.push(b)}
+  for(const b of S.boats)boatStep(b,dt);
+  for(let i=S.fx.length-1;i>=0;i--){S.fx[i].t-=dt;if(S.fx[i].t<=0)S.fx.splice(i,1)}
+}
+const lanePos=b=>{const h=b.hops[b.hi];return h.dir>0?b.s:h.lane.len-b.s};
+const onLane=(o,id)=>o.st==='sail'&&o.hops&&o.hops[o.hi].lane.id===id;
+function setPos(b){const h=b.hops[b.hi],q=posAt(h.lane,lanePos(b));b.x=q.x;b.y=q.y;b.a=h.dir>0?q.a:q.a+Math.PI}
+function boatStep(b,dt){
+  const home=P[b.home];
+  if(b.st==='dock'){if(home.wait>0){const r=findRoute(b.home,destGoal(home.col));if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;b.st='load';b.t=LOAD_T;b.load=Math.min(CAP,home.wait);home.wait-=b.load}}return}
+  if(b.st==='load'){b.t-=dt;if(b.t<=0){const add=Math.min(CAP-b.load,home.wait);b.load+=add;home.wait-=add;b.ret=false;b.st='sail';setPos(b)}return}
+  if(b.st==='unload'){b.t-=dt;if(b.t<=0){const d=P[b.at];d.busy--;S.score+=b.load;S.fx.push({x:d.mx,y:d.my,n:b.load,t:1.1});b.load=0;b.ret=true;
+      const r=findRoute(b.at,i=>i===b.home);if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;b.st='sail'}else freeSail(b,d)}return}
+  if(b.st==='free'){b.s+=V*dt;if(b.s>=b.fr.len)dockHome(b);else{const q=posAt(b.fr,b.s);b.x=q.x;b.y=q.y;b.a=q.a}return}
+  // seyir
+  const h=b.hops[b.hi],L=h.lane;
+  if(b.s>=L.len){arrive(b);return}
+  let f=1;const ls=lanePos(b);
+  if(S.tanker&&Math.hypot(b.x-S.tanker.x,b.y-S.tanker.y)<64)f=0;
+  if(f&&!L.dead)for(const c of L.cross){const d=(c.s-ls)*h.dir;if(Math.abs(d)<XR)f=Math.min(f,.6);
+    else if(d>=XR&&d<XR+26){const ob=laneBoats.get(c.o);if(ob&&ob.some(o=>onLane(o,c.o)&&Math.abs(lanePos(o)-c.so)<XR)){f=0;break}}}
+  if(f){const same=laneBoats.get(L.id);if(same)for(const o of same){if(o===b||!onLane(o,L.id)||o.hops[o.hi].dir!==h.dir)continue;const g=o.s-b.s;if(g>0&&g<GAP){f=0;break}if(g===0&&o.id<b.id){f=0;break}}}
+  b.s=Math.min(L.len,b.s+V*(L.fast?FAST:1)*f*dt);setPos(b);
+  if(b.s>=L.len)arrive(b)
+}
+function arrive(b){
+  const h=b.hops[b.hi],node=h.dir>0?h.lane.b:h.lane.a,home=P[b.home],last=b.hi===b.hops.length-1;
+  if(!last){
+    if(S.gv!==b.gv){const r=b.ret?findRoute(node,i=>i===b.home):findRoute(node,destGoal(home.col));
+      if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;setPos(b);return}
+      const r2=findRoute(node,i=>i===b.home);if(r2){b.ret=true;b.hops=r2;b.hi=0;b.s=0;b.gv=S.gv;setPos(b);return}
+      freeSail(b,P[node]);return}
+    b.hi++;b.s=0;setPos(b);return}
+  if(b.ret||node===b.home){dockHome(b);return}
+  const d=P[node];if(d.type!==1||d.col!==home.col){const r=findRoute(node,destGoal(home.col))||findRoute(node,i=>i===b.home);if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;setPos(b)}else freeSail(b,d);return}
+  if(d.busy<d.berths){d.busy++;b.at=node;b.st='unload';b.t=UNLOAD_T;beep(880,.03,.03)}
+}
+function freeSail(b,from){b.ret=true;const path=waterPath(from,P[b.home]);if(!path||from.id===b.home){dockHome(b);return}b.fr=path;b.s=0;b.st='free'}
+function dockHome(b){const home=P[b.home];if(b.load){home.wait+=b.load;b.load=0}b.st='dock';b.x=home.mx;b.y=home.my;b.fr=null;b.hops=null;b.ret=false}
+
+function spawnPier(){
+  let pool=P.filter(p=>!p.on&&p.stage<=S.stage);
+  while(!pool.length&&S.stage<4){S.stage++;pool=P.filter(p=>!p.on&&p.stage<=S.stage)}
+  if(!pool.length)return;
+  const nOn=P.filter(p=>p.on).length;
+  const homes=c=>P.filter(p=>p.on&&p.type===0&&p.col===c).length,dests=c=>P.filter(p=>p.on&&p.type===1&&p.col===c);
+  const pickHub=()=>{const hs=pool.filter(p=>HUBS.includes(p.name));const a=hs.length?hs:pool;return a[Math.random()*a.length|0]};
+  if(S.ncol<COLS.length&&nOn>=NEWCOL_AT[S.ncol]){const p=openPier(pickHub(),1,S.ncol++);banner('Yeni merkez iskelesi: '+p.name,4);return}
+  for(let c=0;c<S.ncol;c++)if(homes(c)>=5*dests(c).length&&Math.random()<.5){const p=openPier(pickHub(),1,c);banner('Yeni merkez iskelesi: '+p.name,4);return}
+  // semt iskelesi: kendi rengindeki merkeze uzak olanı seç
+  let best=null,bs=-1;
+  for(let k=0;k<6;k++){const p=pool[Math.random()*pool.length|0];for(let c=0;c<S.ncol;c++){const ds=dests(c);if(!ds.length)continue;
+    const d=Math.min(...ds.map(q=>Math.hypot(q.x-p.x,q.y-p.y)));const sc=Math.min(d,900)*(.6+Math.random())/(1+.35*homes(c));if(sc>bs){bs=sc;best=[p,c]}}}
+  if(best)openPier(best[0],0,best[1])
+}
+function startTanker(){
+  const on=P.filter(p=>p.on);const y0=Math.max(-60,Math.min(...on.map(p=>p.y))-260),y1=Math.min(2720,Math.max(...on.map(p=>p.y))+260);
+  let pts=BLINE.filter(p=>p[1]>=y0&&p[1]<=y1).map(p=>[p[0],p[1]]);if(pts.length<4)return;if(Math.random()<.5)pts.reverse();
+  S.tanker={path:mkPath(pts),s:0,x:pts[0][0],y:pts[0][1],a:0}
+}
+function offerReward(){
+  const all=[{k:'parca',p:14,t:'14 rota parçası',d:'Daha çok ve daha uzun hat çizebilirsin.'},
+    {k:'vapur',p:7,t:'Ek vapur + 7 parça',d:'Bir yuvarlak iskeleye ikinci vapur: iki kat hızlı boşalır.'},
+    {k:'hizli',p:7,t:'Deniz otobüsü + 7 parça',d:'Seçtiğin bir hat 1,8 kat hızlanır.'},
+    {k:'genis',p:8,t:'İskele genişletme + 8 parça',d:'Yuvarlak iskelede daha çok bekleme yeri, kare iskelede ek rıhtım.'}];
+  const a=all.splice(Math.random()*all.length|0,1)[0],b=all[Math.random()*all.length|0];
+  S.modal=true;S.offer=[a,b];$('rwT').textContent=(S.week-1)+'. hafta bitti';
+  const o=$('rwO');o.innerHTML='';[a,b].forEach((r,i)=>{const bt=document.createElement('button');bt.className='opt';bt.innerHTML='<b>'+r.t+'</b><small>'+r.d+'</small>';bt.onclick=()=>pickReward(i);o.appendChild(bt)});
+  $('oRew').hidden=false
+}
+function pickReward(i){const r=S.offer[i];S.pieces+=r.p;if(r.k!=='parca')S.tok[r.k]++;S.modal=false;$('oRew').hidden=true;beep(784,.1);ui()}
+function gameOver(p){S.over=true;S.overPier=p.id;let best=0;try{best=+localStorage.getItem('vapur-hatti-best')||0;if(S.score>best){best=S.score;localStorage.setItem('vapur-hatti-best',best)}}catch(e){best=Math.max(best,S.score)}
+  $('ovT').innerHTML='<b>'+p.name+'</b> iskelesinde bekleyenler taştı.'+(connected(p)?' Hat vardı ama vapurlar yetişemedi: daha kısa hat, ek vapur ya da deniz otobüsü dene.':' Bu iskele hiçbir '+COLS[p.col].n+' kare iskeleye bağlı değildi.');
+  $('ovS').textContent=S.score;$('ovW').textContent=S.week;$('ovB').textContent=best;beep(160,.5,.08,'sawtooth');
+  setTimeout(()=>{$('oOver').hidden=false},900)}
+
+/* ---------- Ses ---------- */
+let AC=null;
+function beep(f,d,v,type){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d+.02)}catch(e){}}
+
+/* ---------- Çizim ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');
+let vw=0,vh=0,dpr=1;
+const cam={x:950,y:2350,z:.5,tx:950,ty:2350,tz:.5};
+function resize(){insets();dpr=Math.min(3,window.devicePixelRatio||1);vw=window.innerWidth;vh=window.innerHeight;cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);if(S)fitCam(true)}
+let TOPI=70,BOTI=92;
+function insets(){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;width:1px;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);visibility:hidden';document.body.appendChild(d);const r=d.getBoundingClientRect();d.remove();TOPI=r.top+66;BOTI=(window.innerHeight-r.bottom)+88}
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+function fitCam(snap){
+  const on=P.filter(p=>p.on);if(!on.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const p of on){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+  const pad=130;x0-=40;x1+=40;y0-=pad;y1+=pad;const bw=Math.max(520,x1-x0),bh=Math.max(520,y1-y0);
+  const uh=Math.max(200,vh-TOPI-BOTI);cam.tz=Math.min((vw-120)/bw,uh/bh,1.4);cam.tx=(x0+x1)/2;cam.ty=(y0+y1)/2;
+  if(snap){cam.x=cam.tx;cam.y=cam.ty;cam.z=cam.tz}}
+const SX=x=>(x-cam.x)*cam.z+vw/2,SY=y=>(y-cam.y)*cam.z+TOPI+(vh-TOPI-BOTI)/2;
+const WX=sx=>(sx-vw/2)/cam.z+cam.x,WY=sy=>(sy-TOPI-(vh-TOPI-BOTI)/2)/cam.z+cam.y;
+
+let mapC=null;
+function buildMap(){
+  mapC=document.createElement('canvas');mapC.width=W;mapC.height=H;const c=mapC.getContext('2d');
+  c.fillStyle='#e9ecdd';c.fillRect(0,0,W,H);
+  // yeşil lekeler (korular)
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  c.fillStyle='#c9d6b9';for(let i=0;i<150;i++){const x=rnd()*W,y=rnd()*H,r=24+rnd()*60;if(at(mWater,x,y))continue;c.globalAlpha=.5;c.beginPath();c.ellipse(x,y,r,r*.7,rnd()*3,0,TAU);c.fill()}
+  c.globalAlpha=1;
+  c.fillStyle='#14283c';trace(c,4);c.fill();
+  c.fillStyle='#b7e3e8';trace(c,0);c.fill();
+  c.fillStyle='#8fcfd6';trace(c,-14);c.fill();
+  c.globalAlpha=.4;c.fillStyle='#5aaab6';trace(c,-60);c.fill();c.globalAlpha=1;
+  // dalga çizgileri
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.lineCap='round';
+  for(let i=0;i<420;i++){const x=rnd()*W,y=rnd()*H;if(!at(mNav,x,y)||!at(mNav,x+20,y))continue;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+7,y-4,x+14,y);c.stroke()}
+  // köprüler
+  const span=(x,y,dx,dy)=>{const a=march(x,y,dx,dy),b=march(x,y,-dx,-dy);return[a.x+a.dx*10,a.y+a.dy*10,b.x+b.dx*10,b.y+b.dy*10]};
+  for(const b of [span(1481,120,1,0),span(1348,1310,1,0),span(1178,1900,1,.1),span(726,2415,.33,-.94),span(655,2372,.45,-.89),span(402,2148,.84,-.54)]){
+    c.strokeStyle='#fbfbf6';c.lineWidth=9;c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(b[2],b[3]);c.stroke();
+    c.strokeStyle='#14283c';c.lineWidth=4;c.setLineDash([]);c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(b[2],b[3]);c.stroke()}
+  // Kız Kulesi
+  c.fillStyle='#e9ecdd';c.strokeStyle='#14283c';c.lineWidth=3;c.beginPath();c.arc(KIZ.x,KIZ.y,13,0,TAU);c.fill();c.stroke();
+  c.fillStyle='#c8372d';c.beginPath();c.moveTo(KIZ.x-6,KIZ.y+3);c.lineTo(KIZ.x,KIZ.y-11);c.lineTo(KIZ.x+6,KIZ.y+3);c.fill();
+  // büyük adlar
+  c.fillStyle='rgba(20,40,60,.22)';c.textAlign='center';c.textBaseline='middle';
+  const big=(t,x,y,s,r)=>{c.save();c.translate(x,y);c.rotate(r||0);c.font='700 '+s+'px "Zilla Slab",Georgia,serif';c.fillText(t,0,0);c.restore()};
+  big('A V R U P A',560,1750,64);big('A N A D O L U',1640,2330,60);big('H A L İ Ç',600,2190,30,.62);
+  c.fillStyle='rgba(20,40,60,.3)';big('M A R M A R A',760,3170,54);big('B O Ğ A Z İ Ç İ',1345,1140,30,1.45);
+}
+function drawPath(pts,from,to){cx.beginPath();for(let i=0;i<pts.length;i++){const x=SX(pts[i][0]),y=SY(pts[i][1]);i?cx.lineTo(x,y):cx.moveTo(x,y)}}
+let drag=null,now=0;
+function draw(){
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#e9ecdd';cx.fillRect(0,0,vw,vh);
+  const z=cam.z;cx.imageSmoothingQuality='high';
+  cx.fillStyle='#86c5cd';cx.fillRect(0,SY(H)-1,vw,vh);cx.fillRect(0,0,vw,SY(0)+1);cx.drawImage(mapC,SX(0),SY(0),W*z,H*z);
+  if(!S)return;
+  cx.lineCap='round';cx.lineJoin='round';
+  // hatlar
+  for(const l of S.lanes){drawPath(l.pts);
+    if(S.sel&&S.sel.lane===l){cx.strokeStyle='#f2b705';cx.lineWidth=11;cx.setLineDash([]);cx.stroke()}
+    cx.strokeStyle='rgba(251,251,246,.8)';cx.lineWidth=l.fast?7:5.5;cx.setLineDash([]);cx.stroke();
+    if(l.fast){cx.strokeStyle='#c8372d';cx.lineWidth=3.2;cx.stroke()}
+    else{cx.strokeStyle='#14283c';cx.lineWidth=2.2;cx.setLineDash([7,6]);cx.stroke();cx.setLineDash([])}}
+  // kesişme şamandıraları
+  for(const l of S.lanes)for(const c of l.cross){if(c.dup)continue;const x=SX(c.x),y=SY(c.y);cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(x,y-5);cx.lineTo(x+5,y);cx.lineTo(x,y+5);cx.lineTo(x-5,y);cx.closePath();cx.fill();cx.stroke()}
+  // sürükleme önizlemesi
+  if(drag&&drag.moved){const a=P[drag.from];
+    if(drag.to>=0&&drag.path){drawPath(drag.path.pts);cx.strokeStyle=drag.ok?'#14283c':'#c8372d';cx.lineWidth=3;cx.setLineDash([3,7]);cx.stroke();cx.setLineDash([])}
+    else{cx.strokeStyle='rgba(20,40,60,.6)';cx.lineWidth=2.5;cx.setLineDash([3,7]);cx.beginPath();cx.moveTo(SX(a.mx),SY(a.my));cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([])}}
+  // tanker
+  if(S.tanker){const T=S.tanker,L=Math.max(30,74*z);cx.save();cx.translate(SX(T.x),SY(T.y));cx.rotate(T.a);
+    cx.fillStyle='rgba(200,55,45,.16)';cx.beginPath();cx.arc(0,0,64*z,0,TAU);cx.fill();
+    cx.fillStyle='#c8372d';cx.strokeStyle='#14283c';cx.lineWidth=2;cx.beginPath();cx.moveTo(-L/2,-L*.13);cx.lineTo(L*.32,-L*.13);cx.lineTo(L/2,0);cx.lineTo(L*.32,L*.13);cx.lineTo(-L/2,L*.13);cx.closePath();cx.fill();cx.stroke();
+    cx.fillStyle='#fbfbf6';cx.fillRect(-L*.42,-L*.07,L*.16,L*.14);cx.restore()}
+  // vapurlar
+  const bl=Math.max(11,Math.min(19,30*z));
+  for(const b of S.boats){if(b.st==='dock')continue;const col=COLS[P[b.home].col];cx.save();cx.translate(SX(b.x),SY(b.y));cx.rotate(b.a);
+    cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.8;cx.beginPath();cx.moveTo(-bl/2,-bl*.26);cx.lineTo(bl*.22,-bl*.26);cx.lineTo(bl/2,0);cx.lineTo(bl*.22,bl*.26);cx.lineTo(-bl/2,bl*.26);cx.closePath();cx.fill();cx.stroke();
+    cx.fillStyle=col.c;const k=b.load/CAP;cx.fillRect(-bl*.36,-bl*.14,bl*.5*Math.max(.18,k),bl*.28);cx.restore()}
+  // iskeleler
+  const fs=Math.max(10,Math.min(13,10+z*5));cx.textBaseline='middle';const boxes=[],labs=[];
+  for(const p of P)if(p.on){const x=SX(p.mx),y=SY(p.my);boxes.push([x-13,y-13,x+13,y+13])}
+  for(const p of P){if(!p.on)continue;const x=SX(p.mx),y=SY(p.my),col=COLS[p.col],age=S.t-p.born,pop=age<.5?(.4+1.2*age)*(age<.35?1.15:1):1,r=11*pop;
+    // iskele ayağı
+    cx.strokeStyle='#14283c';cx.lineWidth=3;cx.beginPath();cx.moveTo(SX(p.x+p.dx*6),SY(p.y+p.dy*6));cx.lineTo(x,y);cx.stroke();
+    if(S.sel&&S.sel.pier===p.id){cx.strokeStyle='#14283c';cx.lineWidth=2;cx.setLineDash([4,4]);cx.beginPath();cx.arc(x,y,r+8,0,TAU);cx.stroke();cx.setLineDash([])}
+    if(age<2.5){cx.strokeStyle=col.c;cx.globalAlpha=Math.max(0,1-age/2.5);cx.lineWidth=3;cx.beginPath();cx.arc(x,y,r+age*22,0,TAU);cx.stroke();cx.globalAlpha=1}
+    cx.fillStyle=col.c;cx.strokeStyle='#14283c';cx.lineWidth=2.2;
+    if(p.type===1){cx.beginPath();cx.roundRect(x-r,y-r,2*r,2*r,4);cx.fill();cx.stroke();cx.strokeStyle=col.t;cx.lineWidth=2;cx.strokeRect(x-r*.42,y-r*.42,r*.84,r*.84);
+      for(let k=1;k<p.berths;k++){cx.fillStyle='#14283c';cx.beginPath();cx.arc(x-r+5+(k-1)*6,y+r+5,2.2,0,TAU);cx.fill()}}
+    else{cx.beginPath();cx.arc(x,y,r,0,TAU);cx.fill();cx.stroke();
+      cx.fillStyle=col.t;cx.font='700 '+(p.wait>99?9:12)+'px "Zilla Slab",Georgia,serif';cx.textAlign='center';cx.fillText(p.wait,x,y+.5);
+      if(p.boats.length>1){cx.fillStyle='#14283c';for(let k=0;k<p.boats.length;k++){cx.beginPath();cx.arc(x-(p.boats.length-1)*3+k*6,y+r+5,2.2,0,TAU);cx.fill()}}
+      const full=p.wait/p.cap;
+      if(p.of>0||full>.75){cx.lineWidth=4;cx.strokeStyle='rgba(20,40,60,.18)';cx.beginPath();cx.arc(x,y,r+5,0,TAU);cx.stroke();
+        const pulse=p.of>.5?(.6+.4*Math.sin(now/90)):1;cx.globalAlpha=pulse;cx.strokeStyle=p.of>0?'#c8372d':'#f07f2e';cx.beginPath();cx.arc(x,y,r+5,-TAU/4,-TAU/4+TAU*(p.of>0?Math.max(.04,p.of):Math.min(1,(full-.75)*4)*.999));cx.stroke();cx.globalAlpha=1}}
+    // ad
+    const lx=x+p.dx*(r+7),ly=y+p.dy*(r+7)+(Math.abs(p.dx)<.5?(p.dy>0?6:-6):0);
+    cx.font='700 '+fs+'px "Zilla Slab",Georgia,serif';cx.textAlign=p.dx>.5?'left':p.dx<-.5?'right':'center';
+    const tw=cx.measureText(p.name).width,bx=cx.textAlign==='left'?lx:cx.textAlign==='right'?lx-tw:lx-tw/2;
+    labs.push({p,lx,ly,al:cx.textAlign,box:[bx,ly-fs*.6,bx+tw,ly+fs*.6],pri:(S.sel&&S.sel.pier===p.id?0:1)+(p.of>0?0:1)+(age<6?0:1)})}
+  labs.sort((a,b)=>a.pri-b.pri);cx.font='700 '+fs+'px "Zilla Slab",Georgia,serif';
+  for(const l of labs){const b=l.box;if(l.pri>0&&boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
+    cx.textAlign=l.al;cx.lineWidth=3.5;cx.strokeStyle='rgba(233,236,221,.92)';cx.strokeText(l.p.name,l.lx,l.ly);cx.fillStyle='#14283c';cx.fillText(l.p.name,l.lx,l.ly)}
+  // +N
+  cx.textAlign='center';cx.font='700 14px "Zilla Slab",Georgia,serif';
+  for(const f of S.fx){cx.globalAlpha=Math.min(1,f.t*2);cx.lineWidth=3;cx.strokeStyle='#fbfbf6';const y=SY(f.y)-18-(1.1-f.t)*22;cx.strokeText('+'+f.n,SX(f.x),y);cx.fillStyle='#14283c';cx.fillText('+'+f.n,SX(f.x),y)}
+  cx.globalAlpha=1;
+  // sürükleme etiketi
+  if(drag&&drag.moved&&drag.to>=0){const t=drag.msg,w=cx.measureText(t).width+16,x=Math.max(w/2+4,Math.min(vw-w/2-4,drag.x)),y=Math.max(TOPI+14,drag.y-46);
+    cx.fillStyle=drag.ok?'#f2b705':'#c8372d';cx.strokeStyle='#14283c';cx.lineWidth=2;cx.beginPath();cx.roundRect(x-w/2,y-13,w,26,8);cx.fill();cx.stroke();cx.fillStyle=drag.ok?'#14283c':'#fff';cx.fillText(t,x,y+1)}
+}
+
+/* ---------- Arayüz ---------- */
+let bannerT=0,toastMsg='',toastT=0,uiKey='';
+function banner(t,sec){$('banner').textContent=t;$('banner').hidden=false;bannerT=sec||3;beep(520,.12,.04)}
+function toast(t){toastMsg=t;toastT=2.2;ui()}
+function ui(){
+  if(!S)return;
+  $('wk').textContent=S.week+'. hafta · '+DAYS[Math.min(6,Math.floor((S.t%WEEK)/WEEK*7))];
+  $('wbar').firstElementChild.style.width=((S.t%WEEK)/WEEK*100).toFixed(1)+'%';
+  $('sc').textContent=S.score;$('pc').textContent=S.pieces;$('cPiece').classList.toggle('low',S.pieces<3);
+  const tk=[];if(S.tok.vapur)tk.push('Ek vapur ×'+S.tok.vapur);if(S.tok.hizli)tk.push('Deniz otobüsü ×'+S.tok.hizli);if(S.tok.genis)tk.push('Genişletme ×'+S.tok.genis);
+  let html='';const sel=S.sel;
+  if(toastT>0)html='<div class="tx"><b>'+toastMsg+'</b></div>';
+  else if(sel&&sel.pier!=null){const p=P[sel.pier],col=COLS[p.col];
+    if(p.type===0){html='<div class="tx"><b>'+p.name+'</b> · '+col.n+' semt iskelesi<small>Bekleyen '+p.wait+'/'+p.cap+' · '+p.boats.length+' vapur'+(connected(p)?'':' · <span style="color:#c8372d;font-weight:700">'+col.n+' kareye bağlı değil</span>')+'</small></div>'
+      +(S.tok.vapur?'<button class="btn pri" data-a="vapur">Vapur ekle</button>':'')+(S.tok.genis?'<button class="btn pri" data-a="genis">Genişlet</button>':'')}
+    else html='<div class="tx"><b>'+p.name+'</b> · '+col.n+' merkez iskelesi<small>'+p.berths+' rıhtım: aynı anda '+p.berths+' vapur yolcu indirir</small></div>'+(S.tok.genis?'<button class="btn pri" data-a="genis">Rıhtım ekle</button>':'')}
+  else if(sel&&sel.lane){const l=sel.lane;html='<div class="tx"><b>'+P[l.a].name+' – '+P[l.b].name+'</b><small>'+(l.fast?'Deniz otobüsü hattı':'Vapur hattı')+' · '+l.cost+' parça</small></div>'
+    +(S.tok.hizli&&!l.fast?'<button class="btn pri" data-a="hizli">Deniz otobüsü yap</button>':'')+'<button class="btn dan" data-a="sil">Kaldır (+'+l.cost+')</button>'}
+  else if(S.made===0)html='<div class="tx"><b>Parmağını Üsküdar\'dan Eminönü\'ne sürükle.</b><small>Yuvarlak iskeleyi aynı renkli kareye bağla.</small></div>';
+  else if(tk.length)html='<div class="tx"><b>Kullanılmamış destek var.</b><small>'+(S.tok.hizli?'Deniz otobüsü için bir hatta, ':'')+'kullanmak için bir '+(S.tok.hizli&&!S.tok.vapur&&!S.tok.genis?'hatta':'iskeleye')+' dokun.</small></div>';
+  else if(S.t<45)html='<div class="tx"><small>Yeni iskeleler açıldıkça onları da bağla. Hattı kaldırmak için üstüne dokun. Hatlar kesişirse vapurlar yavaşlar.</small></div>';
+  const key=html+'|'+tk.join();
+  if(key!==uiKey){uiKey=key;$('barIn').innerHTML=html;$('bar').hidden=!html;$('tok').innerHTML=tk.map(t=>'<span>'+t+'</span>').join('');$('tok').hidden=!tk.length}
+}
+$('barIn').addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a||!S.sel)return;
+  if(a==='sil'&&S.sel.lane){removeLane(S.sel.lane);S.sel=null}
+  else if(a==='hizli'&&S.sel.lane&&S.tok.hizli>0){S.sel.lane.fast=true;S.tok.hizli--;S.gv++;beep(988,.1)}
+  else if(a==='vapur'&&S.sel.pier!=null&&S.tok.vapur>0){addBoat(P[S.sel.pier]);S.tok.vapur--;beep(988,.1)}
+  else if(a==='genis'&&S.sel.pier!=null&&S.tok.genis>0){const p=P[S.sel.pier];if(p.type===0)p.cap+=8;else p.berths++;S.tok.genis--;beep(988,.1)}
+  ui()});
+$('bSpd').onclick=()=>{S.speed=S.speed===1?2:1;$('bSpd').textContent=S.speed+'×';$('bSpd').setAttribute('aria-pressed',S.speed===2)};
+$('bPau').onclick=()=>{S.pause=!S.pause;$('bPau').textContent=S.pause?'▶':'II';$('bPau').setAttribute('aria-pressed',S.pause)};
+function start(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();
+  newGame();$('oStart').hidden=true;$('oOver').hidden=true;$('oRew').hidden=true;$('top').hidden=false;$('banner').hidden=true;
+  $('bSpd').textContent='1×';$('bPau').textContent='II';uiKey='';ui()}
+$('bStart').onclick=start;$('bAgain').onclick=start;
+try{const b=+localStorage.getItem('vapur-hatti-best')||0;if(b)$('bestL').textContent='Rekorun: '+b+' yolcu'}catch(e){}
+
+/* ---------- Dokunma ---------- */
+function pierAt(sx,sy,rad,except){let best=-1,bd=rad;for(const p of P){if(!p.on||p.id===except)continue;const d=Math.hypot(SX(p.mx)-sx,SY(p.my)-sy);if(d<bd){bd=d;best=p.id}}return best}
+function laneAt(sx,sy){let best=null,bd=16;for(const l of S.lanes){for(let i=0;i<l.pts.length-1;i++){const ax=SX(l.pts[i][0]),ay=SY(l.pts[i][1]),bx=SX(l.pts[i+1][0]),by=SY(l.pts[i+1][1]);
+    const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;let t=((sx-ax)*dx+(sy-ay)*dy)/L;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+dx*t-sx,ay+dy*t-sy);if(d<bd){bd=d;best=l}}}return best}
+cv.addEventListener('pointerdown',e=>{if(!S||S.over||S.modal)return;const x=e.clientX,y=e.clientY;
+  const p=pierAt(x,y,30,-1);if(p>=0){drag={from:p,x,y,x0:x,y0:y,moved:false,to:-1,path:null,ok:false,msg:'',id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  const l=laneAt(x,y);S.sel=l?{lane:l}:null;toastT=0;ui()});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.moved&&Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>9)drag.moved=true;if(!drag.moved)return;
+  const to=pierAt(drag.x,drag.y,36,drag.from);
+  if(to!==drag.to){drag.to=to;drag.path=null;drag.ok=false;drag.msg='';
+    if(to>=0){if(laneBetween(drag.from,to)){drag.msg='Bu hat zaten var'}else{drag.path=waterPath(P[drag.from],P[to]);
+      if(!drag.path)drag.msg='Yol yok';else{const c=pieceCost(drag.path.len);drag.ok=c<=S.pieces;drag.msg=drag.ok?c+' parça':c+' parça gerek, '+S.pieces+' var'}}}}});
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+  if(!d.moved){S.sel={pier:d.from};toastT=0;ui();return}
+  if(d.to>=0){const r=addLane(d.from,d.to);if(r)toast(r);else{S.sel=null;toastT=0}ui()}}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over&&!S.pause)$('bPau').onclick()});
+window.addEventListener('resize',resize);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+/* ---------- Döngü ---------- */
+let last=0,uiT=0;
+function frame(t){
+  now=t;const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(S){
+    if(!S.over&&!S.modal&&!S.pause){for(let i=0;i<S.speed;i++)step(dt)}
+    fitCam(false);const k=1-Math.pow(.02,dt);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;cam.z+=(cam.tz-cam.z)*k;
+    if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').hidden=true}
+    if(toastT>0){toastT-=dt;if(toastT<=0)uiKey=''}
+    uiT-=dt;if(uiT<=0){uiT=.15;ui()}
+  }
+  draw();requestAnimationFrame(frame)
+}
+buildMap();resize();
+// açılışta arka planda harita görünsün
+P=BASE.map(b=>({...b,on:false}));cam.x=cam.tx=950;cam.y=cam.ty=2330;cam.z=cam.tz=Math.min(vw/700,(vh)/900);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>buildMap());
+requestAnimationFrame(frame);
+window.__vh={get S(){return S},get P(){return P},step,addLane,removeLane,pickReward,waterPath,pieceCost,connected,findRoute,destGoal,addBoat,start};
+</script>
+</body>
+</html>
