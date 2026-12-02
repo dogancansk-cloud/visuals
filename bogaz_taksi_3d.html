@@ -1641,16 +1641,19 @@ function step(dt){
   for(const j of st.jobs)j.t-=dt;
   if(moored<0){let thr=0,turn=0;
     if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,len=Math.hypot(dx,dy);
-      if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a);turn=clamp(d*3,-1,1);thr=Math.min(1,(len-8)/46)*Math.max(0,Math.cos(d));if(Math.abs(d)>1.1)thr=Math.max(thr,.3)}}
+      if(len>8){const k=Math.min(1,(len-8)/46),ux=dx/len,uy=dy/len,sx=Math.abs(ux)<.12?0:(Math.abs(ux)-.12)/.88*Math.sign(ux);turn=Math.sign(sx)*Math.pow(Math.abs(sx),1.35)*Math.min(1,k*1.5);thr=uy<0?-uy*k:-uy*k*.45;if(Math.abs(uy)<.25)thr=Math.max(thr,.25*k)}}
     else{thr=keys.u?1:keys.d?-.45:0;turn=(keys.r?1:0)-(keys.l?1:0)}
     if(stun>0){stun-=dt;thr=0;turn=0}
     if(st.fuel<=0){thr=0;st.fuel=0}
-    const tv=thr*cap('motor'),acc=Math.abs(tv)<Math.abs(boat.v)?42:60;
-    boat.v+=clamp(tv-boat.v,-acc*dt,acc*dt);
-    boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));
+    const tv=thr*cap('motor'),rr=turn===0?5:3.6;boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-rr*dt,rr*dt);
+    {const v0=boat.v,brk=thr!==0&&tv*boat.v<0&&Math.abs(boat.v)>4,kk=thr===0?.5:brk?2:1.15;
+      boat.v+=(tv-boat.v)*(1-Math.exp(-kk*dt))+clamp(tv-boat.v,-7*dt,7*dt)*(thr===0?.7:1);if((tv-v0)*(tv-boat.v)<0)boat.v=tv;
+      boat.v*=1-.2*Math.abs(boat.rud)*dt;boat.acc=(boat.acc||0)+((boat.v-v0)/Math.max(dt,1e-3)-(boat.acc||0))*Math.min(1,dt*6)}
+    const sp_=Math.abs(boat.v),tr_=boat.rud*2.25*(.2+.8*Math.min(1,sp_/22))*(1-.2*Math.min(1,sp_/Math.max(1,cap('motor'))))*(boat.v<-2?-1:1);
+    boat.a=wrap(boat.a+tr_*dt);boat.slip=(boat.slip||0)+(-tr_*boat.v*.1-(boat.slip||0))*Math.min(1,dt*2.6);
     st.fuel-=Math.abs(thr)*(.95+.12*st.up.motor)*dt;
     const inB=boat.x>800&&boat.y<2650,cf=DF().cur,cx=inB?(st.diff==='kaos'?cf*.6*Math.cos(time*.21):-1):0,cy=inB?(st.diff==='kaos'?cf*Math.sin(time*.3):cf):0;
-    let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;
+    let nx=boat.x+(Math.cos(boat.a)*boat.v-Math.sin(boat.a)*(boat.slip||0)+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+Math.cos(boat.a)*(boat.slip||0)+cy+WX.wy)*dt;
 
     for(const n of NPCS){
       if(n.hornT>0)n.hornT-=dt;
@@ -2280,8 +2283,8 @@ $('pauseBtn').addEventListener('click',()=>openSet('pause'));
 $('nsSet').addEventListener('click',()=>openSet('start'));
 function openHelp(){const fl=PIERS.filter(p=>p.fuel).map(p=>p.name).join(', '),yl=PIERS.filter(p=>p.yard).map(p=>p.name).join(', ');
   $('helpB').innerHTML=`<div class="ns-grab"></div><div class="ns-hd"><h2 id="helpT">${t('Nasıl oynanır','How to play')}</h2><button class="ns-ic" type="button" data-close="helpM" aria-label="${t('Kapat','Close')}">${XI}</button></div><div class="ns-help">`+(LANG==='en'
-   ?`<p><b>Steer:</b> press and drag on the screen; the boat turns that way and speeds up. Arrow keys or WASD work too; press Space to leave a pier.</p><p><b>Dock:</b> enter the dashed ring in front of a pier slowly. Don't hit ferries or tankers.</p><p><b>Jobs:</b> deliver before the timer runs out. Night riders pay 25% more; on-time deliveries in a row build a streak (x1.1 at 3, up to x1.5 at 20; max x1.3 on Istanbul Chaos).</p><p><b>Fuel</b> (₺5/L): ${fl}. You can buy fuel on credit even when your money is below zero. If you run dry, a tow boat (₺500) takes you to the nearest fuel pier and fills your tank.</p><p><b>Tours</b>: Take tourists past the marked landmarks (📸), then bring them back to the pier where you started. Hire a guide to earn bigger tips on tours.</p><p><b>Daily goals</b> refresh every day; you'll see them at the top of the pier menu, and the reward goes straight into your cash when you finish one.</p><p><b>Events</b>: now and then a timed event starts, like a holiday rush, a match ending or market day. Hit the goal before time runs out for extra cash; missing it costs nothing.</p><p><b>Daily Challenge</b>: from the main menu. Everyone plays the same task that day with a standard boat; your career save is untouched.</p><p><b>Weather</b>: On Medium, Hard and Istanbul Chaos, fog and wind roll in from time to time. Fog cuts visibility and wind pushes your boat.</p><p><b>Shipyard</b> (upgrades): ${yl}. The more you upgrade, the fancier your boat gets.</p>`
-   :`<p><b>Sürüş:</b> ekrana basılı tutup sürükle; tekne o yöne döner ve hızlanır. Klavyede ok tuşları ya da WASD çalışır; iskeleden ayrılmak için boşluk tuşu.</p><p><b>Yanaşma:</b> iskelenin önündeki kesikli halkaya yavaşça gir. Vapur ve tankerlere çarpma.</p><p><b>İşler:</b> süre dolmadan teslim et. Gece yolcuları %25 fazla öder; arka arkaya zamanında teslimat seri bonusu getirir (3’lü seride x1,1; 20’de en fazla x1,5, İstanbul Kaosu’nda en fazla x1,3).</p><p><b>Yakıt</b> (litresi ₺5): ${fl}. Paran eksiye düşse de borçla yakıt alabilirsin. Yakıtın biterse çekici (₺500) seni en yakın yakıt iskelesine götürür ve depoyu doldurur.</p><p><b>Tur işleri</b>: Turistleri işaretli simge yapıların (📸) önünden geçir, sonra başladığın iskeleye geri getir. Rehber tutarsan turlardan daha çok bahşiş alırsın.</p><p><b>Günlük görevler</b> her gün yenilenir; iskele menüsünün üstünde görürsün, bitirince ödül hemen kasana girer.</p><p><b>Etkinlikler</b>: oyun sırasında ara ara bayram, maç çıkışı, pazar günü gibi süreli bir etkinlik başlar. Hedefi süre bitmeden tamamlarsan ekstra para kazanırsın; kaçırırsan kaybın olmaz.</p><p><b>Günün Meydan Okuması</b>: ana menüden. Herkes aynı gün aynı görevi standart tekneyle oynar; kariyer kaydın etkilenmez.</p><p><b>Hava</b>: Orta, Zor ve İstanbul Kaosu'nda ara ara sis ve rüzgâr çıkar. Siste görüş azalır, rüzgâr tekneni sürükler.</p><p><b>Tersane</b> (geliştirme): ${yl}. Geliştirdikçe teknen de şıklaşır.</p>`)
+   ?`<p><b>Steer:</b> press and drag on the screen: up is throttle, down is reverse, left-right steers. Arrow keys or WASD work too; press Space to leave a pier.</p><p><b>Dock:</b> enter the dashed ring in front of a pier slowly. Don't hit ferries or tankers.</p><p><b>Jobs:</b> deliver before the timer runs out. Night riders pay 25% more; on-time deliveries in a row build a streak (x1.1 at 3, up to x1.5 at 20; max x1.3 on Istanbul Chaos).</p><p><b>Fuel</b> (₺5/L): ${fl}. You can buy fuel on credit even when your money is below zero. If you run dry, a tow boat (₺500) takes you to the nearest fuel pier and fills your tank.</p><p><b>Tours</b>: Take tourists past the marked landmarks (📸), then bring them back to the pier where you started. Hire a guide to earn bigger tips on tours.</p><p><b>Daily goals</b> refresh every day; you'll see them at the top of the pier menu, and the reward goes straight into your cash when you finish one.</p><p><b>Events</b>: now and then a timed event starts, like a holiday rush, a match ending or market day. Hit the goal before time runs out for extra cash; missing it costs nothing.</p><p><b>Daily Challenge</b>: from the main menu. Everyone plays the same task that day with a standard boat; your career save is untouched.</p><p><b>Weather</b>: On Medium, Hard and Istanbul Chaos, fog and wind roll in from time to time. Fog cuts visibility and wind pushes your boat.</p><p><b>Shipyard</b> (upgrades): ${yl}. The more you upgrade, the fancier your boat gets.</p>`
+   :`<p><b>Sürüş:</b> ekrana basılı tutup sürükle: yukarı gaz, aşağı geri, sağ-sol dümen. Klavyede ok tuşları ya da WASD çalışır; iskeleden ayrılmak için boşluk tuşu.</p><p><b>Yanaşma:</b> iskelenin önündeki kesikli halkaya yavaşça gir. Vapur ve tankerlere çarpma.</p><p><b>İşler:</b> süre dolmadan teslim et. Gece yolcuları %25 fazla öder; arka arkaya zamanında teslimat seri bonusu getirir (3’lü seride x1,1; 20’de en fazla x1,5, İstanbul Kaosu’nda en fazla x1,3).</p><p><b>Yakıt</b> (litresi ₺5): ${fl}. Paran eksiye düşse de borçla yakıt alabilirsin. Yakıtın biterse çekici (₺500) seni en yakın yakıt iskelesine götürür ve depoyu doldurur.</p><p><b>Tur işleri</b>: Turistleri işaretli simge yapıların (📸) önünden geçir, sonra başladığın iskeleye geri getir. Rehber tutarsan turlardan daha çok bahşiş alırsın.</p><p><b>Günlük görevler</b> her gün yenilenir; iskele menüsünün üstünde görürsün, bitirince ödül hemen kasana girer.</p><p><b>Etkinlikler</b>: oyun sırasında ara ara bayram, maç çıkışı, pazar günü gibi süreli bir etkinlik başlar. Hedefi süre bitmeden tamamlarsan ekstra para kazanırsın; kaçırırsan kaybın olmaz.</p><p><b>Günün Meydan Okuması</b>: ana menüden. Herkes aynı gün aynı görevi standart tekneyle oynar; kariyer kaydın etkilenmez.</p><p><b>Hava</b>: Orta, Zor ve İstanbul Kaosu'nda ara ara sis ve rüzgâr çıkar. Siste görüş azalır, rüzgâr tekneni sürükler.</p><p><b>Tersane</b> (geliştirme): ${yl}. Geliştirdikçe teknen de şıklaşır.</p>`)
    +`</div><button class="ns-btn pri" type="button" data-close="helpM">${t('Anladım','Got it')}</button>`;$('helpM').hidden=false}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){$(c.dataset.close).hidden=true;if(c.dataset.close==='achM')achOpen=false}});
 ['helpM','achM'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id)){$(id).hidden=true;if(id==='achM')achOpen=false}}));
@@ -2380,17 +2383,18 @@ function blobAt(b,x,z,a,len,wid){const k=clamp(SUN.y*3,.25,1),ox=-SUN.x*wid*.5,o
 
 /* ---------- Gökyüzü ---------- */
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{uHor:{value:new THREE.Color(COL.hor)},uTop:{value:new THREE.Color(COL.top)},uSun:{value:new THREE.Color(COL.sun)},uDir:{value:SUN},uFogC:{value:new THREE.Color(COL.fog)},uFogMix:{value:0},uSunK:{value:1},uNight:{value:0},uT:{value:0},uCl:{value:1}},
+  uniforms:{uHor:{value:new THREE.Color(COL.hor)},uTop:{value:new THREE.Color(COL.top)},uSun:{value:new THREE.Color(COL.sun)},uDir:{value:SUN},uFogC:{value:new THREE.Color(COL.fog)},uFogMix:{value:0},uSunK:{value:1},uNight:{value:0},uT:{value:0},uCl:{value:1},uCov:{value:0},uFlash:{value:0}},
   vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`uniform vec3 uHor,uTop,uSun,uDir,uFogC;uniform float uFogMix,uSunK,uNight,uT,uCl;
+  fragmentShader:`uniform vec3 uHor,uTop,uSun,uDir,uFogC;uniform float uFogMix,uSunK,uNight,uT,uCl,uCov,uFlash;
     float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1,0)),f.x),mix(ch(i+vec2(0,1)),ch(i+vec2(1,1)),f.x),f.y);}
     float cf(vec2 p){return cn(p)*.5+cn(p*2.03+7.)*.25+cn(p*4.01+3.)*.125+cn(p*8.1)*.0625;}varying vec3 vD;void main(){float h=vD.y;vec3 c=mix(uHor,uTop,smoothstep(-.02,.45,h));
     float s=max(dot(normalize(vD),uDir),0.);c=mix(c,uSun,pow(s,6.)*.55*uSunK);c+=uSun*(pow(s,900.)*4.+pow(s,60.)*.25)*uSunK;
     if(uNight>0.){vec3 d=normalize(vD);vec2 g=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*130.;vec2 id=floor(g);float hs=fract(sin(dot(id,vec2(127.1,311.7)))*43758.5453);
       c+=vec3(step(.972,hs)*smoothstep(.22,.0,length(fract(g)-.5))*smoothstep(.03,.3,d.y)*uNight*(.5+hs*.5));}
-    {vec3 dc=normalize(vD);if(dc.y>.015){vec2 q=dc.xz/(dc.y+.14)*.95+vec2(uT*.004,uT*.0015);float cl=smoothstep(.46,.7,cf(q))*smoothstep(.015,.2,dc.y);
+    {vec3 dc=normalize(vD);if(dc.y>.015){vec2 q=dc.xz/(dc.y+.14)*.95+vec2(uT*.004,uT*.0015);float cl=smoothstep(.46-uCov,.7-uCov,cf(q))*smoothstep(.015,.2,dc.y);
       float sh=smoothstep(.45,.8,cf(q+uDir.xz*.18));vec3 cc=mix(mix(uHor,vec3(1.),.82),uSun,.2)*(1.-.3*sh)*uCl;c=mix(c,cc,cl*.9);}}
+    c+=vec3(.75,.8,1.)*uFlash;
     c=mix(c,uFogC,uFogMix*(1.-.35*smoothstep(.2,.9,h)));gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`}));
@@ -2452,7 +2456,7 @@ function buildWater(){
         vec3 c=mix(base,refl,.1+.55*fr);
         float sp=max(dot(r,uSun),0.);c+=uSunC*(pow(sp,180.)*2.2+pow(sp,14.)*.12);
         float foam=(1.-smoothstep(.0,.035,dep))*(.55+.45*sin(uTime*1.4+vW.x*.13+vW.z*.09));c=mix(c,vec3(.93,.95,.93)*uLum,clamp(foam,0.,1.)*.75);
-        float wc=smoothstep(.55,.8,vn(vW.xz*.05+vec2(uTime*.35,uTime*.22))*vn(vW.xz*.12-uTime*.18)*1.9)*clamp((uAmp-1.)*1.4,0.,1.)*(1.-smoothstep(150.,650.,cd));c=mix(c,vec3(.93,.96,.97)*uLum,wc*.85);
+        float wc=smoothstep(.38,.8,vW.y/uAmp)*smoothstep(.35,.7,vn(vW.xz*.55+vec2(uTime*.6,uTime*.4))*.6+vn(vW.xz*1.7-uTime*.5)*.4)*clamp((uAmp-1.)*1.3,0.,1.)*(1.-smoothstep(160.,600.,cd));c=mix(c,vec3(.93,.96,.97)*uLum,wc*.8);
         float gl=pow(max(dot(reflect(-v,normalize(vec3(-gr.x*3.,1.,-gr.y*3.))),uSun),0.),400.)*smoothstep(.0,.15,uSun.y);c+=uSunC*gl*1.6;
         float d=length(cameraPosition-vW);c=mix(c,uFog,1.-exp(-uFogD*uFogD*d*d));
         gl_FragColor=vec4(c,1.);
@@ -2726,6 +2730,33 @@ const PAL=[{fog:'#cfe3ee',hor:'#cfe6f2',top:'#3f86d0',sun:'#fff6dc',deep:'#155a7
 const DIRS={day:new THREE.Vector3(-.35,.8,.45).normalize(),set:new THREE.Vector3(-.82,.2,.5).normalize(),sink:new THREE.Vector3(-.85,-.14,.5).normalize(),moon:new THREE.Vector3(.45,.6,.4).normalize(),
   setE:new THREE.Vector3(.82,.2,.5).normalize(),sinkE:new THREE.Vector3(.85,-.14,.5).normalize()};
 // 320 sn'lik gün: gündüz → gün batımı → gece → şafak. 0 = gündüz, 0.5 = gün batımı, 1 = gece
+/* ---------- hava görselleri: yağmur, rüzgâr çizgileri, şimşek ---------- */
+const WFX={ct:0,storm:0,wind:0,flash:0,next:5,rain:null,gust:null};
+function buildWeatherFx(){
+  const mk=(n,col)=>{const pos=new Float32Array(n*6),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,fog:false}));m.frustumCulled=false;m.visible=false;m.renderOrder=4;scene.add(m);
+    return{n,pos,g,m,p:Array.from({length:n},()=>({x:(Math.random()-.5)*200,y:Math.random()*80,z:(Math.random()-.5)*200,s:.7+Math.random()*.6}))}};
+  WFX.rain=mk(TOUCH?500:900,'#cfdfee');WFX.gust=mk(70,'#ffffff')}
+function weatherFx(dt){
+  const storm=WX.kind==='storm'?WX.k:0,wind=(WX.kind==='wind'||WX.kind==='storm')?WX.k:0;WFX.storm+=(storm-WFX.storm)*Math.min(1,dt*1.2);WFX.wind+=(wind-WFX.wind)*Math.min(1,dt*1.2);
+  WFX.ct+=dt*(1+WFX.wind*5+WFX.storm*4); // rüzgârda bulutlar hızlanır
+  const wl=Math.hypot(WX.wx,WX.wy)||1,wx=WX.wx/wl,wz=WX.wy/wl;
+  // yağmur (fırtınada): kameranın çevresinde, rüzgârla eğik düşer
+  const R=WFX.rain;R.m.visible=WFX.storm>.03;if(R.m.visible){R.m.material.opacity=.62*WFX.storm;const vx=wx*45*WFX.wind,vz=wz*45*WFX.wind,vy=-150;
+    for(let i=0;i<R.n;i++){const p=R.p[i];p.x+=vx*dt*p.s;p.z+=vz*dt*p.s;p.y+=vy*dt*p.s;if(p.y<0){p.y+=80;p.x=(Math.random()-.5)*200;p.z=(Math.random()-.5)*200}
+      if(p.x>100)p.x-=200;else if(p.x<-100)p.x+=200;if(p.z>100)p.z-=200;else if(p.z<-100)p.z+=200;
+      const x=cam3.x+p.x,z=cam3.z+p.z,o=i*6,L=.028;R.pos[o]=x;R.pos[o+1]=p.y;R.pos[o+2]=z;R.pos[o+3]=x-vx*L;R.pos[o+4]=p.y-vy*L;R.pos[o+5]=z-vz*L}
+    R.g.attributes.position.needsUpdate=true}
+  // rüzgâr çizgileri: suyun hemen üstünde rüzgâr yönünde akan beyaz çizgiler
+  const Gs=WFX.gust;Gs.m.visible=WFX.wind>.05;if(Gs.m.visible){Gs.m.material.opacity=.42*WFX.wind;const sp=95;
+    for(let i=0;i<Gs.n;i++){const p=Gs.p[i];p.x+=wx*sp*dt*p.s;p.z+=wz*sp*dt*p.s;if(p.x>100)p.x-=200;else if(p.x<-100)p.x+=200;if(p.z>100)p.z-=200;else if(p.z<-100)p.z+=200;
+      const x=cam3.x+p.x*1.6,z=cam3.z+p.z*1.6,y=1.2+(p.y%9),o=i*6,L=14+p.s*10;Gs.pos[o]=x;Gs.pos[o+1]=y;Gs.pos[o+2]=z;Gs.pos[o+3]=x-wx*L;Gs.pos[o+4]=y;Gs.pos[o+5]=z-wz*L}
+    Gs.g.attributes.position.needsUpdate=true}
+  // şimşek: fırtınada ara ara gökyüzü ve ortam parlar
+  WFX.flash=Math.max(0,WFX.flash-dt*3.5);if(WFX.storm>.5){WFX.next-=dt;if(WFX.next<=0){WFX.flash=1;WFX.next=WFX.flash2?5+Math.random()*7:.18;WFX.flash2=!WFX.flash2}}
+  if(WFX.flash>0&&AMBL)AMBL.intensity+=WFX.flash*2.2;
+  // fırtınada gök, sis ve su kararır
+  if(WFX.storm>.01){const d=1-.5*WFX.storm,U=sky.material.uniforms,Wu=WMAT.uniforms;for(const c of[scene.fog.color,U.uHor.value,U.uTop.value,U.uFogC.value,Wu.uHor.value,Wu.uTop.value,Wu.uFog.value,Wu.uDeep.value,Wu.uShal.value])c.multiplyScalar(d)}}
 let HEMI=null,AMBL=null;
 function atmos(dt){if(!HEMI){HEMI=scene.children.find(o=>o.isHemisphereLight);AMBL=scene.children.find(o=>o.isAmbientLight)}
   const f=getDayFactor(),dawn=(time%320)>=295,i=f<.5?0:1,t=f<.5?f*2:(f-.5)*2,A=PAL[i],B=PAL[i+1],U=sky.material.uniforms,Wu=WMAT.uniforms,
@@ -2855,14 +2886,17 @@ function buildGulls(){const geo=new THREE.BufferGeometry();geo.setAttribute('pos
   const m=new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide});
   for(const g of GULLS){const o=new THREE.Group(),L=new THREE.Mesh(geo,m),R=new THREE.Mesh(geo,m);L.scale.set(1,1,1);R.scale.set(1,1,-1);o.add(L,R);o.scale.setScalar(.8+g.s*.5);o.userData={L,R};o.visible=false;scene.add(o);GULLM.push(o)}}
 
-function buildDolphins(){const body=lam('#4b5d6e'),belly=lam('#c9d3da');
-  for(let i=0;i<5;i++){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),body);b.scale.set(3.4,1,1.05);g.add(b);
-    const bl=new THREE.Mesh(new THREE.SphereGeometry(1,8,5),belly);bl.scale.set(2.8,.6,.8);bl.position.y=-.35;g.add(bl);
-    const sn=new THREE.Mesh(new THREE.ConeGeometry(.45,1.6,6),body);sn.rotation.z=-Math.PI/2;sn.position.x=3.8;g.add(sn);
-    const fin=new THREE.Mesh(new THREE.ConeGeometry(.5,1.6,4),body);fin.position.set(-.3,1.2,0);fin.rotation.z=.5;g.add(fin);
-    const tl=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,2.4),body);tl.position.x=-3.6;g.add(tl);
-    const sp=new THREE.Mesh(new THREE.RingGeometry(.6,1.1,20),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false}));sp.rotation.x=-Math.PI/2;
-    g.visible=sp.visible=false;scene.add(g,sp);DOLM.push({g,sp})}}
+function buildDolphins(){const body=new THREE.MeshLambertMaterial({color:'#6c8196'}),belly=new THREE.MeshLambertMaterial({color:'#d3dde4'});
+  const prof=[[.02,-4.2],[.3,-3.8],[.42,-3.2],[.7,-2.2],[1,-.7],[1.08,.3],[.95,1.4],[.66,2.5],[.4,3.2],[.3,3.7],[.22,4.2],[.02,4.5]];
+  for(let i=0;i<5;i++){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
+    const bg=new THREE.LatheGeometry(prof.map(q=>new THREE.Vector2(q[0],q[1])),12);bg.rotateZ(-Math.PI/2);bg.scale(1,1,.82);inner.add(new THREE.Mesh(bg,body));
+    const bl=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),belly);bl.scale.set(2.9,.55,.7);bl.position.set(.3,-.52,0);inner.add(bl);
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.55,1.7,4),body);fin.scale.z=.28;fin.rotation.z=.75;fin.position.set(-.5,1.25,0);inner.add(fin);
+    for(const sd of[-1,1]){const pf=new THREE.Mesh(new THREE.ConeGeometry(.4,1.5,4),body);pf.scale.x=.3;pf.rotation.set(sd*1.9,0,.5);pf.position.set(1.3,-.5,sd*.9);inner.add(pf);
+      const fl=new THREE.Mesh(new THREE.ConeGeometry(.55,1.7,4),body);fl.scale.y=.22;fl.rotation.set(0,sd*.9+Math.PI/2*0,Math.PI/2);fl.rotation.y=sd*.75;fl.position.set(-4.6,0,sd*.75);inner.add(fl)}
+    const sp=new THREE.Mesh(new THREE.RingGeometry(.6,1.1,20),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));sp.rotation.x=-Math.PI/2;
+    g.scale.setScalar(1.35);g.visible=sp.visible=false;scene.add(g,sp);DOLM.push({g,sp,up:false})}}
+function splash(x,z,n,pw){const S=SPRAY;if(!S)return;for(let i=0;i<n;i++){const w=S.list[S.i];S.i=(S.i+1)%S.N;const a=Math.random()*TAU,r=Math.random()*pw;w.l=1;w.x=x;w.z=z;w.y=.4;w.vx=Math.cos(a)*r;w.vz=Math.sin(a)*r;w.vy=5+Math.random()*pw*.9;w.s=1+Math.random()*1.2}}
 
 /* köpük şeridi: teknelerin ve gemilerin arkasında genişleyip kaybolan iz */
 const WAKEMAT=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0},uLum:{value:1}},
@@ -3000,9 +3034,12 @@ function syncBoat(dt){const s=boatSpec(),key=JSON.stringify(s);if(key!==boatKey)
   const ca=Math.cos(boat.a),sa=Math.sin(boat.a),mv=Math.max(1,cap('motor')),sp=moored>=0?0:Math.abs(boat.v)/mv;
   let da=boat.a-prevA;da=((da+Math.PI)%TAU+TAU)%TAU-Math.PI;prevA=boat.a;turnR+=((dt>0?clamp(da/dt/2.6,-1,1):0)-turnR)*Math.min(1,dt*6);
   const hf=wave(boat.x+ca*5,boat.y+sa*5,time),hb=wave(boat.x-ca*5,boat.y-sa*5,time),hl=wave(boat.x-sa*2.5,boat.y+ca*2.5,time),hr=wave(boat.x+sa*2.5,boat.y-ca*2.5,time);
-  const k=1-Math.exp(-dt*5);pitch+=((hf-hb)/10*.9+sp*.08-(boat.v<0?.03:0)-pitch)*k;roll+=((hl-hr)/5*.6-turnR*sp*.2-roll)*k;
+  const rud=moored>=0?0:(boat.rud||0),acc=moored>=0?0:(boat.acc||0),idle=1-Math.min(1,sp*4);
+  const k=1-Math.exp(-dt*4.2);
+  pitch+=((hf-hb)/10*1.25+sp*.065+clamp(acc*.0034,-.1,.13)-(boat.v<0?.03:0)+idle*Math.sin(time*1.25)*.018-pitch)*k; // gaz verince burun kalkar, keserken gömülür
+  roll+=((hl-hr)/5*.95-rud*Math.min(1,sp*1.7)*.34-clamp((boat.slip||0)*.012,-.1,.1)+idle*Math.sin(time*.95+1)*.035-roll)*k; // dönüşe doğru yatar
   const pu=1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI));
-  BOAT.position.set(boat.x,(hf+hb+hl+hr)/4+.15+sp*.45,boat.y);BOAT.rotation.set(0,-boat.a,0);HULL.rotation.set(roll,0,pitch);BOAT.scale.setScalar(pu);
+  BOAT.position.set(boat.x,(hf+hb+hl+hr)/4*1.15+.12+sp*.5+Math.max(0,acc)*.003+idle*Math.sin(time*1.6)*.07,boat.y);BOAT.rotation.set(0,-boat.a,0);HULL.rotation.set(roll,0,pitch);BOAT.scale.setScalar(pu);
   const len=BOAT.userData.len,stx=boat.x-ca*len*.5,stz=boat.y-sa*len*.5;wakeStep(BWAKE,stx,stz,boat.a,sp,dt,moored<0&&Math.abs(boat.v)>4);
   // pruva serpintisi
   const S=SPRAY;S.t-=dt;if(sp>.4&&S.t<=0&&moored<0){S.t=.03;for(const sd of[-1,1]){const w=S.list[S.i];S.i=(S.i+1)%S.N;const bx=boat.x+ca*len*.32,bz=boat.y+sa*len*.32;
@@ -3026,8 +3063,12 @@ function syncWorld(dt,day){const night=day>.62,dest={};for(const j of st.jobs)de
     o.visible=gk>0&&Math.hypot(gx-cam3.x,gy-cam3.z)<600;if(!o.visible)return;o.position.set(gx,16+g.s*8+Math.sin(time+g.p)*2,gy);
     if(Math.hypot(gx-pv[0],gy-pv[1])>.01)o.rotation.y=-Math.atan2(gy-pv[1],gx-pv[0]);const f=Math.sin(time*7+g.p)*.5;o.userData.L.rotation.x=f;o.userData.R.rotation.x=-f});
   DOLM.forEach(d=>{d.g.visible=d.sp.visible=false});if(DOL.pod.length){const T=DOL.t;DOL.pod.forEach((d,i)=>{const D=DOLM[i];if(!D)return;const per=1.6,q=((T+d.ph)%per)/per,up=T+d.ph<7-.3,sx=d.x+Math.cos(d.h)*T*18,sy=d.y+Math.sin(d.h)*T*18;
-      if(q<.55&&up){const z=Math.sin(q/.55*Math.PI),px=sx+Math.cos(d.h)*q*16,py=sy+Math.sin(d.h)*q*16;D.g.visible=true;D.g.position.set(px,z*4.2-1.2,py);D.g.rotation.set(0,-d.h,(.5-q/.55)*1.8)}
-      else if(q>=.55&&q<.75){D.sp.visible=true;const k2=(q-.55)/.2;D.sp.position.set(sx+Math.cos(d.h)*16,wave(sx,sy,time)+.3,sy+Math.sin(d.h)*16);D.sp.scale.setScalar(1+k2*4);D.sp.material.opacity=.75*(1-k2)}})}
+      const air=q<.55&&up;
+      if(air){const u=q/.55,px=sx+Math.cos(d.h)*u*15,py=sy+Math.sin(d.h)*u*15,hy=Math.sin(u*Math.PI)*5.6-1.3;D.g.visible=true;D.g.position.set(px,hy+wave(px,py,time),py);D.g.rotation.set(0,-d.h,Math.atan2(Math.cos(u*Math.PI)*5.6*Math.PI,15)*.9);
+        if(!D.up)splash(px,py,7,5)} // sudan çıkış
+      else{if(D.up)splash(sx+Math.cos(d.h)*15,sy+Math.sin(d.h)*15,14,8); // suya giriş
+        if(q>=.55&&q<.85){D.sp.visible=true;const k2=(q-.55)/.3;D.sp.position.set(sx+Math.cos(d.h)*15,wave(sx,sy,time)+.3,sy+Math.sin(d.h)*15);D.sp.scale.setScalar(1.5+k2*6);D.sp.material.opacity=.7*(1-k2)}}
+      D.up=air})}
   if(pulseT>0)pulseT=Math.max(0,pulseT-dt);const SP=SPARKM;let n=0;
   for(let i=SPARKS.length-1;i>=0;i--){const p=SPARKS[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.l-=dt/p.d;if(p.l<=0){SPARKS.splice(i,1);continue}
     if(n<SP.N){SP.pos[n*3]=p.x;SP.pos[n*3+1]=5+(1-p.l)*7;SP.pos[n*3+2]=p.y;const c=new THREE.Color(p.c);SP.col[n*3]=c.r;SP.col[n*3+1]=c.g;SP.col[n*3+2]=c.b;n++}}
@@ -3058,6 +3099,7 @@ function overlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
 buildTerrain();buildWater();buildPiers3();BRS.forEach(buildBridge);buildGlow();buildKizKulesi();defLandmarks();buildLandmarks();buildTown();
 buildBuoys();buildGulls();buildDolphins();SPRAY=buildSpray();SPARKM=buildSparks();KIZBEAM=buildKizBeam();
 if(SHADOWS)shadowOn(scene);const BBLOB=mkBlob();
+buildWeatherFx();
 boatKey='';syncBoat(0);
 function resize3(){const w=cw||innerWidth,h=ch||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:54;camera.updateProjectionMatrix();
   SPRAY.mat.uniforms.uScale.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360))}
@@ -3068,8 +3110,8 @@ function draw3(){const now=performance.now(),dt=Math.min(.05,(now-(lastT||now))/
   WMAT.uniforms.uTime.value=time;
   syncBoat(dt);syncNpcs(dt);syncWorld(dt,day);syncTour();syncRoute();camStep(dt);
   const st2=WATER.userData.step;WATER.position.set(Math.round(cam3.x/st2)*st2,0,Math.round(cam3.z/st2)*st2);sky.position.copy(camera.position);
-  atmos(dt);
-  {const U=sky.material.uniforms,f=day;U.uT.value=time;U.uCl.value=lerp(1,.22,clamp((f-.5)*2,0,1));HOUSEMAT.emissiveIntensity=clamp((f-.5)/.3,0,1)*1.5;
+  atmos(dt);weatherFx(dt);
+  {const U=sky.material.uniforms,f=day;U.uT.value=WFX.ct;U.uCl.value=lerp(1,.22,clamp((f-.5)*2,0,1))*(1-.55*WFX.storm)*(1-.2*WFX.wind);U.uCov.value=WFX.storm*.3+WFX.wind*.08+fogOn3()*.12;U.uFlash.value=WFX.flash*.5;HOUSEMAT.emissiveIntensity=clamp((f-.5)/.3,0,1)*1.5;
    blobAt(BBLOB,boat.x,boat.y,boat.a,BOAT.userData.len,5.2);
    sunL.target.position.set(boat.x,0,boat.y);sunL.position.copy(SUN).multiplyScalar(700).add(sunL.target.position);if(SHADOWS)sunL.castShadow=SUN.y>.1&&!(rp&&rp.e>.3)}
   if(rp&&rp.e){const f=1-.93*rp.e;scene.fog.density*=f;WMAT.uniforms.uFogD.value=scene.fog.density;sky.material.uniforms.uFogMix.value*=f}
