@@ -750,7 +750,7 @@ function syncWorld(dt,day){const night=day>.62,dest={};for(const j of st.jobs)de
   const lum=WMAT.uniforms.uLum.value;WAKEMAT.uniforms.uTime.value=time;WAKEMAT.uniforms.uLum.value=Math.max(.45,lum);SPRAY.mat.uniforms.uLum.value=Math.max(.5,lum)}
 
 /* ---------- GPS: her iş için, hesaplanan rotayı izleyen yön oku + kalan mesafe. Süresi en az kalan iş en başta ---------- */
-const GPSS={show:false,rows:[],rr:0,t:0},GPSM=[],GPSJ=new Map(),GPS_MAX=6;window.__gps=GPSS;
+const GPR=new THREE.Vector3();const GPSS={show:false,rows:[],rr:0,t:0},GPSM=[],GPSJ=new Map(),GPS_MAX=6;window.__gps=GPSS;
 function buildGps(){const sh=new THREE.Shape();sh.moveTo(4.4,0);sh.lineTo(.4,2.9);sh.lineTo(.4,1.15);sh.lineTo(-4,1.15);sh.lineTo(-4,-1.15);sh.lineTo(.4,-1.15);sh.lineTo(.4,-2.9);sh.closePath();
   const geo=new THREE.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false});geo.rotateX(-Math.PI/2);
   for(let i=0;i<GPS_MAX;i++){const g=new THREE.Group(),a=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#f2b705',fog:false,transparent:true,opacity:.95})),o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ffffff',fog:false,transparent:true,opacity:.95}));
@@ -781,9 +781,16 @@ function overlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
     const sx2=Math.abs(dx)>1e-3?(cw/2-26)/Math.abs(dx):1e9,sy2=dy<0?(cy-124)/-dy:(ch-30-SAB-cy)/Math.max(1e-3,dy),f=Math.min(sx2,sy2,1e9);
     const x=clamp(cx+dx*f,26,cw-26),y=clamp(cy+dy*f,124,ch-30-SAB),a=Math.atan2(dy,dx);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=j.color;ctx.strokeStyle='#14283c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
-  if(GPSS.show){const q=scr(boat.x,GPSS.top,boat.y);if(!q.bh){const R=GPSS.rows,rh=21;ctx.textAlign='left';ctx.textBaseline='middle';
-      R.forEach((r,i)=>{const d=r.len*.005,first=i===0,tx=(r.cam?'📸 ':'')+(d<1?Math.round(d*100)*10+' m':d.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:1})+' km');
-        ctx.font=(first?'700 ':'600 ')+(first?FS.stun:FS.stun-1.5)+'px '+FD;const tw=ctx.measureText(tx).width+28,y=q.sy-(R.length-1-i)*rh*0-(R.length-i)*rh+rh,x=q.sx-tw/2;
+  if(GPSS.show){GPR.setFromMatrixColumn(camera.matrixWorld,0);GPR.y=0;GPR.normalize();
+    const q=scr(boat.x,3.5,boat.y),qr=scr(boat.x+GPR.x*3.4,3.5,boat.y+GPR.z*3.4),ql=scr(boat.x-GPR.x*3.4,3.5,boat.y-GPR.z*3.4);
+    if(!q.bh&&!qr.bh){const R=GPSS.rows,rh=22;ctx.textBaseline='middle';
+      const lab=R.map((r,i)=>{const d=r.len*.005;return(r.cam?'📸 ':'')+(d<1?Math.round(d*100)*10+' m':d.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:1})+' km')});
+      let mw=0;lab.forEach((t,i)=>{ctx.font=(i?'600 ':'700 ')+(i?FS.stun-1.5:FS.stun)+'px '+FD;mw=Math.max(mw,ctx.measureText(t).width+28)});
+      // teknenin sağına; ekrana sığmazsa soluna
+      let bx=Math.max(qr.sx,ql.sx)+8;if(bx+mw>cw-6)bx=Math.min(qr.sx,ql.sx)-8-mw;bx=Math.max(6,Math.min(cw-6-mw,bx));
+      const y0=q.sy-(R.length-1)*rh/2;
+      R.forEach((r,i)=>{const first=i===0,tx=lab[i];
+        ctx.font=(first?'700 ':'600 ')+(first?FS.stun:FS.stun-1.5)+'px '+FD;const tw=ctx.measureText(tx).width+28,y=y0+i*rh,x=bx;ctx.textAlign='left';
         ctx.globalAlpha=first?1:.82;ctx.fillStyle='rgba(20,40,60,.8)';ctx.beginPath();ctx.roundRect(x,y-10,tw,20,10);ctx.fill();
         ctx.fillStyle=r.col;ctx.beginPath();ctx.arc(x+11,y,4.5,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,x+20,y+.5)});ctx.globalAlpha=1}}
   if(stun>0){const q=scr(boat.x,9,boat.y),tx=LANG==='en'?'Engine stalled · '+Math.ceil(stun)+' s':'Motor stop · '+Math.ceil(stun)+' sn';ctx.font='700 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';
