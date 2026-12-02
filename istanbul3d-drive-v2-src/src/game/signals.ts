@@ -53,6 +53,12 @@ export class Signals {
     const a = s.ap.find((q) => q.w === w); if (!a) return 'g';
     return this.phaseLight(s, a.phase);
   }
+  /** (dx, dz) yönünde kavşağa gelen (tramvay gibi yola bağlı olmayan) araç için ışık */
+  stateDir(nodeId: number, dx: number, dz: number): Light {
+    const s = this.byNode.get(nodeId); if (!s) return 'g';
+    let best = s.ap[0], bd = 1e9; for (const a of s.ap) { const d = a.dx * dx + a.dz * dz; if (d < bd) { bd = d; best = a; } }
+    return this.phaseLight(s, best.phase);
+  }
   stopDist(nodeId: number) { return this.byNode.get(nodeId)?.stop ?? 0; }
   private phaseLight(s: Sig, ph: 0 | 1): Light {
     const t = (this.t + s.off) % s.cycle;

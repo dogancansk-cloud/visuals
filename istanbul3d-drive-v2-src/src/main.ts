@@ -123,6 +123,7 @@ async function main() {
     scene.add(anglers(roads, G, (meta.landmarks as { id: string; x: number; z: number }[]).find((l) => l.id === 'galatakoprusu'))); }
   const pigeons = new Pigeons(G, roads); scene.add(pigeons.mesh); pigeons.onFlush = () => audio.flutter(1);
   trams.blocked = (x, z) => Math.hypot(car.x - x, car.z - z) < 3.2 || traffic.near(x, z, 3);
+  trams.setSignals(signals.list, (n, dx, dz) => signals.stateDir(n, dx, dz));
   trams.onBell = (d) => audio.tramBell(Math.max(0.15, 1 - d / 170));
   ferries.onHorn = (x, z) => { const d = Math.hypot(x - car.x, z - car.z); if (d < 900) audio.ferryHorn(Math.max(0.12, 1 - d / 900)); };
   let gullT = 4, chirpT = 6, hornT = 15;

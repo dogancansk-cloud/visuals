@@ -326,8 +326,38 @@ const onRoad = (ext) => {
   }
   return false;
 };
-let hidden = 0, roadHit = 0, roadArea = 0, seaDrop = 0;
+let hidden = 0, roadHit = 0, roadArea = 0, seaDrop = 0, spDrop = 0;
 const SULEY = (scene.landmarks.find((l) => l.id === 'suleymaniye')?.prims || []).filter((q) => q.t === 'prism' || q.t === 'pave').map((q) => q.p[0][0]);
+// ---------- özel modelle çizilen büyük yapılar (eski haritanın verisinden): camiler, çarşılar, saraylar, Yedikule ----------
+const JJ = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+const SP = (() => {
+  const w11 = JJ(`${MAP}/wm11_landmarks.json`), w15 = JJ(`${MAP}/wm15.json`), kap = JJ(`${MAP}/kapalicarsi.json`), dol = JJ(`${MAP}/dolmabahce_fix.json`);
+  const r1 = (v) => Math.round(v * 10) / 10, QIB = [0.6335, 0.7737];
+  // yönlü dikdörtgen halkası: merkez, ileri yön (ux, uz), yarı derinlik, yarı genişlik
+  const rect = (x, z, ux, uz, hu, hv) => [x + ux * hu - uz * hv, z + uz * hu + ux * hv, x + ux * hu + uz * hv, z + uz * hu - ux * hv, x - ux * hu + uz * hv, z - uz * hu - ux * hv, x - ux * hu - uz * hv, z - uz * hu + ux * hv];
+  const grand = w15.mosques.map((m) => ({ n: m.n, x: m.x, z: m.z, qx: m.qx, qz: m.qz, D: m.D, W: m.W, court: m.court || 0, courtW: m.courtW || m.W, wallH: m.wallH, coreH: m.coreH, drumH: m.drumH || 2, domeR: m.domeR, domeH: m.domeH || m.domeR, halves: m.halves || 0, cd: m.court_domes || 0, min: (m.minarets || []).map((q) => [r1(q[0]), r1(q[1]), q[2]]) }));
+  // yalnız yeri ve ölçüsü bilinenler: klasik şemadan türetilir (kubbe çapı, duvar yüksekliği ölçüden)
+  for (const [n, o, nm] of [['Nuruosmaniye Camii', w11.nuruosmaniye, 2], ['Fatih Camii', w11.fatih, 2], ['Küçük Ayasofya Camii', w11.kucukayasofya, 1], ['Dolmabahçe Camii', w11.dolmabahce_camii, 2]]) {
+    if (!o) continue; const L = Math.max(o.L, o.W), W = Math.min(o.L, o.W); let best = [1, 0], bd = -9;
+    for (const a of [o.ang, o.ang + Math.PI / 2, o.ang + Math.PI, o.ang - Math.PI / 2]) { const d = Math.cos(a) * QIB[0] + Math.sin(a) * QIB[1]; if (d > bd) { bd = d; best = [Math.cos(a), Math.sin(a)]; } }
+    // uzun eksen kıble yönündeyse avlu vardır
+    const along = Math.abs(Math.cos(o.ang) * best[0] + Math.sin(o.ang) * best[1]) > 0.7 ? (o.L >= o.W) : (o.W > o.L);
+    const D = along && L > W * 1.35 ? Math.min(W, L * 0.55) : (along ? L : W), Wd = along ? W : L, court = along && L > W * 1.35 ? L - D : 0, sh = court / 2;
+    const wallH = Math.min(17, Math.max(9, Wd * 0.36)), domeR = Math.min(13, Math.min(D, Wd) * 0.27);
+    const cx = o.x + best[0] * sh, cz = o.z + best[1] * sh, min = [];
+    for (let k = 0; k < nm; k++) { const sgn = k ? -1 : 1; min.push([r1(cx - best[0] * D / 2 - best[1] * sgn * (Wd / 2 + 1)), r1(cz - best[1] * D / 2 + best[0] * sgn * (Wd / 2 + 1)), Math.round(wallH * 2.7)]); }
+    grand.push({ n, x: r1(cx), z: r1(cz), qx: +best[0].toFixed(4), qz: +best[1].toFixed(4), D: r1(D), W: r1(Wd), court: r1(court), courtW: r1(Wd), wallH: r1(wallH), coreH: r1(wallH + domeR * 0.75), drumH: 2.2, domeR: r1(domeR), domeH: r1(domeR * 0.95), halves: 2, cd: court ? 16 : 0, min });
+  }
+  const cir = w11.ciragan, palace = { buildings: dol.buildings.flatMap((b) => b.p.map((poly) => ({ p: poly.map((r) => r.map(r1)), h: b.h, col: b.col || '#f1ece2' }))), dome: dol.dome, clock: w11.clock ? { p: w11.clock.outline, h: w11.clock.h } : null, ciragan: cir ? { p: rect(cir.x, cir.z, Math.cos(cir.ang), Math.sin(cir.ang), cir.L / 2, cir.W / 2).map(r1), h: cir.h } : null };
+  const cells = kap.cells.map((c) => { let x = 0, z = 0, n = c.p.length / 2; for (let i = 0; i < c.p.length; i += 2) { x += c.p[i]; z += c.p[i + 1]; } x /= n; z /= n; let r = 1e9; for (let i = 0; i < c.p.length; i += 2) { const j = (i + 2) % c.p.length, dx = c.p[j] - c.p[i], dz = c.p[j + 1] - c.p[i + 1], l = Math.hypot(dx, dz) || 1; r = Math.min(r, Math.abs((x - c.p[i]) * dz - (z - c.p[i + 1]) * dx) / l); } return [r1(x), r1(z), r1(Math.min(4.2, r * 0.9))]; }).filter((c) => c[2] > 1.3);
+  const out = { grand, misir: { roof: w11.misir.roof.map(r1), eave: w11.misir.eave || 11, domes: w11.misir.domes, eave_domes: w11.misir.eave_domes }, kapali: { blocks: kap.blocks.map((b) => b.map(r1)), cells }, yedikule: w15.yedikule ? { rtowers: w15.yedikule.rtowers, ptowers: w15.yedikule.ptowers } : null, palace };
+  // bu halkaların içindeki sıradan binalar çizilmez
+  const rings = [w11.misir.roof, kap.outline, ...palace.buildings.map((b) => b.p[0])];
+  if (palace.clock) rings.push(palace.clock.p); if (palace.ciragan) rings.push(palace.ciragan.p);
+  for (const o of [w11.nuruosmaniye, w11.fatih, w11.kucukayasofya]) if (o?.outline) rings.push(o.outline);
+  for (const g of grand) rings.push(rect(g.x - g.qx * g.court / 2, g.z - g.qz * g.court / 2, g.qx, g.qz, (g.D + g.court) / 2 + 2, Math.max(g.W, g.courtW) / 2 + 2));
+  return { out, rings, centers: grand.map((g) => [g.x, g.z]) };
+})();
 for (const b of src) {
   if (!b.p || !b.p.length || !b.p[0] || !b.p[0][0] || b.p[0][0].length < 6) continue;
   const ext = b.p[0][0];
@@ -340,12 +370,13 @@ for (const b of src) {
   cx /= n; cz /= n;
   if (isWater(cx, cz)) { seaDrop++; continue; } // denizin içinde kalan bina
   if (SULEY.some((ring) => pip(ring, cx, cz))) { seaDrop++; continue; } // Süleymaniye külliyesi ayrı modelle çizilir
+  if (SP.rings.some((ring) => pip(ring, cx, cz))) { spDrop++; continue; } // özel modeli olan yapı
   if (Object.entries({ ayasofya: 45, sultanahmet: 50, yenicami: 34, rustempasa: 16, galata: 8, nusretiye: 14, ayatriada: 14, stantoine: 20 }).some(([id, rr]) => lmPos[id] && Math.hypot(cx - lmPos[id][0], cz - lmPos[id][1]) < rr)) { seaDrop++; continue; } // anıt modelinin içinde kalan sıradan bina
   const base = mn - 0.4; // temel zemine gömülür, havada kalmaz
   const eave = Math.max((mn + mx) / 2 + b.h, mx + 2.6); // yokuş üstü tarafta da en az bir kat
   blds.push({ b, cx, cz, base, eave });
 }
-log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
+log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, özel modelin yerinde ${spDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
 
 // ---------- yol genişliği: binalar arasındaki gerçek boşluğa göre daralt ----------
 // Veri genişliği dar sokaklarda gerçek aralıktan fazla; binalar yola taşıyordu. Her yol noktasında en yakın duvara uzaklık ölçülür.
@@ -516,7 +547,7 @@ for (const id of LM) {
   const r1 = (v) => Math.round(v * 10) / 10;
   // camiler: kubbe + minareler (büyük modeli olanların yanındakiler hariç)
   const sul = scene.landmarks.find((l) => l.id === 'suleymaniye');
-  const big = [...landmarks.map((l) => [l.x, l.z]), [sul.label[0], sul.label[1]]];
+  const big = [...landmarks.map((l) => [l.x, l.z]), [sul.label[0], sul.label[1]], ...SP.centers];
   const mosques = J(`${MAP}/mosques.json`).mosques.filter((m) => inMap(m.x, m.z) && !isWater(m.x, m.z) && !big.some(([x, z]) => Math.hypot(x - m.x, z - m.z) < 75))
     .map((m) => [r1(m.x), r1(m.z), m.r, m.y, (m.m || []).filter((q) => !isWater(q[0], q[1])).map((q) => [r1(q[0]), r1(q[1]), q[2], q[3]])]);
   // surlar: yolu kesen parçalar çıkarılır (kapı boşluğu)
@@ -531,7 +562,7 @@ for (const id of LM) {
     }
   }
   const towers = wallsJ.tpolys.filter((t) => inMap(t.p[0], t.p[1])).map((t) => ({ p: t.p.map(r1), h: t.h }));
-  fs.writeFileSync(`${OUT}/monuments.json`, JSON.stringify({ mosques, suleymaniye: { x: sul.label[0], z: sul.label[1], prims: sul.prims }, walls: boxes.map((b) => [r1(b[0]), r1(b[2]), r1(b[3]), b[4], b[5], +b[6].toFixed(4), b[7]]), towers, ytowers: wallsJ.ytowers, aqueduct: { line: aq.line, w: aq.w, hmax: aq.hmax }, beyazit: w15.beyazit_tower }));
+  fs.writeFileSync(`${OUT}/monuments.json`, JSON.stringify({ ...SP.out, mosques, suleymaniye: { x: sul.label[0], z: sul.label[1], prims: sul.prims }, walls: boxes.map((b) => [r1(b[0]), r1(b[2]), r1(b[3]), b[4], b[5], +b[6].toFixed(4), b[7]]), towers, ytowers: wallsJ.ytowers, aqueduct: { line: aq.line, w: aq.w, hmax: aq.hmax }, beyazit: w15.beyazit_tower }));
   // keşif noktaları: bilgi metni Doğancan'ın yapı tablosundan (yapilar.json, özetin ilk cümlesi)
   // özetin ilk cümlesi; "II." ya da "I." gibi kısaltmalarda kesilmez
   const fact = (k) => { const t = (yap[k]?.ozet_tr || '').trim(); for (let i = 40; i < t.length; i++) { if (!'.!?'.includes(t[i])) continue; if (i + 1 < t.length && !(t[i + 1] === ' ' && /[A-ZÇĞİÖŞÜ0-9]/.test(t[i + 2] || ''))) continue; const w = t.slice(0, i).split(/\s/).pop(); if (/^([IVXLC]+|[A-ZÇĞİÖŞÜ]|\d+)$/.test(w)) continue; return t.slice(0, i + 1); } return t; };

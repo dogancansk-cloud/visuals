@@ -8,7 +8,7 @@ import { tramCarGeom, fleetMaterial } from '../game/vehicles';
 import { standGeom, seatedGeom, bake } from '../game/people';
 
 // ---------- tramvay ----------
-interface Line { p: Float32Array; cum: Float32Array; len: number; next?: Line } // p: x, y, z
+interface Line { p: Float32Array; cum: Float32Array; len: number; next?: Line; sig?: { s: number; node: number; stop: number; dx: number; dz: number }[] } // p: x, y, z
 interface Tram { line: Line; s: number; wait: number; next: number; v: number; stuck?: number }
 const CARS = 3, GAP = 9.75;
 export class Trams {
@@ -43,6 +43,20 @@ export class Trams {
     const rails = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: '#2c2e33', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -10 })); rails.frustumCulled = false; rails.renderOrder = 3; this.group.add(rails);
     this.mesh = new THREE.InstancedMesh(tramCarGeom(), fleetMaterial(), Math.max(1, this.trams.length * CARS)); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.group.add(this.mesh);
   }
+  private light: ((node: number, dx: number, dz: number) => 'g' | 'y' | 'r') | null = null;
+  /** hatların geçtiği ışıklı kavşakları bulur; tramvay kırmızıda dur çizgisinde bekler */
+  setSignals(list: { node: { id: number; x: number; z: number }; stop: number }[], light: (node: number, dx: number, dz: number) => 'g' | 'y' | 'r') {
+    this.light = light;
+    for (const L of this.lines) {
+      L.sig = []; const n = L.cum.length;
+      for (const sg of list) {
+        let bi = -1, bd = 6; for (let i = 0; i < n; i++) { const ax = L.p[3 * i] - sg.node.x; if (ax > 6 || ax < -6) continue; const d = Math.hypot(ax, L.p[3 * i + 2] - sg.node.z); if (d < bd) { bd = d; bi = i; } }
+        if (bi < 0) continue; const a = Math.max(0, bi - 2), b = Math.min(n - 1, bi + 2); let dx = L.p[3 * b] - L.p[3 * a], dz = L.p[3 * b + 2] - L.p[3 * a + 2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        L.sig.push({ s: L.cum[bi], node: sg.node.id, stop: sg.stop, dx, dz });
+      }
+      L.sig.sort((u, v) => u.s - v.s);
+    }
+  }
   private at(L: Line, s: number, out: THREE.Vector3) {
     s = Math.max(0, Math.min(L.len - 0.01, s)); let lo = 0, hi = L.cum.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L.cum[m] <= s) lo = m; else hi = m - 1; } const k = Math.min(lo, L.cum.length - 2), u = (s - L.cum[k]) / (L.cum[k + 1] - L.cum[k] || 1);
     return out.set(L.p[3 * k] + (L.p[3 * k + 3] - L.p[3 * k]) * u, L.p[3 * k + 1] + (L.p[3 * k + 4] - L.p[3 * k + 1]) * u, L.p[3 * k + 2] + (L.p[3 * k + 5] - L.p[3 * k + 2]) * u);
@@ -55,6 +69,7 @@ export class Trams {
       if (t.wait > 0) { t.wait -= dt; t.v = 0; if (t.wait <= 0 && d < 170) this.onBell?.(d); }
       else {
         t.v += Math.sign(9.5 - t.v) * Math.min(Math.abs(9.5 - t.v), 1.2 * dt); if (t.next - t.s < 30) t.v = Math.min(t.v, Math.max(0.6, Math.sqrt(2 * 1.0 * Math.max(0, t.next - t.s))));
+        if (this.light && t.line.sig) for (const g of t.line.sig) { const dist = g.s - g.stop - 1 - (t.s + 4.7); if (dist < -2) continue; if (dist > 45) break; const L = this.light(g.node, g.dx, g.dz); if (L !== 'g' && !(L === 'y' && dist < t.v * 1.2)) t.v = Math.min(t.v, Math.sqrt(2 * 1.3 * Math.max(0, dist))); break; }
         t.stuck = t.v < 0.2 ? (t.stuck || 0) + dt : 0; if ((t.stuck || 0) > 14) t.stuck = 0; // 8 sn'den uzun kilitlenirse yavaşça ilerler
         if (d < 320 && this.blocked && (t.stuck || 0) < 8) { const a = this.at(t.line, t.s + 4.7 + 5, this.B), b2 = this.blocked(a.x, a.z); const c = this.at(t.line, t.s + 4.7 + 11, this.B); if (b2) t.v = Math.max(0, t.v - 9 * dt); else if (this.blocked(c.x, c.z)) t.v = Math.min(t.v, 2.5); }
         t.s += t.v * dt;
