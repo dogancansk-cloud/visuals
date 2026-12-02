@@ -169,7 +169,11 @@ function wheel(r: number, w: number, hub: number) {
     add(g, RB(r * 0.9, r * 0.2, 0.03, 0.02), WHITE, 0, 0, sd * (w * 1.04), false);
     add(g, RB(r * 0.2, r * 0.9, 0.03, 0.02), WHITE, 0, 0, sd * (w * 1.04), false);
     const cap = add(g, S(r * 0.17, 8, 6), CHROME, 0, 0, sd * (w * 1.05), false); cap.scale.z = 0.5;
+    // tek kolun ucunda koyu nokta: dönüş gözle seçilsin (simetrik çarpı hızlıda duruyor gibi görünüyordu)
+    add(g, C(r * 0.13, r * 0.13, 0.04, 10), TYRE, r * 0.34, 0, sd * (w * 1.06), false).rotation.x = Math.PI / 2;
   }
+  // lastik dişleri
+  for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; const t = add(g, RB(r * 0.16, 0.05, w * 1.5, 0.015), 0x3a3a46, Math.cos(a) * r * 0.99, Math.sin(a) * r * 0.99, 0, false); t.rotation.z = a; }
   return g;
 }
 

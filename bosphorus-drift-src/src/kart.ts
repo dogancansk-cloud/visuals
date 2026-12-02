@@ -214,7 +214,8 @@ export class Kart {
     m.body.rotation.set(this.lean, 0, pitch * along);
     m.body.scale.set(1 + this.squash * 0.12, 1 - this.squash * 0.2, 1 + this.squash * 0.12);
     m.body.position.y = this.boostT > 0 ? Math.sin(time * 40) * 0.02 : 0;
-    const spin = this.speed * dt / 0.33;
+    // görsel dönüş kare başına sınırlı: hızlıda göz yanılması (teker duruyor/geri dönüyor gibi) olmasın
+    const spin = Math.max(-0.42, Math.min(0.42, this.speed * dt / 0.33));
     for (const w of m.wheels) w.rotation.z -= spin;
     for (const fw of m.front) fw.rotation.y = -this.steerVis * 0.4;
     m.driver.rotation.x = -this.steerVis * 0.15;

@@ -49,13 +49,16 @@ const canvas = $<HTMLCanvasElement>('#view');
 let renderer: THREE.WebGLRenderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' }); }
 catch { $('#ltxt').textContent = 'Bu cihazda 3B görüntü başlatılamadı.'; throw new Error('webgl'); }
-let PR = Math.min(devicePixelRatio, 2);
+// pil tasarrufu: çözünürlük 1.25x, parlama kapalı, yarış 30 kare/sn
+const saver = () => store.get('saver') === '1';
+let PR = Math.min(devicePixelRatio, saver() ? 1.25 : 2);
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const ink = new Ink(renderer, mobile ? 0 : 4);
 ink.mat.uniforms.vivid.value = PIST === 'bg' || PIST === 'sa' ? 0.7 : 1.05; // canlı renkler
 ink.bloomStrength = PIST === 'kc' ? 0.7 : 0.5;
+if (saver()) ink.bloom = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.3, 2000);
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight;
@@ -928,20 +931,22 @@ function showHelp(back: () => void) {
     </table>
     <div class="items">${it('marti', 'Öndeki karta kilitlenir.')}${it('cay', 'Arkana çay dökersin, basan kayar.')}${it('nazar', '10 saniye kalkan olur. Tekrar basarsan öndekine fırlatırsın.')}${it('turbo', 'Anında hız.')}${it('simit', 'Düz gider, duvardan seker. 10 simitle üçlü.')}${it('duduk', 'Yakındaki kartları savurur.')}${it('kedi', 'Kediler öndekilerin kartına atlayıp oturur; 2 saniye yalpalar ve yavaşlarlar. Kimse ezilmez.')}</div>
     <p>Yoldaki <b>simitleri</b> topla: her biri biraz hız verir. 10 simitte eşyalar da güçlenir. Vurulursan ya da çaya basarsan 4 simit düşer. Mavi oklu pedler ve sürpriz kutuları <b>?</b> pistin her yerinde.</p>
-    <div class="row sticky">${mobile ? flipBtn('hFlip') : ''}<button class="btn" id="bOk">Tamam</button></div></div>`;
+    <div class="row sticky">${mobile ? flipBtn('hFlip') : ''}${saverBtn('hSaver')}<button class="btn" id="bOk">Tamam</button></div></div>`;
   $('#bOk').onclick = () => { audio.click(); back(); };
-  bindFlip('hFlip', () => showHelp(back));
+  bindFlip('hFlip', () => showHelp(back)); bindSaver('hSaver', () => showHelp(back));
 }
 /** dokunmatik düzen: varsayılan direksiyon solda, düğmeler sağda; ters ayarda yer değiştirir */
 function flipped() { return store.get('flip') === '1'; }
 function applyFlip() { document.body.classList.toggle('flipc', flipped()); const h = document.querySelector('#tSteer .hint'); if (h) h.textContent = '← sürükle →'; }
+function saverBtn(id: string) { return `<button class="btn ghost" id="${id}">${saver() ? 'Pil tasarrufu: açık' : 'Pil tasarrufu: kapalı'}</button>`; }
+function bindSaver(id: string, redraw: () => void) { const b = document.getElementById(id); if (b) b.onclick = () => { audio.click(); store.set('saver', saver() ? '0' : '1'); PR = Math.min(devicePixelRatio, saver() ? 1.25 : 2); ink.bloom = !saver(); resize(); redraw(); }; }
 function flipBtn(id: string) { return `<button class="btn ghost" id="${id}">${flipped() ? 'Kontrol: gaz solda' : 'Kontrol: gaz sağda'}</button>`; }
 function bindFlip(id: string, redraw: () => void) { const b = document.getElementById(id); if (b) b.onclick = () => { audio.click(); store.set('flip', flipped() ? '0' : '1'); applyFlip(); redraw(); }; }
 function showPause() {
   paused = true;
   menu.innerHTML = `<div class="panel pause"><h2>Duraklatıldı</h2><div class="row col">
-    <button class="btn" id="pRes">Devam</button><button class="btn alt" id="pRe">Yeniden başla</button><button class="btn ghost" id="pHow">Nasıl oynanır</button><button class="btn ghost" id="pMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button>${mobile ? flipBtn('pFlip') : ''}${fsBtnHtml('pFs')}<button class="btn ghost" id="pMenu">Ana menü</button></div></div>`;
-  bindFs('pFs', showPause); bindFlip('pFlip', showPause);
+    <button class="btn" id="pRes">Devam</button><button class="btn alt" id="pRe">Yeniden başla</button><button class="btn ghost" id="pHow">Nasıl oynanır</button><button class="btn ghost" id="pMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button>${mobile ? flipBtn('pFlip') : ''}${saverBtn('pSaver')}${fsBtnHtml('pFs')}<button class="btn ghost" id="pMenu">Ana menü</button></div></div>`;
+  bindFs('pFs', showPause); bindFlip('pFlip', showPause); bindSaver('pSaver', showPause);
   $('#pRes').onclick = resume;
   $('#pRe').onclick = () => { paused = false; startCountdown(); };
   if (onMeta) { $('#pRe').style.display = 'none'; $('#pMenu').textContent = 'Odadan çık'; }
@@ -1029,7 +1034,11 @@ input.onKey = (k) => {
   if (k === 'r' && state === 'race' && !paused) player.respawn();
 };
 $('#pauseBtn').addEventListener('click', () => { if (state === 'race' || state === 'count') paused ? resume() : showPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'race' || state === 'count') && !paused) showPause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (state === 'race' || state === 'count') && !paused) showPause();
+  // arka planda ses motoru dursun
+  const c = audio.ctx; if (c) { if (document.hidden) void c.suspend(); else void c.resume(); }
+});
 
 // ---------- döngü ----------
 function resize() {
@@ -1054,9 +1063,17 @@ function qualityTick(raw: number) {
   }
 }
 const ts = Number(Q.get('t') || 1), fast = Number(Q.get('fast') || 0);
+// kare sınırı: 120 Hz ekranlarda bile yarış en çok 60 (pil tasarrufunda 30), menüler 30 kare/sn
+let lastDraw = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (!fast && !Q.has('noq')) qualityTick((now - last) / 1000);
+  if (!fast) {
+    const racing = (state === 'race' || state === 'count') && !paused;
+    const minMs = racing ? (saver() ? 1000 / 30 : 1000 / 60) : 1000 / 30;
+    if (now - lastDraw < minMs - 2) return;
+    lastDraw = now;
+  }
+  if (!fast && !Q.has('noq') && !saver()) qualityTick((now - last) / 1000);
   let dt = Math.min(0.05, (now - last) / 1000) * ts; last = now;
   if (fast) dt = fast / 60;
   const rawDt = Math.min(0.25, (now - lastRaw) / 1000); lastRaw = now;
