@@ -4,6 +4,7 @@ import { addMosques } from './mosques.js';
 import { addLandmarks } from './landmarks.js';
 import { addBoats } from './boats.js';
 import { installInfo } from './info.js';
+import { installNotes } from './notes.js';
 
 const LQ = new URLSearchParams(location.search).get('lang');
 const EN = LQ ? LQ === 'en' : !(navigator.language || 'tr').toLowerCase().startsWith('tr');
@@ -138,6 +139,7 @@ function buildUI(M) {
   const list = el('div', 'x-list');
   panel.append(q, list);
   document.body.append(bar, panel);
+  try { installNotes(M, bar); } catch (e) { console.warn('notes', e); }
   const info = installInfo(M, places, T, EN, flyTo, () => { if (window.innerWidth < 700) toggle(false); });
   const open = (p) => info.show(p);
 
