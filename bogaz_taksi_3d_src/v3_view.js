@@ -45,7 +45,7 @@ scene.add(new THREE.HemisphereLight('#bcd0ee','#8a7458',1.6));scene.add(new THRE
 const sunL=new THREE.DirectionalLight('#ffc890',2.4);sunL.position.copy(SUN).multiplyScalar(100);scene.add(sunL);scene.add(sunL.target);
 const SHADOWS=!ECO;
 if(SHADOWS){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sunL.castShadow=true;const sc=sunL.shadow;sc.mapSize.set(TOUCH?1536:2048,TOUCH?1536:2048);
-  sc.camera.left=sc.camera.bottom=-230;sc.camera.right=sc.camera.top=230;sc.camera.near=50;sc.camera.far=1500;sc.bias=-.0008;sc.normalBias=1.2;sc.camera.updateProjectionMatrix()}
+  sc.camera.left=sc.camera.bottom=-230;sc.camera.right=sc.camera.top=230;sc.camera.near=50;sc.camera.far=1500;sc.bias=-.0014;sc.normalBias=2.6;sc.camera.updateProjectionMatrix()}
 const shadowOn=o=>o.traverse(m=>{if(!m.isMesh)return;const mm=Array.isArray(m.material)?m.material[0]:m.material;if(mm&&mm.isMeshLambertMaterial&&!mm.transparent){m.castShadow=true;m.receiveShadow=true}});
 // su gölge almaz: teknelerin altına yumuşak koyu leke
 const BLOBT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.6,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -229,73 +229,161 @@ function Kit(){const P=[],C=[],col=new THREE.Color(),m=new THREE.Matrix4(),q=new
     cyl:(rt,rb,h,c,x,y,z,n=8)=>K.add(new THREE.CylinderGeometry(rt,rb,h,n),c,x,y,z),
     cone:(r,h,c,x,y,z,n=8,ry=0)=>K.add(new THREE.ConeGeometry(r,h,n),c,x,y,z,ry),
     dome:(r,c,x,y,z)=>K.add(new THREE.SphereGeometry(r,10,5,0,TAU,0,Math.PI/2),c,x,y,z),
+    lathe:(pts,c,x,y,z,n=12)=>K.add(new THREE.LatheGeometry(pts.map(q=>new THREE.Vector2(q[0],q[1])),n),c,x,y,z),
+    prism:(w,h,len,c,x,y,z,ry)=>{const g=new THREE.CylinderGeometry(1,1,len,3);g.rotateX(-Math.PI/2);g.scale(w/1.732,h/1.5,1);g.translate(0,h/3,0);return K.add(g,c,x,y,z,ry)},
     mesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return new THREE.Mesh(g,LMAT)}};
   return K}
 const LM=[];let LMLAB=[];
 function landPt(x,z,min){for(let i=0;i<150&&sdf(x,z)<min;i++){const g=grad(x,z);x+=g.x*2;z+=g.z*2}return[x,z]}
 function defLandmarks(){const hp=PIERS.find(q=>q.name==='Haydarpaşa');
   // [ad TR, ad EN, x, z, kıyıdan en az uzaklık, çevresinde ev olmayan yarıçap, tür, ayar]
-  const D=[['Galata Kulesi','Galata Tower',735,2252,30,16,'galata'],['Galataport','Galataport',811,2262,13,0,'port'],
-   ['Dolmabahçe Sarayı','Dolmabahçe Palace',858,2122,15,60,'palace',{len:110,clock:1}],['Çırağan Sarayı','Çırağan Palace',928,2028,15,42,'palace',{len:72}],['Beylerbeyi Sarayı','Beylerbeyi Palace',1322,2022,15,30,'palace',{len:46}],
+  const D=[['Galata Kulesi','Galata Tower',735,2252,30,22,'galata'],['Galataport','Galataport',811,2262,13,0,'port'],
+   ['Dolmabahçe Sarayı','Dolmabahçe Palace',858,2122,15,60,'palace',{len:110,clock:1,gate:1}],['Çırağan Sarayı','Çırağan Palace',928,2028,15,42,'palace',{len:74,floors:3,roof:0,col:'#f3efe7'}],['Beylerbeyi Sarayı','Beylerbeyi Palace',1322,2022,15,30,'palace',{len:46,kiosk:1}],
    ['Haydarpaşa Garı','Haydarpaşa Station',hp.x+hp.dx*32,hp.y-40,16,40,'station'],
-   ['Rumeli Hisarı','Rumeli Fortress',1190,1392,34,46,'hisar',{big:1}],['Anadolu Hisarı','Anadolu Fortress',1468,1392,22,26,'hisar',{}],
-   ['Topkapı Sarayı','Topkapı Palace',748,2548,40,40,'topkapi'],
-   ['Ayasofya','Hagia Sophia',700,2592,40,38,'mosque',{S:.95,min:4,wall:'#d8a48c',mh:40}],['Sultanahmet Camii','Blue Mosque',648,2622,40,46,'mosque',{S:1,min:6,wall:'#d9dcdf',court:1}],
-   ['Süleymaniye Camii','Süleymaniye Mosque',548,2452,40,46,'mosque',{S:1.05,min:4,wall:'#e3ddd0',court:1}],['Eyüp Sultan Camii','Eyüp Sultan Mosque',235,1985,30,26,'mosque',{S:.6,min:2,wall:'#f3efe6'}],
-   ['Ortaköy Camii','Ortaköy Mosque',958,1934,12,20,'mosque',{S:.5,min:2,wall:'#f3efe6'}],['Çamlıca Camii','Çamlıca Mosque',1560,1895,60,58,'mosque',{S:1.25,min:6,wall:'#eeeae0',court:1}],
+   ['Rumeli Hisarı','Rumeli Fortress',1190,1392,34,58,'hisar',{big:1}],['Anadolu Hisarı','Anadolu Fortress',1468,1392,22,32,'hisar',{}],
+   ['Topkapı Sarayı','Topkapı Palace',748,2548,40,52,'topkapi'],
+   ['Ayasofya','Hagia Sophia',700,2592,40,50,'mosque',{kind:'aya'}],['Sultanahmet Camii','Blue Mosque',648,2622,40,70,'mosque',{S:1.15,min:6,wall:'#d9dcdf',court:1}],
+   ['Süleymaniye Camii','Süleymaniye Mosque',548,2452,40,78,'mosque',{S:1.3,min:4,wall:'#e3ddd0',court:1}],['Eyüp Sultan Camii','Eyüp Sultan Mosque',235,1985,30,40,'mosque',{S:.6,min:2,wall:'#f3efe6',court:1}],
+   ['Ortaköy Camii','Ortaköy Mosque',958,1934,12,36,'mosque',{kind:'ortakoy'}],['Çamlıca Camii','Çamlıca Mosque',1560,1895,60,74,'mosque',{S:1.25,min:6,wall:'#eeeae0',court:1}],
    ['Çamlıca Kulesi','Çamlıca Tower',1420,2255,60,18,'spire']];
   for(const d of D){const [x,z]=landPt(d[2],d[3],d[4]);LM.push({n:[d[0],d[1]],x,z,r:d[5],k:d[6],o:d[7]||{}})}}
-function mosque(K,o){const S=o.S,w=o.wall,dc='#8e98a3';
-  K.box(34*S,12*S,34*S,w,0,6*S,0);K.box(24*S,6*S,24*S,w,0,15*S,0);K.dome(12*S,dc,0,18*S,0);K.cone(.9*S,3.5*S,'#d9b54a',0,31.5*S,0,5);
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])K.dome(7.5*S,dc,dx*13*S,12*S,dz*13*S);
-  for(const [dx,dz] of [[1,1],[1,-1],[-1,1],[-1,-1]])K.dome(3.6*S,dc,dx*14*S,12*S,dz*14*S);
-  const mp=o.min===6?[[1,1],[1,-1],[-1,1],[-1,-1],[-2.5,1],[-2.5,-1]]:o.min===4?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,1],[1,-1]];
-  for(const [a,b] of mp){const x=a*19.5*S,z=b*19.5*S,h=(o.mh||46)*S;K.cyl(1.25*S,1.7*S,h,w,x,h/2,z,6);K.cyl(2.1*S,2.1*S,1.1*S,w,x,h*.6,z,6);K.cyl(2*S,2*S,1.1*S,w,x,h*.8,z,6);K.cone(1.7*S,8*S,dc,x,h+4*S,z,6)}
-  if(o.court){K.box(30*S,6*S,34*S,w,-32*S,3*S,0);for(let i=-2;i<=2;i++){K.dome(2.6*S,dc,-45*S,6*S,i*7*S);K.dome(2.6*S,dc,-19*S,6*S,i*7*S)}}
-  return 50*S}
+/* ---------- yapı parçaları ---------- */
+function domeL(K,r,c,x,y,z,fl=1){const pts=[];for(let i=0;i<=7;i++){const a=i/7*Math.PI/2;pts.push([Math.max(.02,r*Math.cos(a)),r*fl*Math.sin(a)])}K.lathe(pts,c,x,y,z,14)}
+// Osmanlı minaresi: kalın kürsü, ince gövde, şerefeler, kurşun külah, alem
+function minaret(K,x,z,h,S,col,nb,y0=0){const R=1.25*S,pts=[[R*1.7,0],[R*1.7,h*.1],[R,h*.14]],bs=nb===3?[.5,.66,.8]:nb===2?[.58,.76]:[.7];
+  for(const b of bs)pts.push([R,h*b-.03*h],[R*1.8,h*b-.008*h],[R*1.8,h*b+.012*h],[R*.95,h*b+.014*h]);
+  pts.push([R*.9,h*.86]);K.lathe(pts,col,x,y0,z,8);K.lathe([[R*1.02,0],[R*.8,h*.05],[.05,h*.17]],'#6f7c88',x,y0+h*.86,z,8);K.cone(.35*S,2.2*S,'#d9b54a',x,y0+h*1.04,z,4)}
+// klasik selatin camisi: kademeli kubbeler, ağırlık kuleleri, pencereli kasnak, revaklı avlu
+function mosque(K,o){const S=o.S,w=o.wall,dc=o.dome||'#8b98a5',dk='#3b4652',A=18*S;
+  K.box(2*A+6*S,5,2*A+6*S,w,0,-2.5,0);K.box(2*A,13*S,2*A,w,0,6.5*S,0);K.box(2*A+.8*S,.7*S,2*A+.8*S,'#cfc8b8',0,13*S,0);
+  for(const[fx,fz]of[[1,0],[-1,0],[0,1],[0,-1]])for(let r=0;r<2;r++)for(let i=-3;i<=3;i++){const t=i*4.6*S;K.box(fx?.3:1.5*S,2.6*S,fx?1.5*S:.3,dk,fx*(A+.05)+(fx?0:t),(4+r*4.5)*S,fz*(A+.05)+(fz?0:t))}
+  for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])domeL(K,9.3*S,dc,dx*8.8*S,13.3*S,dz*8.8*S,.85);
+  for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){domeL(K,4.6*S,dc,dx*12.4*S,13.3*S,dz*12.4*S,.9);K.cyl(1.7*S,1.9*S,7*S,w,dx*(A-1.4*S),16.5*S,dz*(A-1.4*S),8);domeL(K,2*S,dc,dx*(A-1.4*S),20*S,dz*(A-1.4*S))}
+  K.cyl(12.6*S,13*S,5*S,w,0,19*S,0,16);for(let i=0;i<16;i++){const a=i/16*TAU;K.box(1.1*S,2.6*S,.3,dk,Math.cos(a)*12.95*S,19.2*S,Math.sin(a)*12.95*S,-a-Math.PI/2)}
+  domeL(K,12.2*S,dc,0,21.5*S,0,.92);K.cone(.7*S,4*S,'#d9b54a',0,34.4*S,0,5);
+  const cx=-(A+15*S);
+  if(o.court){for(const sz of[-1,1]){K.box(30*S,6.5*S,3.6*S,w,cx,3.25*S,sz*15.2*S);for(let i=0;i<5;i++)domeL(K,1.9*S,dc,cx-12*S+i*6*S,6.5*S,sz*15.2*S,.85)}
+    K.box(3.6*S,6.5*S,34*S,w,cx-13.2*S,3.25*S,0);for(let i=0;i<5;i++)domeL(K,1.9*S,dc,cx-13.2*S,6.5*S,-12*S+i*6*S,.85);
+    K.box(4.5*S,10*S,8*S,w,cx-13.2*S,5*S,0);K.cyl(2.6*S,2.6*S,3*S,'#e9e4d8',cx,1.5*S,0,8);domeL(K,2.9*S,dc,cx,3*S,0,.7)}
+  const m3=50*S,m2=38*S;
+  if(o.min===6){for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]])minaret(K,dx*(A+1.5*S),dz*(A+1.5*S),m3,S,w,3);for(const sz of[-1,1])minaret(K,cx-14*S,sz*17*S,m2,S,w,2)}
+  else if(o.min===4){for(const sz of[-1,1]){minaret(K,-(A+1*S),sz*(A+1.5*S),m3+2*S,S,w,3);minaret(K,cx-14*S,sz*17*S,m2,S,w,2)}}
+  else for(const sz of[-1,1])minaret(K,-(A+1*S),sz*(A+1.5*S),44*S,S,w,2);
+  return 56*S}
+// Ayasofya: kızıl gövde, dev payandalar, basık ana kubbe, doğu-batı yarım kubbeler, biri tuğla dört minare
+function ayasofya(K){const w='#d9a590',w2='#c98f78',dc='#8d99a3',dk='#4a4350';
+  K.box(52,5,46,w2,0,-2.5,0);K.box(40,16,36,w,0,8,0);for(const sx of[-1,1])K.box(12,13,26,w,sx*23,6.5,0);
+  for(const sz of[-1,1])for(const sx of[-1,1]){K.box(9,22,8,w2,sx*11,11,sz*21);K.box(9.4,2,9,w,sx*11,22.5,sz*20.5);K.prism(9,3,9,dc,sx*11,23.5,sz*20.5,Math.PI/2)}
+  K.box(30,11,30,w,0,21.5,0);for(const sz of[-1,1])for(let r=0;r<2;r++)for(let i=-2;i<=2;i++)K.box(2,2.6,.4,dk,i*4.4,19.5+r*4,sz*15.1);
+  for(let r=0;r<2;r++)for(let i=-4;i<=4;i++)for(const sz of[-1,1])K.box(1.6,2.8,.4,dk,i*4.2,4+r*6,sz*18.1);
+  for(const sx of[-1,1]){domeL(K,13,dc,sx*13,17.5,0,.8);domeL(K,6.5,dc,sx*23,13.2,0,.8)}
+  K.cyl(15.2,15.7,4.5,w,0,29,0,20);for(let i=0;i<20;i++){const a=i/20*TAU;K.box(1.2,2.8,.4,dk,Math.cos(a)*15.55,29.2,Math.sin(a)*15.55,-a-Math.PI/2)}
+  domeL(K,15,dc,0,31.2,0,.6);K.cone(.8,4,'#d9b54a',0,41.5,0,5);
+  for(const[x,z,c,h]of[[24,20,'#b5654a',44],[24,-20,'#e9e2d2',46],[-24,20,'#e9e2d2',46],[-24,-20,'#e9e2d2',46]])minaret(K,x,z,h,1.4,c,1);
+  K.cyl(5.2,5.2,5,w2,10,2.5,-29,8);domeL(K,5.4,dc,10,5,-29,.8);K.cyl(4.4,4.4,4.5,w2,-6,2.2,-29,8);domeL(K,4.6,dc,-6,4.5,-29,.8);
+  return 52}
+// Ortaköy Camii: rıhtımda beyaz, büyük pencereli kare gövde, tek kubbe, iki ince minare
+function ortakoy(K){const w='#f4f0e8',tr='#e0dacd',dk='#3b4652',dc='#9aa5ad';
+  K.box(30,2.6,26,'#d8d2c4',2,-.2,0);K.box(16,15,16,w,3,8.5,0);
+  for(const[fx,fz]of[[1,0],[-1,0],[0,1],[0,-1]])for(let i=-1;i<=1;i++){const t=i*4.8;K.box(fx?.3:2.6,8.5,fx?2.6:.3,dk,3+fx*8.05+(fx?0:t),8.6,fz*8.05+(fz?0:t));K.box(fx?.34:.3,8.5,fx?.3:.34,w,3+fx*8.1+(fx?0:t),8.6,fz*8.1+(fz?0:t))}
+  for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){K.box(2.6,18.5,2.6,w,3+dx*7.3,9.2,dz*7.3);K.lathe([[1.7,0],[1.3,1.2],[.5,2.4],[.05,4]],dc,3+dx*7.3,18.4,dz*7.3,8)}
+  K.box(17.2,1,17.2,tr,3,16.4,0);K.cyl(7.6,7.9,2.6,w,3,18,0,16);for(let i=0;i<16;i++){const a=i/16*TAU;K.box(.9,1.5,.3,dk,3+Math.cos(a)*7.8,18.1,Math.sin(a)*7.8,-a-Math.PI/2)}
+  domeL(K,7.5,dc,3,19.3,0,.95);K.cone(.5,3,'#d9b54a',3,27.3,0,5);
+  K.box(8,11,22,w,-9,6.5,0);K.box(8.5,.8,22.5,tr,-9,12.2,0);for(let r=0;r<2;r++)for(let i=-2;i<=2;i++){K.box(.3,3,1.6,dk,-13.05,4+r*4.6,i*4);for(const sz of[-1,1])if(Math.abs(i)<2)K.box(1.6,3,.3,dk,-9+i*2.6,4+r*4.6,sz*11.05)}
+  minaret(K,-5.5,11.6,36,.8,w,2);minaret(K,-5.5,-11.6,36,.8,w,2);return 40}
+// Galata Kulesi: taş gövde, çıkmalı kat, kemerli pencereler, seyir balkonu, kurşun külah
+function galata(K){const st='#cbbd9f',dk='#3a3530';
+  K.lathe([[8.6,0],[8.3,3],[7.9,30],[8.5,31.5],[9,33],[9,34],[7.5,34.2],[7.4,41.5],[8.7,42],[8.7,42.6],[6.9,42.8],[6.8,49],[8,49.6]],st,0,0,0,14);
+  for(let i=0;i<14;i++){const a=i/14*TAU,c=Math.cos(a),sn=Math.sin(a),ry=-a-Math.PI/2;if(i%2===0)for(const y of[9,17,25])K.box(.9,2.8,.4,dk,c*8.1,y,sn*8.1,ry);
+    K.box(1.6,3.2,.4,dk,c*7.5,37.6,sn*7.5,ry);K.box(1.4,2.8,.4,dk,c*6.9,45.6,sn*6.9,ry);K.box(.22,1.5,.22,'#2b2b2b',c*8.5,43.3,sn*8.5)}
+  K.lathe([[8.5,43.9],[8.5,44.2]],'#2b2b2b',0,0,0,14);
+  K.lathe([[8,0],[6.3,3],[3.5,9],[1.3,15],[.05,20]],'#4f5b66',0,49.6,0,14);K.cone(.6,4.5,'#d9b54a',0,71,0,5);return 76}
+// Çamlıca Kulesi: ince gövde, eliptik seyir katları, uzun anten
+function camlicaTower(K){const w='#f2f3f1',gl='#2a4152';
+  K.box(28,6,28,'#dfe1df',0,3,0);
+  K.lathe([[6.5,6],[4.4,14],[3.4,30],[3.2,58],[4.6,62],[7.6,68],[8.8,76],[8.6,84],[7,91],[4.6,96],[3.4,100],[3.2,108],[4.4,111],[5.2,116],[4.6,121],[3,125],[1.6,128],[.9,150],[.4,168],[.05,172]],w,0,0,0,16);
+  for(const[y,r]of[[70,8.1],[74,8.75],[78,8.9],[82,8.85],[86,8.35],[113.5,5.15],[117.5,5.15]])K.lathe([[r,y],[r+.05,y+1.7]],gl,0,0,0,16);
+  K.box(1.2,2,1.2,'#e2473b',0,172,0);return 176}
+// saray: rıhtım, pencereli iki-üç kat, kornişler, sütunlu ve alınlıklı orta bölüm, uç köşkleri
+function palace(K,o){const n=o.len,wh=o.col||'#efeae0',tr='#cfc7b6',rf='#8a8f96',dk='#3b4652',fl=o.floors||2,fh=5,H=fl*fh+1.5,D=14;let top=H+10;
+  K.box(11,2.6,n+18,'#d8d2c4',12.5,-.2,0);for(let z=-n/2-8;z<=n/2+8;z+=4)K.box(.5,1.5,.5,'#f4f1ea',17.4,1.8,z);K.box(.3,.3,n+16,'#f4f1ea',17.4,2.5,0);
+  const block=(len,z,h,d)=>{K.box(d,h,len,wh,0,h/2-.5,z);K.box(d+.9,.8,len+.9,tr,0,h-.4,z);const nf=Math.floor((h-1)/fh),cnt=Math.max(2,Math.round(len/3.4));
+    for(let f=0;f<nf;f++){for(let i=0;i<cnt;i++){const zz=z-len/2+(i+.5)*len/cnt;for(const sx of[-1,1])K.box(.3,3,1.5,dk,sx*(d/2+.05),2.7+f*fh,zz)}if(f)K.box(d+.4,.35,len+.4,tr,0,f*fh-.1,z)}};
+  block(n,0,H,D);const cl=n*.2;block(cl,0,H+5.5,D+5);
+  for(let i=0;i<=5;i++)K.box(1,H+3,1,'#f7f4ee',(D+5)/2+.7,(H+3)/2-.5,-cl/2+i*cl/5);K.box(2.4,.9,cl+1.4,tr,(D+5)/2+.7,H+2.9,0);
+  K.prism(D+6,3.2,cl+1,rf,0,H+5,0);
+  for(const sg of[-1,1]){block(n*.1,sg*n*.45,H+2.5,D+3);K.prism(D+4,2.6,n*.1+1,rf,0,H+2,sg*n*.45)}
+  if(o.roof!==0)for(const sg of[-1,1])K.prism(D+1,2.6,n*.3,rf,0,H-.5,sg*n*.25);
+  else for(const sg of[-1,1])for(let z=sg*n*.12;Math.abs(z)<n*.39;z+=sg*2)K.box(.4,1,.4,'#f7f4ee',D/2,H+.1,z);
+  if(o.clock){const z=-n/2-18,x=3;let y=0;for(const[w2,h2]of[[5.6,9],[4.6,8],[3.8,7],[3,6]]){K.box(w2,h2,w2,'#e9e1d2',x,y+h2/2,z);K.box(w2+.8,.7,w2+.8,tr,x,y+h2,z);y+=h2}
+    for(const[fx,fz]of[[1,0],[-1,0],[0,1],[0,-1]])K.box(fx?.3:1.8,1.8,fx?1.8:.3,'#f7f4ee',x+fx*1.95,21,z+fz*1.95);K.lathe([[2,0],[1.4,1.6],[.4,3],[.05,5.5]],rf,x,y,z,8);top=Math.max(top,38)}
+  if(o.gate){const z=n/2+16,x=4;for(const sz of[-1,1]){K.box(4,13,3.4,'#ece5d6',x,6,z+sz*4.6);K.lathe([[1.6,0],[1,1.6],[.05,3.4]],rf,x,12.5,z+sz*4.6,8)}K.box(4.4,4.5,12.6,'#ece5d6',x,12.3,z);K.prism(12.6,2.6,4.6,'#ece5d6',x,14.5,z,Math.PI/2);K.box(.4,7.5,5.4,dk,x+2,4.6,z)}
+  if(o.kiosk)for(const sz of[-1,1]){K.cyl(3.2,3.2,4.6,'#f4f1ea',14,3.3,sz*(n/2+5),8);K.lathe([[4.4,0],[3.2,1],[1.2,2.8],[.05,4.6]],rf,14,5.6,sz*(n/2+5),8)}
+  return top}
+// Haydarpaşa Garı: U planlı kumtaşı yapı, dik arduvaz çatı, köşe kuleleri, rıhtım merdiveni
+function station(K){const c='#cdb083',c2='#b2925f',d='#4b5058',dk='#3a3f48';
+  K.box(13,2.6,86,'#d8d2c4',14,-.2,0);for(let i=0;i<4;i++)K.box(3,.6,24,'#c9c2b2',20+i*1.6,1-i*.55,0);
+  K.box(15,17,64,c,0,8,0);for(const sg of[-1,1])K.box(30,17,14,c,-18,8,sg*25);
+  for(const y of[5.4,10.8])K.box(15.6,.8,64.6,c2,0,y,0);K.box(16.4,1,65.2,c2,0,16.6,0);
+  for(let f=0;f<3;f++)for(let i=0;i<16;i++){const z=-30+i*4;K.box(.3,f===2?2.4:3.1,1.7,dk,7.55,3+f*5.3,z);if(i<7)for(const sg of[-1,1])K.box(1.7,f===2?2.4:3.1,.3,dk,-30+i*4,3+f*5.3,sg*32.05)}
+  K.prism(16,7.5,64,d,0,17,0);for(const sg of[-1,1])K.prism(15,7.5,30,d,-18,17,sg*25,Math.PI/2);
+  K.box(2.4,10,12,c,7.4,19.5,0);K.prism(12,3.4,2.4,c,7.4,24.5,0,Math.PI/2);K.box(.3,2.4,2.4,'#f4f1ea',8.75,21.5,0);
+  for(const sg of[-1,1]){K.cyl(4.1,4.1,26,c,7.5,11.5,sg*32,10);K.cyl(4.4,4.4,.8,c2,7.5,17,sg*32,10);K.cyl(4.5,4.5,.9,c2,7.5,24,sg*32,10);K.lathe([[4.7,0],[4.2,2],[2.4,8],[.05,15]],d,7.5,24.4,sg*32,10);
+    for(let i=0;i<5;i++){const a=-1+i*.5;K.box(.3,2.6,1.1,dk,7.5+Math.cos(a)*4.12,20,sg*32+Math.sin(a)*4.12,-a)}}
+  return 44}
+// Topkapı Sarayı: sur ve kuleler, Adalet Kulesi, kubbeli Divan ve Harem, bacalı mutfaklar, Bağdat Köşkü
+function topkapi(K){const wh='#ece6d8',st='#cdbfa6',rf='#8a8f96',sl='#56636f',dk='#3b4652';
+  K.box(2.2,8,76,st,26,2,0);for(let z=-36;z<=36;z+=3)K.box(2.4,1.3,1.5,st,26,6.6,z);for(const z of[-38,-12,14,38]){K.box(6.5,12,6.5,st,26,4,z);K.lathe([[4.9,0],[3.4,2],[.05,6.5]],sl,26,10,z,4)}
+  K.box(6.6,25,6.6,wh,0,11.5,0);for(const y of[8,15])for(const[fx,fz]of[[1,0],[0,1],[-1,0],[0,-1]])K.box(fx?.3:1.2,2.6,fx?1.2:.3,dk,fx*3.35,y,fz*3.35);
+  K.box(7.8,1,7.8,'#b9a98f',0,24.2,0);for(const[dx,dz]of[[1,1],[1,-1],[-1,1],[-1,-1]])K.box(.8,5.4,.8,wh,dx*2.7,27.4,dz*2.7);K.box(4,5.4,4,'#3b4652',0,27.4,0);K.box(7.2,1,7.2,'#b9a98f',0,30.4,0);K.lathe([[4.6,0],[3.1,4],[1.2,11],[.05,18]],sl,0,30.9,0,8);
+  K.box(28,6.5,10,wh,-4,2.5,11);for(let i=0;i<4;i++)domeL(K,3.1,rf,-14+i*6.6,5.8,11,.8);for(let i=0;i<7;i++)K.box(.8,4.6,.8,'#f7f4ee',-16+i*4,2.4,16.6);K.box(29,.8,2.6,'#b9a98f',-4,5,16.4);
+  K.box(13,7.5,32,wh,-19,3,-13);for(let i=0;i<4;i++)for(let j=0;j<2;j++)domeL(K,2.7,rf,-22+j*6,6.8,-25+i*7.4,.8);K.box(5,11,5,wh,-12,5,-27);K.lathe([[3.6,0],[2.4,1.6],[.05,5]],sl,-12,10.5,-27,8);
+  K.box(8.5,6.5,48,wh,13,2.5,-4);for(let i=0;i<8;i++){const z=-25+i*6;domeL(K,2.5,rf,11.4,5.8,z,.9);K.cyl(.7,1,6.5,rf,14.8,8.4,z,6);K.cone(1.05,1.7,sl,14.8,12.5,z,6)}
+  K.cyl(5.2,5.2,6.5,wh,17,3,29,8);K.cyl(6.8,6.8,.6,'#b9a98f',17,6.4,29,8);domeL(K,4.7,rf,17,6.7,29,.85);for(let i=0;i<8;i++){const a=i/8*TAU;K.box(.6,5.4,.6,'#f7f4ee',17+Math.cos(a)*6.3,3.4,29+Math.sin(a)*6.3)}
+  return 54}
+// hisarlar: mazgallı burçlar, yamacı izleyen surlar
+function hisar(K,G,big){const st='#c4b79c',st2='#a99b80',sl='#56636f';let top=0;
+  const tower=(lx,lz,r,h,cap)=>{const gy=G(lx,lz),t=gy+h;K.cyl(r,r*1.08,h+14,st,lx,t-(h+14)/2,lz,12);K.cyl(r*1.12,r*1.12,1.2,st2,lx,t-.2,lz,12);
+    const n=Math.max(8,Math.round(r*2));for(let i=0;i<n;i++){const a=i/n*TAU;K.box(r*.4,1.9,.9,st,lx+Math.cos(a)*r*1.04,t+1.2,lz+Math.sin(a)*r*1.04,-a-Math.PI/2)}
+    for(const f of[.38,.68])for(let i=0;i<5;i++){const a=i/5*TAU+f*3;K.box(.7,2.2,.4,'#3a3530',lx+Math.cos(a)*r*1.04,gy+h*f,lz+Math.sin(a)*r*1.04,-a-Math.PI/2)}
+    if(cap){K.cyl(r*.6,r*.64,h*.14,st,lx,t+h*.07,lz,12);K.lathe([[r*.8,0],[r*.5,h*.09],[.05,h*.28]],sl,lx,t+h*.14,lz,12)}top=Math.max(top,t+h*.45)};
+  const wall=(a,b,wh)=>{const N=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/8));for(let i=0;i<N;i++){const x0=lerp(a[0],b[0],i/N),z0=lerp(a[1],b[1],i/N),x1=lerp(a[0],b[0],(i+1)/N),z1=lerp(a[1],b[1],(i+1)/N),mx=(x0+x1)/2,mz=(z0+z1)/2,dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),gy=G(mx,mz),ry=-Math.atan2(dz,dx);
+      K.box(len+.8,wh+12,2.4,st,mx,gy+wh-(wh+12)/2,mz,ry);for(const f of[-.3,.1])K.box(len*.24,1.5,2.6,st,mx+dx*f,gy+wh+.7,mz+dz*f,ry)}};
+  if(big){const T=[[16,0,7.6,24],[-24,-32,7.8,31],[-24,32,7.6,28]];for(const q of T)tower(q[0],q[1],q[2],q[3],1);
+    for(const[i,j]of[[0,1],[1,2],[2,0]]){const a=T[i],b=T[j];wall(a,b,11);tower((a[0]+b[0])/2,(a[1]+b[1])/2,3.2,15,0);tower(lerp(a[0],b[0],.25),lerp(a[1],b[1],.25),2.4,13,0)}
+    wall([24,-22],[24,22],5);for(const z of[-22,22])tower(24,z,2.6,8,0);minaret(K,-4,6,20,.7,'#e9e2d2',1,G(-4,6));}
+  else{const g0=G(-2,0);K.box(10,24,10,st,-2,g0+10,0);K.box(11.4,1.4,11.4,st2,-2,g0+22,0);for(let i=0;i<4;i++)for(let k=-1;k<=1;k++){const a=i*Math.PI/2;K.box(2,1.8,1,st,-2+Math.cos(a)*5.3-Math.sin(a)*k*3.6,g0+23.5,Math.sin(a)*5.3+Math.cos(a)*k*3.6,-a-Math.PI/2)}
+    const T=[[10,-12,3.6,12],[10,12,3.6,12],[-12,-12,3.2,11],[-12,12,3.2,11]];for(const q of T)tower(q[0],q[1],q[2],q[3],0);for(const[i,j]of[[0,1],[1,3],[3,2],[2,0]])wall(T[i],T[j],7);top=Math.max(top,g0+30)}
+  return top}
 function buildLandmarks(){
   for(const L of LM){const g=grad(L.x,L.z),phi=Math.atan2(-g.z,-g.x),cx=Math.cos(phi),sx=Math.sin(phi),o=L.o,K=Kit(); // yerel +x denize bakar
     const W=(lx,lz)=>[L.x+lx*cx-lz*sx,L.z+lx*sx+lz*cx],rr=Math.max(L.r*.5,10);
     let base=1e9;for(const [a,b] of [[0,0],[rr,0],[-rr,0],[0,rr],[0,-rr]]){const [wx,wz]=W(a,b);base=Math.min(base,hgt(wx,wz))}base=Math.max(base,.4)-1;
     const G=(lx,lz)=>{const [wx,wz]=W(lx,lz);return Math.max(hgt(wx,wz),.4)-base}; // o noktadaki zemin (yapıya göre)
-    let top=30;const st='#cdbfa6',st2='#b3a58c',wh='#f1ece0',rf='#8a8f96',sl='#56636f';
-    if(L.k==='mosque'){K.box(40*o.S,6,40*o.S,o.wall,0,-3,0);top=mosque(K,o)}
-    else if(L.k==='galata'){K.cyl(7,7.8,42,st,0,19,0,10);K.cyl(8.3,8.3,1.5,st2,0,35,0,10);K.cyl(6.3,6.3,7,st,0,42.5,0,10);K.cone(7.6,15,sl,0,53.5,0,10);K.cone(.7,4,'#d9b54a',0,62,0,5);top=64}
-    else if(L.k==='spire'){K.cyl(3,5.6,74,'#f1f1ee',0,35,0,8);K.cyl(8.5,4.5,10,'#e3e6e8',0,75,0,10);K.cyl(8.5,8.5,8,'#2a4152',0,84,0,10);K.cyl(3.5,8.5,9,'#f1f1ee',0,92.5,0,10);K.cyl(.5,1.8,42,'#f1f1ee',0,118,0,6);K.box(1.4,2.4,1.4,'#e2473b',0,140,0);top=142}
-    else if(L.k==='palace'){const n=o.len;K.box(14,13,n,wh,0,4.5,0);K.box(14.3,1.3,n*.96,'#b9a98f',0,3.6,0);K.box(14.3,1.3,n*.96,'#b9a98f',0,7.6,0);K.box(15,1.2,n+1.2,rf,0,11.6,0);
-      K.box(19,18,n*.2,wh,0,7,0);K.box(20,1.4,n*.2+1.2,rf,0,16.7,0);K.box(19.3,1.4,n*.16,'#b9a98f',0,10,0);
-      for(const sgn of[-1,1]){K.box(17,15,n*.1,wh,0,5.5,sgn*n*.45);K.box(18,1.2,n*.1+1.2,rf,0,13.6,sgn*n*.45)}
-      K.box(9,2.6,n+12,'#d8d2c4',11.5,-.2,0);
-      if(o.clock){K.box(4.5,26,4.5,'#e6dccb',-2,11,-n/2-14);K.box(5.4,1,5.4,'#b9a98f',-2,17,-n/2-14);K.cone(3.6,7,rf,-2,27.5,-n/2-14,4,Math.PI/4)}top=24}
-    else if(L.k==='station'){const c='#cfae7e',d='#4a4f57';K.box(16,18,62,c,0,7,0);for(const sgn of[-1,1])K.box(30,18,14,c,-15,7,sgn*24);
-      K.box(16.4,1.4,60,'#a8875c',0,6,0);K.box(16.4,1.4,60,'#a8875c',0,11,0);K.box(17,2,63,d,0,17,0);K.box(11,4,59,d,0,20,0);
-      for(const sgn of[-1,1]){K.cyl(3.6,3.6,24,c,8,10,sgn*31,8);K.cone(4.2,10,d,8,27,sgn*31,8)}K.box(10,2.6,74,'#d8d2c4',13,-.2,0);top=32}
-    else if(L.k==='port'){K.box(16,8,124,'#d7d9da',0,3,0);K.box(16.3,2.6,120,'#2a4152',0,3.6,0);K.box(19,.9,126,'#f1f1ee',0,7.4,0);K.box(10,2.4,132,'#c9c5bb',11,-.3,0);top=14}
-    else if(L.k==='topkapi'){K.box(48,7,10,wh,0,2.5,14);K.box(10,7,44,wh,-19,2.5,-8);K.box(30,6,9,wh,6,2,-26);K.box(54,5,2,st,4,1.5,22);
-      for(let i=0;i<5;i++)K.dome(3.2,rf,-18+i*9,6,14);for(let i=0;i<5;i++)K.cone(1.7,7,rf,-19,9.5,-26+i*8,6);
-      K.box(6,28,6,wh,4,13,0);K.box(7.2,1.2,7.2,'#b9a98f',4,22,0);K.cone(4.6,15,sl,4,34.5,0,4,Math.PI/4);top=44}
-    else if(L.k==='hisar'){const big=o.big,T=big?[[14,-24,6.5,26],[14,24,6.5,24],[-26,0,7.8,34]]:[[8,-10,4,13],[8,10,4,13],[-6,0,4.4,15]];
-      for(const [lx,lz,r,h] of T){const gy=G(lx,lz),t=gy+h;K.cyl(r,r*1.1,h+14,st,lx,t-(h+14)/2,lz,10);K.cyl(r*1.16,r*1.16,2.6,st2,lx,t-.4,lz,10);
-        if(big){K.cyl(r*.62,r*.62,5,st,lx,t+2.5,lz,10);K.cone(r*.75,6,sl,lx,t+8,lz,10)}top=Math.max(top,t+12)}
-      for(const [i,j] of [[0,1],[1,2],[2,0]]){const a=T[i],b=T[j],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,len=Math.hypot(b[0]-a[0],b[1]-a[1]),gy=(G(a[0],a[1])+G(b[0],b[1]))/2,wh2=big?12:8;
-        K.box(len,wh2+16,2.6,st,mx,gy+wh2-(wh2+16)/2,mz,-Math.atan2(b[1]-a[1],b[0]-a[0]))}
-      if(!big){K.box(9,18,9,st,-1,G(-1,0)+9,0);K.box(10.2,2.2,10.2,st2,-1,G(-1,0)+18,0);top=G(-1,0)+24}}
+    let top=30;
+    if(L.k==='mosque')top=o.kind==='aya'?ayasofya(K):o.kind==='ortakoy'?ortakoy(K):mosque(K,o);
+    else if(L.k==='galata')top=galata(K);
+    else if(L.k==='spire')top=camlicaTower(K);
+    else if(L.k==='palace')top=palace(K,o);
+    else if(L.k==='station')top=station(K);
+    else if(L.k==='port'){K.box(16,8,124,'#d7d9da',0,3,0);K.box(16.3,2.6,120,'#2a4152',0,3.6,0);K.box(19,.9,126,'#f1f1ee',0,7.4,0);K.box(10,2.4,132,'#c9c5bb',11,-.3,0);for(let z=-56;z<=56;z+=8)K.box(.5,7,.5,'#f1f1ee',8.6,3.5,z);top=14}
+    else if(L.k==='topkapi')top=topkapi(K);
+    else if(L.k==='hisar')top=hisar(K,G,o.big);
     const m=K.mesh();m.position.set(L.x,base,L.z);m.rotation.y=-phi;scene.add(m);L.top=base+top}
   lmLabels()}
 function lmLabels(){for(const l of LMLAB)scene.remove(l);LMLAB=LM.map(L=>{const lb=label(L2(L.n));lb.position.set(L.x,L.top+10,L.z);lb.visible=false;scene.add(lb);return lb})}
 function lmStep(){for(let i=0;i<LM.length;i++){const L=LM[i],d=Math.hypot(L.x-cam3.x,L.z-cam3.z),lb=LMLAB[i];lb.visible=d<400;if(lb.visible)lb.material.opacity=clamp((400-d)/120,0,1)*.9}}
 
-function buildKizKulesi(){
-  const g=new THREE.Group();g.position.set(KIZ.x,0,KIZ.z);
-  const rock=new THREE.Mesh(new THREE.CylinderGeometry(12,16,6,9),lam('#8d8577'));rock.position.y=-1.5;g.add(rock);
-  const base=new THREE.Mesh(new THREE.BoxGeometry(16,6,11),lam('#efe7d6'));base.position.y=4.5;g.add(base);
-  const roofB=new THREE.Mesh(new THREE.BoxGeometry(16.6,.8,11.6),lam('#8a8f96'));roofB.position.y=7.9;g.add(roofB);
-  const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,3.3,18,8),lam('#f2ebdc'));tower.position.set(2,15,0);g.add(tower);
-  const gal=new THREE.Mesh(new THREE.CylinderGeometry(3.9,3.9,.8,8),lam('#d8cfbd'));gal.position.set(2,24.2,0);g.add(gal);
-  const lan=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,3.2,8),lam('#e8e0cf'));lan.position.set(2,26.2,0);g.add(lan);
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(2.8,7,8),lam('#7f878f'));cone.position.set(2,31.3,0);g.add(cone);
-  const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshBasicMaterial({color:'#e30a17',side:THREE.DoubleSide}));flag.position.set(3.3,36,0);g.add(flag);
-  scene.add(g);
+function buildKizKulesi(){const K=Kit(),w='#f1ebde',dc='#6f7a84',dk='#3b4652';
+  K.cyl(13,17,5,'#8d8577',0,-1.6,0,10);K.cyl(11.5,12.5,1.6,'#b9b2a3',0,1.3,0,10);K.box(9,1,3.4,'#8a6a48',-14,1.2,0); // kayalık, rıhtım, küçük iskele
+  K.box(15,6.5,12,w,-1,5.2,0);K.box(15.8,.7,12.8,'#d8cfbd',-1,8.6,0);K.prism(13,2.8,15,'#a45a3c',-1,8.9,0,Math.PI/2);
+  for(let i=-2;i<=2;i++)for(const sz of[-1,1])K.box(1.3,2.6,.3,dk,-1+i*2.8,5.4,sz*6.05);for(const z of[-3,0,3])K.box(.3,2.6,1.3,dk,-8.55,5.4,z);
+  K.box(6.4,17,6.4,w,3,13.5,0);for(const[fx,fz]of[[1,0],[-1,0],[0,1],[0,-1]])for(const y of[13,18.5])K.box(fx?.3:1.4,2.6,fx?1.4:.3,dk,3+fx*3.25,y,fz*3.25);
+  K.box(8.6,.7,8.6,'#d8cfbd',3,22.2,0);for(let i=0;i<12;i++){const a=i/12*TAU;K.box(.2,1.3,.2,'#2b2b2b',3+Math.cos(a)*4.1,23.2,Math.sin(a)*4.1)}K.lathe([[4.1,23.8],[4.1,24]],'#2b2b2b',3,0,0,12);
+  K.cyl(2.6,2.8,4.2,w,3,24.6,0,8);for(let i=0;i<8;i++){const a=i/8*TAU;K.box(.9,2.2,.3,dk,3+Math.cos(a)*2.72,24.8,Math.sin(a)*2.72,-a-Math.PI/2)}
+  K.lathe([[3.5,0],[3.2,1],[1.9,2.6],[1.2,4.4],[.5,5.4],[.12,9.5]],dc,3,26.7,0,10);
+  const m=K.mesh();m.position.set(KIZ.x,0,KIZ.z);scene.add(m);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.7),new THREE.MeshBasicMaterial({color:'#e30a17',side:THREE.DoubleSide}));flag.position.set(KIZ.x+4.4,36.6,KIZ.z);scene.add(flag);
 }
 
 function label(text){
