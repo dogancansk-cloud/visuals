@@ -44,6 +44,11 @@ rep("""    const tv=thr*cap('motor'),acc=Math.abs(tv)<Math.abs(boat.v)?42:60;
 rep("let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;",
     "let nx=boat.x+(Math.cos(boat.a)*boat.v-Math.sin(boat.a)*(boat.slip||0)+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+Math.cos(boat.a)*(boat.slip||0)+cy+WX.wy)*dt;")
 s=s.replace("ekrana basılı tutup sürükle; tekne o yöne döner ve hızlanır.","ekrana basılı tutup sürükle: yukarı gaz, aşağı geri, sağ-sol dümen.").replace("press and drag on the screen; the boat turns that way and speeds up.","press and drag on the screen: up is throttle, down is reverse, left-right steers.")
+# GPS oku ayarı (yalnızca 3B)
+rep("let ECO=false;","let ECO=false;let GPS=true;try{GPS=localStorage.getItem('bt3d-gps')!=='0'}catch(_){}")
+rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   <div class="ns-row"><span>${t('GPS oku','GPS arrow')}</span><button class="ns-sw" type="button" data-s="gps" aria-pressed="${GPS}" aria-label="${t('GPS oku','GPS arrow')}"><i></i></button></div>
+   <div class="ns-row"><span>${t('Müzik','Music')}</span>""")
+rep("  if(a==='eco'){","  if(a==='gps'){GPS=!GPS;try{localStorage.setItem('bt3d-gps',GPS?'1':'0')}catch(_){}renderSet();return}\n  if(a==='eco'){")
 # çizim: 2B harita yerine 3B
 rep("function draw(){\n  const day=getDayFactor();","function draw(){if(V3)V3.draw()}\nfunction draw2D(){\n  const day=getDayFactor();")
 rep("function drawRP(){if(!rp)return draw();","function drawRP(){if(V3)V3.draw()}\nfunction drawRP2D(){if(!rp)return draw();")

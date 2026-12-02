@@ -749,6 +749,23 @@ function syncWorld(dt,day){const night=day>.62,dest={};for(const j of st.jobs)de
   BEAM.visible=night&&moored<0;if(BEAM.visible)BEAM.material.opacity=.2*clamp((day-.62)/.2,0,1);
   const lum=WMAT.uniforms.uLum.value;WAKEMAT.uniforms.uTime.value=time;WAKEMAT.uniforms.uLum.value=Math.max(.45,lum);SPRAY.mat.uniforms.uLum.value=Math.max(.5,lum)}
 
+/* ---------- GPS: teknenin önünde, hesaplanan rotayı izleyen yön oku + kalan mesafe ---------- */
+const GPSS={t:0,pts:null,len:0,ang:0,show:false,col:'#f2b705',x:0,z:0,name:''};let GPSM=null;window.__gps=GPSS;
+function buildGps(){const sh=new THREE.Shape();sh.moveTo(4.4,0);sh.lineTo(.4,2.9);sh.lineTo(.4,1.15);sh.lineTo(-4,1.15);sh.lineTo(-4,-1.15);sh.lineTo(.4,-1.15);sh.lineTo(.4,-2.9);sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+  const g=new THREE.Group(),a=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#f2b705',fog:false,transparent:true,opacity:.95})),o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ffffff',fog:false,transparent:true,opacity:.95}));
+  o.scale.set(1.16,1,1.22);o.position.y=-.3;g.add(o,a);g.userData.a=a;g.visible=false;g.renderOrder=5;scene.add(g);GPSM=g}
+function gpsStep(dt){const G=GPSS;G.show=false;if(!GPS||moored>=0||rp||!st.jobs.length){GPSM.visible=false;G.t=0;return}
+  let j=st.jobs[0];for(const q of st.jobs)if(q.t<j.t)j=q;let tx=PIERS[j.to].wx,ty=PIERS[j.to].wy;G.name=PIERS[j.to].name;
+  if(j.tour){const k=j.td.findIndex(v=>!v);if(k>=0){const q=sights()[j.tour[k]];tx=q.x;ty=q.y;G.name='📸'}}
+  G.t-=dt;if(G.t<=0||G.tx!==tx){G.t=1;G.tx=tx;let P=null;try{delete PATHS.gps;P=wpathXY({wx:boat.x,wy:boat.y},{wx:tx,wy:ty},'gps')}catch(_){}G.pts=P&&P.pts&&P.pts.length>1?P.pts:[[boat.x,boat.y],[tx,ty]];
+    let L=0;for(let i=1;i<G.pts.length;i++)L+=Math.hypot(G.pts[i][0]-G.pts[i-1][0],G.pts[i][1]-G.pts[i-1][1]);G.len0=L;G.b0=[boat.x,boat.y]}
+  // rota üzerinde teknenin ~45 birim ilerisindeki nokta
+  let px=tx,py=ty,acc=0;const Q=G.pts;for(let i=1;i<Q.length;i++){const d=Math.hypot(Q[i][0]-boat.x,Q[i][1]-boat.y);if(d>45||i===Q.length-1){px=Q[i][0];py=Q[i][1];break}}
+  const want=Math.atan2(py-boat.y,px-boat.x);let da=((want-G.ang+Math.PI)%TAU+TAU)%TAU-Math.PI;G.ang+=da*Math.min(1,dt*6);
+  G.len=Math.max(0,G.len0-Math.hypot(boat.x-G.b0[0],boat.y-G.b0[1]));G.col=j.color;
+  const R=5+Math.sin(time*4)*1.1;G.x=boat.x+Math.cos(G.ang)*R;G.z=boat.y+Math.sin(G.ang)*R; // teknenin hemen üstünde, hep görünür
+  GPSM.visible=true;GPSM.position.set(G.x,9.6+Math.sin(time*2.2)*.25,G.z);GPSM.scale.setScalar(.58);GPSM.rotation.y=-G.ang;GPSM.userData.a.material.color.set(j.color);G.show=true}
 /* ekran üstü: ekran dışındaki hedeflere ok, motor stop yazısı, joystick, küçük harita */
 const PV=new THREE.Vector3();
 function scr(x,y,z){PV.set(x,y,z).project(camera);const bh=PV.z>1;let sx=(PV.x+1)/2*cw,sy=(1-PV.y)/2*ch;if(bh){sx=cw-sx;sy=ch+Math.abs(sy)+ch}return{sx,sy,bh}}
@@ -758,6 +775,8 @@ function overlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
     const sx2=Math.abs(dx)>1e-3?(cw/2-26)/Math.abs(dx):1e9,sy2=dy<0?(cy-124)/-dy:(ch-30-SAB-cy)/Math.max(1e-3,dy),f=Math.min(sx2,sy2,1e9);
     const x=clamp(cx+dx*f,26,cw-26),y=clamp(cy+dy*f,124,ch-30-SAB),a=Math.atan2(dy,dx);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=j.color;ctx.strokeStyle='#14283c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+  if(GPSS.show){const q=scr(boat.x,12.4,boat.y),d=GPSS.len*.005,tx=(GPSS.name==='📸'?'📸 ':'')+(d<1?Math.round(d*100)*10+' m':d.toLocaleString(LANG==='en'?'en-US':'tr-TR',{maximumFractionDigits:1})+' km');
+    if(!q.bh){ctx.font='700 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';const tw=ctx.measureText(tx).width+14;ctx.fillStyle='rgba(20,40,60,.78)';ctx.beginPath();ctx.roundRect(q.sx-tw/2,q.sy-10,tw,20,10);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,q.sx,q.sy+.5)}}
   if(stun>0){const q=scr(boat.x,9,boat.y),tx=LANG==='en'?'Engine stalled · '+Math.ceil(stun)+' s':'Motor stop · '+Math.ceil(stun)+' sn';ctx.font='700 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';
     const tw=ctx.measureText(tx).width+16;ctx.fillStyle='#ef4444';ctx.beginPath();ctx.roundRect(q.sx-tw/2,q.sy-11,tw,22,8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,q.sx,q.sy+.5)}
   if(joy){ctx.strokeStyle='#ffffff';ctx.fillStyle='#ffffff';ctx.lineWidth=2;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(joy.ox,joy.oy,48,0,TAU);ctx.stroke();
@@ -770,7 +789,7 @@ function overlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
 buildTerrain();buildWater();buildPiers3();BRS.forEach(buildBridge);buildGlow();buildKizKulesi();defLandmarks();buildLandmarks();buildTown();
 buildBuoys();buildGulls();buildDolphins();SPRAY=buildSpray();SPARKM=buildSparks();KIZBEAM=buildKizBeam();
 if(SHADOWS)shadowOn(scene);const BBLOB=mkBlob();
-buildWeatherFx();
+buildWeatherFx();buildGps();
 boatKey='';syncBoat(0);
 function resize3(){const w=cw||innerWidth,h=ch||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:54;camera.updateProjectionMatrix();
   SPRAY.mat.uniforms.uScale.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360))}
@@ -779,12 +798,12 @@ function draw3(){const now=performance.now(),dt=Math.min(.05,(now-(lastT||now))/
   if(rp){rp.k=rp.closing?1-(now-rp.tc)/350:Math.min(1,(now-rp.t0)/450);if(rp.closing&&rp.k<=0)rp=null;else rp.e=rp.k<.5?2*rp.k*rp.k:1-Math.pow(-2*rp.k+2,2)/2}
   const day=getDayFactor(),pal=getPalette(day),dayKey=Math.round(day*20);CURPAL=pal;CURNIGHT=day>.65;if(!miniBase||dayKey!==lastDayKey){lastDayKey=dayKey;updateMini(pal)}
   WMAT.uniforms.uTime.value=time;
-  syncBoat(dt);syncNpcs(dt);syncWorld(dt,day);syncTour();syncRoute();camStep(dt);
+  syncBoat(dt);gpsStep(dt);syncNpcs(dt);syncWorld(dt,day);syncTour();syncRoute();camStep(dt);
   const st2=WATER.userData.step;WATER.position.set(Math.round(cam3.x/st2)*st2,0,Math.round(cam3.z/st2)*st2);sky.position.copy(camera.position);
   atmos(dt);weatherFx(dt);
   {const U=sky.material.uniforms,f=day;U.uT.value=WFX.ct;U.uCl.value=lerp(1,.22,clamp((f-.5)*2,0,1))*(1-.55*WFX.storm)*(1-.2*WFX.wind);U.uCov.value=WFX.storm*.3+WFX.wind*.08+fogOn3()*.12;U.uFlash.value=WFX.flash*.5;HOUSEMAT.emissiveIntensity=clamp((f-.5)/.3,0,1)*1.5;
    blobAt(BBLOB,boat.x,boat.y,boat.a,BOAT.userData.len,5.2);
-   sunL.target.position.set(boat.x,0,boat.y);sunL.position.copy(SUN).multiplyScalar(700).add(sunL.target.position);if(SHADOWS)sunL.castShadow=SUN.y>.1&&!(rp&&rp.e>.3)}
+   sunL.target.position.set(boat.x,0,boat.y);sunL.position.copy(SUN).multiplyScalar(700).add(sunL.target.position);if(SHADOWS){const w=clamp((SUN.y-.06)*12,0,1)*(1-clamp((rp&&rp.e||0)*2,0,1));sunL.shadow.intensity+=(w-sunL.shadow.intensity)*Math.min(1,dt*4)}} // gölgeyi aç/kapa yerine yumuşakça azalt
   if(rp&&rp.e){const f=1-.93*rp.e;scene.fog.density*=f;WMAT.uniforms.uFogD.value=scene.fog.density;sky.material.uniforms.uFogMix.value*=f}
   lmStep();renderer.render(scene,camera);overlay()}
 return{draw:draw3,resize:resize3,yaw:()=>yaw,snap:()=>camStep(0,true)};
