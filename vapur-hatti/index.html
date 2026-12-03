@@ -97,9 +97,9 @@ button{font:700 15px var(--f);color:var(--ink);cursor:pointer}
     <h1>Vapur Hattı</h1>
     <p class="sub">Boğaz'da hat çiz, iskeleler taşmasın. <span class="tag">prototip</span></p>
     <ul class="how">
-      <li><span class="dot"></span><span><b>Yuvarlak iskelede</b> yolcu birikir. İçindeki sayı bekleyen yolcudur.</span></li>
-      <li><span class="dot sq"></span><span>Yolcular <b>aynı renkli kare iskeleye</b> gitmek ister.</span></li>
-      <li><span class="dot ln"></span><span><b>Parmağını bir iskeleden diğerine sürükle:</b> hat çizilir, vapurlar kendiliğinden çalışır. Uzun hat daha çok parça harcar.</span></li>
+      <li><span class="dot"></span><span><b>Her iskelede</b> yolcu birikir ve <b>aynı renkli</b> başka bir iskeleye gider. Çoğu karşı yakaya geçer.</span></li>
+      <li><span class="dot sq"></span><span><b>Büyük kare iskeleler</b> en yoğunlarıdır ve iki renge hizmet edebilir.</span></li>
+      <li><span class="dot ln"></span><span><b>Parmağını bir iskeleden diğerine sürükle:</b> hat çizilir. Hattın ucundan sürüklersen hat uzar; vapur duraklardan yolcu toplar. Uzun hat daha çok parça harcar.</span></li>
       <li><span class="dot rg"></span><span>Kırmızı halka dolarsa iskele taşar ve <b>oyun biter.</b></span></li>
     </ul>
     <p class="sub" id="bestL"></p>
@@ -173,13 +173,22 @@ const PD=[
  ['Yeniköy',1380,880,-1,0,4],['Paşabahçe',1380,880,1,0,4],['Tarabya',1330,700,-1,0,4],['Beykoz',1330,700,1,0,4],
  ['Sarıyer',1420,350,-1,0,4],['Rumeli Kavağı',1480,150,-1,0,4],['Anadolu Kavağı',1480,150,1,0,4]
 ];
-const HUB1=['Eminönü','Kabataş','Üsküdar'],HUB2=['Karaköy','Beşiktaş','Kadıköy'];
+/* ---------- İskele grupları ---------- */
+const T1=['Eminönü','Üsküdar','Kabataş','Kadıköy'];          // en yoğun
+const T2=['Karaköy','Beşiktaş','Harem','Ortaköy'];           // ikinci yoğun
 const HALIC=['Kasımpaşa','Fener','Hasköy','Balat','Sütlüce','Eyüp'];
+const ANADOLU=['Üsküdar','Kuzguncuk','Harem','Haydarpaşa','Kadıköy','Beylerbeyi','Çengelköy','Kandilli','Anadolu Hisarı','Kanlıca','Çubuklu','Paşabahçe','Beykoz','Anadolu Kavağı'];
 const COLS=[{c:'#f2b705',t:'#14283c',n:'sarı'},{c:'#c8372d',t:'#fff',n:'kırmızı'},{c:'#7b4bb3',t:'#fff',n:'mor'},{c:'#1f7a4d',t:'#fff',n:'yeşil'},{c:'#e05a9c',t:'#fff',n:'pembe'}];
-const NEWCOL_AT=[0,5,10,16,23];           // şu kadar iskele açılınca yeni renk gelir
+const LCOL=['#14283c','#2a7d86','#8a5a2b','#4f5d8a','#3d6b35','#9c3d54','#5c6b78','#b06a1f'];
+const NEWCOL_AT=[0,6,11,17,24];          // şu kadar iskele açılınca yeni renk gelir
+const TIER_RATE=[1,2.0,1.4],TIER_W=[1,4,2.5],TIER_CAP=[12,22,16],TIER_BERTH=[1,2,2];
+const CROSS=.75;
 const BASE=PD.map((d,i)=>{const s=march(d[1],d[2],d[3],d[4]);let off=22,wx,wy;
   do{wx=s.x-s.dx*off;wy=s.y-s.dy*off;off+=4}while(!navOK(wx,wy)&&off<70);
-  return{id:i,name:d[0],x:s.x,y:s.y,dx:s.dx,dy:s.dy,wx,wy,mx:s.x-s.dx*9,my:s.y-s.dy*9,stage:d[5]}});
+  const tier=T1.includes(d[0])?1:T2.includes(d[0])?2:0;
+  return{id:i,name:d[0],x:s.x,y:s.y,dx:s.dx,dy:s.dy,wx,wy,mx:s.x-s.dx*9,my:s.y-s.dy*9,stage:d[5],tier,
+    side:ANADOLU.includes(d[0])?'A':'E',halic:HALIC.includes(d[0])}});
+
 
 /* ---------- Su üzerinde yol bulma (A*) ---------- */
 const CS=16,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS),GN=GW*GH;
@@ -219,35 +228,61 @@ function posAt(path,s){const c=path.cum,p=path.pts;if(s<=0)s=0;if(s>=path.len)s=
 const pieceCost=len=>Math.max(1,Math.round(len/100));
 
 /* ---------- Oyun durumu ---------- */
-const V=70,FAST=1.8,CAP=6,WEEK=60,LOAD_T=.7,UNLOAD_T=1,XR=20,GAP=34,OVER_T=28;
+const V=70,FAST=1.8,CAP=8,WEEK=60,XR=20,GAP=34,OVER_T=28,W0=5,MOVE_T=.11,MIN_DWELL=.3;
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
-let S=null,P=[];                       // P: iskelelerin oyun içi hali
-let lid=1,bid=1;
+let S=null,P=[];
+let lid=1,sid=1,bid=1;
+const rnd=a=>a[Math.random()*a.length|0];
 function newGame(){
-  P=BASE.map(b=>({...b,stage:HUB1.includes(b.name)?0:Math.max(0,Math.min(4,b.stage+(Math.random()<.35?1:0)-(Math.random()<.25?1:0))),on:false,type:0,col:0,wait:0,cap:12,of:0,acc:0,rate:1,born:0,boats:[],berths:1,busy:0}));
-  S={t:0,week:1,score:0,pieces:14,lanes:[],boats:[],gv:1,tok:{vapur:0,hizli:0,genis:0},nextPier:14,stage:0,ncol:1,
-     tanker:null,nextTanker:150,lastParca:0,fx:[],over:false,modal:false,pause:false,speed:1,sel:null,made:0,hintT:0,tankWarn:0};
-  lid=1;bid=1;
-  const hub=HUB1[Math.random()*3|0];openPier(hub,1,0);
-  const H=byName(hub);const near=P.filter(p=>!p.on&&p.stage===0&&!HUB1.includes(p.name)).sort((a,b)=>Math.hypot(a.x-H.x,a.y-H.y)-Math.hypot(b.x-H.x,b.y-H.y)).slice(0,6);
-  for(let k=0;k<2;k++){const p=near.splice(Math.random()*near.length|0,1)[0];openPier(p,0,0)}
+  P=BASE.map(b=>({...b,stage:b.tier===1?0:Math.max(0,Math.min(4,b.stage+(Math.random()<.35?1:0)-(Math.random()<.25?1:0))),
+    on:false,cols:[],q:[],cap:TIER_CAP[b.tier],of:0,acc:0,rate:1,born:0,berths:TIER_BERTH[b.tier],busy:0,flash:0}));
+  S={t:0,week:1,score:0,pieces:16,lines:[],boats:[],gv:1,tok:{vapur:0,hizli:0,genis:0},nextPier:14,stage:0,ncol:0,
+     tanker:null,nextTanker:150,lastParca:0,fx:[],pt:[],over:false,modal:false,pause:false,speed:1,sel:null,made:0,tankWarn:0};
+  lid=1;sid=1;bid=1;
+  // başlangıç: iki yakadan birer büyük iskele aynı renkte + yakınlarında bir küçük iskele
+  const e=byName(rnd(['Eminönü','Kabataş'])),a=byName(rnd(['Üsküdar','Kadıköy']));
+  openPier(e,[0]);openPier(a,[0]);S.ncol=1;
+  const h=Math.random()<.5?e:a;
+  const near=P.filter(p=>!p.on&&p.tier===0&&p.stage<=1).sort((x,y)=>Math.hypot(x.x-h.x,x.y-h.y)-Math.hypot(y.x-h.x,y.y-h.y)).slice(0,4);
+  openPier(rnd(near),[0]);
   fitCam(true);
 }
 const byName=n=>P.find(p=>p.name===n);
-function openPier(name,type,col){const p=typeof name==='string'?byName(name):name;p.on=true;p.type=type;p.col=col;p.born=S.t;p.rate=(HALIC.includes(p.name)?.6:1)*(.85+Math.random()*.35);
-  if(type===0)addBoat(p);S.gv++;return p}
-function addBoat(p){const b={id:bid++,home:p.id,st:'dock',load:0,hops:null,hi:0,s:0,x:p.mx,y:p.my,a:0,t:0,ret:false,at:-1,fr:null,gv:0};p.boats.push(b);S.boats.push(b)}
-const laneBetween=(a,b)=>S.lanes.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
-function addLane(a,b){                 // döner: '' başarı, yoksa neden
-  if(a===b)return 'Aynı iskele';if(!P[a].on||!P[b].on)return 'İskele kapalı';if(laneBetween(a,b))return 'Bu hat zaten var';
-  const path=waterPath(P[a],P[b]);if(!path)return 'Buraya yol yok';const cost=pieceCost(path.len);
-  if(cost>S.pieces)return 'Parça yetmiyor ('+cost+' gerek)';
-  S.pieces-=cost;S.lanes.push({id:lid++,a,b,pts:path.pts,cum:path.cum,len:path.len,cost,fast:false,cross:[],dead:false});
+function openPier(p,cols){p.on=true;p.cols=cols.slice();p.born=S.t;p.rate=(p.halic?.6:1)*TIER_RATE[p.tier]*(.85+Math.random()*.3);S.gv++;return p}
+const onLine=p=>S.lines.some(l=>l.stops.includes(p.id));
+
+/* ---------- Hatlar ---------- */
+function mkSeg(a,b){const path=waterPath(P[a],P[b]);if(!path)return null;return{id:sid++,a,b,pts:path.pts,cum:path.cum,len:path.len,cost:pieceCost(path.len),cross:[]}}
+const hasLink=(a,b)=>S.lines.some(l=>l.segs.some(s=>(s.a===a&&s.b===b)||(s.a===b&&s.b===a)));
+function extendTarget(from,to){        // uzatılacak hat (yoksa null = yeni hat)
+  const c=S.lines.filter(l=>(l.stops[0]===from||l.stops[l.stops.length-1]===from)&&!l.stops.includes(to));
+  if(S.sel&&S.sel.line&&c.includes(S.sel.line))return S.sel.line;
+  if(P[from].tier===0&&c.length===1)return c[0];
+  return null}
+function planLink(from,to){            // önizleme ve kurma için ortak hesap
+  if(from===to)return{err:'Aynı iskele'};if(!P[from].on||!P[to].on)return{err:'İskele kapalı'};
+  if(hasLink(from,to))return{err:'Bu bağlantı zaten var'};
+  const L=extendTarget(from,to);const path=waterPath(P[from],P[to]);if(!path)return{err:'Buraya yol yok'};
+  const cost=pieceCost(path.len);return{L,cost,path,ok:cost<=S.pieces,msg:(L?'Hattı uzat':'Yeni hat')+' · '+cost+' parça'}}
+function link(from,to){
+  const pl=planLink(from,to);if(pl.err)return pl.err;if(!pl.ok)return 'Parça yetmiyor ('+pl.cost+' gerek)';
+  S.pieces-=pl.cost;
+  if(pl.L){const L=pl.L;
+    if(L.stops[L.stops.length-1]===from){L.segs.push(mkSeg(from,to));L.stops.push(to)}
+    else{L.segs.unshift(mkSeg(to,from));L.stops.unshift(to);for(const b of L.boats)b.k++}
+    S.sel={line:L}}
+  else{const cnt=LCOL.map((_,i)=>S.lines.filter(l=>l.ci===i).length);const ci=cnt.indexOf(Math.min(...cnt));
+    const L={id:lid++,ci,stops:[from,to],segs:[mkSeg(from,to)],fast:false,boats:[]};S.lines.push(L);addBoat(L);S.sel=null}
   S.gv++;S.made++;recross();beep(660,.07);return ''}
-function removeLane(l){const i=S.lanes.indexOf(l);if(i<0)return;S.lanes.splice(i,1);l.dead=true;S.pieces+=l.cost;if(l.fast)S.tok.hizli++;S.gv++;recross();beep(330,.07)}
-function recross(){                    // hatların kesiştiği noktalar
-  for(const l of S.lanes)l.cross=[];
-  for(let i=0;i<S.lanes.length;i++)for(let j=i+1;j<S.lanes.length;j++){const A=S.lanes[i],Bn=S.lanes[j];
+function addBoat(L){const p=P[L.stops[0]];const b={id:bid++,L,k:0,dir:1,s:0,st:'stop',t:.2,min:MIN_DWELL,pax:[],dl:0,x:p.mx,y:p.my,a:0};b.slot=dockSlot(p,b);dockPos(b,p);p.busy++;L.boats.push(b);S.boats.push(b)}
+function removeLine(L){const i=S.lines.indexOf(L);if(i<0)return;S.lines.splice(i,1);
+  for(const b of L.boats){const k=b.st==='stop'?b.k:Math.max(0,Math.min(L.stops.length-1,b.k+b.dir));const p=P[L.stops[k]];
+    if(b.st==='stop')p.busy--;for(const x of b.pax)if(x.d===p.id){S.score++}else p.q.push(x);b.pax=[];S.boats.splice(S.boats.indexOf(b),1)}
+  if(L.boats.length>1)S.tok.vapur+=L.boats.length-1;
+  S.pieces+=L.segs.reduce((s,x)=>s+x.cost,0);if(L.fast)S.tok.hizli++;S.gv++;recross();beep(330,.07)}
+function recross(){
+  const segs=[];for(const L of S.lines)for(const s of L.segs){s.cross=[];s.lid=L.id;segs.push(s)}
+  for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const A=segs[i],Bn=segs[j];if(A.lid===Bn.lid)continue;
     for(let u=0;u<A.pts.length-1;u++){const p=A.pts[u],q=A.pts[u+1];
       for(let v=0;v<Bn.pts.length-1;v++){const r=Bn.pts[v],s=Bn.pts[v+1];
         const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(Math.abs(d)<1e-6)continue;
@@ -258,91 +293,107 @@ function recross(){                    // hatların kesiştiği noktalar
         if(A.cross.some(c=>c.o===Bn.id&&Math.abs(c.s-sa)<60))continue;
         const x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;
         A.cross.push({s:sa,o:Bn.id,so:sb,x,y});Bn.cross.push({s:sb,o:A.id,so:sa,x,y,dup:true})}}}}
-function findRoute(from,goal){         // en kısa süreli yol; goal(i) -> hedef mi
-  const n=P.length,dist=new Array(n).fill(1e12),prev=new Array(n).fill(null),done=new Uint8Array(n);dist[from]=0;
-  for(;;){let u=-1,bd=1e12;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];u=i}if(u<0)return null;
-    if(u!==from&&goal(u)){const hops=[];for(let c=u;c!==from;c=prev[c].u)hops.push({lane:prev[c].lane,dir:prev[c].dir});return hops.reverse()}
-    done[u]=1;for(const l of S.lanes){let v,dir;if(l.a===u){v=l.b;dir=1}else if(l.b===u){v=l.a;dir=-1}else continue;
-      const w=dist[u]+l.len/(l.fast?FAST:1)+12;if(w<dist[v]){dist[v]=w;prev[v]={lane:l,dir,u}}}}}
-const destGoal=col=>i=>P[i].on&&P[i].type===1&&P[i].col===col;
-function connected(p){return !!findRoute(p.id,destGoal(p.col))}
+
+/* ---------- Yolcu yönlendirme: hangi hatta, hangi yöne binmeli ---------- */
+const legCache=new Map();let legGv=-1;
+function nextLeg(from,dest){
+  if(from===dest)return null;if(legGv!==S.gv){legCache.clear();legGv=S.gv}
+  const key=from*64+dest;if(legCache.has(key))return legCache.get(key);
+  const open=[],seen=new Set();let res=null;
+  const push=(c,li,k,d,first)=>open.push({c,li,k,d,first});
+  S.lines.forEach((L,li)=>{const k=L.stops.indexOf(from);if(k<0)return;for(const d of [1,-1])if(L.stops[k+d]!==undefined)push(W0,li,k,d,{l:L.id,dir:d})});
+  while(open.length){let bi=0;for(let i=1;i<open.length;i++)if(open[i].c<open[bi].c)bi=i;const n=open.splice(bi,1)[0];
+    const key2=n.li*4096+n.k*2+(n.d>0?1:0);if(seen.has(key2))continue;seen.add(key2);
+    const L=S.lines[n.li],pier=L.stops[n.k];
+    if(pier===dest&&n.c>W0){res=n.first;break}
+    if(pier!==from&&pier!==dest)S.lines.forEach((M,mj)=>{const m=M.stops.indexOf(pier);if(m<0)return;for(const dd of [1,-1])if(M.stops[m+dd]!==undefined&&!(mj===n.li&&dd===n.d))push(n.c+W0,mj,m,dd,n.first)});
+    const k2=n.k+n.d;if(L.stops[k2]===undefined)continue;
+    const seg=L.segs[n.d>0?n.k:k2];push(n.c+seg.len/(V*(L.fast?FAST:1))+.6,n.li,k2,n.d,n.first)}
+  legCache.set(key,res);return res}
 
 /* ---------- Simülasyon ---------- */
-let laneBoats=new Map();
+let segBoats=new Map();
+function spawnPax(p){
+  const c=rnd(p.cols),ds=P.filter(q=>q.on&&q!==p&&q.cols.includes(c));if(!ds.length)return;
+  const cross=ds.filter(q=>q.side!==p.side),same=ds.filter(q=>q.side===p.side);
+  const list=Math.random()<CROSS?(cross.length?cross:same):(same.length?same:cross);
+  let tot=0;for(const q of list)tot+=TIER_W[q.tier];let r=Math.random()*tot,d=list[0];for(const q of list){r-=TIER_W[q.tier];if(r<=0){d=q;break}}
+  p.q.push({d:d.id,c,t:S.t})}
 function step(dt){
   if(S.over)return;S.t+=dt;
-  const wk=Math.floor(S.t/WEEK)+1;
-  if(wk>S.week){S.week=wk;offerReward();}
-  // yolcu üretimi
-  const rate=.085*Math.pow(1.12,S.week-1);
-  for(const p of P){if(!p.on||p.type!==0)continue;
-    if(S.t-p.born>5){p.acc+=rate*p.rate*dt;while(p.acc>=1){p.acc-=1;p.wait++}}
-    if(p.wait>p.cap){p.of+=dt/OVER_T;if(p.of>=1){gameOver(p);return}}else p.of=Math.max(0,p.of-dt/12)}
-  // yeni iskele
+  const wk=Math.floor(S.t/WEEK)+1;if(wk>S.week){S.week=wk;offerReward()}
+  const rate=.05*Math.pow(1.12,S.week-1);
+  for(const p of P){if(!p.on)continue;
+    if(S.t-p.born>5){p.acc+=rate*p.rate*dt;while(p.acc>=1){p.acc-=1;spawnPax(p)}}
+    if(p.q.length>p.cap){p.of+=dt/OVER_T;if(p.of>=1){gameOver(p);return}}else p.of=Math.max(0,p.of-dt/12)}
   S.nextPier-=dt;if(S.nextPier<=0){spawnPier();S.nextPier=25}
-  // tanker
   S.nextTanker-=dt;if(S.nextTanker<=6&&!S.tanker&&S.tankWarn<=0&&S.nextTanker>0){S.tankWarn=6;banner('Tanker geliyor: vapurlar yol verecek',6)}
   if(S.tankWarn>0)S.tankWarn-=dt;
   if(S.nextTanker<=0&&!S.tanker){startTanker();S.nextTanker=55+Math.random()*30}
   if(S.tanker){const T=S.tanker;T.s+=42*dt;if(T.s>=T.path.len)S.tanker=null;else{const q=posAt(T.path,T.s);T.x=q.x;T.y=q.y;T.a=q.a}}
-  // vapurlar
-  laneBoats=new Map();for(const b of S.boats)if(b.st==='sail'){const h=b.hops[b.hi];let a=laneBoats.get(h.lane.id);if(!a)laneBoats.set(h.lane.id,a=[]);a.push(b)}
+  segBoats=new Map();for(const b of S.boats)if(b.st!=='stop'){const sg=curSeg(b);let a=segBoats.get(sg.id);if(!a)segBoats.set(sg.id,a=[]);a.push(b)}
   for(const b of S.boats)boatStep(b,dt);
   for(let i=S.fx.length-1;i>=0;i--){S.fx[i].t-=dt;if(S.fx[i].t<=0)S.fx.splice(i,1)}
+  for(let i=S.pt.length-1;i>=0;i--){const q=S.pt[i];q.t+=dt;if(q.t>=q.d)S.pt.splice(i,1)}
 }
-const lanePos=b=>{const h=b.hops[b.hi];return h.dir>0?b.s:h.lane.len-b.s};
-const onLane=(o,id)=>o.st==='sail'&&o.hops&&o.hops[o.hi].lane.id===id;
-function setPos(b){const h=b.hops[b.hi],q=posAt(h.lane,lanePos(b));b.x=q.x;b.y=q.y;b.a=h.dir>0?q.a:q.a+Math.PI}
+const curSeg=b=>b.L.segs[b.dir>0?b.k:b.k-1];
+const segPos=b=>b.dir>0?b.s:curSeg(b).len-b.s;
+const onSeg=(o,id)=>o.st!=='stop'&&curSeg(o).id===id;
+function setPos(b){const sg=curSeg(b),q=posAt(sg,segPos(b));b.x=q.x;b.y=q.y;b.a=b.dir>0?q.a:q.a+Math.PI}
+function leaveDir(b){const n=b.L.stops.length;if(b.k>=n-1)return -1;if(b.k<=0)return 1;return b.dir}
+function particle(b,p,c,off){S.pt.push({b,p,c,off,t:0,d:.38})}
 function boatStep(b,dt){
-  const home=P[b.home];
-  if(b.st==='dock'){if(home.wait>0){const r=findRoute(b.home,destGoal(home.col));if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;b.st='load';b.t=LOAD_T;b.load=Math.min(CAP,home.wait);home.wait-=b.load}}return}
-  if(b.st==='load'){b.t-=dt;if(b.t<=0){const add=Math.min(CAP-b.load,home.wait);b.load+=add;home.wait-=add;b.ret=false;b.st='sail';setPos(b)}return}
-  if(b.st==='unload'){b.t-=dt;if(b.t<=0){const d=P[b.at];d.busy--;S.score+=b.load;S.fx.push({x:d.mx,y:d.my,n:b.load,t:1.1});b.load=0;b.ret=true;
-      const r=findRoute(b.at,i=>i===b.home);if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;b.st='sail'}else freeSail(b,d)}return}
-  if(b.st==='free'){b.s+=V*dt;if(b.s>=b.fr.len)dockHome(b);else{const q=posAt(b.fr,b.s);b.x=q.x;b.y=q.y;b.a=q.a}return}
-  // seyir
-  const h=b.hops[b.hi],L=h.lane;
-  if(b.s>=L.len){arrive(b);return}
-  let f=1;const ls=lanePos(b);
+  const L=b.L;
+  if(b.st==='stop'){
+    const p=P[L.stops[b.k]];b.t-=dt;b.min-=dt;dockPos(b,p);if(b.t>0)return;
+    const nd=leaveDir(b);
+    // önce inen yolcular
+    for(let i=0;i<b.pax.length;i++){const x=b.pax[i];let off=false;
+      if(x.d===p.id)off=true;else{const lg=nextLeg(p.id,x.d);if(lg&&!(lg.l===L.id&&lg.dir===nd))off=true}
+      if(off){b.pax.splice(i,1);particle(b,p,COLS[x.c].c,true);
+        if(x.d===p.id){S.score++;b.dl++}else p.q.push(x);b.t=MOVE_T;return}}
+    // sonra binenler
+    if(b.pax.length<CAP)for(let i=0;i<p.q.length;i++){const x=p.q[i];const lg=nextLeg(p.id,x.d);
+      if(lg&&lg.l===L.id&&lg.dir===nd){p.q.splice(i,1);b.pax.push(x);particle(b,p,COLS[x.c].c,false);b.t=MOVE_T;return}}
+    if(b.min>0)return;
+    // kalkış
+    if(b.dl){S.fx.push({x:p.mx,y:p.my,n:b.dl,t:1.1});beep(880,.03,.025);b.dl=0}
+    p.busy--;b.dir=nd;b.s=0;b.st='sail';setPos(b);return}
+  if(b.st==='hold'){const p=P[L.stops[b.k+b.dir]];if(p.busy<p.berths)arrive(b);return}
+  const sg=curSeg(b);let f=1;const ls=segPos(b);
   if(S.tanker&&Math.hypot(b.x-S.tanker.x,b.y-S.tanker.y)<64)f=0;
-  if(f&&!L.dead)for(const c of L.cross){const d=(c.s-ls)*h.dir;if(Math.abs(d)<XR)f=Math.min(f,.6);
-    else if(d>=XR&&d<XR+26){const ob=laneBoats.get(c.o);if(ob&&ob.some(o=>onLane(o,c.o)&&Math.abs(lanePos(o)-c.so)<XR)){f=0;break}}}
-  if(f){const same=laneBoats.get(L.id);if(same)for(const o of same){if(o===b||!onLane(o,L.id)||o.hops[o.hi].dir!==h.dir)continue;const g=o.s-b.s;if(g>0&&g<GAP){f=0;break}if(g===0&&o.id<b.id){f=0;break}}}
-  b.s=Math.min(L.len,b.s+V*(L.fast?FAST:1)*f*dt);setPos(b);
-  if(b.s>=L.len)arrive(b)
+  if(f)for(const c of sg.cross){const d=(c.s-ls)*b.dir;if(Math.abs(d)<XR)f=Math.min(f,.6);
+    else if(d>=XR&&d<XR+26){const ob=segBoats.get(c.o);if(ob&&ob.some(o=>onSeg(o,c.o)&&Math.abs(segPos(o)-c.so)<XR)){f=0;break}}}
+  if(f){const same=segBoats.get(sg.id);if(same)for(const o of same){if(o===b||!onSeg(o,sg.id)||o.dir!==b.dir)continue;const g=o.s-b.s;if(g>0&&g<GAP){f=0;break}if(g===0&&o.id<b.id){f=0;break}}}
+  b.s=Math.min(sg.len,b.s+V*(L.fast?FAST:1)*f*dt);setPos(b);
+  if(b.s>=sg.len){const p=P[L.stops[b.k+b.dir]];if(p.busy<p.berths)arrive(b);else b.st='hold'}
 }
-function arrive(b){
-  const h=b.hops[b.hi],node=h.dir>0?h.lane.b:h.lane.a,home=P[b.home],last=b.hi===b.hops.length-1;
-  if(!last){
-    if(S.gv!==b.gv){const r=b.ret?findRoute(node,i=>i===b.home):findRoute(node,destGoal(home.col));
-      if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;setPos(b);return}
-      const r2=findRoute(node,i=>i===b.home);if(r2){b.ret=true;b.hops=r2;b.hi=0;b.s=0;b.gv=S.gv;setPos(b);return}
-      freeSail(b,P[node]);return}
-    b.hi++;b.s=0;setPos(b);return}
-  if(b.ret||node===b.home){dockHome(b);return}
-  const d=P[node];if(d.type!==1||d.col!==home.col){const r=findRoute(node,destGoal(home.col))||findRoute(node,i=>i===b.home);if(r){b.hops=r;b.hi=0;b.s=0;b.gv=S.gv;setPos(b)}else freeSail(b,d);return}
-  if(d.busy<d.berths){d.busy++;b.at=node;b.st='unload';b.t=UNLOAD_T;beep(880,.03,.03)}
-}
-function freeSail(b,from){b.ret=true;const path=waterPath(from,P[b.home]);if(!path||from.id===b.home){dockHome(b);return}b.fr=path;b.s=0;b.st='free'}
-function dockHome(b){const home=P[b.home];if(b.load){home.wait+=b.load;b.load=0}b.st='dock';b.x=home.mx;b.y=home.my;b.fr=null;b.hops=null;b.ret=false}
+function arrive(b){b.k+=b.dir;const p=P[b.L.stops[b.k]];p.busy++;b.st='stop';b.t=.15;b.min=MIN_DWELL;b.slot=dockSlot(p,b);dockPos(b,p)}
+function dockSlot(p,b){const used=new Set(S.boats.filter(o=>o!==b&&o.st==='stop'&&o.L.stops[o.k]===p.id).map(o=>o.slot));let k=0;while(used.has(k))k++;return k}
+function dockPos(b,p){const k=b.slot||0,o=(k%2?1:-1)*Math.ceil(k/2)*13;b.x=p.mx-p.dx*24-p.dy*o;b.y=p.my-p.dy*24+p.dx*o;b.a=Math.atan2(-p.dx,p.dy)}
+const boatCap=()=>CAP;
 
 function spawnPier(){
-  const avail=()=>P.filter(p=>!p.on&&p.stage<=S.stage&&!HUB1.includes(p.name));let pool=avail();
+  const avail=()=>P.filter(p=>!p.on&&p.stage<=S.stage&&p.tier!==1);let pool=avail();
   while(pool.length<2&&S.stage<4){S.stage++;pool=avail()}
-  if(!pool.length&&!P.some(p=>!p.on))return;
   const nOn=P.filter(p=>p.on).length;
-  const homes=c=>P.filter(p=>p.on&&p.type===0&&p.col===c).length,dests=c=>P.filter(p=>p.on&&p.type===1&&p.col===c);
-  const pickHub=(order)=>{for(const L of order){const hs=P.filter(p=>!p.on&&L.includes(p.name));if(hs.length)return hs[Math.random()*hs.length|0]}
-    const c=pool.slice().sort((a,b)=>Math.hypot(a.x-860,a.y-2350)-Math.hypot(b.x-860,b.y-2350));return c[0]||null};
-  if(S.ncol<COLS.length&&nOn>=NEWCOL_AT[S.ncol]){const h=pickHub([HUB1,HUB2]);if(h){const p=openPier(h,1,S.ncol++);banner('Yeni merkez iskelesi: '+p.name,4);return}}
-  for(let c=0;c<S.ncol;c++)if(homes(c)>=5*dests(c).length&&Math.random()<.5){const h=pickHub([HUB2,HUB1]);if(!h)break;const p=openPier(h,1,c);banner('Yeni merkez iskelesi: '+p.name,4);return}
+  if(S.ncol<COLS.length&&nOn>=NEWCOL_AT[S.ncol]&&newColour())return;
   if(!pool.length)return;
-  // semt iskelesi: kendi rengindeki merkeze uzak olanı seç
+  // küçük iskele: yakınındaki renk gruplarından birine katılır
+  const p=rnd(pool);let tot=0;const w=[];
+  for(let c=0;c<S.ncol;c++){const g=P.filter(q=>q.on&&q.cols.includes(c));if(!g.length){w.push(0);continue}
+    const d=Math.min(...g.map(q=>Math.hypot(q.x-p.x,q.y-p.y)));const small=g.filter(q=>q.tier===0).length;
+    const v=Math.exp(-d/700)/(1+.3*small);w.push(v);tot+=v}
+  let r=Math.random()*tot,c=0;for(;c<w.length-1;c++){r-=w[c];if(r<=0)break}
+  openPier(p,[c])}
+function newColour(){                   // yeni renk: karşılıklı iki büyük iskele (biri çoğu zaman zaten açık)
+  const c=S.ncol;const cand=P.filter(p=>p.tier>0&&(p.on?p.cols.length<2:p.stage<=S.stage+1));
   let best=null,bs=-1;
-  for(let k=0;k<6;k++){const p=pool[Math.random()*pool.length|0];for(let c=0;c<S.ncol;c++){const ds=dests(c);if(!ds.length)continue;
-    const d=Math.min(...ds.map(q=>Math.hypot(q.x-p.x,q.y-p.y)));const sc=Math.min(d,900)*(.6+Math.random())/(1+.35*homes(c));if(sc>bs){bs=sc;best=[p,c]}}}
-  if(best)openPier(best[0],0,best[1])
-}
+  for(const x of cand)for(const y of cand){if(x.id>=y.id||x.side===y.side)continue;
+    const sc=(x.tier===1?2:1)+(y.tier===1?2:1)+((x.on!==y.on)?1.5:0)+Math.random()*1.5;if(sc>bs){bs=sc;best=[x,y]}}
+  if(!best)return false;
+  for(const p of best){if(p.on){p.cols.push(c);p.flash=S.t;S.gv++}else openPier(p,[c])}
+  S.ncol++;banner('Yeni renk: '+best[0].name+' – '+best[1].name,4.5);return true}
 function startTanker(){
   const on=P.filter(p=>p.on);const y0=Math.max(-60,Math.min(...on.map(p=>p.y))-260),y1=Math.min(2720,Math.max(...on.map(p=>p.y))+260);
   let pts=BLINE.filter(p=>p[1]>=y0&&p[1]<=y1).map(p=>[p[0],p[1]]);if(pts.length<4)return;if(Math.random()<.5)pts.reverse();
@@ -350,23 +401,24 @@ function startTanker(){
 }
 function offerReward(){
   const all=[{k:'parca',p:14,t:'14 rota parçası',d:'Daha çok ve daha uzun hat çizebilirsin.'},
-    {k:'vapur',p:7,t:'Ek vapur + 7 parça',d:'Bir yuvarlak iskeleye ikinci vapur: iki kat hızlı boşalır.'},
-    {k:'hizli',p:7,t:'Deniz otobüsü + 7 parça',d:'Seçtiğin bir hat 1,8 kat hızlanır.'},
-    {k:'genis',p:8,t:'İskele genişletme + 8 parça',d:'Yuvarlak iskelede daha çok bekleme yeri, kare iskelede ek rıhtım.'}];
+    {k:'vapur',p:7,t:'Ek vapur + 7 parça',d:'Seçtiğin bir hatta bir vapur daha çalışır.'},
+    {k:'hizli',p:7,t:'Deniz otobüsü + 7 parça',d:'Seçtiğin bir hattın tamamı 1,8 kat hızlanır.'},
+    {k:'genis',p:8,t:'İskele genişletme + 8 parça',d:'Bir iskelede daha çok bekleme yeri ve bir rıhtım daha.'}];
   const w=S.week-1,gap=w<=5?1:w<=11?2:3,force=w-S.lastParca>=gap;let a,b;
   if(w<=5){a=all[0];b=all[1];S.lastParca=w}
-  else if(force){a=all[0];S.lastParca=w;const rest=all.slice(1);b=rest[Math.random()*rest.length|0]}
-  else{const rest=all.slice(1);a=rest.splice(Math.random()*rest.length|0,1)[0];b=rest[Math.random()*rest.length|0]}
+  else if(force){a=all[0];S.lastParca=w;const rest=all.slice(1);b=rnd(rest)}
+  else{const rest=all.slice(1);a=rest.splice(Math.random()*rest.length|0,1)[0];b=rnd(rest)}
   if(Math.random()<.5)[a,b]=[b,a];
-  S.modal=true;S.offer=[a,b];$('rwT').textContent=(S.week-1)+'. hafta bitti';
+  S.modal=true;S.offer=[a,b];$('rwT').textContent=w+'. hafta bitti';
   const o=$('rwO');o.innerHTML='';[a,b].forEach((r,i)=>{const bt=document.createElement('button');bt.className='opt';bt.innerHTML='<b>'+r.t+'</b><small>'+r.d+'</small>';bt.onclick=()=>pickReward(i);o.appendChild(bt)});
   $('oRew').hidden=false
 }
 function pickReward(i){const r=S.offer[i];S.pieces+=r.p;if(r.k!=='parca')S.tok[r.k]++;S.modal=false;$('oRew').hidden=true;beep(784,.1);ui()}
 function gameOver(p){S.over=true;S.overPier=p.id;let best=0;try{best=+localStorage.getItem('vapur-hatti-best')||0;if(S.score>best){best=S.score;localStorage.setItem('vapur-hatti-best',best)}}catch(e){best=Math.max(best,S.score)}
-  $('ovT').innerHTML='<b>'+p.name+'</b> iskelesinde bekleyenler taştı.'+(connected(p)?' Hat vardı ama vapurlar yetişemedi: daha kısa hat, ek vapur ya da deniz otobüsü dene.':' Bu iskele hiçbir '+COLS[p.col].n+' kare iskeleye bağlı değildi.');
+  $('ovT').innerHTML='<b>'+p.name+'</b> iskelesinde bekleyenler taştı.'+(onLine(p)?' Hat vardı ama vapurlar yetişemedi: ek vapur, deniz otobüsü ya da daha kısa hat dene.':' Bu iskele hiçbir hatta bağlı değildi.');
   $('ovS').textContent=S.score;$('ovW').textContent=S.week;$('ovB').textContent=best;beep(160,.5,.08,'sawtooth');
   setTimeout(()=>{$('oOver').hidden=false},900)}
+
 
 /* ---------- Ses ---------- */
 let AC=null;
@@ -418,8 +470,13 @@ function buildMap(){
   big('A V R U P A',560,1750,64);big('A N A D O L U',1640,2330,60);big('H A L İ Ç',600,2190,30,.62);
   c.fillStyle='rgba(20,40,60,.3)';big('M A R M A R A',760,3170,54);big('B O Ğ A Z İ Ç İ',1345,1140,30,1.45);
 }
-function drawPath(pts,from,to){cx.beginPath();for(let i=0;i<pts.length;i++){const x=SX(pts[i][0]),y=SY(pts[i][1]);i?cx.lineTo(x,y):cx.moveTo(x,y)}}
+function drawPath(pts){cx.beginPath();for(let i=0;i<pts.length;i++){const x=SX(pts[i][0]),y=SY(pts[i][1]);i?cx.lineTo(x,y):cx.moveTo(x,y)}}
 let drag=null,now=0;
+function pierShape(p,x,y,r){
+  if(p.tier>0){const cs=p.cols.length?p.cols:[0];cx.save();cx.beginPath();cx.roundRect(x-r,y-r,2*r,2*r,4);cx.clip();
+    cx.fillStyle=COLS[cs[0]].c;cx.fillRect(x-r,y-r,2*r,2*r);if(cs[1]!==undefined){cx.fillStyle=COLS[cs[1]].c;cx.beginPath();cx.moveTo(x+r,y-r);cx.lineTo(x+r,y+r);cx.lineTo(x-r,y+r);cx.closePath();cx.fill()}
+    cx.restore();cx.strokeStyle='#14283c';cx.lineWidth=2.4;cx.beginPath();cx.roundRect(x-r,y-r,2*r,2*r,4);cx.stroke()}
+  else{cx.fillStyle=COLS[p.cols[0]||0].c;cx.strokeStyle='#14283c';cx.lineWidth=2.2;cx.beginPath();cx.arc(x,y,r,0,TAU);cx.fill();cx.stroke()}}
 function draw(){
   cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#e9ecdd';cx.fillRect(0,0,vw,vh);
   const z=cam.z;cx.imageSmoothingQuality='high';
@@ -427,65 +484,73 @@ function draw(){
   if(!S)return;
   cx.lineCap='round';cx.lineJoin='round';
   // hatlar
-  for(const l of S.lanes){drawPath(l.pts);
-    if(S.sel&&S.sel.lane===l){cx.strokeStyle='#f2b705';cx.lineWidth=11;cx.setLineDash([]);cx.stroke()}
-    cx.strokeStyle='rgba(251,251,246,.8)';cx.lineWidth=l.fast?7:5.5;cx.setLineDash([]);cx.stroke();
-    if(l.fast){cx.strokeStyle='#c8372d';cx.lineWidth=3.2;cx.stroke()}
-    else{cx.strokeStyle='#14283c';cx.lineWidth=2.2;cx.setLineDash([7,6]);cx.stroke();cx.setLineDash([])}}
+  for(const L of S.lines){const col=LCOL[L.ci%LCOL.length],sel=S.sel&&S.sel.line===L;
+    for(const sg of L.segs){drawPath(sg.pts);
+      if(sel){cx.strokeStyle='#f2b705';cx.lineWidth=12;cx.stroke()}
+      cx.strokeStyle='rgba(251,251,246,.9)';cx.lineWidth=L.fast?8.5:7;cx.stroke();
+      cx.strokeStyle=col;cx.lineWidth=L.fast?4.6:3.4;if(!L.fast)cx.setLineDash([9,5]);cx.stroke();cx.setLineDash([])}}
   // kesişme şamandıraları
-  for(const l of S.lanes)for(const c of l.cross){if(c.dup)continue;const x=SX(c.x),y=SY(c.y);cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(x,y-5);cx.lineTo(x+5,y);cx.lineTo(x,y+5);cx.lineTo(x-5,y);cx.closePath();cx.fill();cx.stroke()}
+  for(const L of S.lines)for(const sg of L.segs)for(const c of sg.cross){if(c.dup)continue;const x=SX(c.x),y=SY(c.y);cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(x,y-5);cx.lineTo(x+5,y);cx.lineTo(x,y+5);cx.lineTo(x-5,y);cx.closePath();cx.fill();cx.stroke()}
   // sürükleme önizlemesi
   if(drag&&drag.moved){const a=P[drag.from];
-    if(drag.to>=0&&drag.path){drawPath(drag.path.pts);cx.strokeStyle=drag.ok?'#14283c':'#c8372d';cx.lineWidth=3;cx.setLineDash([3,7]);cx.stroke();cx.setLineDash([])}
+    if(drag.to>=0&&drag.pl&&drag.pl.path){drawPath(drag.pl.path.pts);cx.strokeStyle=drag.pl.ok?'#14283c':'#c8372d';cx.lineWidth=3;cx.setLineDash([3,7]);cx.stroke();cx.setLineDash([])}
     else{cx.strokeStyle='rgba(20,40,60,.6)';cx.lineWidth=2.5;cx.setLineDash([3,7]);cx.beginPath();cx.moveTo(SX(a.mx),SY(a.my));cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([])}}
   // tanker
   if(S.tanker){const T=S.tanker,L=Math.max(30,74*z);cx.save();cx.translate(SX(T.x),SY(T.y));cx.rotate(T.a);
     cx.fillStyle='rgba(200,55,45,.16)';cx.beginPath();cx.arc(0,0,64*z,0,TAU);cx.fill();
     cx.fillStyle='#c8372d';cx.strokeStyle='#14283c';cx.lineWidth=2;cx.beginPath();cx.moveTo(-L/2,-L*.13);cx.lineTo(L*.32,-L*.13);cx.lineTo(L/2,0);cx.lineTo(L*.32,L*.13);cx.lineTo(-L/2,L*.13);cx.closePath();cx.fill();cx.stroke();
     cx.fillStyle='#fbfbf6';cx.fillRect(-L*.42,-L*.07,L*.16,L*.14);cx.restore()}
-  // vapurlar
-  const bl=Math.max(11,Math.min(19,30*z));
-  for(const b of S.boats){if(b.st==='dock')continue;const col=COLS[P[b.home].col];cx.save();cx.translate(SX(b.x),SY(b.y));cx.rotate(b.a);
-    cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.8;cx.beginPath();cx.moveTo(-bl/2,-bl*.26);cx.lineTo(bl*.22,-bl*.26);cx.lineTo(bl/2,0);cx.lineTo(bl*.22,bl*.26);cx.lineTo(-bl/2,bl*.26);cx.closePath();cx.fill();cx.stroke();
-    cx.fillStyle=col.c;const k=b.load/CAP;cx.fillRect(-bl*.36,-bl*.14,bl*.5*Math.max(.18,k),bl*.28);cx.restore()}
   // iskeleler
   const fs=Math.max(10,Math.min(13,10+z*5));cx.textBaseline='middle';const boxes=[],labs=[];
   for(const p of P)if(p.on){const x=SX(p.mx),y=SY(p.my);boxes.push([x-13,y-13,x+13,y+13])}
-  for(const p of P){if(!p.on)continue;const x=SX(p.mx),y=SY(p.my),col=COLS[p.col],age=S.t-p.born,pop=age<.5?(.4+1.2*age)*(age<.35?1.15:1):1,r=11*pop;
-    // iskele ayağı
+  for(const p of P){if(!p.on)continue;const x=SX(p.mx),y=SY(p.my),age=S.t-p.born,pop=age<.5?(.4+1.2*age)*(age<.35?1.15:1):1,r=(p.tier?12.5:10.5)*pop;
     cx.strokeStyle='#14283c';cx.lineWidth=3;cx.beginPath();cx.moveTo(SX(p.x+p.dx*6),SY(p.y+p.dy*6));cx.lineTo(x,y);cx.stroke();
-    if(S.sel&&S.sel.pier===p.id){cx.strokeStyle='#14283c';cx.lineWidth=2;cx.setLineDash([4,4]);cx.beginPath();cx.arc(x,y,r+8,0,TAU);cx.stroke();cx.setLineDash([])}
-    if(age<2.5){cx.strokeStyle=col.c;cx.globalAlpha=Math.max(0,1-age/2.5);cx.lineWidth=3;cx.beginPath();cx.arc(x,y,r+age*22,0,TAU);cx.stroke();cx.globalAlpha=1}
-    cx.fillStyle=col.c;cx.strokeStyle='#14283c';cx.lineWidth=2.2;
-    if(p.type===1){cx.beginPath();cx.roundRect(x-r,y-r,2*r,2*r,4);cx.fill();cx.stroke();cx.strokeStyle=col.t;cx.lineWidth=2;cx.strokeRect(x-r*.42,y-r*.42,r*.84,r*.84);
-      for(let k=1;k<p.berths;k++){cx.fillStyle='#14283c';cx.beginPath();cx.arc(x-r+5+(k-1)*6,y+r+5,2.2,0,TAU);cx.fill()}}
-    else{cx.beginPath();cx.arc(x,y,r,0,TAU);cx.fill();cx.stroke();
-      cx.fillStyle=col.t;cx.font='700 '+(p.wait>99?9:12)+'px "Zilla Slab",Georgia,serif';cx.textAlign='center';cx.fillText(p.wait,x,y+.5);
-      if(p.boats.length>1){cx.fillStyle='#14283c';for(let k=0;k<p.boats.length;k++){cx.beginPath();cx.arc(x-(p.boats.length-1)*3+k*6,y+r+5,2.2,0,TAU);cx.fill()}}
-      const full=p.wait/p.cap;
-      if(p.of>0||full>.75){cx.lineWidth=4;cx.strokeStyle='rgba(20,40,60,.18)';cx.beginPath();cx.arc(x,y,r+5,0,TAU);cx.stroke();
-        const pulse=p.of>.5?(.6+.4*Math.sin(now/90)):1;cx.globalAlpha=pulse;cx.strokeStyle=p.of>0?'#c8372d':'#f07f2e';cx.beginPath();cx.arc(x,y,r+5,-TAU/4,-TAU/4+TAU*(p.of>0?Math.max(.04,p.of):Math.min(1,(full-.75)*4)*.999));cx.stroke();cx.globalAlpha=1}}
-    // ad
+    if(S.sel&&S.sel.pier===p.id){cx.strokeStyle='#14283c';cx.lineWidth=2;cx.setLineDash([4,4]);cx.beginPath();cx.arc(x,y,r+12,0,TAU);cx.stroke();cx.setLineDash([])}
+    const fa=Math.max(S.t-p.born,p.flash?S.t-p.flash:9);if(fa<2.5){cx.strokeStyle=COLS[p.cols[p.cols.length-1]].c;cx.globalAlpha=Math.max(0,1-fa/2.5);cx.lineWidth=3;cx.beginPath();cx.arc(x,y,r+fa*22,0,TAU);cx.stroke();cx.globalAlpha=1}
+    // taşma halkası
+    const full=p.q.length/p.cap;
+    if(p.of>0||full>.75){cx.lineWidth=4;cx.strokeStyle='rgba(20,40,60,.18)';cx.beginPath();cx.arc(x,y,r+5,0,TAU);cx.stroke();
+      const pulse=p.of>.5?(.6+.4*Math.sin(now/90)):1;cx.globalAlpha=pulse;cx.strokeStyle=p.of>0?'#c8372d':'#f07f2e';cx.beginPath();cx.arc(x,y,r+5,-TAU/4,-TAU/4+TAU*(p.of>0?Math.max(.04,p.of):Math.min(1,(full-.75)*4)*.999));cx.stroke();cx.globalAlpha=1}
+    pierShape(p,x,y,r);
+    cx.fillStyle=p.tier>0&&p.cols.length>1?'#fbfbf6':COLS[p.cols[0]||0].t;cx.font='700 '+(p.q.length>99?9:12)+'px "Zilla Slab",Georgia,serif';cx.textAlign='center';
+    if(p.tier>0&&p.cols.length>1){cx.lineWidth=3;cx.strokeStyle='#14283c';cx.strokeText(p.q.length,x,y+.5)}cx.fillText(p.q.length,x,y+.5);
+    // bekleyen yolcular: suya doğru küçük renkli noktalar
+    const n=Math.min(p.q.length,14),ux=-p.dx,uy=-p.dy,px=-uy,py=ux;
+    for(let i=0;i<n;i++){const row=i%2,col=i>>1;const d=r+7+row*6,o=(col+2.2)*6*(p.dx<-.5||p.dy>.5?1:-1);const qx=x+ux*d+px*o,qy=y+uy*d+py*o;
+      cx.fillStyle=COLS[p.q[i].c].c;cx.strokeStyle='#14283c';cx.lineWidth=1;cx.beginPath();cx.arc(qx,qy,2.4,0,TAU);cx.fill();cx.stroke()}
     const lx=x+p.dx*(r+7),ly=y+p.dy*(r+7)+(Math.abs(p.dx)<.5?(p.dy>0?6:-6):0);
     cx.font='700 '+fs+'px "Zilla Slab",Georgia,serif';cx.textAlign=p.dx>.5?'left':p.dx<-.5?'right':'center';
     const tw=cx.measureText(p.name).width,bx=cx.textAlign==='left'?lx:cx.textAlign==='right'?lx-tw:lx-tw/2;
-    labs.push({p,lx,ly,al:cx.textAlign,box:[bx,ly-fs*.6,bx+tw,ly+fs*.6],pri:(S.sel&&S.sel.pier===p.id?0:1)+(p.of>0?0:1)+(age<6?0:1)})}
+    labs.push({p,lx,ly,al:cx.textAlign,box:[bx,ly-fs*.6,bx+tw,ly+fs*.6],pri:(S.sel&&S.sel.pier===p.id?0:1)+(p.of>0?0:1)+(p.tier?0:1)})}
   labs.sort((a,b)=>a.pri-b.pri);cx.font='700 '+fs+'px "Zilla Slab",Georgia,serif';
   for(const l of labs){const b=l.box;if(l.pri>0&&boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
     cx.textAlign=l.al;cx.lineWidth=3.5;cx.strokeStyle='rgba(233,236,221,.92)';cx.strokeText(l.p.name,l.lx,l.ly);cx.fillStyle='#14283c';cx.fillText(l.p.name,l.lx,l.ly)}
+  // vapurlar
+  const bl=Math.max(13,Math.min(20,32*z));
+  for(const b of S.boats){let bx=SX(b.x),by=SY(b.y);
+    if(b.st==='stop'||b.st==='hold'){const p=P[b.L.stops[b.st==='hold'?b.k+b.dir:b.k]],k=b.st==='hold'?p.berths+1:(b.slot||0),o=(k%2?1:-1)*Math.ceil(k/2)*(bl*.75),d=(p.tier?12.5:10.5)+bl*.55+4;bx=SX(p.mx)-p.dx*d-p.dy*o;by=SY(p.my)-p.dy*d+p.dx*o}
+    b.sx=bx;b.sy=by;cx.save();cx.translate(bx,by);cx.rotate(b.a);
+    cx.fillStyle='#fbfbf6';cx.strokeStyle='#14283c';cx.lineWidth=1.8;cx.beginPath();cx.moveTo(-bl/2,-bl*.28);cx.lineTo(bl*.22,-bl*.28);cx.lineTo(bl/2,0);cx.lineTo(bl*.22,bl*.28);cx.lineTo(-bl/2,bl*.28);cx.closePath();cx.fill();cx.stroke();
+    cx.fillStyle=LCOL[b.L.ci%LCOL.length];cx.fillRect(-bl/2+1,-1,3,2);
+    for(let i=0;i<b.pax.length;i++){const row=i%2,col=i>>1;cx.fillStyle=COLS[b.pax[i].c].c;cx.beginPath();cx.arc(-bl*.28+col*bl*.2,(row?1:-1)*bl*.11,Math.max(1.6,bl*.075),0,TAU);cx.fill()}
+    cx.restore()}
+  // inen-binen yolcular
+  for(const q of S.pt){if(q.b.sx==null)continue;const k=q.t/q.d,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,px=SX(q.p.mx),py=SY(q.p.my),
+    x0=q.off?q.b.sx:px,y0=q.off?q.b.sy:py,x1=q.off?px:q.b.sx,y1=q.off?py:q.b.sy,x=x0+(x1-x0)*e,y=y0+(y1-y0)*e-Math.sin(k*Math.PI)*7;
+    cx.fillStyle=q.c;cx.strokeStyle='#14283c';cx.lineWidth=1.2;cx.beginPath();cx.arc(x,y,3,0,TAU);cx.fill();cx.stroke()}
   // +N
   cx.textAlign='center';cx.font='700 14px "Zilla Slab",Georgia,serif';
-  for(const f of S.fx){cx.globalAlpha=Math.min(1,f.t*2);cx.lineWidth=3;cx.strokeStyle='#fbfbf6';const y=SY(f.y)-18-(1.1-f.t)*22;cx.strokeText('+'+f.n,SX(f.x),y);cx.fillStyle='#14283c';cx.fillText('+'+f.n,SX(f.x),y)}
+  for(const f of S.fx){cx.globalAlpha=Math.min(1,f.t*2);cx.lineWidth=3;cx.strokeStyle='#fbfbf6';const y=SY(f.y)-22-(1.1-f.t)*22;cx.strokeText('+'+f.n,SX(f.x),y);cx.fillStyle='#1f6b4a';cx.fillText('+'+f.n,SX(f.x),y)}
   cx.globalAlpha=1;
-  // sürükleme etiketi
-  if(drag&&drag.moved&&drag.to>=0){const t=drag.msg,w=cx.measureText(t).width+16,x=Math.max(w/2+4,Math.min(vw-w/2-4,drag.x)),y=Math.max(TOPI+14,drag.y-46);
-    cx.fillStyle=drag.ok?'#f2b705':'#c8372d';cx.strokeStyle='#14283c';cx.lineWidth=2;cx.beginPath();cx.roundRect(x-w/2,y-13,w,26,8);cx.fill();cx.stroke();cx.fillStyle=drag.ok?'#14283c':'#fff';cx.fillText(t,x,y+1)}
+  if(drag&&drag.moved&&drag.to>=0){const t=drag.msg,ok=drag.pl&&drag.pl.ok,w=cx.measureText(t).width+16,x=Math.max(w/2+4,Math.min(vw-w/2-4,drag.x)),y=Math.max(TOPI+14,drag.y-46);
+    cx.fillStyle=ok?'#f2b705':'#c8372d';cx.strokeStyle='#14283c';cx.lineWidth=2;cx.beginPath();cx.roundRect(x-w/2,y-13,w,26,8);cx.fill();cx.stroke();cx.fillStyle=ok?'#14283c':'#fff';cx.fillText(t,x,y+1)}
 }
 
 /* ---------- Arayüz ---------- */
 let bannerT=0,toastMsg='',toastT=0,uiKey='';
 function banner(t,sec){$('banner').textContent=t;$('banner').hidden=false;bannerT=sec||3;beep(520,.12,.04)}
 function toast(t){toastMsg=t;toastT=2.2;ui()}
+const colNames=p=>p.cols.map(c=>COLS[c].n).join(' + ');
 function ui(){
   if(!S)return;
   $('wk').textContent=S.week+'. hafta · '+DAYS[Math.min(6,Math.floor((S.t%WEEK)/WEEK*7))];
@@ -494,23 +559,25 @@ function ui(){
   const tk=[];if(S.tok.vapur)tk.push('Ek vapur ×'+S.tok.vapur);if(S.tok.hizli)tk.push('Deniz otobüsü ×'+S.tok.hizli);if(S.tok.genis)tk.push('Genişletme ×'+S.tok.genis);
   let html='';const sel=S.sel;
   if(toastT>0)html='<div class="tx"><b>'+toastMsg+'</b></div>';
-  else if(sel&&sel.pier!=null){const p=P[sel.pier],col=COLS[p.col];
-    if(p.type===0){html='<div class="tx"><b>'+p.name+'</b> · '+col.n+' semt iskelesi<small>Bekleyen '+p.wait+'/'+p.cap+' · '+p.boats.length+' vapur'+(connected(p)?'':' · <span style="color:#c8372d;font-weight:700">'+col.n+' kareye bağlı değil</span>')+'</small></div>'
-      +(S.tok.vapur?'<button class="btn pri" data-a="vapur">Vapur ekle</button>':'')+(S.tok.genis?'<button class="btn pri" data-a="genis">Genişlet</button>':'')}
-    else html='<div class="tx"><b>'+p.name+'</b> · '+col.n+' merkez iskelesi<small>'+p.berths+' rıhtım: aynı anda '+p.berths+' vapur yolcu indirir</small></div>'+(S.tok.genis?'<button class="btn pri" data-a="genis">Rıhtım ekle</button>':'')}
-  else if(sel&&sel.lane){const l=sel.lane;html='<div class="tx"><b>'+P[l.a].name+' – '+P[l.b].name+'</b><small>'+(l.fast?'Deniz otobüsü hattı':'Vapur hattı')+' · '+l.cost+' parça</small></div>'
-    +(S.tok.hizli&&!l.fast?'<button class="btn pri" data-a="hizli">Deniz otobüsü yap</button>':'')+'<button class="btn dan" data-a="sil">Kaldır (+'+l.cost+')</button>'}
-  else if(S.made===0){const h=P.find(p=>p.on&&p.type===1),r=P.find(p=>p.on&&p.type===0);html='<div class="tx"><b>Parmağını '+(r?r.name:'')+' iskelesinden '+(h?h.name:'')+' iskelesine sürükle.</b><small>Yuvarlak iskeleyi aynı renkli kareye bağla.</small></div>'}
-  else if(tk.length)html='<div class="tx"><b>Kullanılmamış destek var.</b><small>'+(S.tok.hizli?'Deniz otobüsü için bir hatta, ':'')+'kullanmak için bir '+(S.tok.hizli&&!S.tok.vapur&&!S.tok.genis?'hatta':'iskeleye')+' dokun.</small></div>';
-  else if(S.t<45)html='<div class="tx"><small>Yeni iskeleler açıldıkça onları da bağla. Hattı kaldırmak için üstüne dokun. Hatlar kesişirse vapurlar yavaşlar.</small></div>';
+  else if(sel&&sel.pier!=null){const p=P[sel.pier];
+    html='<div class="tx"><b>'+p.name+'</b> · '+(p.tier?'büyük iskele':'iskele')+' · '+colNames(p)+'<small>Bekleyen '+p.q.length+'/'+p.cap+' · '+p.berths+' rıhtım'+(onLine(p)?'':' · <span style="color:#c8372d;font-weight:700">hatta bağlı değil</span>')+'</small></div>'
+      +(S.tok.genis?'<button class="btn pri" data-a="genis">Genişlet</button>':'')}
+  else if(sel&&sel.line){const L=sel.line,pax=L.boats.reduce((s,b)=>s+b.pax.length,0);
+    html='<div class="tx"><b>'+L.stops.map(i=>P[i].name).join(' – ')+'</b><small>'+(L.fast?'Deniz otobüsü':'Vapur')+' · '+L.boats.length+' tekne · '+pax+' yolcu · uçtaki iskeleden sürükleyerek uzat</small></div>'
+      +(S.tok.vapur?'<button class="btn pri" data-a="vapur">Vapur ekle</button>':'')+(S.tok.hizli&&!L.fast?'<button class="btn pri" data-a="hizli">Deniz otobüsü</button>':'')
+      +'<button class="btn dan" data-a="sil">Kaldır (+'+L.segs.reduce((s,x)=>s+x.cost,0)+')</button>'}
+  else if(S.made===0){const big=P.filter(p=>p.on&&p.tier>0);html='<div class="tx"><b>Parmağını '+big[0].name+' iskelesinden '+big[1].name+' iskelesine sürükle.</b><small>Yolcular iki yönde, aynı renkli iskelelere gider.</small></div>'}
+  else if(S.made===1)html='<div class="tx"><b>Küçük iskeleyi de bağla.</b><small>Hattın ucundaki iskeleden sürüklersen hat uzar, metro gibi duraklardan yolcu toplar.</small></div>';
+  else if(tk.length)html='<div class="tx"><b>Kullanılmamış destek var.</b><small>'+(S.tok.genis?'Genişletme için bir iskeleye, ':'')+(S.tok.vapur||S.tok.hizli?'vapur ya da deniz otobüsü için bir hatta ':'')+'dokun.</small></div>';
+  else if(S.t<60)html='<div class="tx"><small>Yeni iskeleleri de bağla. Yolcular gerekirse aktarma yapar. Hatta dokunup kaldırabilirsin; kesişen hatlarda vapurlar yavaşlar.</small></div>';
   const key=html+'|'+tk.join();
   if(key!==uiKey){uiKey=key;$('barIn').innerHTML=html;$('bar').hidden=!html;$('tok').innerHTML=tk.map(t=>'<span>'+t+'</span>').join('');$('tok').hidden=!tk.length}
 }
 $('barIn').addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a||!S.sel)return;
-  if(a==='sil'&&S.sel.lane){removeLane(S.sel.lane);S.sel=null}
-  else if(a==='hizli'&&S.sel.lane&&S.tok.hizli>0){S.sel.lane.fast=true;S.tok.hizli--;S.gv++;beep(988,.1)}
-  else if(a==='vapur'&&S.sel.pier!=null&&S.tok.vapur>0){addBoat(P[S.sel.pier]);S.tok.vapur--;beep(988,.1)}
-  else if(a==='genis'&&S.sel.pier!=null&&S.tok.genis>0){const p=P[S.sel.pier];if(p.type===0)p.cap+=8;else p.berths++;S.tok.genis--;beep(988,.1)}
+  if(a==='sil'&&S.sel.line){removeLine(S.sel.line);S.sel=null}
+  else if(a==='hizli'&&S.sel.line&&S.tok.hizli>0){S.sel.line.fast=true;S.tok.hizli--;S.gv++;beep(988,.1)}
+  else if(a==='vapur'&&S.sel.line&&S.tok.vapur>0){addBoat(S.sel.line);S.tok.vapur--;beep(988,.1)}
+  else if(a==='genis'&&S.sel.pier!=null&&S.tok.genis>0){const p=P[S.sel.pier];p.cap+=8;p.berths++;S.tok.genis--;beep(988,.1)}
   ui()});
 $('bSpd').onclick=()=>{S.speed=S.speed===1?2:1;$('bSpd').textContent=S.speed+'×';$('bSpd').setAttribute('aria-pressed',S.speed===2)};
 $('bPau').onclick=()=>{S.pause=!S.pause;$('bPau').textContent=S.pause?'▶':'II';$('bPau').setAttribute('aria-pressed',S.pause)};
@@ -522,20 +589,20 @@ try{const b=+localStorage.getItem('vapur-hatti-best')||0;if(b)$('bestL').textCon
 
 /* ---------- Dokunma ---------- */
 function pierAt(sx,sy,rad,except){let best=-1,bd=rad;for(const p of P){if(!p.on||p.id===except)continue;const d=Math.hypot(SX(p.mx)-sx,SY(p.my)-sy);if(d<bd){bd=d;best=p.id}}return best}
-function laneAt(sx,sy){let best=null,bd=16;for(const l of S.lanes){for(let i=0;i<l.pts.length-1;i++){const ax=SX(l.pts[i][0]),ay=SY(l.pts[i][1]),bx=SX(l.pts[i+1][0]),by=SY(l.pts[i+1][1]);
-    const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;let t=((sx-ax)*dx+(sy-ay)*dy)/L;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+dx*t-sx,ay+dy*t-sy);if(d<bd){bd=d;best=l}}}return best}
+function lineAt(sx,sy){let best=null,bd=16;for(const L of S.lines)for(const sg of L.segs){const pts=sg.pts;for(let i=0;i<pts.length-1;i++){const ax=SX(pts[i][0]),ay=SY(pts[i][1]),bx=SX(pts[i+1][0]),by=SY(pts[i+1][1]);
+    const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;let t=((sx-ax)*dx+(sy-ay)*dy)/l2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+dx*t-sx,ay+dy*t-sy);if(d<bd){bd=d;best=L}}}return best}
 cv.addEventListener('pointerdown',e=>{if(!S||S.over||S.modal)return;const x=e.clientX,y=e.clientY;
-  const p=pierAt(x,y,30,-1);if(p>=0){drag={from:p,x,y,x0:x,y0:y,moved:false,to:-1,path:null,ok:false,msg:'',id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
-  const l=laneAt(x,y);S.sel=l?{lane:l}:null;toastT=0;ui()});
+  const p=pierAt(x,y,30,-1);if(p>=0){drag={from:p,x,y,x0:x,y0:y,moved:false,to:-1,pl:null,msg:'',id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  const L=lineAt(x,y);S.sel=L?{line:L}:null;toastT=0;ui()});
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;
   if(!drag.moved&&Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>9)drag.moved=true;if(!drag.moved)return;
   const to=pierAt(drag.x,drag.y,36,drag.from);
-  if(to!==drag.to){drag.to=to;drag.path=null;drag.ok=false;drag.msg='';
-    if(to>=0){if(laneBetween(drag.from,to)){drag.msg='Bu hat zaten var'}else{drag.path=waterPath(P[drag.from],P[to]);
-      if(!drag.path)drag.msg='Yol yok';else{const c=pieceCost(drag.path.len);drag.ok=c<=S.pieces;drag.msg=drag.ok?c+' parça':c+' parça gerek, '+S.pieces+' var'}}}}});
+  if(to!==drag.to){drag.to=to;drag.pl=null;drag.msg='';
+    if(to>=0){const pl=planLink(drag.from,to);drag.pl=pl;drag.msg=pl.err?pl.err:pl.ok?pl.msg:pl.cost+' parça gerek, '+S.pieces+' var'}}});
 function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
-  if(!d.moved){S.sel={pier:d.from};toastT=0;ui();return}
-  if(d.to>=0){const r=addLane(d.from,d.to);if(r)toast(r);else{S.sel=null;toastT=0}ui()}}
+  if(!d.moved){const keep=S.sel&&S.sel.line&&S.sel.line.stops.includes(d.from)&&(S.sel.line.stops[0]===d.from||S.sel.line.stops[S.sel.line.stops.length-1]===d.from);
+    S.sel=keep?S.sel:{pier:d.from};toastT=0;ui();return}
+  if(d.to>=0){const r=link(d.from,d.to);if(r)toast(r);else toastT=0;ui()}}
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over&&!S.pause)$('bPau').onclick()});
 window.addEventListener('resize',resize);
@@ -555,11 +622,10 @@ function frame(t){
   draw();requestAnimationFrame(frame)
 }
 buildMap();resize();
-// açılışta arka planda harita görünsün
 P=BASE.map(b=>({...b,on:false}));cam.x=cam.tx=950;cam.y=cam.ty=2330;cam.z=cam.tz=Math.min(vw/700,(vh)/900);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>buildMap());
 requestAnimationFrame(frame);
-window.__vh={get S(){return S},get P(){return P},step,addLane,removeLane,pickReward,waterPath,pieceCost,connected,findRoute,destGoal,addBoat,start};
+window.__vh={get S(){return S},get P(){return P},step,link,planLink,removeLine,pickReward,waterPath,addBoat,start,nextLeg,onLine};
 </script>
 </body>
 </html>
