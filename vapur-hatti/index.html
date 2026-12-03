@@ -173,7 +173,8 @@ const PD=[
  ['Yeniköy',1380,880,-1,0,4],['Paşabahçe',1380,880,1,0,4],['Tarabya',1330,700,-1,0,4],['Beykoz',1330,700,1,0,4],
  ['Sarıyer',1420,350,-1,0,4],['Rumeli Kavağı',1480,150,-1,0,4],['Anadolu Kavağı',1480,150,1,0,4]
 ];
-const HUBS=['Karaköy','Kabataş','Beşiktaş','Üsküdar','Kadıköy','Eyüp','İstinye','Beykoz','Sarıyer','Haydarpaşa','Bebek'];
+const HUB1=['Eminönü','Kabataş','Üsküdar'],HUB2=['Karaköy','Beşiktaş','Kadıköy'];
+const HALIC=['Kasımpaşa','Fener','Hasköy','Balat','Sütlüce','Eyüp'];
 const COLS=[{c:'#f2b705',t:'#14283c',n:'sarı'},{c:'#c8372d',t:'#fff',n:'kırmızı'},{c:'#7b4bb3',t:'#fff',n:'mor'},{c:'#1f7a4d',t:'#fff',n:'yeşil'},{c:'#e05a9c',t:'#fff',n:'pembe'}];
 const NEWCOL_AT=[0,5,10,16,23];           // şu kadar iskele açılınca yeni renk gelir
 const BASE=PD.map((d,i)=>{const s=march(d[1],d[2],d[3],d[4]);let off=22,wx,wy;
@@ -223,15 +224,17 @@ const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 let S=null,P=[];                       // P: iskelelerin oyun içi hali
 let lid=1,bid=1;
 function newGame(){
-  P=BASE.map(b=>({...b,on:false,type:0,col:0,wait:0,cap:12,of:0,acc:0,rate:1,born:0,boats:[],berths:1,busy:0}));
-  S={t:0,week:1,score:0,pieces:14,lanes:[],boats:[],gv:1,tok:{vapur:0,hizli:0,genis:0},nextPier:12,stage:0,ncol:1,
-     tanker:null,nextTanker:150,fx:[],over:false,modal:false,pause:false,speed:1,sel:null,made:0,hintT:0,tankWarn:0};
+  P=BASE.map(b=>({...b,stage:HUB1.includes(b.name)?0:Math.max(0,Math.min(4,b.stage+(Math.random()<.35?1:0)-(Math.random()<.25?1:0))),on:false,type:0,col:0,wait:0,cap:12,of:0,acc:0,rate:1,born:0,boats:[],berths:1,busy:0}));
+  S={t:0,week:1,score:0,pieces:14,lanes:[],boats:[],gv:1,tok:{vapur:0,hizli:0,genis:0},nextPier:14,stage:0,ncol:1,
+     tanker:null,nextTanker:150,lastParca:0,fx:[],over:false,modal:false,pause:false,speed:1,sel:null,made:0,hintT:0,tankWarn:0};
   lid=1;bid=1;
-  openPier('Eminönü',1,0);openPier('Üsküdar',0,0);openPier('Beşiktaş',0,0);
+  const hub=HUB1[Math.random()*3|0];openPier(hub,1,0);
+  const H=byName(hub);const near=P.filter(p=>!p.on&&p.stage===0&&!HUB1.includes(p.name)).sort((a,b)=>Math.hypot(a.x-H.x,a.y-H.y)-Math.hypot(b.x-H.x,b.y-H.y)).slice(0,6);
+  for(let k=0;k<2;k++){const p=near.splice(Math.random()*near.length|0,1)[0];openPier(p,0,0)}
   fitCam(true);
 }
 const byName=n=>P.find(p=>p.name===n);
-function openPier(name,type,col){const p=typeof name==='string'?byName(name):name;p.on=true;p.type=type;p.col=col;p.born=S.t;p.rate=.85+Math.random()*.35;
+function openPier(name,type,col){const p=typeof name==='string'?byName(name):name;p.on=true;p.type=type;p.col=col;p.born=S.t;p.rate=(HALIC.includes(p.name)?.6:1)*(.85+Math.random()*.35);
   if(type===0)addBoat(p);S.gv++;return p}
 function addBoat(p){const b={id:bid++,home:p.id,st:'dock',load:0,hops:null,hi:0,s:0,x:p.mx,y:p.my,a:0,t:0,ret:false,at:-1,fr:null,gv:0};p.boats.push(b);S.boats.push(b)}
 const laneBetween=(a,b)=>S.lanes.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
@@ -276,7 +279,7 @@ function step(dt){
     if(S.t-p.born>5){p.acc+=rate*p.rate*dt;while(p.acc>=1){p.acc-=1;p.wait++}}
     if(p.wait>p.cap){p.of+=dt/OVER_T;if(p.of>=1){gameOver(p);return}}else p.of=Math.max(0,p.of-dt/12)}
   // yeni iskele
-  S.nextPier-=dt;if(S.nextPier<=0){spawnPier();S.nextPier=20}
+  S.nextPier-=dt;if(S.nextPier<=0){spawnPier();S.nextPier=25}
   // tanker
   S.nextTanker-=dt;if(S.nextTanker<=6&&!S.tanker&&S.tankWarn<=0&&S.nextTanker>0){S.tankWarn=6;banner('Tanker geliyor: vapurlar yol verecek',6)}
   if(S.tankWarn>0)S.tankWarn-=dt;
@@ -324,14 +327,16 @@ function freeSail(b,from){b.ret=true;const path=waterPath(from,P[b.home]);if(!pa
 function dockHome(b){const home=P[b.home];if(b.load){home.wait+=b.load;b.load=0}b.st='dock';b.x=home.mx;b.y=home.my;b.fr=null;b.hops=null;b.ret=false}
 
 function spawnPier(){
-  let pool=P.filter(p=>!p.on&&p.stage<=S.stage);
-  while(!pool.length&&S.stage<4){S.stage++;pool=P.filter(p=>!p.on&&p.stage<=S.stage)}
-  if(!pool.length)return;
+  const avail=()=>P.filter(p=>!p.on&&p.stage<=S.stage&&!HUB1.includes(p.name));let pool=avail();
+  while(pool.length<2&&S.stage<4){S.stage++;pool=avail()}
+  if(!pool.length&&!P.some(p=>!p.on))return;
   const nOn=P.filter(p=>p.on).length;
   const homes=c=>P.filter(p=>p.on&&p.type===0&&p.col===c).length,dests=c=>P.filter(p=>p.on&&p.type===1&&p.col===c);
-  const pickHub=()=>{const hs=pool.filter(p=>HUBS.includes(p.name));const a=hs.length?hs:pool;return a[Math.random()*a.length|0]};
-  if(S.ncol<COLS.length&&nOn>=NEWCOL_AT[S.ncol]){const p=openPier(pickHub(),1,S.ncol++);banner('Yeni merkez iskelesi: '+p.name,4);return}
-  for(let c=0;c<S.ncol;c++)if(homes(c)>=5*dests(c).length&&Math.random()<.5){const p=openPier(pickHub(),1,c);banner('Yeni merkez iskelesi: '+p.name,4);return}
+  const pickHub=(order)=>{for(const L of order){const hs=P.filter(p=>!p.on&&L.includes(p.name));if(hs.length)return hs[Math.random()*hs.length|0]}
+    const c=pool.slice().sort((a,b)=>Math.hypot(a.x-860,a.y-2350)-Math.hypot(b.x-860,b.y-2350));return c[0]||null};
+  if(S.ncol<COLS.length&&nOn>=NEWCOL_AT[S.ncol]){const h=pickHub([HUB1,HUB2]);if(h){const p=openPier(h,1,S.ncol++);banner('Yeni merkez iskelesi: '+p.name,4);return}}
+  for(let c=0;c<S.ncol;c++)if(homes(c)>=5*dests(c).length&&Math.random()<.5){const h=pickHub([HUB2,HUB1]);if(!h)break;const p=openPier(h,1,c);banner('Yeni merkez iskelesi: '+p.name,4);return}
+  if(!pool.length)return;
   // semt iskelesi: kendi rengindeki merkeze uzak olanı seç
   let best=null,bs=-1;
   for(let k=0;k<6;k++){const p=pool[Math.random()*pool.length|0];for(let c=0;c<S.ncol;c++){const ds=dests(c);if(!ds.length)continue;
@@ -348,7 +353,11 @@ function offerReward(){
     {k:'vapur',p:7,t:'Ek vapur + 7 parça',d:'Bir yuvarlak iskeleye ikinci vapur: iki kat hızlı boşalır.'},
     {k:'hizli',p:7,t:'Deniz otobüsü + 7 parça',d:'Seçtiğin bir hat 1,8 kat hızlanır.'},
     {k:'genis',p:8,t:'İskele genişletme + 8 parça',d:'Yuvarlak iskelede daha çok bekleme yeri, kare iskelede ek rıhtım.'}];
-  const a=all.splice(Math.random()*all.length|0,1)[0],b=all[Math.random()*all.length|0];
+  const w=S.week-1,gap=w<=5?1:w<=11?2:3,force=w-S.lastParca>=gap;let a,b;
+  if(w<=5){a=all[0];b=all[1];S.lastParca=w}
+  else if(force){a=all[0];S.lastParca=w;const rest=all.slice(1);b=rest[Math.random()*rest.length|0]}
+  else{const rest=all.slice(1);a=rest.splice(Math.random()*rest.length|0,1)[0];b=rest[Math.random()*rest.length|0]}
+  if(Math.random()<.5)[a,b]=[b,a];
   S.modal=true;S.offer=[a,b];$('rwT').textContent=(S.week-1)+'. hafta bitti';
   const o=$('rwO');o.innerHTML='';[a,b].forEach((r,i)=>{const bt=document.createElement('button');bt.className='opt';bt.innerHTML='<b>'+r.t+'</b><small>'+r.d+'</small>';bt.onclick=()=>pickReward(i);o.appendChild(bt)});
   $('oRew').hidden=false
@@ -491,7 +500,7 @@ function ui(){
     else html='<div class="tx"><b>'+p.name+'</b> · '+col.n+' merkez iskelesi<small>'+p.berths+' rıhtım: aynı anda '+p.berths+' vapur yolcu indirir</small></div>'+(S.tok.genis?'<button class="btn pri" data-a="genis">Rıhtım ekle</button>':'')}
   else if(sel&&sel.lane){const l=sel.lane;html='<div class="tx"><b>'+P[l.a].name+' – '+P[l.b].name+'</b><small>'+(l.fast?'Deniz otobüsü hattı':'Vapur hattı')+' · '+l.cost+' parça</small></div>'
     +(S.tok.hizli&&!l.fast?'<button class="btn pri" data-a="hizli">Deniz otobüsü yap</button>':'')+'<button class="btn dan" data-a="sil">Kaldır (+'+l.cost+')</button>'}
-  else if(S.made===0)html='<div class="tx"><b>Parmağını Üsküdar\'dan Eminönü\'ne sürükle.</b><small>Yuvarlak iskeleyi aynı renkli kareye bağla.</small></div>';
+  else if(S.made===0){const h=P.find(p=>p.on&&p.type===1),r=P.find(p=>p.on&&p.type===0);html='<div class="tx"><b>Parmağını '+(r?r.name:'')+' iskelesinden '+(h?h.name:'')+' iskelesine sürükle.</b><small>Yuvarlak iskeleyi aynı renkli kareye bağla.</small></div>'}
   else if(tk.length)html='<div class="tx"><b>Kullanılmamış destek var.</b><small>'+(S.tok.hizli?'Deniz otobüsü için bir hatta, ':'')+'kullanmak için bir '+(S.tok.hizli&&!S.tok.vapur&&!S.tok.genis?'hatta':'iskeleye')+' dokun.</small></div>';
   else if(S.t<45)html='<div class="tx"><small>Yeni iskeleler açıldıkça onları da bağla. Hattı kaldırmak için üstüne dokun. Hatlar kesişirse vapurlar yavaşlar.</small></div>';
   const key=html+'|'+tk.join();
