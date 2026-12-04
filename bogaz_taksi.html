@@ -952,6 +952,8 @@ const BRIDGES=[
  {n:'Atatürk Köprüsü',p:span(655,2372,.45,-.89)},
  {n:'Haliç Köprüsü',p:span(402,2148,.84,-.54)}
 ];
+/* Haliç Metro Köprüsü: Galata ile Atatürk köprüleri arasında, sadece görsel (başarım sayısına girmez); üstünden ara sıra metro geçer */
+const METRO_BR={n:'Haliç Metro Köprüsü',p:span(682,2388,.41,-.91)};
 const MARKS=[['tower','Galata Kulesi',735,2252],['port','Galataport',811,2262],['palace','Dolmabahçe Sarayı',858,2122],['palace','Çırağan Sarayı',928,2028],['palace','Beylerbeyi Sarayı',1322,2022],(()=>{const q=PIERS.find(z=>z.name==='Haydarpaşa');return['station','Haydarpaşa Garı',q.x+q.dx*32,q.y-40]})(),['tower','Anadolu Hisarı',1468,1392],['tower','Topkapı Sarayı',748,2548],['mosque','Ayasofya',700,2592],['mosque','Sultanahmet',648,2622],['mosque','Süleymaniye',548,2452],
  ['tower','Rumeli Hisarı',1190,1392],['spire','Çamlıca Kulesi',1420,2255],['mosque','Eyüp Sultan',235,1985],
  ['mosque','Ortaköy Camii',958,1934],['mosque','Çamlıca Camii',1560,1895],['tram','Taksim',755,2175]]
@@ -1839,7 +1841,7 @@ function xmPiers(v,night){
   // Büyük ağaçlar: Kadıköy, Beşiktaş, Eminönü meydanları
   for(const nm of['Kadıköy','Beşiktaş','Eminönü','Üsküdar']){const p=PIERS.find(z=>z.name===nm);if(!p)continue;const tx=p.x+p.dx*78,ty=p.y+p.dy*78;if(tx<v.x0-60||tx>v.x1+60||ty<v.y0-60||ty>v.y1+60||at(mWater,tx,ty))continue;xmTree(tx,ty,2,night)}}
 function xmBridges(v){const night=getDayFactor()<.35||todMode===3;
-  BRIDGES.forEach((b,bi)=>{const p=b.p;if(Math.max(p[1],p[3])<v.y0-40||Math.min(p[1],p[3])>v.y1+40)return;
+  [...BRIDGES,METRO_BR].forEach((b,bi)=>{const p=b.p;if(Math.max(p[1],p[3])<v.y0-40||Math.min(p[1],p[3])>v.y1+40)return;
     const dx=p[2]-p[0],dy=p[3]-p[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,seg=Math.max(4,Math.round(L/16)),big=bi<3;
     const ph=still?0:Math.floor(time*4);
     for(const side of[-1,1]){const off=side*(big?5.2:4.6);
@@ -1937,6 +1939,28 @@ function xmSnow(){const n=ECO?60:140;if(!SNOW||SNOW.length!==n){SNOW=[];for(let 
   ctx.fillStyle='#ffffff';for(const f of SNOW){const tt=still?0:time;const y=((f.y+tt*.045*f.s)%1)*(ch+20)-10;
     let x=(f.x*cw+Math.sin(tt*.8+f.p)*14*f.s-cam.x*sc*.15*f.s)%cw;if(x<0)x+=cw;
     ctx.globalAlpha=.45+.4*(f.r/2.9);ctx.beginPath();ctx.arc(x,y,f.r,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+function drawMetroBridge(v,isNight,pal){const p=METRO_BR.p;if(Math.max(p[1],p[3])<v.y0-60||Math.min(p[1],p[3])>v.y1+60)return;
+  const dx=p[2]-p[0],dy=p[3]-p[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  ctx.strokeStyle='rgba(20,40,60,0.12)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(p[0]+6,p[1]+12);ctx.lineTo(p[2]+6,p[3]+12);ctx.stroke();
+  ctx.strokeStyle=THEME==='koyu'?'#9fb0b8':'#d9dee0';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.stroke();
+  ctx.strokeStyle='#14283c';ctx.lineWidth=.8;for(const o of[-2,2]){ctx.beginPath();ctx.moveTo(p[0]+nx*o,p[1]+ny*o);ctx.lineTo(p[2]+nx*o,p[3]+ny*o);ctx.stroke()}
+  // iki kule ve yelpaze halatlar
+  for(const t of[.42,.58]){const x=p[0]+dx*t,y=p[1]+dy*t,top=[x-1.5,y-26];
+    ctx.strokeStyle=isNight?'rgba(255,244,200,.7)':'rgba(255,255,255,.85)';ctx.lineWidth=.7;
+    for(const k of[-.16,-.11,-.06,.06,.11,.16]){const ax=p[0]+dx*(t+k),ay=p[1]+dy*(t+k);ctx.beginPath();ctx.moveTo(top[0],top[1]);ctx.lineTo(ax,ay);ctx.stroke()}
+    ctx.strokeStyle='#14283c';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(top[0],top[1]);ctx.stroke();
+    ctx.strokeStyle='#f4f6f6';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(top[0],top[1]);ctx.stroke();
+    if(isNight){ctx.fillStyle='rgba(255,90,90,'+(still?1:.6+.4*Math.sin(time*3))+')';ctx.beginPath();ctx.arc(top[0],top[1],1.6,0,TAU);ctx.fill()}}
+  // metro treni: yaklaşık 18 saniyede bir, iki yönden sırayla
+  const per=18,tt=still?7:time%per,dir=Math.floor((still?0:time)/per)%2?-1:1,tl=42;
+  if(tt<9){let f=tt/9;if(dir<0)f=1-f;const cx=p[0]-ux*tl+(dx+ux*2*tl)*f,cy=p[1]-uy*tl+(dy+uy*2*tl)*f;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.atan2(uy,ux));
+    for(let k=0;k<4;k++){const x0=-tl/2+k*(tl/4)+.5;ctx.fillStyle='#f4f6f6';ctx.strokeStyle='#14283c';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(x0,-2.3,tl/4-1,4.6,1.2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#d61f2c';ctx.fillRect(x0+.5,-.5,tl/4-2,1);
+      ctx.fillStyle=isNight?'#ffe9a0':'#5b7a8c';ctx.fillRect(x0+2,-1.9,tl/4-5,.9)}
+    ctx.restore()}
+  ctx.textAlign='center';ctx.textBaseline='bottom';
+  halo(METRO_BR.n,(p[0]+p[2])/2-nx*12,(p[1]+p[3])/2-ny*12-6,pal.ink,pal.land,FS.badge,600)}
 function draw(){
   const day=getDayFactor();
   const isNight=day>0.65;
@@ -2223,6 +2247,7 @@ function draw(){
     halo(b.n,(p[0]+p[2])/2,(p[1]+p[3])/2-11,pal.ink,pal.land,FS.badge,600);
   });
 
+  drawMetroBridge(v,isNight,pal);
   if(XMAS)xmBridges(v);
   for(const m of MARKS){
     const x=m[2],y=m[3];if(x<v.x0-80||x>v.x1+80||y<v.y0-40||y>v.y1+40)continue;
