@@ -1,4 +1,5 @@
-<!doctype html><html lang="tr" data-theme="acik"><head><script>(function(){try{var t=localStorage.getItem("bogaz-taksi-theme");if(t==="koyu"||t==="acik")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html lang="tr" data-theme="acik"><head>
+<meta name="apple-itunes-app" content="app-id=6835652898"><script>(function(){try{var t=localStorage.getItem("bogaz-taksi-theme");if(t==="koyu"||t==="acik")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .onl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--ink)}
 .onl .who{flex:1;min-width:150px;line-height:1.35}.onl .who b{font-family:var(--display)}.onl .who small{display:block;color:var(--muted);font-size:11.5px}
 .onl button,.lbb button{font:700 12.5px var(--display);border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 11px;min-height:36px;cursor:pointer}
@@ -1569,6 +1570,10 @@ function drawRP(){if(!rp)return draw();const now=performance.now();
 const boatTier=()=>{const n=st.up.motor+st.up.tank+st.up.seat+st.up.hold;return n>=12?3:n>=8?2:n>=4?1:0};
 const TIER_N=[['',''],['Teknen spor tekne oldu!','Your boat is now a sport boat!'],['Teknen yat oldu!','Your boat is now a yacht!'],['Teknen lüks yat oldu!','Your boat is now a luxury yacht!']];
 const SPARKS=[];let pulseT=0;
+/* Puan isteme (sadece uygulamada): toplam 12. ve 60. teslimatta, oyuncu iyi bir serideyken; Apple yılda en fazla 3 kez gösterir */
+function rvMaybe(){if(!(window.BTNATIVE&&BTNATIVE.review))return;const d=(ACH.s.del||0)+1;let r;try{r=JSON.parse(localStorage.getItem('bt-rv')||'{}')}catch(_){r={}}
+  const step=d>=60?2:d>=12?1:0;if(step<=(r.n||0)||(st.streak||0)<2)return;if(r.t&&Date.now()-r.t<3*864e5)return;
+  r.n=step;r.t=Date.now();try{localStorage.setItem('bt-rv',JSON.stringify(r))}catch(_){}setTimeout(()=>{try{BTNATIVE.review()}catch(_){}},1800)}
 function xmPop(){const n0=SPARKS.length;sparkle(true);const C4=['#ef4444','#22c55e','#facc15','#ffffff'];for(let k=n0;k<SPARKS.length;k++)SPARKS[k].c=C4[k%4]}
 function sparkle(big){pulseT=big?1.2:.7;for(let i=0;i<(big?60:32);i++){const a=Math.random()*TAU,r=8+Math.random()*26;SPARKS.push({x:boat.x+Math.cos(a)*r,y:boat.y+Math.sin(a)*r,vx:Math.cos(a)*(12+Math.random()*30),vy:Math.sin(a)*(12+Math.random()*30)-10,l:1,s:1.5+Math.random()*2.5,c:Math.random()<.6?'#facc15':'#ffffff',d:.6+Math.random()*.7})}}
 function moor(i,silent){moored=i;const p=PIERS[i];boat.v=0;boat.a=Math.atan2(p.dy,p.dx)+Math.PI/2;
@@ -1580,6 +1585,7 @@ function moor(i,silent){moored=i;const p=PIERS[i];boat.v=0;boat.a=Math.atan2(p.d
       else{pay=r5(j.pay*(j.type==='pax'?DF().lp:DF().lc));{const pc=Math.round((j.type==='pax'?DF().lp:DF().lc)*100);note=t(' (gecikme: ücretin %'+pc+'’i)',' (late: '+pc+'% of the fare)')}
         if((st.streak||0)>=2)note+=t(' · '+st.streak+'’lik seri bozuldu',' · your '+st.streak+'-delivery streak is over');st.streak=0}
       if(j.tour){if(!tourDone(j)){pay=r5(pay*.35);note+=t(' · tur yarım kaldı',' · tour left unfinished')}else if(st.guide){const gb=r5(j.pay*.25*st.guide);pay+=gb;note+=t(' · rehber bahşişi +',' · guide tip +')+tl(gb)}}
+      try{rvMaybe()}catch(_){}
       if(j.xm){if(j.xm===2)note+=' · Ho ho ho!';try{SONG.jingle()}catch(_){}xmPop()}
       st.money+=pay;st.earned+=pay;st.done++;if(!CH)try{window.BTO&&BTO.delivery(st,j,pay)}catch(_){}evCount(j,p);toast(jobLabel(j)+t(' teslim edildi · +',' delivered · +')+tl(pay)+note,j.t<=0);
       if(j.t>0)SFX.coin(m);else SFX.late();
