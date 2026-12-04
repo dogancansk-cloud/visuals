@@ -1187,7 +1187,7 @@ const km=d=>(d*.0115).toLocaleString(LOC(),{maximumFractionDigits:1});
 const r5=n=>Math.round(n/5)*5;
 
 const KEY='bogaz-taksi-v2';
-function save(){if(CH)return;try{localStorage.setItem(KEY,JSON.stringify({st,b:[boat.x,boat.y,boat.a],m:moored}))}catch(e){}}
+function save(){if(CH||window.__btCloudLoad)return;try{localStorage.setItem(KEY,JSON.stringify({st,b:[boat.x,boat.y,boat.a],m:moored}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.st&&d.st.up){st=Object.assign(FRESH(),d.st);
   st.jobs.forEach(j=>{j.id=jobId++});colorI=st.jobs.length;return d}}catch(e){}return null}
 
@@ -2336,7 +2336,7 @@ if(!ctx.roundRect)ctx.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
 const ACH_KEY='bogaz-taksi-ach';
 const ACH={got:{},s:{del:0,cross:0,night:0,simit:0,kaos:0,best:0,noHitBest:0,cash:0,up:0,piers:{},bridges:{}}};
 try{const a=JSON.parse(localStorage.getItem(ACH_KEY));if(a&&a.s){ACH.got=a.got||{};Object.assign(ACH.s,a.s)}}catch(_){}
-const saveAch=()=>{try{localStorage.setItem(ACH_KEY,JSON.stringify(ACH))}catch(_){}};
+const saveAch=()=>{if(window.__btCloudLoad)return;try{localStorage.setItem(ACH_KEY,JSON.stringify(ACH))}catch(_){}};
 const nk=o=>Object.keys(o||{}).length;
 const ACHS=[
  {id:'ilk',n:'İlk Sefer',ne:'Maiden Voyage',d:'İlk teslimatını yap',de:'Make your first delivery',v:()=>ACH.s.del,g:1},
@@ -2548,7 +2548,7 @@ const t=(a,b)=>((window.BT&&BT.lang())==='en'?b:a);
 const money=n=>'₺'+Math.round(n).toLocaleString((window.BT&&BT.lang())==='en'?'en-GB':'tr-TR');
 let delArm=false;const mmssO=s=>{s=Math.max(0,s|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
 async function delAccount(){const uid=user&&user.uid;if(!uid)return;
-  await Promise.all(DIFFS.map(d=>db.collection('lb_'+d[0]).doc(uid).delete().catch(()=>{})).concat([db.collection(chCol()).doc(uid).delete().catch(()=>{})]));
+  await Promise.all(DIFFS.map(d=>db.collection('lb_'+d[0]).doc(uid).delete().catch(()=>{})).concat([db.collection(chCol()).doc(uid).delete().catch(()=>{}),db.collection('saves').doc(uid).delete().catch(()=>{})]));
   try{localStorage.removeItem('bt-nick')}catch(_){}
   let ok=true;try{await auth.currentUser.delete()}catch(e){ok=false}
   if(!ok){try{await auth.signOut()}catch(_){}}
@@ -2559,12 +2559,30 @@ const qEv=[];
 function ev(name,p){if(an){try{an.logEvent(name,p||{})}catch(_){}}else if(qEv.length<50)qEv.push([name,p])}
 const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 const nick=()=>{let n='';try{n=localStorage.getItem('bt-nick')||''}catch(_){}if(!n&&user){const p=(user.displayName||'Kaptan').trim().split(/\s+/);n=p[0]+(p[1]?' '+p[1][0]+'.':'')}return(n||'Kaptan').slice(0,20)};
+/* ---------- Bulut kaydı: girişli oyuncunun kaydı Firestore'da saves/<uid> belgesinde ----------
+   Girişte bulut ve cihaz karşılaştırılır; ilerlemesi fazla olan (toplam teslimat, eşitse oyundaki kazanç) kalır.
+   Bulut öndeyse cihaza yazılır ve sayfa yeniden açılır; cihaz öndeyse buluta yüklenir. Sonra 30 sn'de bir ve kapanırken yüklenir. */
+const SYNC_KEYS=['bogaz-taksi-v2','bogaz-taksi-ach','bt-daily','bt-ch','bt-eco','bt-nick','bt-song','bt-xmas','bogaz-taksi-sound','bogaz-taksi-music','bogaz-taksi-theme','bogaz-taksi-lang'];
+let cloudReady=false,cloudLast='',cloudBusy=false;
+function cloudSnap(){const o={};for(const k of SYNC_KEYS){try{const v=localStorage.getItem(k);if(v!==null)o[k]=v}catch(_){}}return o}
+function cloudProg(o){let del=0,earned=0;try{del=+((JSON.parse(o['bogaz-taksi-ach']||'{}').s||{}).del)||0}catch(_){}try{earned=+((JSON.parse(o['bogaz-taksi-v2']||'{}').st||{}).earned)||0}catch(_){}return{del,earned}}
+const cloudBetter=(a,b)=>a.del!==b.del?a.del>b.del:a.earned>b.earned;
+async function cloudPush(force){if(!user||!db||!cloudReady||cloudBusy)return;const o=cloudSnap(),j=JSON.stringify(o);if(!force&&j===cloudLast)return;
+  cloudBusy=true;try{const pr=cloudProg(o);await db.collection('saves').doc(user.uid).set({v:1,keys:o,del:pr.del,earned:pr.earned,at:firebase.firestore.FieldValue.serverTimestamp()});cloudLast=j}catch(_){}cloudBusy=false}
+async function cloudSync(u){cloudReady=false;try{const d=await db.collection('saves').doc(u.uid).get();const local=cloudSnap();
+    if(d.exists){const c=(d.data()||{}).keys||{};
+      if(cloudBetter(cloudProg(c),cloudProg(local))){window.__btCloudLoad=true;for(const k of SYNC_KEYS){try{if(typeof c[k]==='string')localStorage.setItem(k,c[k])}catch(_){}}
+        window.__btCloudLoad=true;try{localStorage.setItem('bt-cloud-msg','1')}catch(_){}ev('cloud_load',{});location.reload();return}}
+    cloudReady=true;await cloudPush(true);ev('cloud_save',{first:d.exists?0:1})}catch(_){cloudReady=false}}
+setInterval(()=>{cloudPush(false)},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush(false)});
+try{if(localStorage.getItem('bt-cloud-msg')){localStorage.removeItem('bt-cloud-msg');setTimeout(()=>{if(window.BT)BT.toast(t('☁️ Buluttaki oyunun yüklendi','☁️ Your cloud save was loaded'))},1500)}}catch(_){}
 async function init(){
   if(!window.BTNATIVE){try{await load(B+'firebase-app-compat.js');await Promise.all(['auth','firestore','analytics'].map(m=>load(B+'firebase-'+m+'-compat.js')))}catch(e){state='offline';render();return}}
   try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();
     firebase.analytics.isSupported().then(ok=>{if(!ok)return;an=firebase.analytics();try{an.setUserProperties({lang:(window.BT&&BT.lang())||'tr'})}catch(_){}while(qEv.length){const[a,b]=qEv.shift();ev(a,b)}}).catch(()=>{});
     auth.getRedirectResult().catch(()=>{});
-    auth.onAuthStateChanged(async u=>{user=u;best={};state=u?'in':'guest';render();if(u){try{const sn=await Promise.all(DIFFS.map(d=>db.collection('lb_'+d[0]).doc(u.uid).get()));sn.forEach((x,i)=>{if(x.exists){best[DIFFS[i][0]]=x.data().earned||0;bdone[DIFFS[i][0]]=x.data().done|0}})}catch(_){}
+    auth.onAuthStateChanged(async u=>{user=u;best={};state=u?'in':'guest';render();if(!u)cloudReady=false;if(u){cloudSync(u);try{const sn=await Promise.all(DIFFS.map(d=>db.collection('lb_'+d[0]).doc(u.uid).get()));sn.forEach((x,i)=>{if(x.exists){best[DIFFS[i][0]]=x.data().earned||0;bdone[DIFFS[i][0]]=x.data().done|0}})}catch(_){}
       const st=window.BT&&BT.state();if(st)push(st)}});
   }catch(e){state='offline';render()}}
 async function signIn(provider){if(!auth){err=t('Bağlantı yok','Offline');return}err='';busy=true;render();
