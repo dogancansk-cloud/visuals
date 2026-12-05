@@ -687,7 +687,7 @@ function showLobby() {
   menu.querySelectorAll<HTMLElement>('.seg button[data-b]').forEach((b) => (b.onclick = () => { audio.click(); r.setMeta({ bots: b.dataset.b === '1' }); }));
   const sh = document.getElementById('lShare');
   if (sh) sh.onclick = async () => {
-    audio.click(); const u = new URL(isApp ? 'https://dogancansk-cloud.github.io/visuals/bosphorus-drift/' : location.href); u.search = ''; u.searchParams.set('oda', r.code);
+    audio.click(); const u = new URL(isApp ? 'https://dogancansk.com/visuals/bosphorus-drift/' : location.href); u.search = ''; u.searchParams.set('oda', r.code);
     const text = `Bosphorus Drift'te yarışalım! Oda kodu: ${r.code}`;
     try { if (navigator.share) await navigator.share({ title: 'Bosphorus Drift', text, url: u.toString() }); else { await navigator.clipboard.writeText(`${text} ${u}`); sh.textContent = 'Kopyalandı'; } } catch { /* vazgeçti */ }
   };

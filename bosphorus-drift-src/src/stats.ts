@@ -8,7 +8,7 @@ const Q = new URLSearchParams(location.search);
 type FA = { logEvent: (o: { name: string; params?: Record<string, unknown> }) => Promise<void> };
 const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins: { FirebaseAnalytics?: FA } } }).Capacitor;
 const nativeFA = cap?.isNativePlatform?.() ? cap.Plugins.FirebaseAnalytics : undefined;
-const off = nativeFA ? false : location.hostname !== 'dogancansk-cloud.github.io' || ['auto', 'skip', 'fast', 'net'].some((k) => Q.has(k));
+const off = nativeFA ? false : !['dogancansk-cloud.github.io', 'dogancansk.com', 'www.dogancansk.com'].includes(location.hostname) || ['auto', 'skip', 'fast', 'net'].some((k) => Q.has(k));
 type An = import('firebase/analytics').Analytics;
 let an: An | null = null, log: ((a: An, n: string, p?: Record<string, unknown>) => void) | null = null;
 const queue: [string, Record<string, unknown>?][] = [];
