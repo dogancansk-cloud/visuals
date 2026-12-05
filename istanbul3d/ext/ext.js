@@ -5,6 +5,7 @@ import { addLandmarks } from './landmarks.js';
 import { addBoats } from './boats.js';
 import { installInfo } from './info.js';
 import { installNotes } from './notes.js';
+import { installPerf } from './perf.js';
 
 const LQ = new URLSearchParams(location.search).get('lang');
 const EN = LQ ? LQ === 'en' : !(navigator.language || 'tr').toLowerCase().startsWith('tr');
@@ -178,6 +179,7 @@ function buildUI(M) {
 }
 
 whenReady((M) => {
+  try { installPerf(M); } catch (e) { console.warn('perf', e); }
   installLabelLayout(M);
   try { addAsiaLabels(M); } catch (e) { console.warn('asia labels', e); }
   try {

@@ -12,7 +12,7 @@ const stamp = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 export function installNotes(M, bar) {
   const cam = M.__camera, C = M.__controls;
   const btn = document.createElement('button'); btn.className = 'x-btn x-note'; btn.type = 'button';
-  btn.title = 'Not al: o anın ekran görüntüsü + konum (N). Basılı tut: notlar'; btn.innerHTML = '📝<span class="x-note-n"></span>';
+  btn.title = 'Not al: o anın ekran görüntüsü + konum (N). Basılı tut: notlar'; btn.innerHTML = '📝 Hata bildir<span class="x-note-n"></span>';
   bar.append(btn);
   const el = document.createElement('div'); el.id = 'x-notes'; el.hidden = true; document.body.append(el);
   for (const ev of ['keydown', 'keyup', 'pointerdown', 'touchstart', 'wheel']) el.addEventListener(ev, (e) => e.stopPropagation());
