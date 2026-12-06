@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16212c">
+<meta name="robots" content="noindex">
+<title>ISONBURG</title>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16212c;color:#f1e4c3;
+  font-family:Georgia,"Times New Roman",serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  touch-action:none;overscroll-behavior:none}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));
+  pointer-events:none}
+#logo{font-size:15px;letter-spacing:3px;font-weight:bold;color:#f1e4c3;text-shadow:0 2px 0 #1a120b;opacity:.9;padding-top:6px}
+#logo small{font-size:10px;letter-spacing:1px;opacity:.7;font-weight:normal}
+.pill{background:#3f2b1c;border:2px solid #20140c;box-shadow:inset 0 1px 0 #6a4a30;border-radius:6px}
+#status{padding:6px 12px;font-size:13px;text-align:center;max-width:56vw}
+#lang{display:flex;pointer-events:auto;overflow:hidden}
+#lang button{all:unset;padding:7px 10px;font:bold 12px Georgia,serif;color:#b89c72;cursor:pointer;touch-action:manipulation}
+#lang button.on{background:#d9b860;color:#2a1a10}
+#toast{position:fixed;left:50%;top:max(52px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);
+  padding:7px 14px;font-size:13px;background:#7a2a22;border:2px solid #2a0f0c;border-radius:6px;color:#ffe9d6;
+  opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));
+  display:flex;gap:6px;padding:6px}
+#bar button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:96px;height:50px;padding:0 12px 0 8px;
+  background:#5a3f29;border:2px solid #20140c;border-radius:5px;box-shadow:inset 0 1px 0 #8a6644,inset 0 -2px 0 #3a2616;
+  color:#f1e4c3;font:13px Georgia,serif;cursor:pointer;touch-action:manipulation}
+#bar button canvas{width:36px;height:36px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
+#bar button.on{background:#d9b860;color:#2a1a10;box-shadow:inset 0 1px 0 #f4dc98,inset 0 -2px 0 #a8832f}
+#bar button.demo.on{background:#b5483a;color:#fff1e6;box-shadow:inset 0 1px 0 #d87a6a,inset 0 -2px 0 #7a2a22}
+#rot{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 96px);
+  padding:5px 10px;font-size:12px;opacity:.85;pointer-events:none;white-space:nowrap}
+@media (max-width:560px){
+  #bar button{flex-direction:column;justify-content:center;gap:2px;min-width:74px;height:68px;padding:0 6px;font-size:12px}
+  #status{font-size:12px;padding:5px 8px}
+  #logo{font-size:12px;letter-spacing:2px}
+}
+@media (pointer:coarse) and (orientation:portrait){#rot{display:block}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <div id="logo">ISONBURG <small>0.1</small></div>
+  <div id="status" class="pill"></div>
+  <div id="lang" class="pill"><button data-l="tr">TR</button><button data-l="en">EN</button></div>
+</div>
+<div id="toast"></div>
+<div id="rot" class="pill"></div>
+<div id="bar" class="pill"></div>
+<script>
+(function(){
+'use strict';
+
+/* ---------- sabitler ---------- */
+var N=40;                       // harita 40x40 kare
+var HW=16, HH=8;                // kare yarı genişlik / yarı yükseklik (dünya pikseli)
+var T={GRASS:0,FOREST:1,ROCK:2,WATER:3,SAND:4};
+var SAVE_KEY='isonburg.save.v1', LANG_KEY='isonburg.lang';
+var BG='#16212c';
+
+/* ---------- dil ---------- */
+var TXT={
+  tr:{house:'Ev',wood:'Oduncu',field:'Tarla',demolish:'Yık',
+      s_none:'Bir bina seç',s_build:'Yerleştirmek için çim bir kareye dokun',s_demo:'Yıkmak için bir binaya dokun',
+      e_grass:'Sadece çime kurulabilir',e_occ:'Burası dolu',e_out:'Harita dışı',e_nob:'Burada bina yok',
+      rot:'Telefonu yan çevirirsen daha rahat oynanır'},
+  en:{house:'House',wood:'Woodcutter',field:'Field',demolish:'Demolish',
+      s_none:'Pick a building',s_build:'Tap a grass tile to place it',s_demo:'Tap a building to demolish it',
+      e_grass:'Can only build on grass',e_occ:'This spot is taken',e_out:'Outside the map',e_nob:'No building here',
+      rot:'Turn your phone sideways for a better view'}
+};
+var lang='tr';
+try{ lang=localStorage.getItem(LANG_KEY)||((navigator.language||'tr').toLowerCase().indexOf('tr')===0?'tr':'en'); }catch(e){}
+if(!TXT[lang]) lang='tr';
+function tx(k){ return TXT[lang][k]||k; }
+
+/* ---------- rastgele (her açılışta aynı harita) ---------- */
+function h2(x,y,s){
+  var n=(Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1442695041))+0x9e3779b9|0;
+  n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16;
+  return (n>>>0)/4294967296;
+}
+function vn(x,y,sc,seed){
+  var gx=x/sc, gy=y/sc, x0=Math.floor(gx), y0=Math.floor(gy), fx=gx-x0, fy=gy-y0;
+  fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy);
+  var a=h2(x0,y0,seed), b=h2(x0+1,y0,seed), c=h2(x0,y0+1,seed), d=h2(x0+1,y0+1,seed);
+  return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;
+}
+
+/* ---------- harita ---------- */
+var map=new Uint8Array(N*N);
+function tileAt(x,y){ return (x<0||y<0||x>=N||y>=N)?-1:map[y*N+x]; }
+function genMap(){
+  var x,y,i;
+  for(y=0;y<N;y++)for(x=0;x<N;x++){
+    var e=vn(x,y,10,11)*0.65+vn(x,y,4.5,12)*0.35;
+    var f=vn(x,y,6,21)*0.7+vn(x,y,2.5,22)*0.3;
+    var r=vn(x,y,5,31)*0.8+vn(x,y,2,32)*0.2;
+    var dc=Math.hypot(x-19.5,y-19.5);
+    var t=T.GRASS;
+    if(e<0.37) t=T.WATER;
+    else if(r>0.775) t=T.ROCK;
+    else if(f>0.56) t=T.FOREST;
+    if(dc<5.5) t=T.GRASS;
+    map[y*N+x]=t;
+  }
+  // çok küçük su birikintilerini çime çevir
+  var seen=new Uint8Array(N*N);
+  for(i=0;i<N*N;i++){
+    if(map[i]!==T.WATER||seen[i]) continue;
+    var st=[i], grp=[]; seen[i]=1;
+    while(st.length){
+      var c=st.pop(), cx=c%N, cy=(c/N)|0; grp.push(c);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(o){
+        var nx=cx+o[0], ny=cy+o[1], ni=ny*N+nx;
+        if(nx>=0&&ny>=0&&nx<N&&ny<N&&map[ni]===T.WATER&&!seen[ni]){ seen[ni]=1; st.push(ni); }
+      });
+    }
+    if(grp.length<6) grp.forEach(function(c){ map[c]=T.GRASS; });
+  }
+  var src=map.slice();
+  for(y=0;y<N;y++)for(x=0;x<N;x++){
+    i=y*N+x;
+    if(src[i]!==T.GRASS) continue;
+    var w=function(ax,ay){ return ax>=0&&ay>=0&&ax<N&&ay<N&&src[ay*N+ax]===T.WATER; };
+    if(w(x-1,y)||w(x+1,y)||w(x,y-1)||w(x,y+1)) map[i]=T.SAND;
+  }
+}
+
+/* ---------- piksel çizim yardımcıları ---------- */
+function mk(w,h){ var c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+function R(g,x,y,w,h,col){ g.fillStyle=col; g.fillRect(x,y,w,h); }
+function dHalf(hw,r){ return r<hw/2 ? 2*(r+1) : 2*(hw-r); }
+function diamond(g,cx,top,hw,col){
+  g.fillStyle=col;
+  for(var r=0;r<hw;r++){ var h=dHalf(hw,r); g.fillRect(cx-h,top+r,h*2,1); }
+}
+function diamondLR(g,cx,top,hw,cL,cR){
+  for(var r=0;r<hw;r++){ var h=dHalf(hw,r); g.fillStyle=cL; g.fillRect(cx-h,top+r,h,1); g.fillStyle=cR; g.fillRect(cx,top+r,h,1); }
+}
+// duvar: side -1 sol, +1 sağ; i sütun (0 = dış köşe), h0..h1 zeminden yükseklik
+function wall(g,side,cx,gTop,hw,i0,i1,h0,h1,col){
+  g.fillStyle=col;
+  for(var i=i0;i<=i1;i++){
+    var wb=gTop+((hw+i)>>1), x=side<0?cx-hw+i:cx+hw-1-i;
+    g.fillRect(x,wb-h1+1,1,h1-h0);
+  }
+}
+function box(g,cx,gTop,hw,h,cL,cR,cT){
+  wall(g,-1,cx,gTop,hw,0,hw-1,0,h,cL); wall(g,1,cx,gTop,hw,0,hw-1,0,h,cR);
+  if(cT) diamond(g,cx,gTop-h,hw,cT);
+}
+function roof(g,cx,eaveTop,hw,over,rise,cL,cR){
+  var cy=eaveTop+hw/2, k=0;
+  for(var w=hw+over;w>=2;w-=2,k++) diamondLR(g,cx,cy-w/2-rise*k,w,cL[k&1],cR[k&1]);
+}
+function ell(g,cx,cy,rx,ry,col){
+  g.fillStyle=col;
+  for(var dy=-ry;dy<=ry;dy++){
+    var w=Math.round(rx*Math.sqrt(Math.max(0,1-(dy*dy)/((ry+0.5)*(ry+0.5)))));
+    if(w>0) g.fillRect(cx-w,cy+dy,w*2,1);
+  }
+}
+function tri(g,cx,top,rows,maxHalf,cL,cR){
+  for(var r=0;r<rows;r++){
+    var h=Math.max(1,Math.round((r+1)/rows*maxHalf));
+    g.fillStyle=cL; g.fillRect(cx-h,top+r,h,1); g.fillStyle=cR; g.fillRect(cx,top+r,h,1);
+  }
+}
+// hafif doku: bazı pikselleri koyulaştır / aç
+function grain(c,seed,amt){
+  var g=c.getContext('2d'), im=g.getImageData(0,0,c.width,c.height), d=im.data, w=c.width;
+  for(var i=0;i<d.length;i+=4){
+    if(d[i+3]<200) continue;
+    var p=i>>2, n=h2(p%w,(p/w)|0,seed), k=0;
+    if(n<0.16) k=-amt; else if(n>0.88) k=amt*0.8;
+    if(k){ d[i]=Math.max(0,Math.min(255,d[i]+k)); d[i+1]=Math.max(0,Math.min(255,d[i+1]+k)); d[i+2]=Math.max(0,Math.min(255,d[i+2]+k)); }
+  }
+  g.putImageData(im,0,0);
+}
+// 1 piksel koyu çerçeve
+function outline(c,r,gg,b){
+  var g=c.getContext('2d'), w=c.width, h=c.height, im=g.getImageData(0,0,w,h), d=im.data, src=new Uint8Array(w*h), x,y;
+  for(var i=0;i<w*h;i++) src[i]=d[i*4+3]>120?1:0;
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+    var p=y*w+x; if(src[p]) continue;
+    if((x>0&&src[p-1])||(x<w-1&&src[p+1])||(y>0&&src[p-w])||(y<h-1&&src[p+w])){
+      d[p*4]=r; d[p*4+1]=gg; d[p*4+2]=b; d[p*4+3]=235;
+    }
+  }
+  g.putImageData(im,0,0);
+}
+
+/* ---------- görseller (kodla çizilen pixel art) ---------- */
+// her görsel: {c, ox, oy} ; (ox,oy) = karenin üst köşesinin görsel içindeki yeri
+var SPR={};
+function makeSprites(){
+  var c,g;
+
+  // EV: sıvalı duvar, ahşap kiriş, saman çatı
+  c=mk(40,48); g=c.getContext('2d');
+  (function(){
+    var cx=20, hw=10, h=9, gTop=38-hw/2;
+    box(g,cx,gTop,hw,h,'#ecdfbc','#c9b48a',null);
+    wall(g,-1,cx,gTop,hw,0,0,0,h,'#5b3b23'); wall(g,-1,cx,gTop,hw,hw-1,hw-1,0,h,'#5b3b23');
+    wall(g,1,cx,gTop,hw,0,0,0,h,'#4a2f1b'); wall(g,1,cx,gTop,hw,hw-1,hw-1,0,h,'#4a2f1b');
+    wall(g,-1,cx,gTop,hw,0,hw-1,0,1,'#8a7a5c'); wall(g,1,cx,gTop,hw,0,hw-1,0,1,'#74654a');
+    wall(g,-1,cx,gTop,hw,4,6,0,6,'#4a2f1b'); wall(g,-1,cx,gTop,hw,6,6,2,3,'#e0bf62');
+    wall(g,1,cx,gTop,hw,3,6,3,7,'#4a2f1b'); wall(g,1,cx,gTop,hw,4,5,4,6,'#f0d27a');
+    roof(g,cx,gTop-h,hw,2,2,['#e3c468','#d4b254'],['#b9933f','#a88330']);
+  })();
+  grain(c,7,10); outline(c,42,28,20);
+  SPR.house={c:c,ox:20,oy:30};
+
+  // ODUNCU: ahşap kulübe, kütük yığını, kütük + balta
+  c=mk(40,48); g=c.getContext('2d');
+  (function(){
+    var cx=17, hw=8, h=7, gTop=36-hw/2, i;
+    box(g,cx,gTop,hw,h,'#9a6a3e','#7a5030',null);
+    for(i=1;i<hw;i+=2){ wall(g,-1,cx,gTop,hw,i,i,0,h,'#85592f'); wall(g,1,cx,gTop,hw,i,i,0,h,'#684426'); }
+    wall(g,-1,cx,gTop,hw,3,5,0,5,'#3a2616');
+    roof(g,cx,gTop-h,hw,2,2,['#8a4a34','#7c4030'],['#683424','#5c2c1e']);
+    R(g,24,40,7,2,'#7a4a28'); R(g,24,40,1,2,'#dcb47c');
+    R(g,25,38,6,2,'#8a5631'); R(g,25,38,1,2,'#e6c08c');
+    R(g,26,42,6,1,'#6a3f22'); R(g,26,42,1,1,'#cfa56b');
+    R(g,10,40,3,2,'#6e4526'); R(g,10,39,3,1,'#d6ab73');
+    R(g,12,35,1,4,'#8a5a34'); R(g,10,34,3,2,'#c2c8d0'); R(g,10,35,1,1,'#8a9099');
+  })();
+  grain(c,9,10); outline(c,42,28,20);
+  SPR.wood={c:c,ox:20,oy:30};
+
+  // TARLA 2x2: toprak + buğday sıraları
+  c=mk(68,38); g=c.getContext('2d');
+  (function(){
+    var cx=34, top=3, hw=32, r, x;
+    for(r=0;r<hw;r++){
+      var half=dHalf(hw,r);
+      for(x=cx-half;x<cx+half;x++){
+        var dx=x+0.5-cx, dy=r+0.5, fx=(dx/16+dy/8)/2, fy=(dy/8-dx/16)/2, col;
+        if(fx<0.09||fy<0.09||fx>1.91||fy>1.91) col='#6b4a2e';
+        else{
+          var row=Math.floor(fy*7);
+          if(row%2===1) col=(h2(x,r,3)<0.3)?'#7a5636':'#86603c';
+          else{ var n=h2(x,r,5); col=n<0.25?'#c79a2e':(n>0.8?'#f2d46a':'#e0b744'); }
+        }
+        R(g,x,top+r,1,1,col);
+      }
+    }
+  })();
+  SPR.field={c:c,ox:34,oy:3};
+
+  // AĞAÇLAR
+  c=mk(26,38); g=c.getContext('2d');
+  R(g,12,31,2,4,'#5a3a22');
+  tri(g,13,17,14,10,'#3f8f3e','#2a6a30'); tri(g,13,10,11,8,'#48993f','#2f7333'); tri(g,13,3,10,6,'#52a646','#357c38');
+  grain(c,13,12); outline(c,22,40,26);
+  SPR.tree0={c:c,ox:13,oy:26};
+
+  c=mk(28,36); g=c.getContext('2d');
+  R(g,13,26,2,7,'#5a3a22'); R(g,12,32,4,1,'#4a2f1b');
+  ell(g,14,15,10,9,'#2f7a34'); ell(g,12,13,8,7,'#3f9440'); ell(g,10,10,4,3,'#5cb04e'); ell(g,18,17,3,2,'#266a2c');
+  grain(c,17,12); outline(c,22,40,26);
+  SPR.tree1={c:c,ox:14,oy:24};
+
+  c=mk(22,30); g=c.getContext('2d');
+  R(g,10,24,2,3,'#5a3a22');
+  tri(g,11,13,11,8,'#3a8a3c','#286a2e'); tri(g,11,5,10,6,'#469a40','#2f7634');
+  grain(c,19,12); outline(c,22,40,26);
+  SPR.tree2={c:c,ox:11,oy:18};
+
+  // KAYALAR
+  c=mk(28,24); g=c.getContext('2d');
+  ell(g,14,15,10,6,'#676d77'); ell(g,13,13,9,6,'#8b9099'); ell(g,11,11,6,4,'#b2b8c0'); ell(g,10,9,3,1,'#cfd4da');
+  ell(g,22,18,4,3,'#676d77'); ell(g,21,17,3,2,'#9aa0a8');
+  grain(c,23,8); outline(c,38,40,48);
+  SPR.rock0={c:c,ox:14,oy:10};
+
+  c=mk(24,20); g=c.getContext('2d');
+  ell(g,10,13,7,4,'#676d77'); ell(g,9,12,6,4,'#8b9099'); ell(g,8,10,3,2,'#b9bfc7');
+  ell(g,18,14,4,3,'#676d77'); ell(g,17,13,3,2,'#a2a8b0');
+  grain(c,29,8); outline(c,38,40,48);
+  SPR.rock1={c:c,ox:12,oy:7};
+
+  // YIK simgesi (çekiç)
+  c=mk(16,16); g=c.getContext('2d');
+  for(var i=0;i<8;i++) R(g,6+i,6+i,2,2,'#8a5a34');
+  R(g,2,2,9,5,'#b9c0c8'); R(g,2,6,9,1,'#7c838d'); R(g,2,2,9,1,'#dfe4e9');
+  outline(c,30,22,18);
+  SPR.hammer={c:c,ox:0,oy:0};
+}
+
+/* ---------- zemin (tek büyük resim) ---------- */
+var GX0=N*HW+2, GY0=2, ground=null;
+var statics=[];   // ağaçlar ve kayalar
+function paintGround(){
+  ground=mk(N*HW*2+4, N*HH*2+16);
+  var g=ground.getContext('2d'), x,y,k;
+  var GR=['#6aa84a','#63a045','#74b254'], FO=['#508e3c','#4a8638'], RO=['#93997f','#8b9178'], SA=['#dccb8e','#d3c183'];
+  statics=[];
+  for(y=0;y<N;y++)for(x=0;x<N;x++){
+    var t=map[y*N+x], cx=GX0+(x-y)*HW, top=GY0+(x+y)*HH, col, n=h2(x,y,41);
+    if(t===T.GRASS) col=n<0.12?GR[2]:GR[(x+y)&1];
+    else if(t===T.FOREST) col=FO[(x+y)&1];
+    else if(t===T.ROCK) col=RO[(x+y)&1];
+    else if(t===T.SAND) col=SA[(x+y)&1];
+    else{
+      var deep=true;
+      for(var ay=-1;ay<=1&&deep;ay++)for(var ax=-1;ax<=1;ax++){ var tt=tileAt(x+ax,y+ay); if(tt!==T.WATER&&tt!==-1){deep=false;break;} }
+      col=deep?'#2f6db0':'#4388cc';
+    }
+    // haritanın ön kenarlarında toprak etek
+    if(y===N-1||x===N-1){
+      var wtr=(t===T.WATER);
+      for(var i=0;i<HW;i++){
+        var wb=top+((HW+i)>>1);
+        if(y===N-1) R(g,cx-HW+i,wb+1,1,10,wtr?'#245a94':'#6b4a2e');
+        if(x===N-1) R(g,cx+HW-1-i,wb+1,1,10,wtr?'#1d4c80':'#553a22');
+      }
+    }
+    diamond(g,cx,top,HW,col);
+    // küçük süsler
+    for(k=0;k<5;k++){
+      var dx=Math.floor(h2(x*7+k,y,51)*26)-13, dy=Math.floor(h2(x,y*7+k,52)*12)+2;
+      if(Math.abs(dx)/16+Math.abs(dy-8)/8>0.82) continue;
+      var pc=null, q=h2(x+k*13,y+k*5,53);
+      if(t===T.GRASS){ pc=q<0.45?'#588f3c':(q<0.8?'#82c060':(q<0.86?'#f4e27a':(q<0.9?'#f6f6ee':null))); }
+      else if(t===T.FOREST) pc=q<0.6?'#3f7630':'#5c9c46';
+      else if(t===T.ROCK) pc=q<0.5?'#777d68':'#b0b59c';
+      else if(t===T.SAND) pc=q<0.5?'#c2ae6e':'#efe2ac';
+      else pc=q<0.35?'#6aa6de':null;
+      if(pc) R(g,cx+dx,top+dy,(t===T.WATER)?3:1,1,pc);
+    }
+    // ağaç / kaya
+    if(t===T.FOREST||t===T.ROCK){
+      var jx=Math.floor(h2(x,y,61)*7)-3, jy=Math.floor(h2(x,y,62)*5)-2, v=h2(x,y,63), name;
+      if(t===T.FOREST) name=v<0.45?'tree0':(v<0.8?'tree1':'tree2'); else name=v<0.55?'rock0':'rock1';
+      g.fillStyle=(t===T.FOREST)?'rgba(22,48,24,0.42)':'rgba(40,44,40,0.38)';
+      for(var sy=-2;sy<=2;sy++){ var sw=8-Math.abs(sy)*2; g.fillRect(cx+jx-sw,top+8+jy+sy+1,sw*2,1); }
+      statics.push({x:x,y:y,d:x+y,spr:SPR[name],jx:jx,jy:jy});
+    }
+  }
+}
+
+/* ---------- durum ---------- */
+var DEF={house:{s:1,flat:false},wood:{s:1,flat:false},field:{s:2,flat:true}};
+var ORDER=['house','wood','field'];
+var buildings=[];                 // {t,x,y,born}
+var occ=new Int16Array(N*N);      // 0 boş, yoksa bina sırası+1
+var objs=[], flats=[];
+var sel=null;                     // null | 'house' | 'wood' | 'field' | 'demolish'
+var hover=null;                   // {fx,fy}
+var flash=null;                   // {x,y,s,t0}
+var cam={x:0,y:N*HH,z:2.5};
+var dirty=true, animUntil=0;
+
+function rebuild(){
+  occ.fill(0); flats=[]; objs=statics.slice();
+  for(var i=0;i<buildings.length;i++){
+    var b=buildings[i], s=DEF[b.t].s;
+    for(var dy=0;dy<s;dy++)for(var dx=0;dx<s;dx++) occ[(b.y+dy)*N+b.x+dx]=i+1;
+    if(DEF[b.t].flat) flats.push(b);
+    else objs.push({x:b.x,y:b.y,d:b.x+b.y+0.5,spr:SPR[b.t],jx:0,jy:0,b:b});
+  }
+  objs.sort(function(a,b){ return a.d-b.d||a.x-b.x; });
+  dirty=true;
+}
+function footprint(type,fx,fy){
+  var s=DEF[type].s;
+  return s===1?{x:Math.floor(fx),y:Math.floor(fy),s:1}:{x:Math.round(fx)-1,y:Math.round(fy)-1,s:s};
+}
+function check(fp){
+  var x,y,bad=null;
+  for(y=fp.y;y<fp.y+fp.s;y++)for(x=fp.x;x<fp.x+fp.s;x++){
+    var t=tileAt(x,y);
+    if(t===-1) return 'e_out';
+    if(t!==T.GRASS) bad=bad||'e_grass';
+    else if(occ[y*N+x]) bad=bad||'e_occ';
+  }
+  return bad;
+}
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,
+      b:buildings.map(function(b){return [b.t,b.x,b.y];}),
+      cam:[Math.round(cam.x),Math.round(cam.y),Math.round(cam.z*100)/100]}));
+  }catch(e){}
+}
+function load(){
+  var d=null;
+  try{ d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){ d=null; }
+  if(!d||d.v!==1) return false;
+  if(Array.isArray(d.b)) for(var i=0;i<d.b.length;i++){
+    var e=d.b[i];
+    if(!Array.isArray(e)||!DEF[e[0]]) continue;
+    var fp={x:e[1]|0,y:e[2]|0,s:DEF[e[0]].s};
+    if(check(fp)) continue;
+    buildings.push({t:e[0],x:fp.x,y:fp.y,born:0}); rebuild();
+  }
+  if(Array.isArray(d.cam)&&isFinite(d.cam[0])&&isFinite(d.cam[1])&&isFinite(d.cam[2])){ cam.x=d.cam[0]; cam.y=d.cam[1]; cam.z=d.cam[2]; return true; }
+  return false;
+}
+
+/* ---------- kamera ---------- */
+var cv=document.getElementById('c'), ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1,CY=0;
+var ZMIN=0.6, ZMAX=5;
+function clampCam(){
+  cam.z=Math.max(ZMIN,Math.min(ZMAX,cam.z));
+  var fx=(cam.x/HW+cam.y/HH)/2, fy=(cam.y/HH-cam.x/HW)/2;
+  fx=Math.max(0,Math.min(N,fx)); fy=Math.max(0,Math.min(N,fy));
+  cam.x=(fx-fy)*HW; cam.y=(fx+fy)*HH;
+}
+function resize(){
+  W=window.innerWidth; H=window.innerHeight; DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); CY=H/2-18; dirty=true;
+}
+function pick(sx,sy){
+  var wx=(sx-W/2)/cam.z+cam.x, wy=(sy-CY)/cam.z+cam.y;
+  return {fx:(wx/HW+wy/HH)/2, fy:(wy/HH-wx/HW)/2};
+}
+function toScreen(fx,fy){
+  return {x:W/2+((fx-fy)*HW-cam.x)*cam.z, y:CY+((fx+fy)*HH-cam.y)*cam.z};
+}
+
+/* ---------- çizim ---------- */
+function tilePath(x,y,s){
+  ctx.beginPath();
+  ctx.moveTo((x-y)*HW,(x+y)*HH); ctx.lineTo((x+s-y)*HW,(x+s+y)*HH);
+  ctx.lineTo((x-y)*HW,(x+y+2*s)*HH); ctx.lineTo((x-s-y)*HW,(x+y+s)*HH); ctx.closePath();
+}
+function drawSpr(spr,x,y,jx,jy,sc){
+  var px=(x-y)*HW-spr.ox+jx, py=(x+y)*HH-spr.oy+jy, w=spr.c.width, h=spr.c.height;
+  if(sc&&sc!==1) ctx.drawImage(spr.c,px,py+h*(1-sc),w,h*sc); else ctx.drawImage(spr.c,px,py);
+}
+function draw(now){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle=BG; ctx.fillRect(0,0,cv.width,cv.height);
+  var s=cam.z*DPR, tx0=Math.round(cv.width/2-cam.x*s), ty0=Math.round(CY*DPR-cam.y*s);
+  ctx.setTransform(s,0,0,s,tx0,ty0); ctx.imageSmoothingEnabled=false;
+  var L=cam.x-W/2/cam.z, Tp=cam.y-CY/cam.z, Rr=cam.x+W/2/cam.z, B=cam.y+(H-CY)/cam.z;
+
+  // zemin: yalnız görünen bölüm
+  var sx=Math.max(0,Math.floor(L+GX0)), sy=Math.max(0,Math.floor(Tp+GY0));
+  var ex=Math.min(ground.width,Math.ceil(Rr+GX0)+1), ey=Math.min(ground.height,Math.ceil(B+GY0)+1);
+  if(ex>sx&&ey>sy) ctx.drawImage(ground,sx,sy,ex-sx,ey-sy,sx-GX0,sy-GY0,ex-sx,ey-sy);
+
+  // su parıltısı
+  var tick=Math.floor(now/450), x,y,i;
+  ctx.fillStyle='rgba(214,236,255,0.75)';
+  for(y=0;y<N;y++)for(x=0;x<N;x++){
+    if(map[y*N+x]!==T.WATER) continue;
+    var wx=(x-y)*HW, wy=(x+y)*HH;
+    if(wx<L-HW||wx>Rr+HW||wy<Tp-2*HH||wy>B) continue;
+    var q=h2(x+tick*3,y-tick*5,71);
+    if(q<0.22) ctx.fillRect(wx-6+Math.floor(q*50),wy+5+Math.floor(h2(x,y,tick)*6),3,1);
+  }
+
+  // tarlalar (yassı)
+  for(i=0;i<flats.length;i++){ var f=flats[i]; drawSpr(SPR[f.t],f.x,f.y,0,0,bounce(f,now)); }
+
+  // ayakta duranlar: ağaç, kaya, bina (arkadan öne)
+  for(i=0;i<objs.length;i++){
+    var o=objs[i], ox=(o.x-o.y)*HW, oy=(o.x+o.y)*HH;
+    if(ox<L-40||ox>Rr+40||oy<Tp-20||oy>B+40) continue;
+    drawSpr(o.spr,o.x,o.y,o.jx,o.jy,o.b?bounce(o.b,now):1);
+  }
+
+  // seçim gölgesi
+  if(hover&&sel){
+    if(sel==='demolish'){
+      var hx=Math.floor(hover.fx), hy=Math.floor(hover.fy), id=(tileAt(hx,hy)===-1)?0:occ[hy*N+hx];
+      if(id){ var bb=buildings[id-1]; tilePath(bb.x,bb.y,DEF[bb.t].s); ctx.fillStyle='rgba(220,60,50,0.45)'; ctx.fill(); ctx.lineWidth=1; ctx.strokeStyle='rgba(255,220,210,0.9)'; ctx.stroke(); }
+    }else{
+      var fp=footprint(sel,hover.fx,hover.fy), bad=check(fp);
+      tilePath(fp.x,fp.y,fp.s);
+      ctx.fillStyle=bad?'rgba(220,60,50,0.45)':'rgba(90,220,110,0.45)'; ctx.fill();
+      ctx.lineWidth=1; ctx.strokeStyle=bad?'rgba(255,220,210,0.9)':'rgba(235,255,235,0.9)'; ctx.stroke();
+      if(!bad){ ctx.globalAlpha=0.7; drawSpr(SPR[sel],fp.x,fp.y,0,0,1); ctx.globalAlpha=1; }
+    }
+  }
+  // hata parlaması
+  if(flash){
+    var a=1-(now-flash.t0)/450;
+    if(a<=0) flash=null;
+    else{ tilePath(flash.x,flash.y,flash.s); ctx.fillStyle='rgba(230,50,40,'+(0.6*a).toFixed(3)+')'; ctx.fill(); animUntil=Math.max(animUntil,now+50); }
+  }
+}
+function bounce(b,now){
+  if(!b.born) return 1;
+  var t=(now-b.born)/260;
+  if(t>=1){ b.born=0; return 1; }
+  animUntil=Math.max(animUntil,now+50);
+  return 1+0.28*Math.sin(t*Math.PI*2)*(1-t);
+}
+var lastTick=-1;
+function frame(now){
+  var tk=Math.floor(now/450);
+  if(tk!==lastTick){ lastTick=tk; dirty=true; }
+  if(dirty||now<animUntil){ dirty=false; draw(now); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- oyun işlemleri ---------- */
+var toastEl=document.getElementById('toast'), toastT=0;
+function toast(k){
+  toastEl.textContent=tx(k); toastEl.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('show'); },1400);
+}
+function tap(p){
+  if(!sel) return;
+  var now=performance.now();
+  if(sel==='demolish'){
+    var hx=Math.floor(p.fx), hy=Math.floor(p.fy), id=(tileAt(hx,hy)===-1)?0:occ[hy*N+hx];
+    if(!id){ toast('e_nob'); return; }
+    buildings.splice(id-1,1); rebuild(); save(); return;
+  }
+  var fp=footprint(sel,p.fx,p.fy), bad=check(fp);
+  if(bad){ if(bad!=='e_out') flash={x:fp.x,y:fp.y,s:fp.s,t0:now}; animUntil=now+500; toast(bad); return; }
+  buildings.push({t:sel,x:fp.x,y:fp.y,born:now}); animUntil=now+300;
+  rebuild(); save();
+}
+
+/* ---------- dokunma / fare ---------- */
+var ptrs={}, nPtr=0, press=null, pinch=null;
+function pinchInit(){
+  var k=Object.keys(ptrs), a=ptrs[k[0]], b=ptrs[k[1]];
+  var mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  pinch={d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),z:cam.z,wx:(mx-W/2)/cam.z+cam.x,wy:(my-CY)/cam.z+cam.y};
+}
+cv.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  try{ cv.setPointerCapture(e.pointerId); }catch(er){}
+  ptrs[e.pointerId]={x:e.clientX,y:e.clientY}; nPtr=Object.keys(ptrs).length;
+  if(nPtr===1){ press={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; hover=pick(e.clientX,e.clientY); }
+  else{ press=null; hover=null; if(nPtr===2) pinchInit(); }
+  dirty=true;
+});
+cv.addEventListener('pointermove',function(e){
+  var p=ptrs[e.pointerId];
+  if(!p){ if(e.pointerType==='mouse'){ hover=pick(e.clientX,e.clientY); dirty=true; } return; }
+  p.x=e.clientX; p.y=e.clientY;
+  if(nPtr===1&&press){
+    if(!press.moved&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8){ press.moved=true; hover=null; cv.style.cursor='grabbing'; }
+    if(press.moved){ cam.x-=(e.clientX-press.lx)/cam.z; cam.y-=(e.clientY-press.ly)/cam.z; clampCam(); }
+    else hover=pick(e.clientX,e.clientY);
+    press.lx=e.clientX; press.ly=e.clientY;
+  }else if(nPtr===2&&pinch){
+    var k=Object.keys(ptrs), a=ptrs[k[0]], b=ptrs[k[1]];
+    var mx=(a.x+b.x)/2, my=(a.y+b.y)/2, d=Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));
+    cam.z=Math.max(ZMIN,Math.min(ZMAX,pinch.z*d/pinch.d));
+    cam.x=pinch.wx-(mx-W/2)/cam.z; cam.y=pinch.wy-(my-CY)/cam.z; clampCam();
+  }
+  dirty=true;
+});
+function ptrEnd(e,cancel){
+  if(!ptrs[e.pointerId]) return;
+  var wasTap=!cancel&&nPtr===1&&press&&!press.moved, pos={x:e.clientX,y:e.clientY};
+  delete ptrs[e.pointerId]; nPtr=Object.keys(ptrs).length;
+  if(wasTap) tap(pick(pos.x,pos.y));
+  if(nPtr===1){ var k=Object.keys(ptrs)[0]; press={x:ptrs[k].x,y:ptrs[k].y,lx:ptrs[k].x,ly:ptrs[k].y,moved:true}; }
+  else if(nPtr===0){ press=null; cv.style.cursor='grab'; save(); }
+  pinch=null;
+  hover=(e.pointerType==='mouse'&&!cancel)?pick(pos.x,pos.y):null;
+  dirty=true;
+}
+cv.addEventListener('pointerup',function(e){ ptrEnd(e,false); });
+cv.addEventListener('pointercancel',function(e){ ptrEnd(e,true); });
+cv.addEventListener('pointerleave',function(e){ if(e.pointerType==='mouse'&&!ptrs[e.pointerId]){ hover=null; dirty=true; } });
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var wx=(e.clientX-W/2)/cam.z+cam.x, wy=(e.clientY-CY)/cam.z+cam.y;
+  cam.z=Math.max(ZMIN,Math.min(ZMAX,cam.z*Math.exp(-e.deltaY*0.0015)));
+  cam.x=wx-(e.clientX-W/2)/cam.z; cam.y=wy-(e.clientY-CY)/cam.z; clampCam(); dirty=true;
+  clearTimeout(cv._sv); cv._sv=setTimeout(save,400);
+},{passive:false});
+['gesturestart','gesturechange','gestureend','contextmenu','dblclick'].forEach(function(n){
+  document.addEventListener(n,function(e){ e.preventDefault(); },{passive:false});
+});
+document.addEventListener('touchmove',function(e){ e.preventDefault(); },{passive:false});
+
+/* ---------- arayüz ---------- */
+var bar=document.getElementById('bar'), statusEl=document.getElementById('status'), btns={};
+function icon(spr){
+  var c=spr.c, g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c.height).data, x0=c.width,y0=c.height,x1=0,y1=0,x,y;
+  for(y=0;y<c.height;y++)for(x=0;x<c.width;x++) if(d[(y*c.width+x)*4+3]>0){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  var w=x1-x0+1, h=y1-y0+1, S=Math.max(w,h), o=mk(S,S);
+  o.getContext('2d').drawImage(c,x0,y0,w,h,Math.floor((S-w)/2),Math.floor((S-h)/2),w,h);
+  return o;
+}
+function buildUI(){
+  ORDER.concat(['demolish']).forEach(function(k){
+    var b=document.createElement('button'), sp=document.createElement('span');
+    b.appendChild(icon(k==='demolish'?SPR.hammer:SPR[k])); b.appendChild(sp);
+    if(k==='demolish') b.className='demo';
+    b.addEventListener('click',function(){ sel=(sel===k)?null:k; hover=null; refreshUI(); dirty=true; });
+    bar.appendChild(b); btns[k]={b:b,sp:sp};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#lang button'),function(b){
+    b.addEventListener('click',function(){ lang=b.getAttribute('data-l'); try{ localStorage.setItem(LANG_KEY,lang); }catch(e){} refreshUI(); });
+  });
+}
+function refreshUI(){
+  document.documentElement.lang=lang;
+  for(var k in btns){ btns[k].sp.textContent=tx(k); btns[k].b.classList.toggle('on',sel===k); }
+  statusEl.textContent=tx(!sel?'s_none':(sel==='demolish'?'s_demo':'s_build'));
+  document.getElementById('rot').textContent=tx('rot');
+  Array.prototype.forEach.call(document.querySelectorAll('#lang button'),function(b){ b.classList.toggle('on',b.getAttribute('data-l')===lang); });
+}
+
+/* ---------- başlat ---------- */
+if(/[?&]reset\b/.test(location.search)){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+genMap(); makeSprites(); paintGround(); rebuild();
+resize();
+cam.z=Math.max(2,Math.min(3.5,Math.min(W,H)/160));
+load(); clampCam();
+buildUI(); refreshUI();
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){ setTimeout(resize,200); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); else dirty=true; });
+window.addEventListener('pagehide',save);
+requestAnimationFrame(frame);
+
+// test için
+window.ISO={N:N,T:T,map:map,buildings:buildings,cam:cam,toScreen:toScreen,pick:pick,check:check,footprint:footprint,
+  sel:function(){return sel;},redraw:function(){dirty=true;}};
+})();
+</script>
+</body>
+</html>
