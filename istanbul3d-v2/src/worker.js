@@ -1,0 +1,119 @@
+// Geometri işçisi: bölge dosyalarını çözer, 500 m'lik parçalar hâlinde bina ve yol geometrisi üretir.
+let T = null, M = null, WALL = [], ROOF = [];
+const chunks = new Map();          // "cx_cz" -> bina listesi
+const CH = 500;
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function ground(x, z) {
+  const fx = (x - M.x0) / M.step, fz = (z - M.z0) / M.step;
+  const i = Math.max(0, Math.min(M.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(M.nz - 2, Math.floor(fz)));
+  const u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j));
+  const a = T[j * M.nx + i] / 10, b = T[j * M.nx + i + 1] / 10, c = T[(j + 1) * M.nx + i] / 10, d = T[(j + 1) * M.nx + i + 1] / 10;
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+// kulak kesme; p = [x0,z0,x1,z1...], dönen: köşe indisleri
+function earcut(p) {
+  const n = p.length / 2, out = [];
+  if (n < 3) return out;
+  let A = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; }
+  const V = []; for (let i = 0; i < n; i++) V.push(A > 0 ? i : n - 1 - i);
+  if (n > 48) { for (let i = 1; i < n - 1; i++) out.push(V[0], V[i], V[i + 1]); return out; }
+  const cr = (a, b, c) => (p[2 * b] - p[2 * a]) * (p[2 * c + 1] - p[2 * a + 1]) - (p[2 * b + 1] - p[2 * a + 1]) * (p[2 * c] - p[2 * a]);
+  let guard = 0;
+  while (V.length > 3 && guard++ < 400) {
+    let cut = false;
+    for (let i = 0; i < V.length; i++) {
+      const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length];
+      if (cr(a, b, c) <= 1e-7) continue;
+      let ok = true;
+      for (const q of V) { if (q === a || q === b || q === c) continue; if (cr(a, b, q) >= 0 && cr(b, c, q) >= 0 && cr(c, a, q) >= 0) { ok = false; break; } }
+      if (!ok) continue;
+      out.push(a, b, c); V.splice(i, 1); cut = true; break;
+    }
+    if (!cut) { for (let i = 1; i < V.length - 1; i++) out.push(V[0], V[i], V[i + 1]); return out; }
+  }
+  if (V.length === 3) out.push(V[0], V[1], V[2]);
+  return out;
+}
+function parseRegion(key, buf) {
+  const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 200, oz = M.z0 + rz * M.reg - 200;
+  const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const touched = new Map();
+  for (let k = 0; k < n; k++) {
+    const nv = dv.getUint8(o), flags = dv.getUint8(o + 1), wall = dv.getUint8(o + 2), roof = dv.getUint8(o + 3), h = dv.getUint16(o + 4, true) / 10, base = dv.getInt16(o + 6, true) / 10; o += 8;
+    const p = new Float32Array(nv * 2); let cx = 0, cz = 0;
+    for (let i = 0; i < nv; i++) { p[2 * i] = ox + dv.getUint16(o, true) * 0.04; p[2 * i + 1] = oz + dv.getUint16(o + 2, true) * 0.04; cx += p[2 * i]; cz += p[2 * i + 1]; o += 4; }
+    cx /= nv; cz /= nv;
+    const ck = Math.floor((cx - M.x0) / CH) + '_' + Math.floor((cz - M.z0) / CH);
+    let L = chunks.get(ck); if (!L) { L = []; chunks.set(ck, L); }
+    L.push({ p, flags, wall, roof, h, base, cx, cz });
+    const t = touched.get(ck) || [0, 0, 0, 0]; t[0] += cx; t[1] += cz; t[2] = Math.max(t[2], base + h); t[3]++; touched.set(ck, t);
+  }
+  return [...touched].map(([k, t]) => ({ key: k, x: t[0] / t[3], z: t[1] / t[3], top: t[2], n: t[3] }));
+}
+function buildChunk(key, lite) {
+  const L = chunks.get(key) || [], pos = [], col = [], idx = [];
+  const V = (x, y, z, c, f) => { pos.push(x, y, z); col.push(Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f)); return pos.length / 3 - 1; };
+  for (const b of L) {
+    if (lite && (b.flags & 8)) continue;
+    const p = b.p, n = p.length / 2, y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
+    const wc = WALL[b.wall % WALL.length], rc = ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
+    let A = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n; A += p[2 * i] * p[2 * k + 1] - p[2 * k] * p[2 * i + 1]; }
+    const s0 = pos.length / 3;
+    for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wc, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wc, wf); }
+    for (let i = 0; i < n; i++) { const k = (i + 1) % n, a = s0 + 2 * i, c = s0 + 2 * k; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
+    let type = lite ? 0 : b.flags & 7;
+    const tri = (a, bb, c) => { idx.push(a, bb, c); };
+    if (type === 1) {       // kırma çatı: dikdörtgene yakınsa
+      const ax = p[2] - p[0], az = p[3] - p[1], bx = p[4] - p[2], bz = p[5] - p[3], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+      const dot = Math.abs(ax * bx + az * bz) / (la * lb + 1e-6), cx2 = p[4] - p[6], cz2 = p[5] - p[7];
+      if (dot > 0.25 || Math.abs(Math.hypot(cx2, cz2) - la) > la * 0.3) type = 2;
+      else {
+        const long = la >= lb, sh = long ? lb : la, rise = Math.min(4.2, sh * 0.34), ins = Math.min(sh * 0.5, (long ? la : lb) * 0.5);
+        const q = (i) => [p[2 * (i % 4)], p[2 * (i % 4) + 1]], o = long ? 0 : 1;           // o: uzun kenarın başladığı köşe
+        const P0 = q(o), P1 = q(o + 1), P2 = q(o + 2), P3 = q(o + 3), Lg = long ? la : lb, t = ins / Lg;
+        const m = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
+        const r0 = m(m(P0, P3, 0.5), m(P1, P2, 0.5), t), r1 = m(m(P0, P3, 0.5), m(P1, P2, 0.5), 1 - t);
+        const e = [P0, P1, P2, P3].map((c) => V(c[0], y1, c[1], rc, rf)), R0 = V(r0[0], y1 + rise, r0[1], rc, rf * 1.06), R1 = V(r1[0], y1 + rise, r1[1], rc, rf * 1.06);
+        const f = (a, bb, c) => { if (A > 0) tri(a, c, bb); else tri(a, bb, c); };
+        f(e[0], e[1], R1); f(e[0], R1, R0); f(e[2], e[3], R0); f(e[2], R0, R1); f(e[3], e[0], R0); f(e[1], e[2], R1);
+      }
+    }
+    if (type === 2) {       // çekme çatı: içe çekilmiş ve yükseltilmiş halka
+      const rise = Math.min(2.8, Math.sqrt(Math.abs(A) / 2) * 0.2), k = 0.42, s = pos.length / 3;
+      for (let i = 0; i < n; i++) { V(p[2 * i], y1, p[2 * i + 1], rc, rf); V(p[2 * i] + (b.cx - p[2 * i]) * k, y1 + rise, p[2 * i + 1] + (b.cz - p[2 * i + 1]) * k, rc, rf * 1.05); }
+      for (let i = 0; i < n; i++) { const q = (i + 1) % n, a = s + 2 * i, c = s + 2 * q; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
+      const s2 = pos.length / 3, ip = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) { ip[2 * i] = p[2 * i] + (b.cx - p[2 * i]) * k; ip[2 * i + 1] = p[2 * i + 1] + (b.cz - p[2 * i + 1]) * k; V(ip[2 * i], y1 + rise, ip[2 * i + 1], rc, rf * 1.08); }
+      const e = earcut(ip); for (let i = 0; i < e.length; i += 3) tri(s2 + e[i], s2 + e[i + 2], s2 + e[i + 1]);
+    }
+    if (type === 0 || type > 2) {
+      const s = pos.length / 3; for (let i = 0; i < n; i++) V(p[2 * i], y1, p[2 * i + 1], rc, rf);
+      const e = earcut(p); for (let i = 0; i < e.length; i += 3) tri(s + e[i], s + e[i + 2], s + e[i + 1]);
+    }
+  }
+  return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
+}
+const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]], RY = [0.22, 0.17, 0.13, 0.1];
+function buildRoads(key, buf) {
+  const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
+  const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];
+  for (let k = 0; k < n; k++) {
+    const cls = dv.getUint8(o), w = dv.getUint8(o + 1) / 20, np = dv.getUint8(o + 2); o += 3;
+    const pts = []; for (let i = 0; i < np; i++) { pts.push([ox + dv.getUint16(o, true) * 0.08, oz + dv.getUint16(o + 2, true) * 0.08]); o += 4; }
+    const d = [pts[0]];     // ~9 m'de bir örnekle ki araziye otursun
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 9)); for (let q = 1; q <= m; q++) d.push([a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m]); }
+    const c = RC[cls], s = pos.length / 3;
+    for (let i = 0; i < d.length; i++) {
+      const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+      for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = ground(d[i][0], d[i][1]); pos.push(x, (gc < 0.3 ? 2.2 : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
+      if (i) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+    }
+  }
+  return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
+}
+onmessage = (e) => {
+  const m = e.data;
+  if (m.t === 'init') { M = m.meta; T = new Int16Array(m.terrain); WALL = M.palette.walls.map(hex); ROOF = M.palette.roofs.map(hex); }
+  else if (m.t === 'region') postMessage({ t: 'region', key: m.key, chunks: parseRegion(m.key, m.buf) });
+  else if (m.t === 'build') { const g = buildChunk(m.key, m.lite); postMessage({ t: 'chunk', key: m.key, lite: m.lite, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
+  else if (m.t === 'roads') { const g = buildRoads(m.key, m.buf); postMessage({ t: 'roads', key: m.key, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
+};
