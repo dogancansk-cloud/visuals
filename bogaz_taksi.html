@@ -2586,7 +2586,12 @@ async function init(){
       const st=window.BT&&BT.state();if(st)push(st)}});
   }catch(e){state='offline';render()}}
 async function signIn(provider){if(!auth){err=t('Bağlantı yok','Offline');return}err='';busy=true;render();
-  if(window.BTNATIVE){try{await BTNATIVE.signIn(provider==='apple'?'apple':'google');ev('login',{method:provider==='apple'?'apple':'google'})}catch(e){const m=String(e&&(e.message||e.code)||'');if(!/cancel|iptal|1001|12501/i.test(m))err=t('Giriş yapılamadı','Sign-in failed')}busy=false;render();return}
+  if(window.BTNATIVE){const meth=provider==='apple'?'apple':'google';try{await BTNATIVE.signIn(meth);ev('login',{method:meth})}catch(e){
+      // Hata kodunu her zaman göster: Android'de imza/ayar sorunları da "cancelled" diye dönebiliyor
+      const code=String(e&&e.code||'').slice(0,40),msg=String(e&&e.message||'').replace(/\s+/g,' ').slice(0,90),det=(code&&msg&&msg.indexOf(code)<0?code+': '+msg:(msg||code))||'?';
+      const userCancel=/1001|12501|canceled by user|user cancel/i.test(det)&&!/activity is cancel/i.test(det);
+      err=(userCancel?t('Giriş tamamlanmadı','Sign-in not completed'):t('Giriş yapılamadı','Sign-in failed'))+' · '+det;
+      ev('login_fail',{method:meth,code:det.slice(0,100)})}busy=false;render();return}
   const lm=$('nsLMsg');if(lm)lm.hidden=true;
   if(INAPP){openHint(true);ev('login_blocked',{why:'inapp'});busy=false;render();return}
   const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
