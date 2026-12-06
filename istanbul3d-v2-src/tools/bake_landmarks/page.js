@@ -1,9 +1,9 @@
 (() => {
   const M = window.__map, S = M.__scene;
   const V3 = M.__camera.position.constructor, M4 = M.__camera.matrixWorld.constructor;
-  const SKIP = ['ground', 'terrain', 'pilot', 'ctx', 'far', 'wm11-pads', 'wm14_bjk_land', 'wm14_hayd_yard', 'wm5ph'];
+  const SKIP = ['ground', 'terrain', 'pilot', 'ctx', 'far', 'wm11-pads', 'wm14_bjk_land', 'wm14_hayd_yard'];
   const LIN = ['aud:wall', 'aud:ytower', 'aqueduct-spans', 'halic-deck'];
-  const WN = ['matte', 'lead', 'wm13_fatih_domes', 'taksim_camii_hall', 'akaretler17b', 'x_asia_mosques', 'x_landmarks'];
+  const WN = ['matte', 'lead', 'wm13_fatih_domes', 'taksim_camii_hall', 'akaretler17b', 'x_asia_mosques', 'x_landmarks', 'wm5ph'];
   const WP = ['wm14_bjk_lm', 'kapalicarsi', 'taksim_maksem'];
   const FILL = ['b98068', 'a9a8a6', 'efe1bd', 'c8703c', 'cfc4b4', '8794a4'];
   const cls = (o) => {

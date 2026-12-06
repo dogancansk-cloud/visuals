@@ -33,7 +33,7 @@ for (i,j) in sorted(set(zip(ti,tj))):
     u,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.reshape(-1)
     nv=len(u); ni=len(inv)
     d=struct.pack('<IIff',nv,ni,ox,oz)+u[:,:3].astype('<u2').tobytes()+u[:,3:].astype(np.uint8).tobytes()
-    d+=b'\0'*((-len(d))%4)+inv.astype('<u4').tobytes()
+    d+=b'\0'*((-len(d))%4)+(inv.astype('<u2') if nv<65536 else inv.astype('<u4')).tobytes()
     open(OUT+'/lm_%d_%d.bin'%(i,j),'wb').write(d); idx.append([int(i),int(j),round(float(p[:,0].mean()),0),round(float(p[:,2].mean()),0),ni//3]); tot+=len(d); totv+=nv
 json.dump({'tile':T,'tiles':idx},open(OUT+'/index.json','w'),separators=(',',':'))
 print('tiles',len(idx),'bytes',tot,'verts',totv,'tris',sum(t[4] for t in idx))
