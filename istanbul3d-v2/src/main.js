@@ -33,8 +33,26 @@ controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGH
 const start = (Q.get('cam') || '').split(',').map(Number);
 if (start.length === 6 && start.every(isFinite)) { camera.position.set(start[0], start[1], start[2]); controls.target.set(start[3], start[4], start[5]); }
 else { controls.target.set(-200, 15, 1500); camera.position.set(-200 + 1500, 1900, 1500 + 2300); }
-scene.add(new THREE.HemisphereLight('#fff6ea', '#b29a80', 1.25));
-const sun = new THREE.DirectionalLight('#fff0d8', 1.9); sun.position.set(-0.55, 0.75, 0.38); scene.add(sun);
+// Güneş + gölge: gökten az dolgu ışığı, güçlü ve sıcak bir güneş; gölge haritası yalnız kamera durunca yenilenir (?shadow=0 kapatır)
+scene.add(new THREE.HemisphereLight('#dfe9ff', '#a58a6c', 0.5));
+const sun = new THREE.DirectionalLight('#ffe9c4', 2.9), SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
+sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+const SHADOW = Q.get('shadow') !== '0';
+if (SHADOW) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  sun.castShadow = true; sun.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+}
+let shT = 0, shKey = '';
+const shadowFit = () => {
+  if (!SHADOW) return;
+  const d = camera.position.distanceTo(controls.target), S = Math.min(2600, Math.max(260, d * 0.75)), c = sun.shadow.camera;
+  const tx = Math.round(controls.target.x / 8) * 8, tz = Math.round(controls.target.z / 8) * 8;
+  c.left = -S; c.right = S; c.top = S; c.bottom = -S; c.near = 100; c.far = 9000; c.updateProjectionMatrix();
+  sun.target.position.set(tx, 0, tz); sun.position.set(tx, 0, tz).addScaledVector(SUN, 4500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+  renderer.shadowMap.needsUpdate = true; M.__dirty = true;
+};
+const shadowSoon = (ms = 180) => { if (SHADOW) shT = performance.now() + ms; };
+M.__shadowFit = shadowFit; M.__sun = sun;
 
 // ---------- arazi ----------
 {
@@ -45,7 +63,7 @@ const sun = new THREE.DirectionalLight('#fff0d8', 1.9); sun.position.set(-0.55, 
   const tex = new THREE.TextureLoader().load(PHONE ? './data/ground_s.jpg' : './data/ground.jpg', () => { M.__dirty = true; });
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = PHONE ? 2 : 8;
   // doku z ekseninde alanın tamamını kaplar (TH/TW oranı d/w'ye eşit seçildi)
-  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); mesh.name = 'terrain'; scene.add(mesh);
+  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); mesh.name = 'terrain'; mesh.receiveShadow = true; scene.add(mesh);
 }
 // ---------- deniz ----------
 {
@@ -66,7 +84,7 @@ fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {
   const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
   const pal = ['#7f9a3e', '#93a84a', '#6f8c3a', '#a3b356', '#86963c'];
   for (let i = 0; i < n; i++) { const k = i * stepN * 4, s = a[k + 3]; m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[i % pal.length])); }
-  im.name = 'trees'; im.frustumCulled = false; scene.add(im); M.__trees = im; M.__dirty = true;
+  im.name = 'trees'; im.frustumCulled = false; im.castShadow = true; scene.add(im); M.__trees = im; M.__dirty = true;
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
@@ -83,9 +101,9 @@ worker.onmessage = (e) => {
   else if (m.t === 'chunk') {
     busy--; const c = chunks.get(m.key); if (!c) return; c.pending = false;
     if (c.mesh) { stats.tris -= c.mesh.geometry.index.count / 3; scene.remove(c.mesh); c.mesh.geometry.dispose(); }
-    c.mesh = new THREE.Mesh(mk(m), bmat); c.mesh.name = 'b'; c.lod = m.lite ? 0 : 1; scene.add(c.mesh);
+    c.mesh = new THREE.Mesh(mk(m), bmat); c.mesh.name = 'b'; c.lod = m.lite ? 0 : 1; c.mesh.castShadow = c.mesh.receiveShadow = true; scene.add(c.mesh); shadowSoon(400);
     stats.tris += m.idx.length / 3; stats.builds++; M.__dirty = true; progress(); schedule();
-  } else if (m.t === 'roads') { const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; scene.add(r); M.__dirty = true; }
+  } else if (m.t === 'roads') { const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; r.receiveShadow = true; scene.add(r); M.__dirty = true; }
 };
 const byDist = (keys, f) => keys.map((k) => { const [a, b] = k.split('_').map(Number); return [k, Math.hypot(meta.x0 + (a + 0.5) * f - controls.target.x, meta.z0 + (b + 0.5) * f - controls.target.z)]; }).sort((p, q) => p[1] - q[1]).map((p) => p[0]);
 (async () => { for (const k of byDist(meta.regions, meta.reg)) { const buf = await (await fetch(`./data/b_${k}.bin`)).arrayBuffer(); worker.postMessage({ t: 'region', key: k, buf }, [buf]); } })();
@@ -122,14 +140,14 @@ fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
       const mesh = new THREE.Mesh(g, lmMat); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
-      scene.add(mesh); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
+      mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
     } catch (e) { console.warn('lm', t, e); }
   }
   M.__lmReady = true;
 }).catch((e) => console.warn('lm index', e));
 
 // ---------- döngü: yalnız bir şey değişince çiz ----------
-controls.addEventListener('change', () => { M.__dirty = true; });
+controls.addEventListener('change', () => { M.__dirty = true; shadowSoon(); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); M.__dirty = true; });
 let lastSched = 0, frames = 0;
 function loop(now) {
@@ -137,6 +155,7 @@ function loop(now) {
   controls.update();
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
+  if (shT && now > shT) { shT = 0; shadowFit(); }
   if (now - lastSched > 250) { lastSched = now; schedule(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); M.__frames = ++frames;
