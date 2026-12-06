@@ -33,7 +33,21 @@ function gridH(T, x, z) {
   return (h[j * n + i] * (1 - u) + h[j * n + i + 1] * u) * (1 - v) + (h[(j + 1) * n + i] * (1 - u) + h[(j + 1) * n + i + 1] * u) * v;
 }
 const inT = (T, x, z, m = 0) => x >= T.x0 + m && z >= T.z0 + m && x <= T.x0 + T.step * (T.nx - 1) - m && z <= T.z0 + T.step * (T.nz - 1) - m;
+// İstanbul 3D v2 haritası (istanbul3d-v2/): arazi, binalar ve simge yapılar oradan alınır
+const V2 = path.resolve(HERE, '../../istanbul3d-v2/data'), V2M = J(`${V2}/meta.json`);
+const V2T = (() => { const b = fs.readFileSync(`${V2}/terrain.bin`); return new Int16Array(b.buffer, b.byteOffset, b.length / 2); })();
+const v2H = (x, z) => {
+  const fx = Math.min(Math.max((x - V2M.x0) / V2M.step, 0), V2M.nx - 1.001), fz = Math.min(Math.max((z - V2M.z0) / V2M.step, 0), V2M.nz - 1.001);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, n = V2M.nx, a = V2T[j * n + i] / 10, b = V2T[j * n + i + 1] / 10, c = V2T[(j + 1) * n + i] / 10, d = V2T[(j + 1) * n + i + 1] / 10;
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); // haritadaki üçgenlemeyle aynı
+};
 function Hraw(x, z) {
+  // v2 haritasının kapsadığı yerde onun arazisi (abartısız); dışında eski arazi, 300 m'de karışır
+  const dv = Math.min(x - V2M.x0, z - V2M.z0, V2M.x0 + V2M.w - x, V2M.z0 + V2M.d - z);
+  if (dv >= 300) return Math.max(0, v2H(x, z));
+  const old = HrawOld(x, z); if (dv <= 0) return old; const k = dv / 300; return old * (1 - k) + Math.max(0, v2H(x, z)) * k;
+}
+function HrawOld(x, z) {
   let h = gridH(T3, x, z);
   if (inT(T1, x, z)) { // 60 m ana arazi; kenarında veri zayıf, 400 m'de uzak araziye karışır
     const d = Math.min(x - T1.x0, z - T1.z0, T1.x0 + T1.step * (T1.nx - 1) - x, T1.z0 + T1.step * (T1.nz - 1) - z);
@@ -65,7 +79,7 @@ const lmPos = {};
   const pads = [];
   for (const [id, r] of Object.entries(PR)) { const f = path.resolve(MAP, `../models/${id}.anchor.json`); if (!fs.existsSync(f)) continue; const a = J(f); pads.push([(a.anchor.lon - lo0) * kx0, -(a.anchor.lat - la0) * 110574, r, r > 20 ? 30 : 10]); lmPos[id] = pads[pads.length - 1]; }
   { const L = scene.landmarks.find((l) => l.id === 'suleymaniye'); if (L) { pads.push([L.label[0], L.label[1], 85, 30]); lmPos.suleymaniye = pads[pads.length - 1]; } }
-  for (const [x, z, r, bl] of pads) {
+  for (const [x, z, r, bl] of []) { void pads; // v2 haritasının simge yapıları kendi arazisine oturtulmuş: zemin düzlenmez
     const ci = Math.round((x - GX0) / STEP), cj = Math.round((z - GZ0) / STEP), n = Math.ceil((r + bl) / STEP);
     const h0 = H[cj * NX + ci];
     for (let j = Math.max(0, cj - n); j <= Math.min(NZ - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(NX - 1, ci + n); i++) {
@@ -309,7 +323,36 @@ const sampleF = (x, z) => sampleG(x, z); // artık düzleştirilmiş ızgara
 const removePts = world.remove;
 const pip = (r, x, z) => { let c = false; for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) if ((r[a + 1] > z) !== (r[b + 1] > z) && x < (r[b] - r[a]) * (z - r[a + 1]) / (r[b + 1] - r[a + 1]) + r[a]) c = !c; return c; };
 const blds = [];
-const src = [...scene.buildings.filter((b) => !(b.p[0] && b.p[0][0] && inZone(b.p[0][0][0], b.p[0][0][1]) && !inScene(b.p[0][0][0], b.p[0][0][1]))), ...bjk.buildings];
+// Kaynak: v2 haritasının binaları (taban alanı, yükseklik, renk). Eski haritadaki eşi bulunursa (aynı yerde, benzer alan)
+// çatı biçimi ve cephe tarzı ondan alınır; bulunamazsa taban alanından türetilir.
+const src = (() => {
+  const areaR = (r) => { let a = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; a += r[i] * r[j + 1] - r[j] * r[i + 1]; } return Math.abs(a / 2); };
+  const cen = (r) => { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } return [x / (r.length / 2), z / (r.length / 2)]; };
+  const OG = new Map();
+  for (const b of [...scene.buildings, ...bjk.buildings]) { const e = b.p?.[0]?.[0]; if (!e || e.length < 6) continue; const [x, z] = cen(e), k = `${Math.floor(x / 8)},${Math.floor(z / 8)}`; (OG.get(k) || OG.set(k, []).get(k)).push([x, z, areaR(e), b]); }
+  const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  // en küçük alanlı çevre dikdörtgeni: [merkez x, z, açı, boy, en]
+  const obb = (r) => { let best = null; const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; let ux = r[2 * j] - r[2 * i], uz = r[2 * j + 1] - r[2 * i + 1]; const l = Math.hypot(ux, uz); if (l < 0.5) continue; ux /= l; uz /= l; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let q = 0; q < n; q++) { const a = r[2 * q] * ux + r[2 * q + 1] * uz, b = -r[2 * q] * uz + r[2 * q + 1] * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); } const A = (a1 - a0) * (b1 - b0); if (!best || A < best[0]) best = [A, ux, uz, a0, a1, b0, b1]; } if (!best) return null; let [A, ux, uz, a0, a1, b0, b1] = best; let L = a1 - a0, W = b1 - b0; const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2, cx = ca * ux - cb * uz, cz = ca * uz + cb * ux; let ang = Math.atan2(uz, ux); if (W > L) { [L, W] = [W, L]; ang += Math.PI / 2; } return [cx, cz, ang, L, W, A]; };
+  const out = []; let matched = 0, total = 0;
+  for (const key of V2M.regions) {
+    const [rx, rz] = key.split('_').map(Number), ox = V2M.x0 + rx * V2M.reg - 200, oz = V2M.z0 + rz * V2M.reg - 200;
+    const buf = fs.readFileSync(`${V2}/b_${key}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length), n = dv.getUint32(0, true); let o = 4;
+    for (let k = 0; k < n; k++) {
+      const nv = dv.getUint8(o), flags = dv.getUint8(o + 1), wall = dv.getUint8(o + 2), roof = dv.getUint8(o + 3), h = dv.getUint16(o + 4, true) / 10; o += 8;
+      const ring = []; for (let i = 0; i < nv; i++) { ring.push(Math.round((ox + dv.getUint16(o, true) * 0.04) * 10) / 10, Math.round((oz + dv.getUint16(o + 2, true) * 0.04) * 10) / 10); o += 4; }
+      if (nv < 3) continue; const [cx, cz] = cen(ring);
+      if (cx < GX0 + 20 || cz < GZ0 + 20 || cx > GX0 + (NX - 1) * STEP - 20 || cz > GZ0 + (NZ - 1) * STEP - 20) continue;
+      total++; const A = areaR(ring); if (A < 6) continue;
+      let m = null, md = 3.5; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = OG.get(`${Math.floor(cx / 8) + a},${Math.floor(cz / 8) + c}`); if (l) for (const q of l) { const d = Math.hypot(q[0] - cx, q[1] - cz); if (d < md && q[2] > A * 0.85 && q[2] < A * 1.18) { md = d; m = q[3]; } } }
+      if (m) { matched++; out.push({ ...m, h: Math.max(3, h) }); continue; } // eski bina: biçimi aynen, yüksekliği v2'den
+      const type = flags & 7, b = { p: [[ring]], h: Math.max(3, h), m: 0, e: 1, w: wall % 9, r: roof < 7 ? roof : Math.floor(hsh(cx, cz, 1) * 6), g: hsh(cx, cz, 2) < 0.22 ? 1 : 0, c: 0, k: 4, hip: null };
+      if (type !== 0 && h < 22) { const q = obb(ring); if (q && A > q[5] * 0.72 && q[4] > 3 && nv <= 14) { b.k = type === 1 ? (hsh(cx, cz, 3) < 0.6 ? 1 : 2) : 2; b.hip = [q[0], q[1], +q[2].toFixed(3), +q[3].toFixed(1), +q[4].toFixed(1), +Math.min(3.4, q[4] * 0.3).toFixed(1)].map((v, i) => (i < 2 ? Math.round(v * 10) / 10 : v)); } }
+      out.push(b);
+    }
+  }
+  log(`v2 haritasından ${out.length} bina (ızgara içinde ${total}; ${matched} tanesinin biçimi eski haritadaki eşinden)`);
+  return out;
+})();
 let dropped = 0;
 // eski haritanın gizleme listeleri: köprü üstü, Taksim meydanı, yer altı (metro kutuları), çift kayıt / deniz içi
 const hide = [];
@@ -326,7 +369,7 @@ const onRoad = (ext) => {
   }
   return false;
 };
-let hidden = 0, roadHit = 0, roadArea = 0, seaDrop = 0, spDrop = 0;
+let hidden = 0, roadHit = 0, roadArea = 0, seaDrop = 0, spDrop = 0, plazaDrop = 0;
 const SULEY = (scene.landmarks.find((l) => l.id === 'suleymaniye')?.prims || []).filter((q) => q.t === 'prism' || q.t === 'pave').map((q) => q.p[0][0]);
 // ---------- özel modelle çizilen büyük yapılar (eski haritanın verisinden): camiler, çarşılar, saraylar, Yedikule ----------
 const JJ = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -369,14 +412,13 @@ for (const b of src) {
   for (const poly of b.p) for (let i = 0; i < poly[0].length; i += 2) { const h = sampleF(poly[0][i], poly[0][i + 1]); mn = Math.min(mn, h); mx = Math.max(mx, h); cx += poly[0][i]; cz += poly[0][i + 1]; n++; }
   cx /= n; cz /= n;
   if (isWater(cx, cz)) { seaDrop++; continue; } // denizin içinde kalan bina
-  if (SULEY.some((ring) => pip(ring, cx, cz))) { seaDrop++; continue; } // Süleymaniye külliyesi ayrı modelle çizilir
-  if (SP.rings.some((ring) => pip(ring, cx, cz))) { spDrop++; continue; } // özel modeli olan yapı
-  if (Object.entries({ ayasofya: 45, sultanahmet: 50, yenicami: 34, rustempasa: 16, galata: 8, nusretiye: 14, ayatriada: 14, stantoine: 20 }).some(([id, rr]) => lmPos[id] && Math.hypot(cx - lmPos[id][0], cz - lmPos[id][1]) < rr)) { seaDrop++; continue; } // anıt modelinin içinde kalan sıradan bina
+  { let a2 = 0; for (let i = 0; i < ext.length; i += 2) { const j = (i + 2) % ext.length; a2 += ext[i] * ext[j + 1] - ext[j] * ext[i + 1]; } // meydanın ortasında tek başına duran küçük bina (veri artığı) çizilmez
+    if (Math.abs(a2 / 2) < 450 && KIND[Math.round((cz - GZ0) / STEP) * NX + Math.round((cx - GX0) / STEP)] === 3) { plazaDrop++; continue; } }
   const base = mn - 0.4; // temel zemine gömülür, havada kalmaz
   const eave = Math.max((mn + mx) / 2 + b.h, mx + 2.6); // yokuş üstü tarafta da en az bir kat
   blds.push({ b, cx, cz, base, eave });
 }
-log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, özel modelin yerinde ${spDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
+log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, meydan ortasında ${plazaDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
 
 // ---------- yol genişliği: binalar arasındaki gerçek boşluğa göre daralt ----------
 // Veri genişliği dar sokaklarda gerçek aralıktan fazla; binalar yola taşıyordu. Her yol noktasında en yakın duvara uzaklık ölçülür.
@@ -497,6 +539,81 @@ const audit = {};
   audit.roads = { suUstundeNokta: wet, dikNokta: steep, enDik: +worst.toFixed(2), kopruUcuBasamak: step, dikYollar: steepList.sort((a, b) => b[0] - a[0]).slice(0, 12) };
 }
 // ---------- yollar ----------
+// ---------- simge yapılar: v2 haritasının pişirilmiş modelleri (istanbul3d-v2/data/lm) ----------
+// Olduğu gibi alınır; yalnız araç yolunun üstüne denk gelen parçaları kesilir (yol her zaman açık kalır) ve
+// araba boyundaki kısımlarından çarpışma duvarları çıkarılır. Çıktı: data/lm/ (aynı karo düzeni) + lmc_*.bin (duvarlar)
+const LMC = 1, LMW = Math.ceil(((NX - 1) * STEP) / LMC), LMH = Math.ceil(((NZ - 1) * STEP) / LMC), LMOCC = new Uint8Array(LMW * LMH);
+const lmAt = (x, z, r = 0) => { const i = Math.floor((x - GX0) / LMC), j = Math.floor((z - GZ0) / LMC); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < LMW && jj < LMH && LMOCC[jj * LMW + ii]) return true; } return false; };
+{
+  const ix = J(`${V2}/lm/index.json`), outDir = `${OUT}/lm`; fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
+  // köprü noktaları: güverte yüksekliğiyle
+  const BR = []; for (const r of R) if (r.bridge) r.pts.forEach(([x, z], i) => BR.push([x, z, r.hw ? r.hw[i] : r.w[1] / 2, r.h[i]]));
+  const BG = new Map(); for (const b of BR) { const k = `${Math.floor(b[0] / 40)},${Math.floor(b[1] / 40)}`; (BG.get(k) || BG.set(k, []).get(k)).push(b); }
+  const bridgeNear = (x, z) => { let best = null, bd = 30; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = BG.get(`${Math.floor(x / 40) + a},${Math.floor(z / 40) + c}`); if (l) for (const b of l) { const d = Math.hypot(b[0] - x, b[1] - z); if (d < bd) { bd = d; best = [d, b[2], b[3]]; } } } return best; };
+  /** bu nokta yol yüzeyinin içinde mi (y: parçanın en yüksek noktası) */
+  const onRoadAt = (x, y, z) => {
+    const b = bridgeNear(x, z); if (b && b[0] < b[1] + 1.2) return y > b[2] - 1.3 && y < b[2] + 7; // köprüde: güvertenin altındaki ayaklar kalır
+    const nr = roadNear(x, z, 16); if (!nr || nr[3]) return false;
+    return nr[0] < nr[1] - 0.15 && y < sampleF(x, z) + 6.5; // üstten geçen kemer/kapı kalır
+  };
+  let triIn = 0, triOut = 0, cutN = 0, segN = 0; const tilesOut = [];
+  for (const t of ix.tiles) {
+    const buf = fs.readFileSync(`${V2}/lm/lm_${t[0]}_${t[1]}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length);
+    const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
+    let o = 16; const pos = new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + nv * 6)); o += nv * 6; const col = buf.subarray(o, o + nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
+    const idx = nv < 65536 ? new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 2)) : new Uint32Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 4));
+    const P = (i) => [ox + pos[3 * i] * 0.05, pos[3 * i + 1] * 0.05 - 60, oz + pos[3 * i + 2] * 0.05];
+    const keep = []; // [x,y,z ×3, r,g,b ×3] üçgenler
+    const emit = (A, B, C, ca, cb, cc, depth) => {
+      const cx = (A[0] + B[0] + C[0]) / 3, cz = (A[2] + B[2] + C[2]) / 3, ymax = Math.max(A[1], B[1], C[1]);
+      const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
+      const nr = roadNear(cx, cz, 16), br = bridgeNear(cx, cz), close = (nr && nr[0] < nr[1] + e) || (br && br[0] < br[1] + 1.2 + e);
+      if (!close) { keep.push(A, B, C, ca, cb, cc); return; }
+      if (e > 2.2 && depth < 7) { // yolun kenarında tam kesilsin diye küçük parçalara böl (en uzun kenardan)
+        const dAB = Math.hypot(A[0] - B[0], A[2] - B[2]), dBC = Math.hypot(B[0] - C[0], B[2] - C[2]), dCA = Math.hypot(C[0] - A[0], C[2] - A[2]);
+        const mid = (U, V) => [(U[0] + V[0]) / 2, (U[1] + V[1]) / 2, (U[2] + V[2]) / 2], mc = (u, v) => [(u[0] + v[0]) >> 1, (u[1] + v[1]) >> 1, (u[2] + v[2]) >> 1];
+        if (dAB >= dBC && dAB >= dCA) { const M = mid(A, B), m = mc(ca, cb); emit(A, M, C, ca, m, cc, depth + 1); emit(M, B, C, m, cb, cc, depth + 1); }
+        else if (dBC >= dCA) { const M = mid(B, C), m = mc(cb, cc); emit(A, B, M, ca, cb, m, depth + 1); emit(A, M, C, ca, m, cc, depth + 1); }
+        else { const M = mid(C, A), m = mc(cc, ca); emit(A, B, M, ca, cb, m, depth + 1); emit(M, B, C, m, cb, cc, depth + 1); }
+        return;
+      }
+      if (onRoadAt(cx, ymax, cz)) { cutN++; return; }
+      keep.push(A, B, C, ca, cb, cc);
+    };
+    for (let k = 0; k < ni; k += 3) { const a = idx[k], b = idx[k + 1], c = idx[k + 2]; triIn++; emit(P(a), P(b), P(c), [col[3 * a], col[3 * a + 1], col[3 * a + 2]], [col[3 * b], col[3 * b + 1], col[3 * b + 2]], [col[3 * c], col[3 * c + 1], col[3 * c + 2]], 0); }
+    // doluluk: araba boyundaki (zeminden 0,5–3,2 m) kısımlar
+    for (let k = 0; k < keep.length; k += 6) {
+      const A = keep[k], B = keep[k + 1], C = keep[k + 2], ymin = Math.min(A[1], B[1], C[1]), ymax = Math.max(A[1], B[1], C[1]);
+      const g = sampleF((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3); if (ymin > g + 3.2 || ymax < g + 0.5) continue;
+      const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2])), n = Math.max(1, Math.ceil(e / 0.6));
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+        const a = u / n, b = v / n, c = 1 - a - b, y = A[1] * a + B[1] * b + C[1] * c; if (y < g + 0.5 || y > g + 3.2) continue;
+        const x = A[0] * a + B[0] * b + C[0] * c, z = A[2] * a + B[2] * b + C[2] * c, i = Math.floor((x - GX0) / LMC), j = Math.floor((z - GZ0) / LMC);
+        if (i >= 0 && j >= 0 && i < LMW && j < LMH) LMOCC[j * LMW + i] = 1;
+      }
+    }
+    // karo dosyası (kaynakla aynı biçim; indis her zaman 32 bit)
+    const vmap = new Map(), vp = [], vc = [], vi = [];
+    for (let k = 0; k < keep.length; k += 6) for (let q = 0; q < 3; q++) {
+      const V = keep[k + q], c = keep[k + 3 + q], qx = Math.max(0, Math.min(65535, Math.round((V[0] - ox) / 0.05))), qy = Math.max(0, Math.min(65535, Math.round((V[1] + 60) / 0.05))), qz = Math.max(0, Math.min(65535, Math.round((V[2] - oz) / 0.05)));
+      const key = `${qx},${qy},${qz},${c[0]},${c[1]},${c[2]}`; let id = vmap.get(key); if (id === undefined) { id = vp.length / 3; vmap.set(key, id); vp.push(qx, qy, qz); vc.push(c[0], c[1], c[2]); } vi.push(id);
+    }
+    const n2 = vp.length / 3; let size = 16 + n2 * 6 + n2 * 3; size += (4 - (size % 4)) % 4; const io = size; size += vi.length * 4;
+    const ob = Buffer.alloc(size); ob.writeUInt32LE(n2, 0); ob.writeUInt32LE(vi.length, 4); ob.writeFloatLE(ox, 8); ob.writeFloatLE(oz, 12);
+    for (let k = 0; k < vp.length; k++) ob.writeUInt16LE(vp[k], 16 + k * 2); for (let k = 0; k < vc.length; k++) ob[16 + n2 * 6 + k] = vc[k]; for (let k = 0; k < vi.length; k++) ob.writeUInt32LE(vi[k], io + k * 4);
+    fs.writeFileSync(`${outDir}/lm_${t[0]}_${t[1]}.bin`, ob); triOut += vi.length / 3; tilesOut.push([t[0], t[1], t[2], t[3], n2]);
+  }
+  // çarpışma duvarları: dolu hücrelerin açık kenarları (yol içindeki hücreler boşaltılır), 500 m'lik parçalarda
+  for (let j = 0; j < LMH; j++) for (let i = 0; i < LMW; i++) { if (!LMOCC[j * LMW + i]) continue; const x = GX0 + (i + 0.5) * LMC, z = GZ0 + (j + 0.5) * LMC, nr = roadNear(x, z, 16); if (nr && !nr[3] && nr[0] < nr[1] + 0.3) LMOCC[j * LMW + i] = 0; }
+  const CS = 500, segs = new Map(); const push = (x0, z0, x1, z1) => { const k = `${Math.floor(((x0 + x1) / 2) / CS)}_${Math.floor(((z0 + z1) / 2) / CS)}`; (segs.get(k) || segs.set(k, []).get(k)).push(x0, z0, x1, z1); segN++; };
+  const occ = (i, j) => i >= 0 && j >= 0 && i < LMW && j < LMH && LMOCC[j * LMW + i] === 1;
+  for (let j = 0; j <= LMH; j++) { let st = -1, side = 0; for (let i = 0; i <= LMW; i++) { const s2 = i < LMW && occ(i, j) !== occ(i, j - 1) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + st * LMC, GZ0 + j * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = i; } } }
+  for (let i = 0; i <= LMW; i++) { let st = -1, side = 0; for (let j = 0; j <= LMH; j++) { const s2 = j < LMH && occ(i, j) !== occ(i - 1, j) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + i * LMC, GZ0 + st * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = j; } } }
+  const chunksC = []; for (const [k, a] of segs) { fs.writeFileSync(`${outDir}/lmc_${k}.bin`, Buffer.from(new Float32Array(a).buffer)); chunksC.push(k); }
+  fs.writeFileSync(`${outDir}/index.json`, JSON.stringify({ note: 'Kaynak: istanbul3d-v2/data/lm (eski haritadan pişirilmiş simge yapılar). Yol üstündeki parçalar kesildi. tiles: [i, j, merkez x, z, köşe sayısı]; walls: 500 m parçalarda çarpışma kenarları (x0,z0,x1,z1 float32)', tile: ix.tile, tiles: tilesOut, wallChunk: CS, walls: chunksC }));
+  audit.simgeYapilar = { ucgen: triIn, kesimSonrasi: triOut, yoldanKesilen: cutN, carpismaKenari: segN };
+  log(`simge yapılar: ${ix.tiles.length} karo, ${triIn} üçgen → ${triOut} (yol üstünden ${cutN} parça kesildi), ${segN} çarpışma kenarı`);
+}
 const roadsOut = R.map((r) => {
   // köprü değilse OSM noktaları yeterli (oyun 5 m'ye kendisi böler); köprüde güverte profili için 5 m noktalar
   const src = r.bridge || r.hw ? r.pts.flat() : r.w[5];
@@ -512,7 +629,7 @@ const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
     let [x, z] = L; if (isWater(x, z)) { sea++; continue; }
     const nr = roadNear(x, z, 12);
     if (nr && !nr[3] && nr[0] < nr[1] + 0.5) { const d = nr[0] || 0.01, k = (nr[1] + 0.7) / d; x = nr[4] + (x - nr[4]) * k; z = nr[5] + (z - nr[5]) * k; moved++; const n2 = roadNear(x, z, 12); if (n2 && n2[0] < n2[1] + 0.3) { inB++; continue; } }
-    if (inBuilding(x, z)) { inB++; continue; }
+    if (inBuilding(x, z) || lmAt(x, z, 1)) { inB++; continue; }
     lampsOut.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, ...L.slice(2)]);
   }
   audit.lambalar = { toplam: world.lamps.length, denizde: sea, binaIcindeVeyaYolda: inB, kaldirimaItilen: moved, kalan: lampsOut.length }; }
@@ -522,7 +639,7 @@ const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
   const lampG = new Map(); for (const L of lampsOut) { const k = `${Math.floor(L[0] / 6)},${Math.floor(L[1] / 6)}`; (lampG.get(k) || lampG.set(k, []).get(k)).push(L); }
   const nearLamp = (x, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = lampG.get(`${Math.floor(x / 6) + a},${Math.floor(z / 6) + b}`); if (l) for (const L of l) if (Math.hypot(L[0] - x, L[1] - z) < 2.2) return true; } return false; };
   const free = (x, z, r) => {
-    if (isWater(x, z) || nearLamp(x, z)) return false;
+    if (isWater(x, z) || nearLamp(x, z) || lmAt(x, z, 1)) return false;
     for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { if (inBuilding(x + a, z + b)) return false; }
     if (SP.rings.some((ring) => pip(ring, x, z))) return false;
     const nr = roadNear(x, z, 14); if (nr && nr[0] < nr[1] + 0.35 + r * 0.5) return false;
@@ -565,7 +682,7 @@ log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`)
 // ---------- ağaçlar ----------
 {
   const T0 = [...scene.trees, ...bjk.trees]; let tSea = 0, tRoad = 0, tBld = 0;
-  const T = T0.filter((t) => { if (isWater(t[0], t[1]) || (SD[Math.round((t[1] - GZ0) / STEP) * NX + Math.round((t[0] - GX0) / STEP)] ?? 99) < 1.5) { tSea++; return false; } const nr = roadNear(t[0], t[1], 12); if (nr && nr[0] < nr[1] + 0.6) { tRoad++; return false; } if (inBuilding(t[0], t[1])) { tBld++; return false; } return true; });
+  const T = T0.filter((t) => { if (isWater(t[0], t[1]) || (SD[Math.round((t[1] - GZ0) / STEP) * NX + Math.round((t[0] - GX0) / STEP)] ?? 99) < 1.5) { tSea++; return false; } const nr = roadNear(t[0], t[1], 12); if (nr && nr[0] < nr[1] + 0.6) { tRoad++; return false; } if (inBuilding(t[0], t[1]) || lmAt(t[0], t[1], 1)) { tBld++; return false; } return true; });
   audit.agaclar = { toplam: T0.length, denizdeVeyaRihtimda: tSea, yolda: tRoad, binaIcinde: tBld, kalan: T.length };
   const buf = Buffer.alloc(T.length * 10);
   T.forEach((t, i) => { buf.writeFloatLE(t[0], i * 10); buf.writeFloatLE(t[1], i * 10 + 4); buf.writeUInt8(Math.min(255, Math.round((t[2] ?? 1) * 100)), i * 10 + 8); buf.writeUInt8(t[3] ?? 0, i * 10 + 9); });

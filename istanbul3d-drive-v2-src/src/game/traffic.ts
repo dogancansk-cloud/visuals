@@ -25,8 +25,8 @@ const KIND = [
 const PANTS = ['#2b3550', '#30343c', '#1e1e1e', '#5a5146', '#6b6f78', '#3d4a5c', '#7a6a55', '#22303f'];
 const CLOTH = ['#2d4a7a', '#7a2d2d', '#3d3d3d', '#d9d2c3', '#5b7a3a', '#a86b2d', '#6b4a8a', '#c94f3d', '#1e1e1e', '#8fa8c8', '#e6e1d6'];
 
-interface Agent { way: Way; dir: 1 | -1; s: number; v: number; lane: number; kind: number; col: THREE.Color; x: number; y: number; z: number; yaw: number; stun: number; honk: number; len: number; alive: boolean; ob: Obstacle; pitch: number; ox: number; oz: number; sf: number; brk: number; pedWait: number; nx: { w: number; end: number } | null; left: boolean; yieldT: number; stuckT: number }
-interface Ped { way: Way; dir: 1 | -1; s: number; side: number; v: number; ex: number; ez: number; tx: number; tz: number; hold: number; ox: number; oz: number; x: number; y: number; z: number; yaw: number; ph: number; col: THREE.Color; col2: THREE.Color; variant: number; alive: boolean; wait: number; sc: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number }
+interface Agent { way: Way; dir: 1 | -1; s: number; v: number; lane: number; kind: number; col: THREE.Color; x: number; y: number; z: number; yaw: number; stun: number; honk: number; len: number; alive: boolean; ob: Obstacle; pitch: number; ox: number; oz: number; sf: number; brk: number; pedWait: number; nx: { w: number; end: number } | null; left: boolean; yieldT: number; stuckT: number; roll: number; ghostT: number; atRed: boolean }
+interface Ped { way: Way; dir: 1 | -1; s: number; side: number; v: number; ex: number; ez: number; tx: number; tz: number; hold: number; ox: number; oz: number; x: number; y: number; z: number; yaw: number; ph: number; col: THREE.Color; col2: THREE.Color; variant: number; alive: boolean; wait: number; sc: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number; chk: number }
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const BRAKE = new THREE.Color(1.6, 0.12, 0.06), TAILC = new THREE.Color(0.5, 0.03, 0.02);
@@ -104,7 +104,7 @@ export class Traffic {
       const rk = Math.random(); let kind = rk < 0.17 ? 2 : rk < 0.27 ? 3 : rk < 0.34 ? 4 : rk < 0.45 ? 5 : rk < 0.52 ? 1 : 0;
       if (kind === 1 && w.code > 3) kind = 0; if (kind === 4 && w.code > 5) kind = 3; const K = KIND[kind];
       const ag: Agent = a || ({} as Agent);
-      Object.assign(ag, { way: w, dir, s, v: SPEED[w.code] * 0.7, lane: this.laneOff(w) + (kind === 5 ? 0.5 : 0), kind, col: new THREE.Color(this.rnd(K.colors)), stun: 0, honk: 0, len: K.len, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, ox: 0, oz: 0, brk: 0, pedWait: 0, sf: (0.85 + Math.random() * 0.3) * K.sf, nx: null, left: false, yieldT: 0, stuckT: 0 });
+      Object.assign(ag, { way: w, dir, s, v: SPEED[w.code] * 0.7, lane: this.laneOff(w) + (kind === 5 ? 0.5 : 0), kind, col: new THREE.Color(this.rnd(K.colors)), stun: 0, honk: 0, len: K.len, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, ox: 0, oz: 0, brk: 0, pedWait: 0, sf: (0.85 + Math.random() * 0.3) * K.sf, nx: null, left: false, yieldT: 0, stuckT: 0, roll: 0, ghostT: 0, atRed: false });
       { const ps = this.pose(w, s, dir, ag.lane); ag.x = ps.x; ag.z = ps.z; ag.yaw = Math.atan2(ps.dx, ps.dz); }
       ag.ob = { x: ag.x, z: ag.z, r: K.r, vx: 0, vz: 0, hit: () => { ag.stun = 2.5; ag.v = 0; } };
       return ag;
@@ -145,9 +145,9 @@ export class Traffic {
       if (a.stun > 0) { a.stun -= dt; target = 0; }
       // kavşak / ışık
       const rem = w.len - a.s, nodeId = a.dir === 1 ? w.b : w.a;
-      const sd = this.sig.stopDist(nodeId);
+      const sd = this.sig.stopDist(nodeId); a.atRed = false;
       if (sd > 0) {
-        const L = this.sig.state(nodeId, w.i); const toStop = rem - sd;
+        const L = this.sig.state(nodeId, w.i); const toStop = rem - sd; a.atRed = L !== 'g' && toStop > -1 && toStop < 60;
         if (L !== 'g' && toStop > -1 && !(L === 'y' && toStop < a.v * 0.9)) target = Math.min(target, Math.max(0, Math.sqrt(Math.max(0, 2 * 3.5 * (toStop - 1)))));
         else if (L === 'g' && toStop > -1 && toStop < 16) {
           if (!a.nx && !a.left) this.pickNext(a);
@@ -178,9 +178,13 @@ export class Traffic {
         const lat = Math.abs(-dx * me.dz + dz * me.dx); if (lat > 2.2) return;
         gapMin = Math.min(gapMin, along - len / 2 - a.len / 2);
       };
-      for (const b of this.cars) if (b !== a && b.alive && Math.abs(b.x - me.x) < 32 && Math.abs(b.z - me.z) < 32) look(b.x, b.z, b.len);
+      // kilit çözücü: 30 sn'dir (kırmızıda değilken) kıpırdayamayan araç birkaç saniye öndeki araç/tramvayı yok sayıp ilerler
+      if (a.ghostT > 0) a.ghostT -= dt; else if (a.stuckT > 30 && !a.atRed) { a.ghostT = 5; a.stuckT = 0; }
+      const ghost = a.ghostT > 0;
+      if (!ghost) for (const b of this.cars) if (b !== a && b.alive && Math.abs(b.x - me.x) < 32 && Math.abs(b.z - me.z) < 32) look(b.x, b.z, b.len);
       look(px, pz, 4.4);
-      for (let i = 0; i < this.blockers.length; i += 2) if (Math.abs(this.blockers[i] - me.x) < 34 && Math.abs(this.blockers[i + 1] - me.z) < 34) look(this.blockers[i], this.blockers[i + 1], 9.6);
+      // tramvay vagonları (x, z, yön x, yön z): karşıdan gelen tramvay kendi rayında geçer, engel sayılmaz
+      if (!ghost) for (let i = 0; i < this.blockers.length; i += 4) if (Math.abs(this.blockers[i] - me.x) < 34 && Math.abs(this.blockers[i + 1] - me.z) < 34) { const bv = this.blockers[i + 2] * me.dx + this.blockers[i + 3] * me.dz; if (bv < -0.3) continue; look(this.blockers[i], this.blockers[i + 1], 9.6); }
       // yayaya dur: şeridin içinde, önünde yaya varsa (en çok 6 sn bekler, sonra yavaşça ilerler)
       if (a.pedWait < 6) { let ped = false; for (const p of this.peds) { if (!p.alive || Math.abs(p.x - me.x) > 16 || Math.abs(p.z - me.z) > 16) continue; const dx = p.x - me.x, dz = p.z - me.z, along = dx * me.dx + dz * me.dz; if (along <= a.len / 2 || along > 14 + a.len / 2) continue; if (Math.abs(-dx * me.dz + dz * me.dx) > 1.35) continue; gapMin = Math.min(gapMin, along - a.len / 2 - 0.4); ped = true; } if (ped && a.v < 0.5) a.pedWait += dt; else if (!ped) a.pedWait = 0; } else { a.pedWait += dt; if (a.pedWait > 9) a.pedWait = 0; }
       if (gapMin < 1e8) { target = Math.min(target, Math.max(0, (gapMin - 3) * 0.9)); if (gapMin < 6 && Math.hypot(px - me.x, pz - me.z) < 9 && car.speed < 1) a.honk += dt; }
@@ -188,7 +192,7 @@ export class Traffic {
       const acc = target > a.v ? 2.6 : 6; a.v += Math.sign(target - a.v) * Math.min(Math.abs(target - a.v), acc * dt);
       a.s += a.v * dt;
       // kilitlenme çözücü: 45 sn'dir kıpırdamayan araç oyuncudan uzaktaysa başka yerde yeniden doğar
-      a.stuckT = a.v < 0.3 ? a.stuckT + dt : 0; if (a.stuckT > 45 && Math.hypot(a.x - px, a.z - pz) > 90) { a.alive = false; continue; }
+      a.stuckT = a.v < 0.3 && !a.atRed ? a.stuckT + dt : a.v < 0.3 ? a.stuckT : 0; if (a.stuckT > 45 && Math.hypot(a.x - px, a.z - pz) > 90) { a.alive = false; continue; }
       let turned = false;
       if (a.s >= w.len) { const hh = this.hold.get(nodeId); if (hh && hh.a === a) hh.t = Math.min(hh.t, 1.6); const extra = a.s - w.len; if (!this.nextWay(a)) { a.alive = false; continue; } a.s = extra; turned = true; }
       const p = this.pose(a.way, a.s, a.dir, a.lane);
@@ -203,6 +207,8 @@ export class Traffic {
       a.x = nx; a.z = nz;
       const hf = a.way.ys ? p.y : this.G.H(p.x + p.dx * 1.5, p.z + p.dz * 1.5), hb = a.way.ys ? p.y : this.G.H(p.x - p.dx * 1.5, p.z - p.dz * 1.5);
       a.y = a.way.ys ? p.y + 0.05 : (hf + hb) / 2; a.pitch = Math.atan2(hf - hb, 3);
+      // yan eğim: yol yamaçta yatıksa araç da yatar (yoksa bir yanı havada kalıyordu)
+      if (a.way.ys) a.roll = 0; else { const hr = this.G.H(p.x - p.dz * 0.8, p.z + p.dx * 0.8), hl = this.G.H(p.x + p.dz * 0.8, p.z - p.dx * 0.8); a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * Math.min(1, dt * 8); a.y = Math.max(a.y, (hr + hl) / 2 - 0.05); }
       a.ob.x = a.x; a.ob.z = a.z;
     }
     this.obstacles = this.cars.filter((a) => a.alive && Math.hypot(a.x - px, a.z - pz) < 30).map((a) => a.ob);
@@ -211,7 +217,7 @@ export class Traffic {
     let nl = 0; const cnt = [0, 0, 0, 0, 0, 0]; const m = this.tmpM, q = this.q, P = this.P, S = this.S;
     for (const a of this.cars) {
       if (!a.alive) continue;
-      this.e.set(-a.pitch, a.yaw, 0, 'YXZ'); q.setFromEuler(this.e); P.set(a.x, a.y, a.z); m.compose(P, q, S);
+      this.e.set(-a.pitch, a.yaw, -a.roll, 'YXZ'); q.setFromEuler(this.e); P.set(a.x, a.y, a.z); m.compose(P, q, S);
       const me = this.kindMesh[a.kind]; if (cnt[a.kind] >= me.instanceMatrix.count) continue;
       me.setMatrixAt(cnt[a.kind], m); me.setColorAt(cnt[a.kind]++, a.col);
       if (nl < this.beamMesh.instanceMatrix.count) { this.beamMesh.setMatrixAt(nl, m); if (a.kind === 0 || a.kind === 2) { this.headMesh.setMatrixAt(nl, m); this.tailMesh.setMatrixAt(nl, m); this.tailMesh.setColorAt(nl, a.brk > 0.3 ? BRAKE : TAILC); } else { this.headMesh.setMatrixAt(nl, ZERO); this.tailMesh.setMatrixAt(nl, ZERO); } nl++; }
@@ -224,14 +230,15 @@ export class Traffic {
   /** (x, z) çevresinde r metre içinde trafik aracı var mı */
   near(x: number, z: number, r: number) { for (const a of this.cars) if (a.alive && Math.abs(a.x - x) < r && Math.abs(a.z - z) < r) return true; return false; }
   // ---------- yayalar ----------
-  private pedSide(w: Way) { return w.code === 7 ? (Math.random() - 0.5) * w.width * 0.8 : (w.width / 2 + 0.7 + Math.random() * 1.3) * (Math.random() < 0.5 ? -1 : 1); }
+  /** kaldırım yanı. Bölünmüş (tek yönlü) ana yolda yalnız gidiş yönünün sağı: sol taraf orta refüj ya da karşı şerittir */
+  private pedSide(w: Way, dir: 1 | -1 = 1) { if (w.code === 7) return (Math.random() - 0.5) * w.width * 0.8; const m = w.width / 2 + 0.7 + Math.random() * 1.3; return w.oneway && w.code <= 5 ? m * dir : m * (Math.random() < 0.5 ? -1 : 1); }
   private spawnPed(p: Ped | null, px: number, pz: number, initial: boolean): Ped | null {
     for (let tries = 0; tries < 20; tries++) {
       const n = this.R.nearest(px + (Math.random() - 0.5) * 360, pz + (Math.random() - 0.5) * 360, 50, walkable);
       if (!n) continue; const d = Math.hypot(n.px - px, n.pz - pz); if (d < (initial ? 12 : 80) || d > 180) continue;
       const w = n.w; const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1; const sAlong = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t;
       const o = p || ({} as Ped), kid = Math.random() < 0.07;
-      Object.assign(o, { way: w, dir, s: dir === 1 ? sAlong : w.len - sAlong, side: this.pedSide(w), v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, col: new THREE.Color(this.rnd(CLOTH)), col2: new THREE.Color(this.rnd(PANTS)), variant: Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2, alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0 });
+      Object.assign(o, { way: w, dir, s: dir === 1 ? sAlong : w.len - sAlong, side: this.pedSide(w, dir), v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, col: new THREE.Color(this.rnd(CLOTH)), col2: new THREE.Color(this.rnd(PANTS)), variant: Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2, alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0 });
       { const ps = this.pose(o.way, o.s, o.dir, o.side); o.x = ps.x; o.z = ps.z; o.yaw = Math.atan2(ps.dx, ps.dz); } // ilk karede yerinde olsun (yoksa uzakta sayılıp yeniden doğuyordu)
       return o;
     }
@@ -253,8 +260,8 @@ export class Traffic {
       const opts = node.ways.filter((r) => r.w !== w.i && walkable(this.R.ways[r.w]));
       if (!opts.length || Math.random() < 0.15) { p.dir = p.dir === 1 ? -1 : 1; p.s = Math.min(Math.max(0.5, w.len - 3), pd); p.side = -p.side; return; }
       const o = this.rnd(opts), nw = this.R.ways[o.w], dir: 1 | -1 = o.end === 0 ? 1 : -1, s2 = Math.max(0.5, Math.min(nw.len - 3, pd));
-      let side = this.pedSide(nw);
-      if (nw.code !== 7) { const a = this.pose(nw, s2, dir, side), b = this.pose(nw, s2, dir, -side); if (Math.hypot(b.x - bx, b.z - bz) < Math.hypot(a.x - bx, a.z - bz)) side = -side; } // yakın köşedeki kaldırım
+      let side = this.pedSide(nw, dir);
+      if (nw.code !== 7 && !(nw.oneway && nw.code <= 5)) { const a = this.pose(nw, s2, dir, side), b = this.pose(nw, s2, dir, -side); if (Math.hypot(b.x - bx, b.z - bz) < Math.hypot(a.x - bx, a.z - bz)) side = -side; } // yakın köşedeki kaldırım
       p.nw = o.w; p.ne = o.end; p.ns = side;
     }
     const nw = this.R.ways[p.nw], dir: 1 | -1 = p.ne === 0 ? 1 : -1, s2 = Math.max(0.5, Math.min(nw.len - 3, pd)), np = this.pose(nw, s2, dir, p.ns);
@@ -289,6 +296,8 @@ export class Traffic {
       const moving = p.wait <= 0;
       if (!moving) p.wait -= dt; else if (p.cu < 1) p.cu = Math.min(1, p.cu + p.v * dt / p.cd); else p.s += p.v * dt;
       if (p.cu >= 1 && moving) { const sdEnd = this.pedDist(p.dir === 1 ? p.way.b : p.way.a); if (p.s > p.way.len - sdEnd) { p.s = Math.max(0, p.way.len - sdEnd); this.pedTurn(p); } }
+      // yandaki başka bir yolun (ör. tramvay yolu) asfaltına denk geldiyse kaldırımı biraz daha dışarı al (saniyede bir bakılır)
+      p.chk -= dt; if (p.chk <= 0 && p.cu >= 1 && p.way.code !== 7) { p.chk = 0.8 + Math.random() * 0.4; const q0 = this.pose(p.way, p.s, p.dir, p.side), o = this.R.nearest(q0.x, q0.z, 12, (w) => w !== p.way && w.code !== 7 && w.code !== 8 && !w.bridge); if (o && o.d < this.R.halfAt(o.w, o.k, o.t) + 0.4 && Math.abs(p.side) < p.way.width / 2 + 9) p.side += Math.sign(p.side || 1) * 1.2; }
       const pose = this.pose(p.way, p.s, p.dir, p.side);
       let nx = pose.x + p.ex, nz = pose.z + p.ez;
       if (p.cu < 1) { nx = p.cx0 + (pose.x - p.cx0) * p.cu + p.ex; nz = p.cz0 + (pose.z - p.cz0) * p.cu + p.ez; } // karşıya geçiş: düz çizgi

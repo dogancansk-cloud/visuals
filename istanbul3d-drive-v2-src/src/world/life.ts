@@ -13,7 +13,7 @@ interface Tram { line: Line; s: number; wait: number; next: number; v: number; s
 const CARS = 3, GAP = 9.75;
 export class Trams {
   readonly group = new THREE.Group(); obstacles: Obstacle[] = [];
-  /** yakındaki vagonların konumu (x, z çiftleri): trafik araçları arkasında bekler */
+  /** yakındaki vagonların konumu ve yönü (x, z, yön x, yön z dörtlüleri): trafik araçları aynı yöndekinin arkasında bekler */
   carPos: number[] = [];
   private lines: Line[] = []; private trams: Tram[] = []; private mesh: THREE.InstancedMesh;
   onBell: ((dist: number) => void) | null = null;
@@ -80,7 +80,7 @@ export class Trams {
       for (let c = 0; c < CARS; c++) {
         const sc = t.s - c * GAP; if (sc < 5) continue;
         const a = this.at(t.line, sc + 3.2, this.A), b = this.at(t.line, sc - 3.2, this.B); const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-        this.e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); this.q.setFromEuler(this.e); a.add(b).multiplyScalar(0.5); this.M.compose(a, this.q, this.S); this.mesh.setMatrixAt(n++, this.M); this.carPos.push(a.x, a.z);
+        this.e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); this.q.setFromEuler(this.e); a.add(b).multiplyScalar(0.5); this.M.compose(a, this.q, this.S); this.mesh.setMatrixAt(n++, this.M); this.carPos.push(a.x, a.z, dx / 6.4, dz / 6.4);
         if (d < 70) for (const o of [-3, 0, 3]) this.obstacles.push({ x: a.x + (dx / 6.4) * o, z: a.z + (dz / 6.4) * o, r: 1.55, vx: (dx / 6.4) * t.v, vz: (dz / 6.4) * t.v });
       }
     }

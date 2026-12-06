@@ -7,7 +7,7 @@ import { makeRoadPainter } from './world/roadpaint';
 import { Roads } from './world/roads';
 import { Buildings, loadFacadeTextures } from './world/buildings';
 import { Props } from './world/props';
-import { loadLandmarks, type LM } from './world/landmarks';
+import type { LM } from './world/landmarks';
 import { Env, WEATHER_TR, type Weather } from './env';
 import { Input } from './game/input';
 import { Notes } from './game/notes';
@@ -24,7 +24,7 @@ import { SeaTraffic } from './world/seatraffic';
 import { Furniture } from './world/furniture';
 import { Shore, type ShoreData, QW } from './world/shore';
 import { Trams, Gulls, simitCarts, anglers, teaGardens, Pigeons } from './world/life';
-import { Monuments, type MonData } from './world/monuments';
+import { LandmarkTiles } from './world/lm';
 
 const QS = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -47,7 +47,7 @@ const Q = QUAL[qName];
 
 // ---------- yükleme ----------
 const lbar = $('lbar'), ltext = $('ltext');
-let loaded = 0; const TOTAL = 8;
+let loaded = 0; const TOTAL = 7;
 const tick = (t: string) => { loaded++; lbar.style.width = `${(loaded / (TOTAL + 1)) * 100}%`; ltext.textContent = t; };
 async function get<T>(name: string, kind: 'json' | 'bin', label: string): Promise<T> {
   const r = await fetch(DATA + name); if (!r.ok) throw new Error(`${name}: ${r.status}`);
@@ -55,14 +55,13 @@ async function get<T>(name: string, kind: 'json' | 'bin', label: string): Promis
 }
 
 async function main() {
-  const [meta, groundBuf, roadsData, bldBuf, treeBuf, shoreData, monData, furnData] = await Promise.all([
+  const [meta, groundBuf, roadsData, bldBuf, treeBuf, shoreData, furnData] = await Promise.all([
     get<{ grid: { x0: number; z0: number; step: number; nx: number; nz: number }; look: { oldZ: number; sa: number[]; gk: number[] }; chunk: number; chunks: number[][]; spawns: { id: string; x: number; z: number; yaw: number; road: string }[]; landmarks: LM[] }>('meta.json', 'json', 'Bilgiler'),
     get<ArrayBuffer>('ground.bin', 'bin', 'Zemin'),
     get<{ ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }>('roads.json', 'json', 'Yollar'),
     get<ArrayBuffer>('buildings.bin', 'bin', 'Binalar'),
     get<ArrayBuffer>('trees.bin', 'bin', 'Ağaçlar'),
     get<ShoreData>('shore.json', 'json', 'Kıyı'),
-    get<MonData>('monuments.json', 'json', 'Anıtlar'),
     get<{ items: number[] }>('furniture.json', 'json', 'Sokaklar').catch(() => ({ items: [] as number[] })),
   ]);
   ltext.textContent = 'Şehir kuruluyor…';
@@ -99,7 +98,6 @@ async function main() {
   const furniture = new Furniture(furnData.items, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }, Q.cars > 50 ? 330 : Q.cars > 30 ? 260 : 190); scene.add(furniture.group);
   const env = new Env(scene, Q.shadows, Q.fog, PHONE);
   const walls = new Walls(); blds.onCollidersChanged = () => { wallsDirty = true; }; let wallsDirty = false;
-  const lmGroup = new THREE.Group(); scene.add(lmGroup);
 
   // ---------- oyun ----------
   const input = new Input($('wheel'), $('steerzone'), $('gas'), $('brake'), $('hb'), $('horn'));
@@ -139,8 +137,8 @@ async function main() {
 
   const texReady = loadFacadeTextures(MAP, renderer, PHONE);
   // landmark modelleri arka planda
-  const monuments = new Monuments(monData, G, roads); scene.add(monuments.group);
-  loadLandmarks(meta.landmarks, MAP, lmGroup, (x, z) => G.H(x, z)).catch(() => {});
+  // simge yapılar: İstanbul 3D v2 haritasının modelleri (yakındaki karolar)
+  const monuments = new LandmarkTiles(DATA + 'lm/', Q.far + 500); scene.add(monuments.group); monuments.onWalls = () => { wallsDirty = true; };
 
   // ---------- arayüz ----------
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -184,11 +182,12 @@ async function main() {
     for (let i = 0; i < 60; i++) {
       const left = groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 40);
       blds.update(car.x, car.z, Q.near, Q.far, Q.detail);
-      if (!left && !blds.busy && i > 3) break;
+      monuments.update(car.x, car.z);
+      if (!left && !blds.busy && !monuments.loading && i > 3) break;
       ltext.textContent = 'Binalar kuruluyor…'; lbar.style.width = `${(7 + Math.min(1, i / 20)) / 8 * 100}%`;
       await new Promise((r) => setTimeout(r, 60));
     }
-    walls.rebuild([...blds.colliders.values(), monuments.segs]); wallsDirty = false;
+    walls.rebuild([...blds.colliders.values(), ...monuments.segs]); wallsDirty = false;
     car.place(spawn.x, spawn.z, spawn.yaw);
   };
   await warm(); await Promise.race([texReady, new Promise((r) => setTimeout(r, 6000))]);
@@ -248,7 +247,7 @@ async function main() {
     while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
     if (n === 12) acc = 0;
     car.wet = env.wet; car.interp(Math.min(1, acc / FIX));
-    if (wallsDirty) { walls.rebuild([...blds.colliders.values(), monuments.segs]); wallsDirty = false; }
+    if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs]); wallsDirty = false; }
     signals.update(dt, car);
     trams.update(dt, car.x, car.z); traffic.blockers = trams.carPos; traffic.update(dt, car, env.night); gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
     { // ortam sesleri
@@ -269,7 +268,7 @@ async function main() {
     explore.update(dt, car);
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
-    lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); }
+    lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); }
     roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t;
     audio.update({ rpm: car.rpm, throttle: input.c.throttle, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {
