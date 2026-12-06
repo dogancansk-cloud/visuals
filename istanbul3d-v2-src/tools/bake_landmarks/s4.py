@@ -11,7 +11,10 @@ def samp(G,x,z):
     i=np.clip((x-X0)/STEP,0,NX-1.001); j=np.clip((z-Z0)/STEP,0,NZ-1.001); i0=i.astype(int); j0=j.astype(int); fx=i-i0; fz=j-j0
     return G[j0,i0]*(1-fx)*(1-fz)+G[j0,i0+1]*fx*(1-fz)+G[j0+1,i0]*(1-fx)*fz+G[j0+1,i0+1]*fx*fz
 P=[];C=[]
-for e,pos,col in pickle.load(open('whole.pkl','rb')): P.append(pos);C.append(col)
+for e,pos,col in pickle.load(open('whole.pkl','rb')):
+    if e['name']=='x_landmarks':   # eski (yanlış yerdeki) Boğaz köprüsü alınmaz; yenisi main.js'de kurulur
+        cx=pos[:,0::3].mean(1)-3975; cz=pos[:,2::3].mean(1)+2595; t=cx*0.9512+cz*0.3086; pr=np.abs(cx*0.3086-cz*0.9512); k=~((pr<45)&(t>-700)&(t<1900)); pos=pos[k]; col=col[k]
+    P.append(pos);C.append(col)
 for pos,col in pickle.load(open('generic.pkl','rb')): P.append(pos);C.append(col)
 P=np.concatenate(P).astype(np.float64); C=np.concatenate(C)
 print('tris',len(P))

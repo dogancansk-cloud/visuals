@@ -194,12 +194,16 @@ for cl,fl in segs:
     if cl in('footway','steps') and LineString(pts).length<25: continue
     cx=sum(p[0] for p in pts)/len(pts); cz=sum(p[1] for p in pts)/len(pts)
     if not(X0<cx<X0+W and Z0<cz<Z0+D): continue
-    # Boğaz köprüsü: tabliye simge yapı modelinden gelir, su üstündeki düz yol şeridi çizilmez
-    def onbr(p): return abs((p[0]-3975)*0.3086-(p[1]+2595)*0.9512)<130 and 250<(p[0]-3975)*0.9512+(p[1]+2595)*0.3086<1000
-    if any(onbr((a[0]+(b[0]-a[0])*q/20,a[1]+(b[1]-a[1])*q/20)) for a,b in zip(pts,pts[1:]) for q in range(21)): continue
-    rx=int((cx-X0)//REG); rz=int((cz-Z0)//REG); ox=X0+rx*REG-1000; oz=Z0+rz*REG-1000
-    pts=pts[:255]; a=np.array(pts); q=np.clip(np.round((a-[ox,oz])/0.08),0,65535).astype(np.uint16)
-    rreg[(rx,rz)].append(struct.pack('<BBB',k,int(w*10),len(pts))+q.tobytes()); nr+=1
+    # Boğaz köprüsü: 600 m'den uzun tek kenar köprü açıklığıdır; o kenar çizilmez (köprü modeli main.js'de kurulur), yol iki parçaya bölünür
+    parts=[[pts[0]]]
+    for a,b in zip(pts,pts[1:]):
+        if cl=='motorway' and math.hypot(b[0]-a[0],b[1]-a[1])>600 and 3900<a[0]<5300: parts.append([b])
+        else: parts[-1].append(b)
+    for pts in parts:
+        if len(pts)<2: continue
+        rx=int((cx-X0)//REG); rz=int((cz-Z0)//REG); ox=X0+rx*REG-1000; oz=Z0+rz*REG-1000
+        pts=pts[:255]; a=np.array(pts); q=np.clip(np.round((a-[ox,oz])/0.08),0,65535).astype(np.uint16)
+        rreg[(rx,rz)].append(struct.pack('<BBB',k,int(w*10),len(pts))+q.tobytes()); nr+=1
 for (rx,rz),L in rreg.items(): open(OUT+'/r_%d_%d.bin'%(rx,rz),'wb').write(struct.pack('<I',len(L))+b''.join(L))
 print('roads',nr)
 # ---------- deniz çokgenleri + meta ----------

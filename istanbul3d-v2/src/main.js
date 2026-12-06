@@ -33,6 +33,9 @@ controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGH
 const start = (Q.get('cam') || '').split(',').map(Number);
 if (start.length === 6 && start.every(isFinite)) { camera.position.set(start[0], start[1], start[2]); controls.target.set(start[3], start[4], start[5]); }
 else { controls.target.set(-200, 15, 1500); camera.position.set(-200 + 1500, 1900, 1500 + 2300); }
+// Canlılık: bütün malzemelerde renk doygunluğu ve hafif kontrast artırılır (?sat=1 kapatır, ?sat=1.6 daha canlı)
+const SAT = parseFloat(Q.get('sat') || '1.35'), CON = 1.08;
+const vivid = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); }; return m; };
 // Güneş + gölge: gökten az dolgu ışığı, güçlü ve sıcak bir güneş; gölge haritası yalnız kamera durunca yenilenir (?shadow=0 kapatır)
 scene.add(new THREE.HemisphereLight('#dfe9ff', '#a58a6c', 0.5));
 const sun = new THREE.DirectionalLight('#ffe9c4', 2.9), SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
@@ -63,7 +66,7 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   const tex = new THREE.TextureLoader().load(PHONE ? './data/ground_s.jpg' : './data/ground.jpg', () => { M.__dirty = true; });
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = PHONE ? 2 : 8;
   // doku z ekseninde alanın tamamını kaplar (TH/TW oranı d/w'ye eşit seçildi)
-  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); mesh.name = 'terrain'; mesh.receiveShadow = true; scene.add(mesh);
+  const mesh = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ map: tex }))); mesh.name = 'terrain'; mesh.receiveShadow = true; scene.add(mesh);
 }
 // ---------- deniz ----------
 {
@@ -75,13 +78,13 @@ M.__shadowFit = shadowFit; M.__sun = sun;
     for (const t of tris) idx.push(s + t[0], s + t[1], s + t[2]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const sea = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#9dbab0', side: THREE.DoubleSide })); sea.name = 'sea'; scene.add(sea);
+  const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#a9d2d4', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
 }
 // ---------- ağaçlar ----------
 fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {
   const a = new Float32Array(buf), stepN = PHONE ? 2 : 1, n = Math.floor(a.length / 4 / stepN);
   const geo = new THREE.IcosahedronGeometry(3.2, 0); geo.scale(1, 1.25, 1); geo.translate(0, 4.2, 0);
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
+  const im = new THREE.InstancedMesh(geo, vivid(new THREE.MeshLambertMaterial({ flatShading: true })), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
   const pal = ['#7f9a3e', '#93a84a', '#6f8c3a', '#a3b356', '#86963c'];
   for (let i = 0; i < n; i++) { const k = i * stepN * 4, s = a[k + 3]; m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[i % pal.length])); }
   im.name = 'trees'; im.frustumCulled = false; im.castShadow = true; scene.add(im); M.__trees = im; M.__dirty = true;
@@ -90,8 +93,8 @@ fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
 const worker = new Worker(new URL('./worker.js', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
-const bmat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-const rmat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+const rmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 const chunks = new Map();   // key -> {x,z,top,mesh,lod,want,pending}
 let busy = 0, regionsLeft = meta.regions.length; const stats = (M.__stats = { chunks: 0, tris: 0, builds: 0 });
 const mk = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g; };
@@ -127,7 +130,7 @@ function progress() {
 }
 
 // ---------- simge yapılar: eski haritadan pişirilmiş modeller (data/lm, tools/bake_landmarks) ----------
-const lmMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const lmMat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 const lmTiles = (M.__lm = []);
 const LM_FAR = PHONE ? 4500 : 9000;      // bundan uzaktaki karolar çizilmez
 fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
@@ -146,6 +149,67 @@ fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
   M.__lmReady = true;
 }).catch((e) => console.warn('lm index', e));
 
+// ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------
+{
+  const P = [4197, -3000], Qp = [4992, -1998], len = Math.hypot(Qp[0] - P[0], Qp[1] - P[1]), ux = (Qp[0] - P[0]) / len, uz = (Qp[1] - P[1]) / len, nx = -uz, nz = ux;
+  const pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2);
+  const box = (cx, cy, cz, ax, az, hl, hw, hh, c) => {       // eksen (ax,az) boyunca yarı uzunluk hl, yana hw, dikey hh
+    const bx = -az, bz = ax, v = [];
+    for (const sy of [-1, 1]) for (const sw of [-1, 1]) for (const sl of [-1, 1]) v.push([cx + ax * hl * sl + bx * hw * sw, cy + hh * sy, cz + az * hl * sl + bz * hw * sw]);
+    for (const f of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...v[f[i]]); col.push(lin(c[0]), lin(c[1]), lin(c[2])); }
+  };
+  const at = (t, off = 0) => [P[0] + ux * len * t + nx * off, P[1] + uz * len * t + nz * off];
+  const yP = Math.max(ground(...P), 40) + 0.6, yQ = Math.max(ground(...Qp), 40) + 0.6, deckY = (t) => yP + (yQ - yP) * t + Math.max(0, 64 - (yP + yQ) / 2) * Math.sin(Math.PI * t);
+  let t0 = 0.12, t1 = 0.88;                                    // kuleler kıyıda: suyun başladığı ve bittiği yer
+  for (let t = 0; t <= 1; t += 0.005) if (ground(...at(t)) < 0.3) { t0 = t - 0.012; break; }
+  for (let t = 1; t >= 0; t -= 0.005) if (ground(...at(t)) < 0.3) { t1 = t + 0.012; break; }
+  const DECK = [86, 88, 94], ASPH = [120, 112, 104], STEEL = [196, 200, 206], N = 48;
+  for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, m = (a + b) / 2, [x, z] = at(m); box(x, deckY(m) - 1.6, z, ux, uz, len / N / 2 + 0.3, 16.5, 1.6, DECK); box(x, deckY(m) + 0.15, z, ux, uz, len / N / 2 + 0.3, 14, 0.15, ASPH); }
+  const TOP = 165;
+  for (const t of [t0, t1]) for (const o of [-17.5, 17.5]) { const [x, z] = at(t, o), g = Math.min(0, ground(x, z)) - 4; box(x, (TOP + g) / 2, z, ux, uz, 3.5, 2.6, (TOP - g) / 2, STEEL); }
+  for (const t of [t0, t1]) for (const y of [deckY(t) - 6, 110, TOP - 4]) { const [x, z] = at(t); box(x, y, z, nx, nz, 17.5, 2.8, 2.2, STEEL); }
+  for (const o of [-17.5, 17.5]) {
+    const M2 = 40, sag = (t) => { const k = (t - t0) / (t1 - t0), low = deckY(0.5) + 5; return low + (TOP - low) * (2 * k - 1) * (2 * k - 1); };
+    for (let i = 0; i < M2; i++) {
+      const a = t0 + (t1 - t0) * i / M2, b = t0 + (t1 - t0) * (i + 1) / M2, [x1, z1] = at(a, o), [x2, z2] = at(b, o), y1 = sag(a), y2 = sag(b), d = Math.hypot(x2 - x1, z2 - z1, y2 - y1);
+      // eğik halat parçası: yatay kutuyu iki uç yüksekliğine göre kaydır
+      const s0 = pos.length; box((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, ux, uz, d / 2, 0.55, 0.55, STEEL);
+      for (let q = s0; q < pos.length; q += 3) { const along = (pos[q] - (x1 + x2) / 2) * ux + (pos[q + 2] - (z1 + z2) / 2) * uz; pos[q + 1] += (along / (d / 2)) * (y2 - y1) / 2; }
+      const m = (a + b) / 2, [hx, hz] = at(m, o), hy = sag(m), dy = deckY(m); if (hy - dy > 3) box(hx, (hy + dy) / 2, hz, ux, uz, 0.22, 0.22, (hy - dy) / 2, STEEL);
+    }
+    for (const [ta, tb] of [[0.0, t0], [t1, 1.0]]) {             // yan halatlar: kule tepesinden tabliye ucuna
+      const K = 10; for (let i = 0; i < K; i++) { const a = ta + (tb - ta) * i / K, b = ta + (tb - ta) * (i + 1) / K, yy = (t) => (ta === 0 ? deckY(0) + 2 + (TOP - deckY(0) - 2) * (t / t0) : TOP + (deckY(1) + 2 - TOP) * ((t - t1) / (1 - t1)));
+        const [x1, z1] = at(a, o), [x2, z2] = at(b, o), y1 = yy(a), y2 = yy(b), d = Math.hypot(x2 - x1, z2 - z1), s0 = pos.length; box((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, ux, uz, d / 2, 0.55, 0.55, STEEL);
+        for (let q = s0; q < pos.length; q += 3) { const along = (pos[q] - (x1 + x2) / 2) * ux + (pos[q + 2] - (z1 + z2) / 2) * uz; pos[q + 1] += (along / (d / 2)) * (y2 - y1) / 2; } }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  const br = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }))); br.name = 'bosphorus-bridge'; br.castShadow = br.receiveShadow = true; scene.add(br); M.__bridge = br;
+}
+
+// ---------- yer adları ----------
+const labels = [], labBox = document.createElement('div'); labBox.id = 'labels'; document.body.appendChild(labBox);
+fetch('./data/labels.json').then((r) => r.json()).then((L) => {
+  for (const [name, x, z, area] of L) { const el = document.createElement('div'); el.className = 'lab' + (area ? ' area' : ''); el.textContent = name; labBox.appendChild(el); labels.push({ el, area, p: new THREE.Vector3(x, Math.max(0, ground(x, z)) + (area ? 20 : 48), z), w: name.length * 6.6 + 14, on: false }); }
+  M.__labels = labels; M.__dirty = true;
+}).catch(() => {});
+const lv = new THREE.Vector3();
+const drawLabels = () => {
+  const W = innerWidth, H = innerHeight, placed = [], cand = [];
+  for (const l of labels) {
+    lv.copy(l.p).project(camera); const d = camera.position.distanceTo(l.p);
+    const ok = lv.z < 1 && lv.z > -1 && Math.abs(lv.x) < 1.05 && Math.abs(lv.y) < 1.05 && (l.area ? d > 1500 && d < 14000 : d < (PHONE ? 4200 : 6500));
+    if (ok) cand.push([d * (l.area ? 0.5 : 1), l, (lv.x * 0.5 + 0.5) * W, (-lv.y * 0.5 + 0.5) * H]); else if (l.on) { l.on = false; l.el.style.display = 'none'; }
+  }
+  cand.sort((a, b) => a[0] - b[0]);
+  for (const [, l, x, y] of cand) {
+    const hit = y < 52 || placed.some((q) => Math.abs(q[0] - x) < (q[2] + l.w) / 2 + 4 && Math.abs(q[1] - y) < 20);
+    if (hit) { if (l.on) { l.on = false; l.el.style.display = 'none'; } continue; }
+    placed.push([x, y, l.w]); if (!l.on) { l.on = true; l.el.style.display = 'block'; }
+    l.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  }
+};
+
 // ---------- döngü: yalnız bir şey değişince çiz ----------
 controls.addEventListener('change', () => { M.__dirty = true; shadowSoon(); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); M.__dirty = true; });
@@ -158,7 +222,7 @@ function loop(now) {
   if (shT && now > shT) { shT = 0; shadowFit(); }
   if (now - lastSched > 250) { lastSched = now; schedule(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
-  M.__dirty = false; renderer.render(scene, camera); M.__frames = ++frames;
+  M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
 Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __renderer: renderer, __ground: ground, __meta: meta, __chunks: chunks });
 requestAnimationFrame(loop);
