@@ -4,7 +4,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { KIND_WATER, type Ground } from './ground';
 import { nightU } from './night';
 
-function tint(g: THREE.BufferGeometry, hex: string) {
+/** aynalanmış (ölçek -1) geometride üçgen yönünü düzeltir: yüzeyler dışa bakar, ışığı doğru alır */
+export function unflip(g: THREE.BufferGeometry) {
+  if (g.index) g = g.toNonIndexed(); const names = Object.keys(g.attributes);
+  for (const nm of names) { const a = g.attributes[nm], k = a.itemSize, arr = a.array as Float32Array; for (let i = 0; i < a.count; i += 3) for (let c = 0; c < k; c++) { const t = arr[(i + 1) * k + c]; arr[(i + 1) * k + c] = arr[(i + 2) * k + c]; arr[(i + 2) * k + c] = t; } }
+  g.computeVertexNormals(); return g;
+}
+export function tint(g: THREE.BufferGeometry, hex: string) {
   if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.clearGroups(); return g;
 }
@@ -12,7 +18,7 @@ function tint(g: THREE.BufferGeometry, hex: string) {
 function ferryGeom(): THREE.BufferGeometry {
   const hull = (hw: number, len: number, y0: number, h: number, hex: string) => {
     const s = new THREE.Shape(); s.moveTo(-hw, -len * 0.42); s.lineTo(-hw, len * 0.2); s.quadraticCurveTo(-hw, len * 0.42, 0, len * 0.5); s.quadraticCurveTo(hw, len * 0.42, hw, len * 0.2); s.lineTo(hw, -len * 0.42); s.quadraticCurveTo(hw * 0.9, -len * 0.5, 0, -len * 0.5); s.quadraticCurveTo(-hw * 0.9, -len * 0.5, -hw, -len * 0.42);
-    return tint(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2).scale(1, 1, -1).translate(0, y0, 0), hex);
+    return tint(unflip(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2).scale(1, 1, -1).translate(0, y0, 0)), hex);
   };
   const box = (w: number, h: number, l: number, y: number, z: number, hex: string) => tint(new THREE.BoxGeometry(w, h, l).translate(0, y, z), hex);
   const parts = [hull(4.2, 36, -0.6, 1.0, '#23262b'), hull(4.3, 36.4, 0.4, 1.6, '#f3f1ea'), box(7.4, 2.3, 24, 3.15, -1, '#f3f1ea'), box(7.5, 0.8, 22, 3.3, -1, '#1e2a36'), box(6.4, 2.1, 15, 5.3, -2, '#f3f1ea'), box(6.5, 0.7, 13.5, 5.5, -2, '#1e2a36'), box(7.8, 0.14, 25, 4.34, -1, '#d9d5c8'), box(6.8, 0.14, 16, 6.4, -2, '#d9d5c8'), box(3.6, 1.7, 3.6, 7.3, 2.5, '#f3f1ea'),
@@ -22,8 +28,23 @@ function ferryGeom(): THREE.BufferGeometry {
 
 interface Boat { path: number[]; cum: number[]; len: number; s: number; dir: 1 | -1; wait: number; obj: THREE.Group; ph: number }
 
+export interface WaterNav { ok: Uint8Array; nx: number; nz: number; x0: number; z0: number; ST: number }
+/** tekne malzemesi: köşe renkli; gece koyu cam bantları ışıklı */
+export function boatMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (sh) => { sh.uniforms.uNight = nightU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vColor.b > vColor.r * 2.0 && vColor.b < 0.08) totalEmissiveRadiance += vec3(1.0, 0.75, 0.42) * 1.1 * uNight;'); };
+  return mat;
+}
+/** dümen suyu dokusu (arkaya doğru açılan, sönen beyaz iz) */
+export function wakeMaterial() {
+  const wcv = document.createElement('canvas'); wcv.width = 32; wcv.height = 128; const wc = wcv.getContext('2d')!; const gr = wc.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); wc.fillStyle = gr; wc.beginPath(); wc.moveTo(10, 0); wc.lineTo(22, 0); wc.lineTo(32, 128); wc.lineTo(0, 128); wc.fill();
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(wcv), transparent: true, depthWrite: false });
+}
+
 export class Ferries {
   readonly group = new THREE.Group(); private boats: Boat[] = [];
+  /** su ızgarası (40 m hücre; çevresi de su olan hücreler 1): öbür tekneler de bunu kullanır */
+  nav!: WaterNav;
   /** vapur iskeleden ayrılırken düdük çalar: (x, z) */
   onHorn: ((x: number, z: number) => void) | null = null;
   constructor(G: Ground, piers: { name: string; x: number; z: number; ox: number; oz: number }[], bridges: Float32Array[]) {
@@ -48,11 +69,8 @@ export class Ferries {
       const { reach } = bfs(ca); let far = ca, fv = -1e9; for (const c of reach) { const i = c % nx, j = (c / nx) | 0, v = i + j * 0.5; if (v > fv) { fv = v; far = c; } } routes.push([ca, far, berth(a), null]);
     };
     add(S('KARAKÖY'), S('BEŞİKTAŞ')); add(S('EMİNÖNÜ')); add(S('KASIMPAŞA'), S('BALAT') || S('FENER')); add(S('SİRKECİ'), S('KABATAŞ'));
-    const geo = ferryGeom(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    // gece: koyu cam bantları ışıklı
-    mat.onBeforeCompile = (sh) => { sh.uniforms.uNight = nightU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vColor.b > vColor.r * 2.0 && vColor.b < 0.08) totalEmissiveRadiance += vec3(1.0, 0.75, 0.42) * 1.1 * uNight;'); };
-    const wcv = document.createElement('canvas'); wcv.width = 32; wcv.height = 128; const wc = wcv.getContext('2d')!; const gr = wc.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); wc.fillStyle = gr; wc.beginPath(); wc.moveTo(10, 0); wc.lineTo(22, 0); wc.lineTo(32, 128); wc.lineTo(0, 128); wc.fill();
-    const wakeMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(wcv), transparent: true, depthWrite: false });
+    this.nav = { ok, nx, nz, x0, z0, ST };
+    const geo = ferryGeom(), mat = boatMaterial(), wakeMat = wakeMaterial();
     routes.forEach(([a, b, ea, eb], ri) => {
       const { prev } = bfs(a); if (prev[b] === -2) return;
       let pts: number[][] = []; for (let c = b; c >= 0; c = prev[c]) pts.push([x0 + ((c % nx) + 0.5) * ST, z0 + (((c / nx) | 0) + 0.5) * ST]); pts.reverse();

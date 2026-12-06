@@ -1,0 +1,93 @@
+// Sokak mobilyası: çöp kutusu, otobüs durağı, bank, saksı, reklam panosu, büfe, trafik levhaları.
+// Yerleri hazırlıkta (tools/prep.mjs) kaldırıma dizilir; burada yalnız arabanın çevresindekiler çizilir (instancing).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+function col(g: THREE.BufferGeometry, hex: string) {
+  if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.clearGroups(); return g;
+}
+const box = (w: number, h: number, l: number, x: number, y: number, z: number, hex: string) => col(new THREE.BoxGeometry(w, h, l).translate(x, y, z), hex);
+const pole = (r: number, h: number, x: number, z: number, hex: string, y0 = 0) => col(new THREE.CylinderGeometry(r, r, h, 6).translate(x, y0 + h / 2, z), hex);
+/** +z'ye bakan ince disk (levha yüzü) */
+const disc = (r: number, seg: number, y: number, z: number, hex: string, rot = 0) => col(new THREE.CylinderGeometry(r, r, 0.03, seg).rotateY(rot).rotateX(Math.PI / 2).translate(0, y, z), hex);
+const M = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts)!;
+
+// hepsi +z yönüne (yola) bakar, taban y = 0
+const GEOM = {
+  bin: () => M([pole(0.035, 1.0, 0, 0, '#3b3d40'), box(0.36, 0.5, 0.28, 0, 0.82, 0.12, '#4d6b58'), box(0.38, 0.05, 0.3, 0, 1.09, 0.12, '#33473b'), box(0.2, 0.06, 0.01, 0, 0.98, 0.265, '#1d2a22')]),
+  shelter: () => M([box(4.3, 0.1, 1.7, 0, 2.55, 0, '#3a3f45'), box(4.3, 0.22, 0.12, 0, 2.42, 0.8, '#c8302a'), box(4.0, 1.75, 0.05, 0, 1.45, -0.78, '#a9c7d2'), box(0.05, 1.75, 1.3, -2.0, 1.45, -0.1, '#a9c7d2'),
+    pole(0.05, 2.5, -2.05, -0.78, '#3a3f45'), pole(0.05, 2.5, 2.05, -0.78, '#3a3f45'), pole(0.05, 2.5, -2.05, 0.6, '#3a3f45'), pole(0.05, 2.5, 2.05, 0.6, '#3a3f45'),
+    box(2.6, 0.07, 0.42, -0.4, 0.5, -0.5, '#8a5a33'), box(0.06, 0.5, 0.36, -1.5, 0.25, -0.5, '#3a3f45'), box(0.06, 0.5, 0.36, 0.7, 0.25, -0.5, '#3a3f45'),
+    pole(0.04, 2.9, 2.6, 0.5, '#8d9399'), box(0.5, 0.5, 0.05, 2.6, 2.65, 0.5, '#1d5fb4'), box(0.24, 0.3, 0.06, 2.6, 2.65, 0.5, '#f3f1ea'), box(0.5, 0.22, 0.05, 2.6, 2.24, 0.5, '#f3f1ea')]),
+  bench: () => M([box(1.8, 0.07, 0.5, 0, 0.46, 0, '#8a5a33'), box(1.8, 0.42, 0.06, 0, 0.78, -0.24, '#8a5a33'), box(0.07, 0.46, 0.5, -0.8, 0.23, 0, '#2f3134'), box(0.07, 0.46, 0.5, 0.8, 0.23, 0, '#2f3134'), box(0.07, 0.5, 0.07, -0.8, 0.72, -0.24, '#2f3134'), box(0.07, 0.5, 0.07, 0.8, 0.72, -0.24, '#2f3134')]),
+  planter: () => M([box(0.9, 0.5, 0.9, 0, 0.25, 0, '#b8b2a6'), box(0.96, 0.07, 0.96, 0, 0.5, 0, '#a39c8e'), col(new THREE.IcosahedronGeometry(0.46, 1).scale(1, 0.75, 1).translate(0, 0.82, 0), '#4d7d3a'),
+    ...[[0.2, 1.1, 0.15, '#e2476b'], [-0.22, 1.05, -0.1, '#f0c330'], [0.05, 1.14, -0.25, '#f2f0ea'], [-0.1, 1.08, 0.28, '#e2476b'], [0.3, 0.98, -0.2, '#f0c330'], [-0.3, 0.96, 0.18, '#f2f0ea']].map(([x, y, z, c]) => col(new THREE.IcosahedronGeometry(0.09, 0).translate(x as number, y as number, z as number), c as string))]),
+  board: () => M([pole(0.05, 0.9, -0.45, 0, '#3a3f45'), pole(0.05, 0.9, 0.45, 0, '#3a3f45'), box(1.36, 1.96, 0.16, 0, 1.88, 0, '#2f3134')]),
+  kiosk: () => M([box(2.6, 2.3, 2.0, 0, 1.15, 0, '#ffffff'), box(2.9, 0.14, 2.5, 0, 2.38, 0.15, '#c8302a'), box(2.0, 0.9, 0.05, 0, 1.55, 1.0, '#1c2530'), box(2.3, 0.08, 0.5, 0, 1.05, 1.2, '#d9d5c8'), box(2.4, 0.38, 0.06, 0, 2.12, 1.02, '#f1c21b'),
+    box(0.5, 0.9, 0.4, -1.75, 0.45, 0.7, '#c8302a'), box(0.5, 0.5, 0.4, 1.75, 0.25, 0.6, '#2f6f9f')]),
+  // levhalar: dur, hız sınırı, tek yön, yaya geçidi
+  sign0: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.34, 8, 2.25, 0.03, '#c8201c', Math.PI / 8), box(0.4, 0.1, 0.02, 0, 2.25, 0.055, '#f6f4ee')]),
+  sign1: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.33, 16, 2.25, 0.03, '#c8201c'), disc(0.25, 16, 2.25, 0.045, '#f6f4ee'), box(0.09, 0.2, 0.02, -0.08, 2.25, 0.065, '#15171a'), box(0.13, 0.2, 0.02, 0.07, 2.25, 0.065, '#15171a'), box(0.05, 0.1, 0.022, 0.07, 2.25, 0.066, '#f6f4ee')]),
+  sign2: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.32, 16, 2.25, 0.03, '#1d5fb4'), box(0.08, 0.3, 0.02, 0, 2.2, 0.055, '#f6f4ee'), col(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 2.4, 0.055), '#f6f4ee')]),
+  sign3: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), box(0.6, 0.6, 0.03, 0, 2.2, 0.03, '#1d5fb4'), col(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 3).rotateX(Math.PI / 2).translate(0, 2.17, 0.05), '#f6f4ee'), box(0.06, 0.2, 0.022, 0, 2.15, 0.062, '#15171a'), col(new THREE.IcosahedronGeometry(0.045, 0).translate(0, 2.3, 0.06), '#15171a')]),
+};
+/** dört uydurma reklam (gerçek marka yok) tek dokuda yan yana */
+function adTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const g = c.getContext('2d')!;
+  const ads: [string, string, string, string, string][] = [['#0e4c7a', '#ffffff', 'BOĞAZ', 'TURU', 'her gün 10.00'], ['#b3261e', '#fff3d6', 'TAZE', 'ÇAY', 'demlikte'], ['#f1c21b', '#2a1b10', 'LOKUM', 'BAKLAVA', '1890’dan beri'], ['#1f6b4a', '#f6f4ee', 'KONSER', 'CUMARTESİ', 'sahilde 21.00']];
+  ads.forEach(([bg, fg, a, b, sub], i) => {
+    const x = i * 256; g.fillStyle = bg; g.fillRect(x, 0, 256, 384); g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.arc(x + 200, 70, 120, 0, 7); g.fill(); g.beginPath(); g.arc(x + 40, 340, 90, 0, 7); g.fill();
+    g.fillStyle = fg; g.textAlign = 'center'; g.font = '800 54px system-ui, sans-serif'; g.fillText(a, x + 128, 150, 230); g.fillText(b, x + 128, 215, 230); g.font = '500 26px system-ui, sans-serif'; g.fillText(sub, x + 128, 280, 230);
+    g.fillRect(x + 78, 300, 100, 5);
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** reklam yüzü: panonun iki yanında, dokunun i. dörtte biri */
+function adGeom(i: number) {
+  const mk = (flip: boolean) => { const g = new THREE.PlaneGeometry(1.24, 1.84); if (flip) g.rotateY(Math.PI); g.translate(0, 1.88, flip ? -0.085 : 0.085); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 4); return g; };
+  return mergeGeometries([mk(false), mk(true)])!;
+}
+
+const KIOSK = ['#efe6d2', '#d6e3ec'].map((c) => new THREE.Color(c));
+
+export class Furniture {
+  readonly group = new THREE.Group();
+  private cells = new Map<number, number[]>(); private last = new THREE.Vector2(1e9, 1e9);
+  private mesh: Record<string, THREE.InstancedMesh> = {}; private adMat: THREE.MeshLambertMaterial;
+  private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0);
+  /** items: [tür, x*10, z*10, yön*100, çeşit] beşlileri; heightAt: zemin (rıhtım dahil) yüksekliği */
+  constructor(private items: number[], private heightAt: (x: number, z: number) => number, private radius: number) {
+    for (let i = 0; i < items.length; i += 5) { const k = Math.floor(items[i + 1] / 2000) * 4096 + Math.floor(items[i + 2] / 2000); let l = this.cells.get(k); if (!l) this.cells.set(k, (l = [])); l.push(i); }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const add = (name: string, g: THREE.BufferGeometry, cap: number, shadow: boolean, m: THREE.Material = mat) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; this.group.add(im); this.mesh[name] = im; };
+    const big = radius > 240 ? 1 : 0.6;
+    add('0', GEOM.bin(), Math.round(520 * big), false); add('1', GEOM.shelter(), Math.round(60 * big), true); add('2', GEOM.bench(), Math.round(140 * big), false); add('3', GEOM.planter(), Math.round(320 * big), false);
+    add('4', GEOM.board(), Math.round(48 * big), true); add('5', GEOM.kiosk(), 12, true);
+    for (let v = 0; v < 4; v++) add('6' + v, (GEOM as Record<string, () => THREE.BufferGeometry>)['sign' + v](), Math.round(110 * big), false);
+    this.adMat = new THREE.MeshLambertMaterial({ map: adTexture(), emissive: 0xffffff, emissiveIntensity: 0 }); this.adMat.emissiveMap = this.adMat.map;
+    for (let v = 0; v < 4; v++) add('a' + v, adGeom(v), Math.round(16 * big), false, this.adMat);
+  }
+  /** gece: reklam panoları ışıklı */
+  night(n: number) { this.adMat.emissiveIntensity = n * 0.75; }
+  update(px: number, pz: number) {
+    if (Math.hypot(this.last.x - px, this.last.y - pz) < 45) return; this.last.set(px, pz);
+    const n: Record<string, number> = {}; for (const k in this.mesh) n[k] = 0;
+    const R = this.radius, c0 = Math.floor((px - R) / 200), c1 = Math.floor((px + R) / 200), d0 = Math.floor((pz - R) / 200), d1 = Math.floor((pz + R) / 200);
+    const put = (name: string, x: number, y: number, z: number, yaw: number, color?: THREE.Color) => { const im = this.mesh[name], i = n[name]; if (i >= (im.instanceMatrix.count)) return; this.q.setFromAxisAngle(this.up, yaw); this.P.set(x, y, z); this.m4.compose(this.P, this.q, this.S); im.setMatrixAt(i, this.m4); if (color) im.setColorAt(i, color); n[name] = i + 1; };
+    for (let a = c0; a <= c1; a++) for (let b = d0; b <= d1; b++) {
+      const l = this.cells.get(a * 4096 + b); if (!l) continue;
+      for (const i of l) {
+        const x = this.items[i + 1] / 10, z = this.items[i + 2] / 10, d = Math.hypot(x - px, z - pz); if (d > R) continue;
+        const type = this.items[i], yaw = this.items[i + 3] / 100, v = this.items[i + 4];
+        if (d > R * 0.6 && (type === 0 || type === 3 || type === 2)) continue; // küçük parçalar yalnız yakında
+        const y = this.heightAt(x, z) + (type === 6 || type === 4 || type === 0 ? 0.1 : 0.12);
+        if (type === 6) put('6' + v, x, y, z, yaw);
+        else if (type === 4) { put('4', x, y, z, yaw); put('a' + v, x, y, z, yaw); }
+        else if (type === 5) put('5', x, y, z, yaw, KIOSK[v % 2]);
+        else put(String(type), x, y, z, yaw);
+      }
+    }
+    for (const k in this.mesh) { const im = this.mesh[k]; im.count = n[k]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  }
+}

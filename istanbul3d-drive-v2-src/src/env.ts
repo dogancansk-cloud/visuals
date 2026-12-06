@@ -77,6 +77,7 @@ export class Env {
     const p = this.rainPos; p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x + 0.08; p[i * 6 + 4] = y - 0.9; p[i * 6 + 5] = z + 0.05;
   }
   setWeather(w: Weather) { this.weather = w; }
+  private snapV = new THREE.Vector3(); private snapR = new THREE.Vector3(); private snapU = new THREE.Vector3();
   update(dt: number, cam: THREE.Vector3, focus: THREE.Vector3) {
     this.hour = (this.hour + dt * this.timeScale) % 24;
     // güneş (sadeleştirilmiş İstanbul sonbaharı): ~07:15 doğar, ~18:45 batar; öğlen 50° (kısa, okunaklı gölgeler)
@@ -115,7 +116,14 @@ export class Env {
     this.hemi.intensity = (1.12 + low * 0.15) * (1 - 0.15 * N) * (1 + (1 - shade) * 0.5);
     if (N > 0.5) this.sun.color.lerp(new THREE.Color('#8fa6d8'), (N - 0.5) * 2);
     const lightDir = this.sunDir.clone().lerp(this.skyMat.uniforms.moonDir.value, THREE.MathUtils.smoothstep(N, 0.35, 0.9)).normalize(); // gece: ışık aydan gelir
-    this.sun.position.copy(focus).addScaledVector(lightDir, 300); this.sun.target.position.copy(focus);
+    // gölge haritası araba ile kayarken kenarları kıpırdamasın: odak, ışık yönüne dik düzlemde bir gölge pikseline yuvarlanır
+    const sf = this.snapV.copy(focus);
+    if (this.shadows) {
+      const texel = 180 / this.sun.shadow.mapSize.x, r = this.snapR.set(lightDir.z, 0, -lightDir.x).normalize(), u = this.snapU.crossVectors(lightDir, r).normalize();
+      const a = sf.dot(r), b = sf.dot(u), c = sf.dot(lightDir);
+      sf.set(0, 0, 0).addScaledVector(r, Math.round(a / texel) * texel).addScaledVector(u, Math.round(b / texel) * texel).addScaledVector(lightDir, c);
+    }
+    this.sun.position.copy(sf).addScaledVector(lightDir, 300); this.sun.target.position.copy(sf);
     this.sky.position.copy(cam); this.stars.position.copy(cam); this.clouds.position.set(cam.x, 600, cam.z);
     facadeUniforms.uNight.value = THREE.MathUtils.smoothstep(this.night + (this.weather === 'yagmur' || this.weather === 'sis' ? 0.15 : 0), 0.25, 0.8);
     facadeUniforms.uWet.value = this.wet;

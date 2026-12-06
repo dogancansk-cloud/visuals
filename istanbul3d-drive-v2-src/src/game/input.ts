@@ -6,7 +6,7 @@ export class Input {
   private keys = new Set<string>();
   private touchSteer = 0; private steerId: number | null = null; private steerX0 = 0;
   private gas = false; private brk = false; private hb = false; private hornT = false;
-  touch = false; private kSteer = 0;
+  touch = false; private kSteer = 0; private tSm = 0;
   onKey: ((k: string) => void) | null = null;
   constructor(private wheelEl: HTMLElement, steerZone: HTMLElement, gasEl: HTMLElement, brakeEl: HTMLElement, hbEl: HTMLElement, hornEl: HTMLElement) {
     addEventListener('keydown', (e) => {
@@ -34,7 +34,9 @@ export class Input {
     // klavye direksiyonu yumuşak döner, bırakınca hızla ortalanır
     const kd = (this.has('d', 'arrowright') ? 1 : 0) - (this.has('a', 'arrowleft') ? 1 : 0);
     if (kd !== 0) this.kSteer += (kd - this.kSteer) * Math.min(1, dt * 5); else this.kSteer += (0 - this.kSteer) * Math.min(1, dt * 9);
-    let steer = this.steerId !== null ? this.touchSteer : this.kSteer;
+    // dokunmatik: ortada hassas, kenarda tam (eğri) ve parmak titremesi süzülür
+    const tRaw = Math.sign(this.touchSteer) * Math.pow(Math.abs(this.touchSteer), 1.35); this.tSm += (tRaw - this.tSm) * Math.min(1, dt * 16);
+    let steer = this.steerId !== null ? this.tSm : this.kSteer; if (this.steerId === null) this.tSm = 0;
     let thr = this.has('w', 'arrowup') || this.gas ? 1 : 0, brk = this.has('s', 'arrowdown') || this.brk ? 1 : 0;
     let hb = this.has(' ') || this.hb;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g) : null;

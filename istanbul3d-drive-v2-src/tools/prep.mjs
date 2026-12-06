@@ -516,6 +516,49 @@ const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
     lampsOut.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, ...L.slice(2)]);
   }
   audit.lambalar = { toplam: world.lamps.length, denizde: sea, binaIcindeVeyaYolda: inB, kaldirimaItilen: moved, kalan: lampsOut.length }; }
+// ---------- sokak mobilyası: çöp kutusu, durak, bank, saksı, reklam panosu, büfe, trafik levhası ----------
+// kaldırıma (yol kenarının hemen dışına) dizilir; binaya, suya, başka yola, özel yapıya denk gelen atlanır
+{ const F = [], cnt = {}; const hsh = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const lampG = new Map(); for (const L of lampsOut) { const k = `${Math.floor(L[0] / 6)},${Math.floor(L[1] / 6)}`; (lampG.get(k) || lampG.set(k, []).get(k)).push(L); }
+  const nearLamp = (x, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = lampG.get(`${Math.floor(x / 6) + a},${Math.floor(z / 6) + b}`); if (l) for (const L of l) if (Math.hypot(L[0] - x, L[1] - z) < 2.2) return true; } return false; };
+  const free = (x, z, r) => {
+    if (isWater(x, z) || nearLamp(x, z)) return false;
+    for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { if (inBuilding(x + a, z + b)) return false; }
+    if (SP.rings.some((ring) => pip(ring, x, z))) return false;
+    const nr = roadNear(x, z, 14); if (nr && nr[0] < nr[1] + 0.35 + r * 0.5) return false;
+    return true; };
+  const put = (type, x, z, yaw, v = 0) => { F.push(type, Math.round(x * 10), Math.round(z * 10), Math.round(yaw * 100), v); cnt[type] = (cnt[type] || 0) + 1; };
+  // kavşak dereceleri: yol uçlarının buluştuğu noktalar
+  const ends = new Map(); R.forEach((r) => { for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) { const k = key(p[0], p[1]); (ends.get(k) || ends.set(k, []).get(k)).push(r.w[0]); } });
+  R.forEach((r, ri) => {
+    const code = r.w[0], hw0 = r.w[1] / 2, one = r.w[3] === 1; if (r.bridge || code === 8 || code === 9 || code === 5 || code === 1) return;
+    const P = r.pts, n = P.length; if (n < 5) return; const len = (n - 1) * 5;
+    const at = (k, side, off, type, r0, yawMode, v = 0) => { // k: nokta sırası; side: +1 sağ; yawMode 0: yola bakar, 1: gelen trafiğe bakar
+      if (k < 2 || k > n - 3) return false; const a = P[k - 1], b = P[k + 1]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const hw = r.hw ? r.hw[k] : hw0, x = P[k][0] - dz * side * (hw + off), z = P[k][1] + dx * side * (hw + off);
+      if (!free(x, z, r0)) return false;
+      put(type, x, z, yawMode === 0 ? Math.atan2(dz * side, -dx * side) : Math.atan2(-dx * side, -dz * side), v); return true; };
+    const along = (spacing, phase, fn) => { for (let d = phase; d < len - 12; d += spacing) fn(Math.round(d / 5)); };
+    let alt = hsh(ri, 1) < 0.5 ? 1 : -1;
+    if (code === 2 || code === 3 || code === 4 || code === 7) along(code === 7 ? 55 : 75, 14 + hsh(ri, 2) * 40, (k) => { at(k, alt, 0.9, 0, 0.4, 0); alt = -alt; });           // çöp kutusu
+    else if (code === 6) along(130, 20 + hsh(ri, 2) * 90, (k) => { at(k, alt, 0.8, 0, 0.4, 0); alt = -alt; });
+    if (code >= 2 && code <= 4) { along(380, 60 + hsh(ri, 3) * 280, (k) => at(k, 1, 2.1, 1, 1.3, 0, Math.floor(hsh(ri, k) * 3)));                                             // otobüs durağı
+      if (!one) along(380, 250 + hsh(ri, 4) * 100, (k) => at(k, -1, 2.1, 1, 1.3, 0, Math.floor(hsh(ri, k + 7) * 3))); }
+    if (code === 7) { along(42, 10 + hsh(ri, 5) * 30, (k) => at(k, hsh(ri, k) < 0.5 ? 1 : -1, 1.0, 2, 0.8, 0)); along(34, 26 + hsh(ri, 6) * 20, (k) => at(k, hsh(ri, k + 3) < 0.5 ? 1 : -1, 0.8, 3, 0.5, 0, Math.floor(hsh(ri, k) * 3))); } // bank, saksı
+    else if (code <= 4) along(95, 40 + hsh(ri, 6) * 60, (k) => at(k, hsh(ri, k + 3) < 0.5 ? 1 : -1, 0.8, 3, 0.5, 0, Math.floor(hsh(ri, k) * 3)));
+    else if (code === 6) along(48, 12 + hsh(ri, 5) * 40, (k) => { const a = P[k], pk = KIND[Math.round((a[1] - GZ0) / STEP) * NX + Math.round((a[0] - GX0) / STEP)]; if (pk === 2) at(k, hsh(ri, k) < 0.5 ? 1 : -1, 1.2, 2, 0.8, 0); }); // park içi yollarda bank
+    if (code === 2 || code === 3) { along(270, 120 + hsh(ri, 7) * 200, (k) => at(k, 1, 1.4, 4, 0.7, 1, Math.floor(hsh(ri, k) * 4)));                                           // reklam panosu
+      along(950, 300 + hsh(ri, 8) * 600, (k) => at(k, hsh(ri, k) < 0.5 ? 1 : -1, 2.6, 5, 1.6, 0, Math.floor(hsh(ri, k + 1) * 2))); }                                            // büfe
+    // levhalar: 0 dur, 1 hız sınırı, 2 tek yön, 3 yaya geçidi
+    const eEnd = ends.get(key(P[n - 1][0], P[n - 1][1])) || [], eSt = ends.get(key(P[0][0], P[0][1])) || [];
+    if (len > 40 && code >= 6 && eEnd.length >= 3 && eEnd.some((c) => c < code && c <= 4)) at(n - 3, 1, 0.7, 6, 0.3, 1, 0);
+    if (len > 40 && code >= 6 && !one && eSt.length >= 3 && eSt.some((c) => c < code && c <= 4)) at(2, -1, 0.7, 6, 0.3, 1, 0);
+    if (len > 160 && code <= 4) at(7, 1, 0.7, 6, 0.3, 1, 1);
+    if (one && len > 50 && eSt.length >= 3) at(3, 1, 0.7, 6, 0.3, 1, 2);
+    if (len > 60 && code <= 4 && eEnd.length >= 3) at(n - 5, 1, 0.7, 6, 0.3, 1, 3);
+  });
+  fs.writeFileSync(`${OUT}/furniture.json`, JSON.stringify({ note: '[tür, x*10, z*10, yön*100, çeşit] beşlileri. Türler: 0 çöp kutusu, 1 durak, 2 bank, 3 saksı, 4 reklam panosu, 5 büfe, 6 levha', items: F }));
+  audit.mobilya = cnt; log(`sokak mobilyası: ${F.length / 5} parça ${JSON.stringify(cnt)}`); }
 fs.writeFileSync(`${OUT}/roads.json`, JSON.stringify({ note: 'OSM (c) OpenStreetMap contributors, ODbL. v2: yol ekseni (köprülerde 5 m noktalar + güverte yüksekliği). [kod, genişlik, şerit, tekyön, köprü, xz..., (köprü y... | 0), (yarı genişlikler)]', codes: world.codes, ways: roadsOut, names, trams: world.trams, lamps: lampsOut }));
 log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`);
 
