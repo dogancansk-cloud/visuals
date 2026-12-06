@@ -96,6 +96,9 @@ function buildChunk(key, lite) {
 }
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
+// elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez
+const HANDBR = [[-600, 587, -376, 178, 34]];
+const onHand = (x, z) => HANDBR.some(([x1, z1, x2, z2, hw]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x1 - dx * t, z - z1 - dz * t) < hw; });
 function buildRoads(key, buf) {
   const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
   const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];
@@ -106,7 +109,7 @@ function buildRoads(key, buf) {
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 9)); for (let q = 1; q <= m; q++) d.push([a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m]); }
     const c = RC[cls], s = pos.length / 3;
     // su üstü: uzun geçişler hafif kemerli köprü (en çok 6,5 m), kısa olanlar alçak
-    const gcs = d.map((p) => ground(p[0], p[1])), by = new Array(d.length).fill(0);
+    const gcs = d.map((p) => ground(p[0], p[1])), by = new Array(d.length).fill(0), hand = d.map((p, i) => gcs[i] < 0.3 && onHand(p[0], p[1]));
     for (let i = 0; i < d.length; i++) {
       if (!(gcs[i] < 0.3)) continue;
       let j = i; while (j + 1 < d.length && gcs[j + 1] < 0.3) j++;
@@ -117,14 +120,14 @@ function buildRoads(key, buf) {
     for (let i = 0; i < d.length; i++) {
       const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
       for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = gcs[i]; pos.push(x, (gc < 0.3 ? by[i] : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
-      if (i) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+      if (i && !hand[i] && !hand[i - 1]) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
     }
     // köprü gövdesi: su üstündeki parçalara kalınlık ve ayaklar
     for (let i = 0; i < d.length; i++) {
-      if (!(gcs[i] < 0.3) || by[i] < 2) continue;
+      if (!(gcs[i] < 0.3) || by[i] < 2 || hand[i]) continue;
       const q = s + 2 * i, e = pos.length / 3;
       for (const k of [0, 1]) { pos.push(pos[(q + k) * 3], pos[(q + k) * 3 + 1] - 1.3, pos[(q + k) * 3 + 2]); col.push(BRC[0], BRC[1], BRC[2]); }
-      if (i && gcs[i - 1] < 0.3 && by[i - 1] >= 2) { idx.push(q - 2, e - 2, q, q, e - 2, e, q - 1, q + 1, e - 1, e - 1, q + 1, e + 1, e - 2, e - 1, e, e, e - 1, e + 1); }
+      if (i && gcs[i - 1] < 0.3 && by[i - 1] >= 2 && !hand[i - 1]) { idx.push(q - 2, e - 2, q, q, e - 2, e, q - 1, q + 1, e - 1, e - 1, q + 1, e + 1, e - 2, e - 1, e, e, e - 1, e + 1); }
       if (i % 5 === 2) {       // ayak
         const a = d[Math.max(0, i - 1)], b2 = d[Math.min(d.length - 1, i + 1)]; let tx = b2[0] - a[0], tz = b2[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
         const p0 = pos.length / 3, top = by[i] - 1.2, hw = w * 0.8;

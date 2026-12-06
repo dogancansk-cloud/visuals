@@ -200,6 +200,52 @@ fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
   const br = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }))); br.name = 'bosphorus-bridge'; br.castShadow = br.receiveShadow = true; scene.add(br); M.__bridge = br;
 }
 
+// ---------- Galata Köprüsü: iki katlı, ortası açılır kapanır (1994) ----------
+{
+  const S = [-600, 587], N = [-376, 178], len0 = Math.hypot(N[0] - S[0], N[1] - S[1]), ux = (N[0] - S[0]) / len0, uz = (N[1] - S[1]) / len0, nx = -uz, nz = ux;
+  const pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2);
+  const box = (cx, cy, cz, ax, az, hl, hw, hh, c) => {
+    const bx = -az, bz = ax, v = [];
+    for (const sy of [-1, 1]) for (const sw of [-1, 1]) for (const sl of [-1, 1]) v.push([cx + ax * hl * sl + bx * hw * sw, cy + hh * sy, cz + az * hl * sl + bz * hw * sw]);
+    for (const f of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...v[f[i]]); col.push(lin(c[0]), lin(c[1]), lin(c[2])); }
+  };
+  // kıyıdan kıyıya: suyun başladığı ve bittiği yer (biraz karaya taşır)
+  let a0 = 0, a1 = len0;
+  for (let d = 0; d < len0; d += 3) if (ground(S[0] + ux * d, S[1] + uz * d) < 0.3) { a0 = d - 14; break; }
+  for (let d = len0; d > 0; d -= 3) if (ground(S[0] + ux * d, S[1] + uz * d) < 0.3) { a1 = d + 14; break; }
+  const L = a1 - a0, mid = (a0 + a1) / 2, at = (d, off = 0) => [S[0] + ux * d + nx * off, S[1] + uz * d + nz * off];
+  const sm = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  const deckY = (d) => { const t = (d - a0) / L; return 3.4 + 2.9 * sm(0, 0.2, t) * sm(1, 0.8, t); };
+  const CONC = [176, 172, 164], ASPH = [112, 108, 104], TRAM = [150, 140, 126], WALK = [206, 198, 182], RAIL = [70, 104, 130], PIER = [150, 146, 140], SHOP = [226, 214, 190], GLASS = [70, 86, 96], TOWER = [196, 190, 178], ROOF = [86, 100, 112];
+  const AWN = [[196, 60, 44], [226, 150, 40], [40, 110, 150], [236, 226, 204], [150, 60, 50], [60, 130, 90]];
+  const HW = 21, SEG = 10, n = Math.round(L / SEG);
+  for (let i = 0; i < n; i++) {
+    const d = a0 + (i + 0.5) * L / n, y = deckY(d), hl = L / n / 2 + 0.2, [x, z] = at(d), op = Math.abs(d - mid) < 40;      // op: açılır orta bölüm
+    box(x, y - 0.7, z, ux, uz, hl, HW, op ? 0.55 : 0.7, CONC);
+    for (const [off, hw, c] of [[0, 4, TRAM], [-9, 5, ASPH], [9, 5, ASPH], [-17.5, 3.5, WALK], [17.5, 3.5, WALK]]) { const [px, pz] = at(d, off); box(px, y + 0.08, pz, ux, uz, hl, hw, 0.08, c); }
+    for (const off of [-HW + 0.2, HW - 0.2]) { const [px, pz] = at(d, off); box(px, y + 0.7, pz, ux, uz, hl, 0.12, 0.55, RAIL); }
+    if (i % 2 === 0 && !op) { const [px, pz] = at(d); box(px, (y - 1.4 - 3) / 2, pz, nx, nz, HW - 3, 1.1, (y - 1.4 + 3) / 2, PIER); }   // ayak duvarı
+    // alt kat: iki yanda lokantalar, orta açıklıkta yok
+    if (!op && y > 5.6) for (const sgn of [-1, 1]) {
+      const [fx, fz] = at(d, sgn * 17); box(fx, 1.5, fz, ux, uz, hl, 7.5, 0.3, WALK);                           // alt kat döşemesi + yürüme yolu
+      const [sx, sz] = at(d, sgn * 13.5); box(sx, (1.8 + y - 1.4) / 2, sz, ux, uz, hl - 0.25, 3.6, (y - 1.4 - 1.8) / 2, SHOP);   // dükkân gövdesi
+      const [gx, gz] = at(d, sgn * 17.2); box(gx, 3.0, gz, ux, uz, hl - 0.8, 0.12, 0.9, GLASS);                    // vitrin
+      const [wx, wz] = at(d, sgn * 18.6); box(wx, y - 1.75, wz, ux, uz, hl - 0.4, 1.5, 0.12, AWN[(i * 5 + (sgn > 0 ? 2 : 0)) % AWN.length]);   // tente
+      const [rx, rz] = at(d, sgn * 24.3); box(rx, 2.3, rz, ux, uz, hl, 0.1, 0.5, RAIL);
+    }
+  }
+  // orta açıklığın dört köşesinde kuleler
+  for (const dd of [-42, 42]) for (const sgn of [-1, 1]) {
+    const [x, z] = at(mid + dd, sgn * (HW + 1.5)), y = deckY(mid + dd);
+    box(x, (y + 8 - 3) / 2, z, ux, uz, 3.4, 3.4, (y + 8 + 3) / 2, TOWER); box(x, y + 5.2, z, ux, uz, 3.5, 3.5, 0.9, GLASS); box(x, y + 8.5, z, ux, uz, 4.1, 4.1, 0.5, ROOF); box(x, y + 11.5, z, ux, uz, 0.15, 0.15, 2.6, RAIL);
+    const [px, pz] = at(mid + dd); box(px, (y - 1.2 - 3) / 2, pz, nx, nz, HW, 2.4, (y - 1.2 + 3) / 2, PIER);       // açıklık ayağı
+  }
+  // iki uçta kıyı ayakları
+  for (const d of [a0 + 2, a1 - 2]) { const [x, z] = at(d); box(x, (deckY(d) - 3) / 2, z, nx, nz, HW, 3, (deckY(d) + 3) / 2, PIER); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  const gb = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); gb.name = 'galata-bridge'; gb.castShadow = gb.receiveShadow = true; scene.add(gb); M.__galata = gb;
+}
+
 // ---------- yer adları ----------
 const labels = [], labBox = document.createElement('div'); labBox.id = 'labels'; document.body.appendChild(labBox);
 fetch('./data/labels.json').then((r) => r.json()).then((L) => {
