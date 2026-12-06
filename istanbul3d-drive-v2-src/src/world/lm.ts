@@ -8,7 +8,7 @@ interface Index { tile: number; tiles: number[][]; wallChunk: number; walls: str
 
 export class LandmarkTiles {
   readonly group = new THREE.Group();
-  private tiles: Tile[] = []; private mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private tiles: Tile[] = []; private mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }) /* iki yüzlü: yolun açtığı yerde yapının içi boşluk gibi görünmesin */;
   private wallKeys = new Set<string>(); private wallData = new Map<string, Float32Array | null>(); private CS = 500; private near: Float32Array[] = []; private nearKey = '';
   private busy = 0; private ready = false;
   /** yakındaki çarpışma kenarları değişince çağrılır */
@@ -29,7 +29,7 @@ export class LandmarkTiles {
       const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
       let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, ni), 1));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
       const m = new THREE.Mesh(g, this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
       m.castShadow = m.receiveShadow = true; this.group.add(m); t.mesh = m; t.state = 2;
     } catch (e) { console.warn('lm', t.i, t.j, e); t.state = 0; }

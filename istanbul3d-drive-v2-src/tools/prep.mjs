@@ -420,6 +420,43 @@ for (const b of src) {
 }
 log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, meydan ortasında ${plazaDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
 
+// ---------- simge yapılar (1/2): v2 haritasının pişirilmiş modelleri (istanbul3d-v2/data/lm) okunur ----------
+// Araba boyundaki (zeminden 0,5–3,2 m) kısımlarının yeri 1 m'lik ızgaraya işlenir. Bu, binalar gibi yol genişliği hesabına girer:
+// sur yolun yanından gidiyorsa yol sura göre kayar/daralır (sur kesilmez); yalnız yolun gerçekten içinden geçtiği yerde açıklık bırakılır.
+const LMC = 1, LMW = Math.ceil(((NX - 1) * STEP) / LMC), LMH = Math.ceil(((NZ - 1) * STEP) / LMC);
+const lmOccFill = (grid, A, B, C) => {
+  const ymin = Math.min(A[1], B[1], C[1]), ymax = Math.max(A[1], B[1], C[1]);
+  const g = sampleF((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3); if (ymin > g + 3.2 || ymax < g + 0.5) return;
+  const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2])), n = Math.max(1, Math.ceil(e / 0.6));
+  for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+    const a = u / n, b = v / n, c = 1 - a - b, y = A[1] * a + B[1] * b + C[1] * c; if (y < g + 0.5 || y > g + 3.2) continue;
+    const x = A[0] * a + B[0] * b + C[0] * c, z = A[2] * a + B[2] * b + C[2] * c, i = Math.floor((x - GX0) / LMC), j = Math.floor((z - GZ0) / LMC);
+    if (i >= 0 && j >= 0 && i < LMW && j < LMH) grid[j * LMW + i] = 1;
+  }
+};
+/** dolu hücrelerin açık kenarları (satır/sütun boyunca birleştirilmiş) */
+const lmEdges = (grid, push) => {
+  const occ = (i, j) => i >= 0 && j >= 0 && i < LMW && j < LMH && grid[j * LMW + i] === 1;
+  for (let j = 0; j <= LMH; j++) { let st = -1, side = 0; for (let i = 0; i <= LMW; i++) { const s2 = i < LMW && occ(i, j) !== occ(i, j - 1) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + st * LMC, GZ0 + j * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = i; } } }
+  for (let i = 0; i <= LMW; i++) { let st = -1, side = 0; for (let j = 0; j <= LMH; j++) { const s2 = j < LMH && occ(i, j) !== occ(i - 1, j) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + i * LMC, GZ0 + st * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = j; } } }
+};
+const LMIX = J(`${V2}/lm/index.json`);
+const LMSRC = LMIX.tiles.map((t) => {
+  const buf = fs.readFileSync(`${V2}/lm/lm_${t[0]}_${t[1]}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length);
+  const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
+  let o = 16; const pos = new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + nv * 6)); o += nv * 6; const col = Uint8Array.from(buf.subarray(o, o + nv * 3)); o += nv * 3; o += (4 - (o % 4)) % 4;
+  const idx = nv < 65536 ? new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 2)) : new Uint32Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 4));
+  return { t, ox, oz, pos, col, idx, ni, P: (i) => [ox + pos[3 * i] * 0.05, pos[3 * i + 1] * 0.05 - 60, oz + pos[3 * i + 2] * 0.05] };
+});
+const LMOCC0 = new Uint8Array(LMW * LMH);
+// yapının o noktadaki tepe yüksekliği (zeminden, 0,25 m adım; 2 m'lik ızgara): geniş yolun üstünden geçen yüksek yapıyı (su kemeri) ayırt etmek için
+const LTW = Math.ceil(LMW / 2), LTH = Math.ceil(LMH / 2), LMTOP = new Uint8Array(LTW * LTH);
+const lmTopFill = (A, B, C) => { const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2])), n = Math.max(1, Math.ceil(e / 1.5));
+  for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const a = u / n, b = v / n, c = 1 - a - b, x = A[0] * a + B[0] * b + C[0] * c, z = A[2] * a + B[2] * b + C[2] * c, i = Math.floor((x - GX0) / 2), j = Math.floor((z - GZ0) / 2); if (i < 0 || j < 0 || i >= LTW || j >= LTH) continue; const h = Math.max(0, Math.min(255, Math.round((A[1] * a + B[1] * b + C[1] * c - sampleF(x, z)) * 4))); if (h > LMTOP[j * LTW + i]) LMTOP[j * LTW + i] = h; } };
+const lmTop = (x, z) => { const i = Math.floor((x - GX0) / 2), j = Math.floor((z - GZ0) / 2); let m = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < LTW && jj < LTH && LMTOP[jj * LTW + ii] > m) m = LMTOP[jj * LTW + ii]; } return m / 4; };
+for (const T of LMSRC) for (let k = 0; k < T.ni; k += 3) { const A = T.P(T.idx[k]), B = T.P(T.idx[k + 1]), C = T.P(T.idx[k + 2]); lmOccFill(LMOCC0, A, B, C); lmTopFill(A, B, C); }
+log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T.ni / 3, 0)} üçgen`);
+
 // ---------- yol genişliği: binalar arasındaki gerçek boşluğa göre daralt ----------
 // Veri genişliği dar sokaklarda gerçek aralıktan fazla; binalar yola taşıyordu. Her yol noktasında en yakın duvara uzaklık ölçülür.
 {
@@ -429,13 +466,24 @@ log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}
     const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1];
     for (let a = Math.floor(Math.min(ax, bx) / EC); a <= Math.floor(Math.max(ax, bx) / EC); a++) for (let c = Math.floor(Math.min(az, bz) / EC); c <= Math.floor(Math.max(az, bz) / EC); c++) { const k = `${a},${c}`; (EH.get(k) || EH.set(k, []).get(k)).push(bi, ax, az, bx, bz); }
   } });
+  // simge yapıların kenarları da (bina sırası -1 ile) aynı tabloya girer
+  let lmE = 0; lmEdges(LMOCC0, (ax, az, bx, bz) => { lmE++; for (let a = Math.floor(Math.min(ax, bx) / EC); a <= Math.floor(Math.max(ax, bx) / EC); a++) for (let c = Math.floor(Math.min(az, bz) / EC); c <= Math.floor(Math.max(az, bz) / EC); c++) { const k = `${a},${c}`; (EH.get(k) || EH.set(k, []).get(k)).push(-1, ax, az, bx, bz); } });
   const dseg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
   const kill = new Set();
   const clearance = (x, z, max, onNear) => {
     let d = max;
     for (let a = Math.floor((x - max) / EC); a <= Math.floor((x + max) / EC); a++) for (let c = Math.floor((z - max) / EC); c <= Math.floor((z + max) / EC); c++) {
       const l = EH.get(`${a},${c}`); if (!l) continue;
-      for (let i = 0; i < l.length; i += 5) { if (kill.has(l[i])) continue; const q = dseg(x, z, l[i + 1], l[i + 2], l[i + 3], l[i + 4]); if (q < d) d = q; if (onNear && q < 1.2) onNear(l[i]); }
+      for (let i = 0; i < l.length; i += 5) { if (l[i] < 0 || kill.has(l[i])) continue; const q = dseg(x, z, l[i + 1], l[i + 2], l[i + 3], l[i + 4]); if (q < d) d = q; if (onNear && q < 1.2) onNear(l[i]); }
+    }
+    return d;
+  };
+  /** yalnız simge yapılara uzaklık */
+  const clearLm = (x, z, max) => {
+    let d = max;
+    for (let a = Math.floor((x - max) / EC); a <= Math.floor((x + max) / EC); a++) for (let c = Math.floor((z - max) / EC); c <= Math.floor((z + max) / EC); c++) {
+      const l = EH.get(`${a},${c}`); if (!l) continue;
+      for (let i = 0; i < l.length; i += 5) { if (l[i] >= 0) continue; const q = dseg(x, z, l[i + 1], l[i + 2], l[i + 3], l[i + 4]); if (q < d) d = q; }
     }
     return d;
   };
@@ -469,17 +517,23 @@ log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}
   for (const r of R) { if (r.bridge || r.w[0] === 7 || r.w[0] === 8) continue; for (const [x, z] of r.pts) clearance(x, z, 2, (bi) => { if (blds[bi].area < 1500) cand.add(bi); }); }
   for (const bi of cand) kill.add(bi);
   // 2) kalan binalara göre nokta nokta yarı genişlik
-  let narrowed = 0, tight = 0;
+  let narrowed = 0, tight = 0, lmNarrow = 0, lmCross = 0;
   for (const r of R) {
     const full = r.w[1] / 2; if (r.bridge) continue;
     const minHalf = r.w[0] === 7 || r.w[0] === 8 ? 0.9 : 1.2;
-    const raw = r.pts.map(([x, z]) => { const d = clearance(x, z, full + 0.3, null) - 0.3; if (d < minHalf) tight++; return Math.max(minHalf, Math.min(full, d)); });
+    // simge yapı (sur, cami duvarı…): yol yanından geçiyorsa ona göre daralır; yolun ortasına kadar giriyorsa orası bir geçittir, yapı orada açılır
+    const lmFloor = r.w[0] >= 6 ? minHalf + 0.2 : Math.max(1.6, full * 0.55); r.cross = null; // dar sokak yapının yanından sıkışarak geçer; ana yol en çok yarıya kadar daralır
+    const raw = r.pts.map(([x, z], i) => { let d = clearance(x, z, full + 0.3, null) - 0.3; const dl = clearLm(x, z, full + 0.3) - 0.3; if (dl < d) { if (dl >= lmFloor) { d = dl; lmNarrow++; } else { lmCross++; (r.cross || (r.cross = new Set())).add(i); } } if (d < minHalf) tight++; return Math.max(minHalf, Math.min(full, d)); });
     // kenar dalgalanmasın: önce ±2 nokta en küçük, sonra yumuşat, sonra yine ölçülen boşluğu aşma
     const nn = raw.length, mn = raw.map((_, i) => { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(nn - 1, i + 3); k++) m = Math.min(m, raw[k]); return m; });
     const hw = mn.slice(); for (let it = 0; it < 6; it++) { const c = hw.slice(); for (let i = 1; i < nn - 1; i++) hw[i] = (c[i - 1] + 2 * c[i] + c[i + 1]) / 4; }
+    for (let i = 0; i < nn; i++) hw[i] = Math.min(hw[i], raw[i]);
     if (hw.some((v) => v < full - 0.05)) { r.hw = hw; narrowed++; } else if (r.moved) r.hw = hw;
   }
   const before = blds.length; const keep = blds.filter((_, i) => !kill.has(i)); blds.length = 0; blds.push(...keep);
+  { const top = R.filter((r) => r.cross).map((r) => [r.cross.size, world.names[String(world.ways.indexOf(r.w))] || '?', Math.round(r.pts[0][0]), Math.round(r.pts[0][1])]).sort((a, b) => b[0] - a[0]).slice(0, 14); log(`simge yapı–yol: ${lmE} kenar; ${lmNarrow} noktada yol yapıya göre daraldı, ${lmCross} noktada yapı yolun içinde (geçit). En çok: ${JSON.stringify(top)}`); }
+  { const sites = []; for (const r of R) if (r.cross) { const ids = [...r.cross].sort((a, b) => a - b); let st = ids[0], pv = ids[0]; const flush = (a, b) => { const m = Math.round((a + b) / 2), q = Math.max(0, a - 5), P = r.pts; sites.push([Math.round(P[q][0]), Math.round(P[q][1]), +Math.atan2(P[Math.min(P.length - 1, q + 1)][0] - P[q][0], P[Math.min(P.length - 1, q + 1)][1] - P[q][1]).toFixed(2), b - a + 1, r.w[0], Math.round(P[m][0]), Math.round(P[m][1])]); }; for (const i of ids.slice(1)) { if (i > pv + 2) { flush(st, pv); st = i; } pv = i; } flush(st, pv); }
+    if (process.env.SITES) fs.writeFileSync(process.env.SITES, JSON.stringify(sites)); }
   log(`yol daraltma: ${shifted} yol ekseni ortalandı, ${narrowed} yol daraltıldı, ${before - blds.length} bina yol üstünde olduğu için çıkarıldı, ${tight} sıkışık nokta`);
 }
 
@@ -539,80 +593,130 @@ const audit = {};
   audit.roads = { suUstundeNokta: wet, dikNokta: steep, enDik: +worst.toFixed(2), kopruUcuBasamak: step, dikYollar: steepList.sort((a, b) => b[0] - a[0]).slice(0, 12) };
 }
 // ---------- yollar ----------
-// ---------- simge yapılar: v2 haritasının pişirilmiş modelleri (istanbul3d-v2/data/lm) ----------
-// Olduğu gibi alınır; yalnız araç yolunun üstüne denk gelen parçaları kesilir (yol her zaman açık kalır) ve
-// araba boyundaki kısımlarından çarpışma duvarları çıkarılır. Çıktı: data/lm/ (aynı karo düzeni) + lmc_*.bin (duvarlar)
-const LMC = 1, LMW = Math.ceil(((NX - 1) * STEP) / LMC), LMH = Math.ceil(((NZ - 1) * STEP) / LMC), LMOCC = new Uint8Array(LMW * LMH);
+// ---------- simge yapılar (2/2): yolun içinden geçtiği yerde açıklık, kesik uçlara kapak, çarpışma duvarları ----------
+// Çıktı: data/lm/ (kaynakla aynı karo düzeni) + lmc_*.bin (çarpışma kenarları, 500 m'lik parçalar)
+const LMOCC = new Uint8Array(LMW * LMH);
 const lmAt = (x, z, r = 0) => { const i = Math.floor((x - GX0) / LMC), j = Math.floor((z - GZ0) / LMC); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < LMW && jj < LMH && LMOCC[jj * LMW + ii]) return true; } return false; };
 {
-  const ix = J(`${V2}/lm/index.json`), outDir = `${OUT}/lm`; fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
-  // köprü noktaları: güverte yüksekliğiyle
-  const BR = []; for (const r of R) if (r.bridge) r.pts.forEach(([x, z], i) => BR.push([x, z, r.hw ? r.hw[i] : r.w[1] / 2, r.h[i]]));
-  const BG = new Map(); for (const b of BR) { const k = `${Math.floor(b[0] / 40)},${Math.floor(b[1] / 40)}`; (BG.get(k) || BG.set(k, []).get(k)).push(b); }
-  const bridgeNear = (x, z) => { let best = null, bd = 30; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = BG.get(`${Math.floor(x / 40) + a},${Math.floor(z / 40) + c}`); if (l) for (const b of l) { const d = Math.hypot(b[0] - x, b[1] - z); if (d < bd) { bd = d; best = [d, b[2], b[3]]; } } } return best; };
-  /** bu nokta yol yüzeyinin içinde mi (y: parçanın en yüksek noktası) */
-  const onRoadAt = (x, y, z) => {
-    const b = bridgeNear(x, z); if (b && b[0] < b[1] + 1.2) return y > b[2] - 1.3 && y < b[2] + 7; // köprüde: güvertenin altındaki ayaklar kalır
-    const nr = roadNear(x, z, 16); if (!nr || nr[3]) return false;
-    return nr[0] < nr[1] - 0.15 && y < sampleF(x, z) + 6.5; // üstten geçen kemer/kapı kalır
-  };
-  let triIn = 0, triOut = 0, cutN = 0, segN = 0; const tilesOut = [];
-  for (const t of ix.tiles) {
-    const buf = fs.readFileSync(`${V2}/lm/lm_${t[0]}_${t[1]}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length);
-    const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
-    let o = 16; const pos = new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + nv * 6)); o += nv * 6; const col = buf.subarray(o, o + nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
-    const idx = nv < 65536 ? new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 2)) : new Uint32Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 4));
-    const P = (i) => [ox + pos[3 * i] * 0.05, pos[3 * i + 1] * 0.05 - 60, oz + pos[3 * i + 2] * 0.05];
-    const keep = []; // [x,y,z ×3, r,g,b ×3] üçgenler
-    const emit = (A, B, C, ca, cb, cc, depth) => {
-      const cx = (A[0] + B[0] + C[0]) / 3, cz = (A[2] + B[2] + C[2]) / 3, ymax = Math.max(A[1], B[1], C[1]);
-      const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2]));
-      const nr = roadNear(cx, cz, 16), br = bridgeNear(cx, cz), close = (nr && nr[0] < nr[1] + e) || (br && br[0] < br[1] + 1.2 + e);
-      if (!close) { keep.push(A, B, C, ca, cb, cc); return; }
-      if (e > 2.2 && depth < 7) { // yolun kenarında tam kesilsin diye küçük parçalara böl (en uzun kenardan)
-        const dAB = Math.hypot(A[0] - B[0], A[2] - B[2]), dBC = Math.hypot(B[0] - C[0], B[2] - C[2]), dCA = Math.hypot(C[0] - A[0], C[2] - A[2]);
+  const outDir = `${OUT}/lm`; fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
+  // yol parçaları (5 m'lik doğru parçaları): tam uzaklık için. [ax, az, bx, bz, yarı genişlik a, b, köprü, güverte a, b, yol sınıfı]
+  const SG = new Map(), SGC = 30;
+  for (const r of R) { if (r.w[0] === 8 && !r.bridge) continue; for (let i = 0; i + 1 < r.pts.length; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], ha = r.hw ? r.hw[i] : r.w[1] / 2, hb = r.hw ? r.hw[i + 1] : r.w[1] / 2;
+    for (let a = Math.floor((Math.min(ax, bx) - 12) / SGC); a <= Math.floor((Math.max(ax, bx) + 12) / SGC); a++) for (let c = Math.floor((Math.min(az, bz) - 12) / SGC); c <= Math.floor((Math.max(az, bz) + 12) / SGC); c++) { const k = a * 100003 + c; (SG.get(k) || SG.set(k, []).get(k)).push(ax, az, bx, bz, ha, hb, r.bridge ? 1 : 0, r.h[i], r.h[i + 1], r.w[0]); } } }
+  /** en çok içine girilen yol: [içerilik (yarı genişlik − uzaklık; >0 yolun içinde), yarı genişlik, köprü, güverte y] */
+  const roadIn = (x, z) => { const l = SG.get(Math.floor(x / SGC) * 100003 + Math.floor(z / SGC)); if (!l) return null; let best = null, bi = -1e9;
+    for (let i = 0; i < l.length; i += 10) { const dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], t = Math.max(0, Math.min(1, ((x - l[i]) * dx + (z - l[i + 1]) * dz) / (dx * dx + dz * dz || 1e-9))), d = Math.hypot(x - l[i] - dx * t, z - l[i + 1] - dz * t), hw = l[i + 4] + (l[i + 5] - l[i + 4]) * t, inn = hw - d; if (inn > bi) { bi = inn; best = [inn, hw, l[i + 6], l[i + 7] + (l[i + 8] - l[i + 7]) * t, l[i + 9]]; } }
+    return best; };
+  // Kapılar: v2 haritasında kapı yapısı dolu bir kütle; burada içinden kemerli geçit açılır ve içi kaplanır.
+  // [ad, merkez x, z, duvar boyunca yön (ux, uz), yarı derinlik, yarı açıklık, kemer başlangıç yüksekliği]
+  const GATES = [['Bâb-ı Hümâyun (Topkapı Sarayı)', 208.9, 1647.8, 0.713, 0.701, 8.4, 2.9, 5.2]].map(([name, x, z, ux, uz, dep, w, spring]) => ({ name, x, z, ux, uz, nx: -uz, nz: ux, dep, w, spring, g: sampleF(x, z) }));
+  const gateNear = (x, z) => GATES.some((G) => Math.hypot(x - G.x, z - G.z) < 30);
+  const gateCut = (x, y, z) => { for (const G of GATES) { const a = (x - G.x) * G.nx + (z - G.z) * G.nz, l = (x - G.x) * G.ux + (z - G.z) * G.uz; if (Math.abs(a) < G.dep + 2 && Math.abs(l) < G.w && y < G.g + G.spring + Math.sqrt(G.w * G.w - l * l) && y > G.g - 1) return true; } return false; };
+  /** bu nokta kesilecek mi: yolun içinde ve kemer biçimli açıklığın altında (kenarda 3,4 m, ortada yol yarı genişliği kadar daha yüksek).
+   *  Dar yolda yüksek yapı (kapı kütlesi, cami altı geçit) yolun üstünde kemer olarak kalır; alçak duvar tamamen açılır. */
+  const cutAt = (x, y, z) => { if (gateCut(x, y, z)) return true; const q = roadIn(x, z); if (!q || q[0] < 0.15) return false; if (q[2]) return y > q[3] - 1.3 && y < q[3] + 7; const g = sampleF(x, z);
+    const aq = Math.hypot(x + 1960, z - 835) < 170; // Bozdoğan Kemeri: yan yollar ve alçalan uçlar da aynı kuralla
+    if (q[4] <= 3 || q[4] === 5 || aq) { const top = lmTop(x, z); if (top > (aq ? 6 : 13)) return y < g + top - Math.max(3.2, top * 0.2); } // ana yolun üstünden geçen yüksek yapı: ayaklar kalkar, üst kuşak köprü gibi kalır
+    return y < g + 3.4 + Math.min(9, Math.sqrt(Math.max(0, q[1] * q[1] - (q[1] - q[0]) * (q[1] - q[0])))); };
+  let triIn = 0, triOut = 0, cutN = 0, segN = 0, capN = 0; const KEEP = LMSRC.map(() => []), caps = [];
+  LMSRC.forEach((T, ti) => {
+    const out = KEEP[ti]; let keep = [], anyCut = false, fine = 0.5;
+    const emit = (A, B, C, ca, cb, cc, depth, PA, PB, PC) => {
+      const dAB = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]), dBC = Math.hypot(B[0] - C[0], B[1] - C[1], B[2] - C[2]), dCA = Math.hypot(C[0] - A[0], C[1] - A[1], C[2] - A[2]), e = Math.max(dAB, dBC, dCA);
+      const cx = (A[0] + B[0] + C[0]) / 3, cy = (A[1] + B[1] + C[1]) / 3, cz = (A[2] + B[2] + C[2]) / 3;
+      if (depth === 0 && !gateNear(cx, cz)) { const q = roadIn(cx, cz); if (!q || q[0] < -e) { keep.push(A, B, C, ca, cb, cc); return; } }
+      const ka = cutAt(A[0], A[1], A[2]), kb = cutAt(B[0], B[1], B[2]), kc = cutAt(C[0], C[1], C[2]), mixed = ka !== kb || kb !== kc;
+      if ((e > 2.2 || (mixed && e > fine)) && depth < 12) { // en uzun kenardan böl: yol kenarında yarım metreye kadar incelir
         const mid = (U, V) => [(U[0] + V[0]) / 2, (U[1] + V[1]) / 2, (U[2] + V[2]) / 2], mc = (u, v) => [(u[0] + v[0]) >> 1, (u[1] + v[1]) >> 1, (u[2] + v[2]) >> 1];
-        if (dAB >= dBC && dAB >= dCA) { const M = mid(A, B), m = mc(ca, cb); emit(A, M, C, ca, m, cc, depth + 1); emit(M, B, C, m, cb, cc, depth + 1); }
-        else if (dBC >= dCA) { const M = mid(B, C), m = mc(cb, cc); emit(A, B, M, ca, cb, m, depth + 1); emit(A, M, C, ca, m, cc, depth + 1); }
-        else { const M = mid(C, A), m = mc(cc, ca); emit(A, B, M, ca, cb, m, depth + 1); emit(M, B, C, m, cb, cc, depth + 1); }
+        if (dAB >= dBC && dAB >= dCA) { const M = mid(A, B), m = mc(ca, cb); emit(A, M, C, ca, m, cc, depth + 1, PA, PB, PC); emit(M, B, C, m, cb, cc, depth + 1, PA, PB, PC); }
+        else if (dBC >= dCA) { const M = mid(B, C), m = mc(cb, cc); emit(A, B, M, ca, cb, m, depth + 1, PA, PB, PC); emit(A, M, C, ca, m, cc, depth + 1, PA, PB, PC); }
+        else { const M = mid(C, A), m = mc(cc, ca); emit(A, B, M, ca, cb, m, depth + 1, PA, PB, PC); emit(M, B, C, m, cb, cc, depth + 1, PA, PB, PC); }
         return;
       }
-      if (onRoadAt(cx, ymax, cz)) { cutN++; return; }
-      keep.push(A, B, C, ca, cb, cc);
-    };
-    for (let k = 0; k < ni; k += 3) { const a = idx[k], b = idx[k + 1], c = idx[k + 2]; triIn++; emit(P(a), P(b), P(c), [col[3 * a], col[3 * a + 1], col[3 * a + 2]], [col[3 * b], col[3 * b + 1], col[3 * b + 2]], [col[3 * c], col[3 * c + 1], col[3 * c + 2]], 0); }
-    // doluluk: araba boyundaki (zeminden 0,5–3,2 m) kısımlar
-    for (let k = 0; k < keep.length; k += 6) {
-      const A = keep[k], B = keep[k + 1], C = keep[k + 2], ymin = Math.min(A[1], B[1], C[1]), ymax = Math.max(A[1], B[1], C[1]);
-      const g = sampleF((A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3); if (ymin > g + 3.2 || ymax < g + 0.5) continue;
-      const e = Math.max(Math.hypot(A[0] - B[0], A[2] - B[2]), Math.hypot(B[0] - C[0], B[2] - C[2]), Math.hypot(C[0] - A[0], C[2] - A[2])), n = Math.max(1, Math.ceil(e / 0.6));
-      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
-        const a = u / n, b = v / n, c = 1 - a - b, y = A[1] * a + B[1] * b + C[1] * c; if (y < g + 0.5 || y > g + 3.2) continue;
-        const x = A[0] * a + B[0] * b + C[0] * c, z = A[2] * a + B[2] * b + C[2] * c, i = Math.floor((x - GX0) / LMC), j = Math.floor((z - GZ0) / LMC);
-        if (i >= 0 && j >= 0 && i < LMW && j < LMH) LMOCC[j * LMW + i] = 1;
+      if (!(mixed ? cutAt(cx, cy, cz) : ka)) { keep.push(A, B, C, ca, cb, cc); return; }
+      cutN++; anyCut = true;
+      // kesilen parçanın, aynı yüzeyde kalan (kesilmeyen) komşuya bakan kenarları: kesik ucun çevresi
+      for (const [U, V, W, cu, cv] of [[A, B, C, ca, cb], [B, C, A, cb, cc], [C, A, B, cc, ca]]) {
+        const mx = (U[0] + V[0]) / 2, my = (U[1] + V[1]) / 2, mz = (U[2] + V[2]) / 2, qx = mx + (mx - W[0]) * 0.3, qy = my + (my - W[1]) * 0.3, qz = mz + (mz - W[2]) * 0.3;
+        // q, ana üçgenin içinde mi (aynı yüzey)
+        const v0 = [PB[0] - PA[0], PB[1] - PA[1], PB[2] - PA[2]], v1 = [PC[0] - PA[0], PC[1] - PA[1], PC[2] - PA[2]], v2 = [qx - PA[0], qy - PA[1], qz - PA[2]];
+        const d00 = v0[0] * v0[0] + v0[1] * v0[1] + v0[2] * v0[2], d01 = v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2], d11 = v1[0] * v1[0] + v1[1] * v1[1] + v1[2] * v1[2], d20 = v2[0] * v0[0] + v2[1] * v0[1] + v2[2] * v0[2], d21 = v2[0] * v1[0] + v2[1] * v1[1] + v2[2] * v1[2], den = d00 * d11 - d01 * d01 || 1e-12;
+        const bv = (d11 * d20 - d01 * d21) / den, bw = (d00 * d21 - d01 * d20) / den; if (bv < 0 || bw < 0 || bv + bw > 1) continue;
+        if (!cutAt(qx, qy, qz)) caps.push([U, V, [(cu[0] + cv[0]) >> 1, (cu[1] + cv[1]) >> 1, (cu[2] + cv[2]) >> 1]]);
       }
+    };
+    for (let k = 0; k < T.ni; k += 3) { const a = T.idx[k], b = T.idx[k + 1], c = T.idx[k + 2], A = T.P(a), B = T.P(b), C = T.P(c); triIn++; const ca = [T.col[3 * a], T.col[3 * a + 1], T.col[3 * a + 2]], cb = [T.col[3 * b], T.col[3 * b + 1], T.col[3 * b + 2]], cc = [T.col[3 * c], T.col[3 * c + 1], T.col[3 * c + 2]];
+      keep = []; anyCut = false; fine = gateNear(A[0], A[2]) ? 0.3 : Math.max(A[1], B[1], C[1]) - Math.min(A[1], B[1], C[1]) > 0.6 ? 0.5 : 1.5; // yatık döşemede kaba kesim yeter; kapı kemerinde ince
+      emit(A, B, C, ca, cb, cc, 0, A, B, C);
+      if (anyCut) for (const v of keep) out.push(v); else out.push(A, B, C, ca, cb, cc); } // hiç kesilmeyen üçgen bölünmeden kalır
+  });
+  // kapaklar: birbirine değen kesik kenarları öbekle, her öbeği ağırlık merkezine yelpazeyle kapat (surun kesiti dolu görünür)
+  { const par = caps.map((_, i) => i), find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }, Q = 0.6, cell = new Map();
+    const key = (p) => `${Math.round(p[0] / Q)},${Math.round(p[1] / Q)},${Math.round(p[2] / Q)}`;
+    caps.forEach((c, i) => { for (const p of [c[0], c[1]]) { const k = key(p), j = cell.get(k); if (j === undefined) cell.set(k, i); else { const a = find(i), b = find(j); if (a !== b) par[a] = b; } } });
+    // komşu hücreler de aynı öbek sayılır
+    for (const [k, i] of cell) { const [x, y, z] = k.split(',').map(Number); for (const [dx, dy, dz] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1], [1, -1, 0], [1, 0, -1], [0, 1, -1]]) { const j = cell.get(`${x + dx},${y + dy},${z + dz}`); if (j !== undefined) { const a = find(i), b = find(j); if (a !== b) par[a] = b; } } }
+    const groups = new Map(); caps.forEach((c, i) => { const r = find(i); (groups.get(r) || groups.set(r, []).get(r)).push(c); });
+    for (const g of groups.values()) {
+      let L = 0, cx = 0, cy = 0, cz = 0, y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, cr = 0, cg = 0, cb = 0;
+      for (const [U, V, c] of g) { const l = Math.hypot(U[0] - V[0], U[1] - V[1], U[2] - V[2]); L += l; cx += (U[0] + V[0]) / 2 * l; cy += (U[1] + V[1]) / 2 * l; cz += (U[2] + V[2]) / 2 * l; cr += c[0] * l; cg += c[1] * l; cb += c[2] * l; for (const p of [U, V]) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); } }
+      if (process.env.NOCAPS) continue;
+      // yalnız sur gibi ince, yüksek bir duvarın kesiti kapatılır (iki düşey kenar + üst): yoksa kapak sokağın içine anlamsız bir yüzey olarak taşar
+      if (y1 - y0 < 3 || Math.hypot(x1 - x0, z1 - z0) > 4.5 || L < 2 * (y1 - y0)) continue; // duvar kesiti değil (zemin döşemesi, yola paralel uzun yüzey…)
+      { // kapak yalnız düzgün bir kesit için: bütün kenarlar tek bir düşey düzlemde olmalı (yoksa yelpaze sokağın üstüne taşar)
+        let sxx = 0, sxz = 0, szz = 0; const mx = cx / L, mz = cz / L; for (const [U, V] of g) for (const p of [U, V]) { const dx = p[0] - mx, dz = p[2] - mz; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
+        const th = 0.5 * Math.atan2(2 * sxz, sxx - szz), nx = -Math.sin(th), nz = Math.cos(th); let off = 0; for (const [U, V] of g) for (const p of [U, V]) off = Math.max(off, Math.abs((p[0] - mx) * nx + (p[2] - mz) * nz));
+        if (off > 0.5) continue; }
+      { const q = roadIn(cx / L, cz / L); if (!q || q[0] > 0.7 || q[0] < -0.7 || gateCut(cx / L, cy / L, cz / L)) continue; } // açıklığın ortasına denk gelen kapak geçidi kapatırdı
+      const Cn = [cx / L, cy / L, cz / L], col = [Math.round(cr / L * 0.82), Math.round(cg / L * 0.82), Math.round(cb / L * 0.82)];
+      let ti = 0, bd = 1e18; LMSRC.forEach((T, i) => { const d = (T.t[2] - Cn[0]) ** 2 + (T.t[3] - Cn[2]) ** 2; if (d < bd) { bd = d; ti = i; } });
+      for (const [U, V] of g) { KEEP[ti].push(U, V, Cn, col, col, col, V, U, Cn, col, col, col); capN += 2; } // iki yüzlü
+    } }
+  // kapı geçitlerinin içi (yan duvarlar + kemer tonoz) ve cephe süsü (mermer kemer çerçevesi, kitabe, iki niş)
+  for (const G of GATES) {
+    let ti = 0, bd = 1e18; LMSRC.forEach((T, i) => { const d = (T.t[2] - G.x) ** 2 + (T.t[3] - G.z) ** 2; if (d < bd) { bd = d; ti = i; } });
+    // taş rengi: kapı kütlesinin kendi ortalama rengi
+    let cr = 0, cg = 0, cb = 0, cn = 0; { const T = LMSRC[ti]; for (let i = 0; i < T.pos.length / 3; i++) { const P = T.P(i); if (Math.hypot(P[0] - G.x, P[2] - G.z) < 22 && P[1] > G.g + 8) { cr += T.col[3 * i]; cg += T.col[3 * i + 1]; cb += T.col[3 * i + 2]; cn++; } } }
+    const stone = cn ? [cr / cn, cg / cn, cb / cn].map(Math.round) : [190, 165, 120], dark = stone.map((v) => Math.round(v * 0.62)), marble = [226, 218, 198], gold = [196, 150, 48], green = [14, 44, 30], out = KEEP[ti];
+    const W = (a, l, y) => [G.x + G.nx * a + G.ux * l, y, G.z + G.nz * a + G.uz * l];
+    const quad = (p0, p1, p2, p3, c) => { out.push(p0, p1, p2, c, c, c, p0, p2, p3, c, c, c); };
+    // cephelerin gerçek yeri: kapı kütlesinin iki yüzü (geçit ekseni boyunca en uç köşeler)
+    const face = { '-1': 0, '1': 0 }; { const T = LMSRC[ti]; for (let i = 0; i < T.pos.length / 3; i++) { const P = T.P(i), a = (P[0] - G.x) * G.nx + (P[2] - G.z) * G.nz, l = (P[0] - G.x) * G.ux + (P[2] - G.z) * G.uz; if (Math.abs(l) < 14 && Math.abs(a) < G.dep + 4 && P[1] > G.g + 1.5 && P[1] < G.g + 11) { if (a > face[1]) face[1] = a; if (-a > face[-1]) face[-1] = -a; } } }
+    const d = Math.max(face[1], face[-1], G.dep) + 0.02, y0 = G.g - 0.6, ys = G.g + G.spring, N = 12;
+    for (const sg of [-1, 1]) quad(W(-d, sg * G.w, y0), W(d, sg * G.w, y0), W(d, sg * G.w, ys), W(-d, sg * G.w, ys), dark);
+    for (let k = 0; k < N; k++) { const t0 = Math.PI * k / N, t1 = Math.PI * (k + 1) / N; quad(W(-d, G.w * Math.cos(t0), ys + G.w * Math.sin(t0)), W(d, G.w * Math.cos(t0), ys + G.w * Math.sin(t0)), W(d, G.w * Math.cos(t1), ys + G.w * Math.sin(t1)), W(-d, G.w * Math.cos(t1), ys + G.w * Math.sin(t1)), dark.map((v) => Math.round(v * (0.8 + 0.2 * Math.sin(t0))))); }
+    for (const sg of [-1, 1]) { const a = sg * ((face[sg] || G.dep) + 0.1), a2 = sg * ((face[sg] || G.dep) + 0.18), R1 = G.w + 0.6;
+      for (const l0 of [-1, 1]) quad(W(a, l0 * G.w, y0 + 0.6), W(a, l0 * R1, y0 + 0.6), W(a, l0 * R1, ys), W(a, l0 * G.w, ys), marble);           // kemer çerçevesi: iki söve
+      for (let k = 0; k < N; k++) { const t0 = Math.PI * k / N, t1 = Math.PI * (k + 1) / N; quad(W(a, G.w * Math.cos(t0), ys + G.w * Math.sin(t0)), W(a, R1 * Math.cos(t0), ys + R1 * Math.sin(t0)), W(a, R1 * Math.cos(t1), ys + R1 * Math.sin(t1)), W(a, G.w * Math.cos(t1), ys + G.w * Math.sin(t1)), marble); }
+      const py = ys + R1 + 0.7; quad(W(a, -2.6, py), W(a, 2.6, py), W(a, 2.6, py + 1.5), W(a, -2.6, py + 1.5), gold); quad(W(a2, -2.4, py + 0.15), W(a2, 2.4, py + 0.15), W(a2, 2.4, py + 1.35), W(a2, -2.4, py + 1.35), green); // kitabe
+      for (const l0 of [-8.5, 8.5]) { quad(W(a, l0 - 1.1, G.g + 1.2), W(a, l0 + 1.1, G.g + 1.2), W(a, l0 + 1.1, G.g + 4.2), W(a, l0 - 1.1, G.g + 4.2), dark); for (let k = 0; k < 6; k++) { const t0 = Math.PI * k / 6, t1 = Math.PI * (k + 1) / 6; out.push(W(a, l0, G.g + 4.2), W(a, l0 + 1.1 * Math.cos(t0), G.g + 4.2 + 1.1 * Math.sin(t0)), W(a, l0 + 1.1 * Math.cos(t1), G.g + 4.2 + 1.1 * Math.sin(t1)), dark, dark, dark); } } // nişler
     }
-    // karo dosyası (kaynakla aynı biçim; indis her zaman 32 bit)
+    log(`kapı açıldı: ${G.name} (cepheler ${face[-1].toFixed(1)} / ${face[1].toFixed(1)} m)`);
+  }
+  // doluluk (kesimden sonra) ve karo dosyaları
+  const tilesOut = [];
+  LMSRC.forEach((T, ti) => {
+    const keep = KEEP[ti], { ox, oz, t } = T;
+    for (let k = 0; k < keep.length; k += 6) lmOccFill(LMOCC, keep[k], keep[k + 1], keep[k + 2]);
     const vmap = new Map(), vp = [], vc = [], vi = [];
     for (let k = 0; k < keep.length; k += 6) for (let q = 0; q < 3; q++) {
       const V = keep[k + q], c = keep[k + 3 + q], qx = Math.max(0, Math.min(65535, Math.round((V[0] - ox) / 0.05))), qy = Math.max(0, Math.min(65535, Math.round((V[1] + 60) / 0.05))), qz = Math.max(0, Math.min(65535, Math.round((V[2] - oz) / 0.05)));
       const key = `${qx},${qy},${qz},${c[0]},${c[1]},${c[2]}`; let id = vmap.get(key); if (id === undefined) { id = vp.length / 3; vmap.set(key, id); vp.push(qx, qy, qz); vc.push(c[0], c[1], c[2]); } vi.push(id);
     }
-    const n2 = vp.length / 3; let size = 16 + n2 * 6 + n2 * 3; size += (4 - (size % 4)) % 4; const io = size; size += vi.length * 4;
+    const n2 = vp.length / 3, w16 = n2 < 65536; let size = 16 + n2 * 6 + n2 * 3; size += (4 - (size % 4)) % 4; const io = size; size += vi.length * (w16 ? 2 : 4);
     const ob = Buffer.alloc(size); ob.writeUInt32LE(n2, 0); ob.writeUInt32LE(vi.length, 4); ob.writeFloatLE(ox, 8); ob.writeFloatLE(oz, 12);
-    for (let k = 0; k < vp.length; k++) ob.writeUInt16LE(vp[k], 16 + k * 2); for (let k = 0; k < vc.length; k++) ob[16 + n2 * 6 + k] = vc[k]; for (let k = 0; k < vi.length; k++) ob.writeUInt32LE(vi[k], io + k * 4);
+    for (let k = 0; k < vp.length; k++) ob.writeUInt16LE(vp[k], 16 + k * 2); for (let k = 0; k < vc.length; k++) ob[16 + n2 * 6 + k] = vc[k];
+    if (w16) for (let k = 0; k < vi.length; k++) ob.writeUInt16LE(vi[k], io + k * 2); else for (let k = 0; k < vi.length; k++) ob.writeUInt32LE(vi[k], io + k * 4);
     fs.writeFileSync(`${outDir}/lm_${t[0]}_${t[1]}.bin`, ob); triOut += vi.length / 3; tilesOut.push([t[0], t[1], t[2], t[3], n2]);
-  }
+  });
   // çarpışma duvarları: dolu hücrelerin açık kenarları (yol içindeki hücreler boşaltılır), 500 m'lik parçalarda
-  for (let j = 0; j < LMH; j++) for (let i = 0; i < LMW; i++) { if (!LMOCC[j * LMW + i]) continue; const x = GX0 + (i + 0.5) * LMC, z = GZ0 + (j + 0.5) * LMC, nr = roadNear(x, z, 16); if (nr && !nr[3] && nr[0] < nr[1] + 0.3) LMOCC[j * LMW + i] = 0; }
-  const CS = 500, segs = new Map(); const push = (x0, z0, x1, z1) => { const k = `${Math.floor(((x0 + x1) / 2) / CS)}_${Math.floor(((z0 + z1) / 2) / CS)}`; (segs.get(k) || segs.set(k, []).get(k)).push(x0, z0, x1, z1); segN++; };
-  const occ = (i, j) => i >= 0 && j >= 0 && i < LMW && j < LMH && LMOCC[j * LMW + i] === 1;
-  for (let j = 0; j <= LMH; j++) { let st = -1, side = 0; for (let i = 0; i <= LMW; i++) { const s2 = i < LMW && occ(i, j) !== occ(i, j - 1) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + st * LMC, GZ0 + j * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = i; } } }
-  for (let i = 0; i <= LMW; i++) { let st = -1, side = 0; for (let j = 0; j <= LMH; j++) { const s2 = j < LMH && occ(i, j) !== occ(i - 1, j) ? (occ(i, j) ? 1 : 2) : 0; if (s2 !== side) { if (side) push(GX0 + i * LMC, GZ0 + st * LMC, GX0 + i * LMC, GZ0 + j * LMC); side = s2; st = j; } } }
+  for (let j = 0; j < LMH; j++) for (let i = 0; i < LMW; i++) { if (!LMOCC[j * LMW + i]) continue; const q = roadIn(GX0 + (i + 0.5) * LMC, GZ0 + (j + 0.5) * LMC); if (q && !q[2] && q[0] > -0.3) LMOCC[j * LMW + i] = 0; }
+  const CS = 500, segs = new Map();
+  lmEdges(LMOCC, (x0, z0, x1, z1) => { const k = `${Math.floor(((x0 + x1) / 2) / CS)}_${Math.floor(((z0 + z1) / 2) / CS)}`; (segs.get(k) || segs.set(k, []).get(k)).push(x0, z0, x1, z1); segN++; });
   const chunksC = []; for (const [k, a] of segs) { fs.writeFileSync(`${outDir}/lmc_${k}.bin`, Buffer.from(new Float32Array(a).buffer)); chunksC.push(k); }
-  fs.writeFileSync(`${outDir}/index.json`, JSON.stringify({ note: 'Kaynak: istanbul3d-v2/data/lm (eski haritadan pişirilmiş simge yapılar). Yol üstündeki parçalar kesildi. tiles: [i, j, merkez x, z, köşe sayısı]; walls: 500 m parçalarda çarpışma kenarları (x0,z0,x1,z1 float32)', tile: ix.tile, tiles: tilesOut, wallChunk: CS, walls: chunksC }));
-  audit.simgeYapilar = { ucgen: triIn, kesimSonrasi: triOut, yoldanKesilen: cutN, carpismaKenari: segN };
-  log(`simge yapılar: ${ix.tiles.length} karo, ${triIn} üçgen → ${triOut} (yol üstünden ${cutN} parça kesildi), ${segN} çarpışma kenarı`);
+  fs.writeFileSync(`${outDir}/index.json`, JSON.stringify({ note: 'Kaynak: istanbul3d-v2/data/lm (eski haritadan pişirilmiş simge yapılar). Yolun içinden geçtiği yerde açıklık bırakıldı, kesik uçlar kapatıldı. tiles: [i, j, merkez x, z, köşe sayısı]; indis köşe sayısı < 65536 ise 16 bit; walls: 500 m parçalarda çarpışma kenarları (x0,z0,x1,z1 float32)', tile: LMIX.tile, tiles: tilesOut, wallChunk: CS, walls: chunksC }));
+  audit.simgeYapilar = { ucgen: triIn, kesimSonrasi: triOut, yoldanKesilen: cutN, kapak: capN, carpismaKenari: segN };
+  log(`simge yapılar: ${triIn} üçgen → ${triOut} (yol içinden ${cutN} parça çıkarıldı, ${capN} kapak üçgeni), ${segN} çarpışma kenarı`);
 }
 const roadsOut = R.map((r) => {
   // köprü değilse OSM noktaları yeterli (oyun 5 m'ye kendisi böler); köprüde güverte profili için 5 m noktalar
