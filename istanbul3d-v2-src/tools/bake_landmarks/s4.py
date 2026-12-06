@@ -27,6 +27,7 @@ for e,pos,col in pickle.load(open('whole.pkl','rb')):
     P.append(pos);C.append(col)
 for pos,col in pickle.load(open('generic.pkl','rb')): P.append(pos);C.append(col)
 P=np.concatenate(P).astype(np.float64); C=np.concatenate(C)
+C=np.round(255*(1-(1-C/255.0)**1.7)).astype(np.uint8)   # eski harita daha parlak pozlanıyordu; koyu kurşun/taş tonlarını aynı görünüme çıkar
 _cx=P[:,0::3].mean(1); _cz=P[:,2::3].mean(1); _near=(np.hypot(_cx+496,_cz-387)<330)|(np.hypot(_cx+1193,_cz+122)<200)
 _k=~(RM[np.clip(((_cz-Z0)/4).astype(int),0,RM.shape[0]-1),np.clip(((_cx-X0)/4).astype(int),0,RM.shape[1]-1)]&_near); P=P[_k]; C=C[_k]   # karayolu köprülerinin üstündeki eski parçalar
 print('tris',len(P))

@@ -98,8 +98,8 @@ fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {
   const a = new Float32Array(buf), stepN = PHONE ? 2 : 1, n = Math.floor(a.length / 4 / stepN);
   const geo = new THREE.IcosahedronGeometry(3.2, 0); geo.scale(1, 1.25, 1); geo.translate(0, 4.2, 0);
   const im = new THREE.InstancedMesh(geo, vivid(new THREE.MeshLambertMaterial({ flatShading: true })), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
-  const pal = ['#7f9a3e', '#93a84a', '#6f8c3a', '#a3b356', '#86963c'];
-  for (let i = 0; i < n; i++) { const k = i * stepN * 4, s = a[k + 3]; m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[i % pal.length])); }
+  const pal = ['#5f8f2a', '#4d7f24', '#6f9c2e', '#3f7022', '#7aa836', '#5a8a28', '#86a833', '#d79a1c', '#dc7a14', '#b8431a', '#4f8426', '#679a2c', '#e3b12a', '#3a6a20', '#a83a1e', '#5f8f2a'];
+  for (let i = 0; i < n; i++) { const k = i * stepN * 4, s = a[k + 3]; m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[(i * 7 + ((i * 2654435761) >>> 28)) % pal.length])); }
   im.name = 'trees'; im.frustumCulled = false; im.castShadow = true; scene.add(im); M.__trees = im; M.__dirty = true;
 });
 
