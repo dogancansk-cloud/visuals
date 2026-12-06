@@ -2,6 +2,7 @@
 // Yerleri hazırlıkta (tools/prep.mjs) kaldırıma dizilir; burada yalnız arabanın çevresindekiler çizilir (instancing).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { PropHit } from '../game/car';
 
 function col(g: THREE.BufferGeometry, hex: string) {
   if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -51,14 +52,25 @@ function adGeom(i: number) {
 
 const KIOSK = ['#efe6d2', '#d6e3ec'].map((c) => new THREE.Color(c));
 
+// çarpışma: [yarıçap, sağlam mı, yavaşlatma, hasar %, yerel x boyunca daire merkezleri]
+const HITSPEC: Record<number, [number, boolean, number, number, number[]]> = {
+  0: [0.3, false, 0.05, 1.5, [0]], 1: [0.8, true, 0, 0, [-1.5, 0, 1.5]], 2: [0.5, false, 0.16, 4, [-0.5, 0.5]], 3: [0.55, false, 0.22, 5, [0]],
+  4: [0.3, true, 0, 0, [-0.45, 0.45]], 5: [1.2, true, 0, 0, [-0.6, 0.6]], 6: [0.2, false, 0.04, 2, [0]],
+};
 export class Furniture {
   readonly group = new THREE.Group();
+  /** devrilenler: parça sırası → düşme yönü ve ilerleme (0-1) */
+  private down = new Map<number, { dx: number; dz: number; t: number }>(); private anim = 0; private cgrid = new Map<number, number[]>();
+  private qa = new THREE.Quaternion(); private ax = new THREE.Vector3();
+  /** bir nesne devrildiğinde: (tür, hız) */
+  onKnock: ((type: number, speed: number) => void) | null = null;
   private cells = new Map<number, number[]>(); private last = new THREE.Vector2(1e9, 1e9);
   private mesh: Record<string, THREE.InstancedMesh> = {}; private adMat: THREE.MeshLambertMaterial;
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0);
   /** items: [tür, x*10, z*10, yön*100, çeşit] beşlileri; heightAt: zemin (rıhtım dahil) yüksekliği */
   constructor(private items: number[], private heightAt: (x: number, z: number) => number, private radius: number) {
     for (let i = 0; i < items.length; i += 5) { const k = Math.floor(items[i + 1] / 2000) * 4096 + Math.floor(items[i + 2] / 2000); let l = this.cells.get(k); if (!l) this.cells.set(k, (l = [])); l.push(i); }
+    for (let i = 0; i < items.length; i += 5) { const k = Math.floor(items[i + 1] / 100) * 100003 + Math.floor(items[i + 2] / 100); let l = this.cgrid.get(k); if (!l) this.cgrid.set(k, (l = [])); l.push(i); }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const add = (name: string, g: THREE.BufferGeometry, cap: number, shadow: boolean, m: THREE.Material = mat) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; this.group.add(im); this.mesh[name] = im; };
     const big = radius > 240 ? 1 : 0.6;
@@ -70,18 +82,31 @@ export class Furniture {
   }
   /** gece: reklam panoları ışıklı */
   night(n: number) { this.adMat.emissiveIntensity = n * 0.75; }
-  update(px: number, pz: number) {
-    if (Math.hypot(this.last.x - px, this.last.y - pz) < 45) return; this.last.set(px, pz);
+  /** (x, z) çevresindeki çarpılabilir parçalar out'a eklenir */
+  query(x: number, z: number, out: PropHit[]) {
+    const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.cgrid.get((ci + a) * 100003 + cj + b); if (!l) continue;
+      for (const i of l) { if (this.down.has(i)) continue; const ix = this.items[i + 1] / 10, iz = this.items[i + 2] / 10; if (Math.abs(ix - x) > 8 || Math.abs(iz - z) > 8) continue;
+        const type = this.items[i], sp = HITSPEC[type]; if (!sp) continue; const yaw = this.items[i + 3] / 100, cx = Math.cos(yaw), sx = -Math.sin(yaw); // yerel +x ekseni
+        for (const o of sp[4]) out.push({ x: ix + cx * o, z: iz + sx * o, r: sp[0], solid: sp[1], slow: sp[2], dmg: sp[3], hit: sp[1] ? undefined : (dx, dz, speed) => { if (this.down.has(i)) return; this.down.set(i, { dx, dz, t: 0 }); this.anim++; this.onKnock?.(type, speed); } }); } }
+  }
+  /** devrilme canlandırması (her karede) */
+  tick(dt: number, px: number, pz: number) {
+    if (!this.anim) return; let n = 0; for (const d of this.down.values()) if (d.t < 1) { d.t = Math.min(1, d.t + dt * 2.8); if (d.t < 1) n++; } this.anim = n; this.update(px, pz, true);
+  }
+  update(px: number, pz: number, force = false) {
+    if (!force && Math.hypot(this.last.x - px, this.last.y - pz) < 45) return; if (!force) this.last.set(px, pz); else if (this.last.x > 1e8) return; px = this.last.x; pz = this.last.y;
     const n: Record<string, number> = {}; for (const k in this.mesh) n[k] = 0;
     const R = this.radius, c0 = Math.floor((px - R) / 200), c1 = Math.floor((px + R) / 200), d0 = Math.floor((pz - R) / 200), d1 = Math.floor((pz + R) / 200);
-    const put = (name: string, x: number, y: number, z: number, yaw: number, color?: THREE.Color) => { const im = this.mesh[name], i = n[name]; if (i >= (im.instanceMatrix.count)) return; this.q.setFromAxisAngle(this.up, yaw); this.P.set(x, y, z); this.m4.compose(this.P, this.q, this.S); im.setMatrixAt(i, this.m4); if (color) im.setColorAt(i, color); n[name] = i + 1; };
+    let fall: { dx: number; dz: number; t: number } | undefined;
+    const put = (name: string, x: number, y: number, z: number, yaw: number, color?: THREE.Color) => { const im = this.mesh[name], i = n[name]; if (i >= (im.instanceMatrix.count)) return; this.q.setFromAxisAngle(this.up, yaw); if (fall) { const e = 1 - (1 - fall.t) * (1 - fall.t); this.qa.setFromAxisAngle(this.ax.set(fall.dz, 0, -fall.dx), 1.48 * e); this.q.premultiply(this.qa); y += 0.12 * e; } this.P.set(x, y, z); this.m4.compose(this.P, this.q, this.S); im.setMatrixAt(i, this.m4); if (color) im.setColorAt(i, color); n[name] = i + 1; };
     for (let a = c0; a <= c1; a++) for (let b = d0; b <= d1; b++) {
       const l = this.cells.get(a * 4096 + b); if (!l) continue;
       for (const i of l) {
         const x = this.items[i + 1] / 10, z = this.items[i + 2] / 10, d = Math.hypot(x - px, z - pz); if (d > R) continue;
         const type = this.items[i], yaw = this.items[i + 3] / 100, v = this.items[i + 4];
         if (d > R * 0.6 && (type === 0 || type === 3 || type === 2)) continue; // küçük parçalar yalnız yakında
-        const y = this.heightAt(x, z) + (type === 6 || type === 4 || type === 0 ? 0.1 : 0.12);
+        const y = this.heightAt(x, z) + (type === 6 || type === 4 || type === 0 ? 0.1 : 0.12); fall = this.down.get(i);
         if (type === 6) put('6' + v, x, y, z, yaw);
         else if (type === 4) { put('4', x, y, z, yaw); put('a' + v, x, y, z, yaw); }
         else if (type === 5) put('5', x, y, z, yaw, KIOSK[v % 2]);

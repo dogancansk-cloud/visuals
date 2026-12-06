@@ -12,7 +12,7 @@ import { Env, WEATHER_TR, type Weather } from './env';
 import { Input } from './game/input';
 import { Notes } from './game/notes';
 import { Audio } from './game/audio';
-import { Car, Walls } from './game/car';
+import { Car, Walls, type PropHit } from './game/car';
 import { Signals } from './game/signals';
 import { Traffic } from './game/traffic';
 import { Minimap } from './game/minimap';
@@ -235,6 +235,7 @@ async function main() {
 
   // ---------- döngü ----------
   let acc = 0, lastNow = 0, dtS = 1 / 60; const FIX = 1 / 120;
+  const propHits: PropHit[] = []; let brokenT = 0, smokeT = 0; const dmgEl = $('dmg');
   let ftAvg = 16, adaptT = 0, lodT = 0, hudT = 0, t = 0, raiseT = 0, prCeil = 9;
   const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street');
   const frame = (now: number) => {
@@ -244,7 +245,9 @@ async function main() {
     const dt = dtS; t += dt;
     input.update(dt);
     acc += dt; let n = 0; const obstacles = trams.obstacles.length ? traffic.obstacles.concat(trams.obstacles) : traffic.obstacles;
-    while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
+    // yol kenarı nesneleri (mobilya, ağaç, direk): arabanın çevresindekiler
+    propHits.length = 0; furniture.query(car.x, car.z, propHits); props.query(car.x, car.z, propHits);
+    while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
     if (n === 12) acc = 0;
     car.wet = env.wet; car.interp(Math.min(1, acc / FIX));
     if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs]); wallsDirty = false; }
@@ -265,6 +268,13 @@ async function main() {
       wl[1] = car.groundY(wl[0], wl[2], car.y); wr[1] = car.groundY(wr[0], wr[2], car.y);
       skid.update(dt, amt * (1 - car.offroad), [wl, wr], rx, rz);
     }
+    furniture.tick(dt, car.x, car.z);
+    { // hasar: %55'ten sonra kaputtan duman; %100'de araba durur, 3 sn sonra onarılıp yola konur
+      const dm = car.damage;
+      if (dm > 55 && !car.inWater) { smokeT += dt * (dm - 45) * 0.35; while (smokeT > 1) { smokeT -= 1; const [hx, hz] = car.rfwd; skid.puff(car.rx + hx * 1.7 + (Math.random() - 0.5) * 0.5, car.ry + 0.95, car.rz + hz * 1.7 + (Math.random() - 0.5) * 0.5, dm > 80 ? 0.16 : 0.4); } }
+      if (dm >= 100 && !car.broken) { car.broken = true; brokenT = 3.2; toast('Araba hurdaya döndü!\nOnarılıp yola konuyor…', 3000); }
+      if (car.broken) { brokenT -= dt; if (brokenT <= 0) { car.broken = false; car.damage = 0; car.resetToRoad(); toast('Araba onarıldı', 1400); } }
+    }
     explore.update(dt, car);
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
@@ -272,7 +282,8 @@ async function main() {
     roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t;
     audio.update({ rpm: car.rpm, throttle: input.c.throttle, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {
-      hudT = 0; kmh.textContent = String(Math.round(car.speed * 3.6)); gearEl.textContent = car.vLong < -0.5 ? 'G' : String(car.gear); clockEl.textContent = env.hourText(); timeIcon();
+      hudT = 0; { const dm = Math.round(car.damage); if (dm > 0) { dmgEl.hidden = false; dmgEl.textContent = `🔧 ${dm}%`; dmgEl.classList.toggle('bad', dm >= 70); } else dmgEl.hidden = true; }
+      kmh.textContent = String(Math.round(car.speed * 3.6)); gearEl.textContent = car.vLong < -0.5 ? 'G' : String(car.gear); clockEl.textContent = env.hourText(); timeIcon();
       minimap.draw(car, null, [], traffic, explore.markers);
       const nr = roads.nearest(car.x, car.z, 12, undefined, car.y); streetEl.textContent = nr?.w.name || '';
     }
@@ -287,7 +298,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { seaTraffic, furniture, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

@@ -448,6 +448,75 @@ const LMSRC = LMIX.tiles.map((t) => {
   const idx = nv < 65536 ? new Uint16Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 2)) : new Uint32Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + ni * 4));
   return { t, ox, oz, pos, col, idx, ni, P: (i) => [ox + pos[3 * i] * 0.05, pos[3 * i + 1] * 0.05 - 60, oz + pos[3 * i + 2] * 0.05] };
 });
+// ---------- Bozdoğan Kemeri: yola göre yeniden kurulur ----------
+// Haritadaki modelde kemer aralıkları uydurma (kaynakta da "yaklaşık"); ayaklar bulvarın şeritlerine denk geliyordu.
+// Burada aynı eksende, aynı yükseklikte yeniden örülür: her yolun geçtiği yere bir kemer gözü, ayaklar yolların arasına.
+{
+  const L = J(`${MAP}/aqueduct.json`).line, cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
+  const LEN = cum[cum.length - 1], TH = 2.6; // yarı kalınlık
+  const at = (sv, lat = 0) => { const q = Math.max(0, Math.min(LEN - 1e-6, sv)); let k = 0; while (k < cum.length - 2 && cum[k + 1] <= q) k++; const t = (q - cum[k]) / (cum[k + 1] - cum[k] || 1), dx = (L[k + 1][0] - L[k][0]) / (cum[k + 1] - cum[k] || 1), dz = (L[k + 1][1] - L[k][1]) / (cum[k + 1] - cum[k] || 1); return [L[k][0] + (L[k + 1][0] - L[k][0]) * t - dz * lat, L[k][1] + (L[k + 1][1] - L[k][1]) * t + dx * lat]; };
+  const dLine = (x, z) => { let d = 1e9; for (let i = 0; i + 1 < L.length; i++) { const dx = L[i + 1][0] - L[i][0], dz = L[i + 1][1] - L[i][1], t = Math.max(0, Math.min(1, ((x - L[i][0]) * dx + (z - L[i][1]) * dz) / (dx * dx + dz * dz || 1e-9))); d = Math.min(d, Math.hypot(x - L[i][0] - dx * t, z - L[i][1] - dz * t)); } return d; };
+  // 1) haritadaki kemer üçgenleri çıkarılır; tepe düzeyi ve taş rengi onlardan alınır
+  const ysTop = []; let cr = 0, cg = 0, cb = 0, cn = 0, removed = 0;
+  for (const T of LMSRC) { if (Math.hypot(T.t[2] + 1870, T.t[3] - 900) > 1400) continue; const keepIdx = [];
+    for (let k = 0; k < T.ni; k += 3) { const a = T.idx[k], b = T.idx[k + 1], c = T.idx[k + 2], A = T.P(a), B = T.P(b), C = T.P(c), x = (A[0] + B[0] + C[0]) / 3, z = (A[2] + B[2] + C[2]) / 3;
+      if (Math.abs(x + 1870) < 420 && Math.abs(z - 900) < 320 && dLine(x, z) < 5.6) { removed++; ysTop.push(Math.max(A[1], B[1], C[1])); cr += T.col[3 * a]; cg += T.col[3 * a + 1]; cb += T.col[3 * a + 2]; cn++; } else keepIdx.push(a, b, c); }
+    if (keepIdx.length !== T.ni) { T.idx = Uint32Array.from(keepIdx); T.ni = keepIdx.length; } }
+  ysTop.sort((a, b) => a - b); const TOP = ysTop.length ? ysTop[Math.floor(ysTop.length * 0.97)] : sampleF(...at(LEN / 2)) + 20;
+  const stone = cn ? [cr / cn, cg / cn, cb / cn] : [170, 140, 100];
+  // 2) yolların kemer eksenini kestiği yerler → kemer gözleri
+  const ops = [];
+  for (const r of R) { if (r.bridge) continue; const full = r.w[1] / 2, P = r.pts;
+    for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1]; if (dLine((ax + bx) / 2, (az + bz) / 2) > 8) continue;
+      for (let k = 0; k + 1 < L.length; k++) { const [cx, cz] = L[k], [dx, dz] = L[k + 1], rx = bx - ax, rz = bz - az, lx = dx - cx, lz = dz - cz, den = rx * lz - rz * lx; if (Math.abs(den) < 1e-6) continue;
+        const t = ((cx - ax) * lz - (cz - az) * lx) / den, u = ((cx - ax) * rz - (cz - az) * rx) / den; if (t < 0 || t >= 1 || u < 0 || u >= 1) continue;
+        const sin = Math.abs(den) / (Math.hypot(rx, rz) * Math.hypot(lx, lz)), sv = cum[k] + u * (cum[k + 1] - cum[k]);
+        const want = Math.min(7.5, (Math.min(full, 5.5) + 0.45) / Math.max(0.5, sin)), min = Math.min(want, (Math.max(1.9, full * 0.55) + 0.5) / Math.max(0.5, sin));
+        ops.push({ s: sv, a: sv - want, b: sv + want, min, road: true }); } } }
+  ops.sort((p, q) => p.s - q.s);
+  const open = []; for (const o of ops) { const p = open[open.length - 1]; if (!p || o.a >= p.b + 2.4) { open.push(o); continue; }
+    // iki göz üst üste: araya 2,4 m'lik ayak sığıyorsa sınır orantılı paylaşılır, sığmıyorsa tek göz olur
+    if (o.s - p.s >= p.min + o.min + 2.4) { const room = o.s - p.s - 2.4 - p.min - o.min, m = p.s + p.min + room * (p.min / (p.min + o.min)) + 1.2; p.b = m - 1.2; o.a = m + 1.2; open.push(o); }
+    else { p.b = Math.max(p.b, o.b); p.a = Math.min(p.a, o.a); p.min = (p.b - p.a) / 2; p.s = (p.a + p.b) / 2; } }
+  // 3) boş kalan yerlere düzenli gözler (ayak 2,6 m, göz ~5,6 m)
+  const bays = []; let cur = 0; const fill = (a, b) => { const len = b - a; if (len < 2.2) return; const n = Math.max(0, Math.round((len - 2.6) / 8.2)); if (n === 0) return; const span = (len - 2.6 * (n + 1)) / n; for (let i = 0; i < n; i++) { const x0 = a + 2.6 + i * (span + 2.6); bays.push({ a: x0, b: x0 + span, road: false }); } };
+  for (const o of open) { const a = Math.max(0, o.a), b = Math.min(LEN, o.b); if (b - a < 2) continue; fill(cur, a); bays.push({ a, b, road: true }); cur = b; } fill(cur, LEN); bays.sort((p, q) => p.a - q.a);
+  // 4) geometri: gözlerin dışında dolu duvar (ayak), gözlerde kemer + üstü
+  const V = [], C8 = [], hs = (i) => { const v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); };
+  const colr = (k) => stone.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+  const tri = (a, b, c, col) => { V.push(a, b, c); C8.push(col, col, col); }, quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
+  const W = (sv, lat, y) => { const q = at(sv, lat); return [q[0], y, q[1]]; };
+  const gAt = (sv) => Math.min(sampleF(...at(sv, -TH)), sampleF(...at(sv, TH)), sampleF(...at(sv)));
+  /** [s0, s1] arasında, alt sınırı yLo(s), üst sınırı yHi olan duvar dilimi (iki yüz + alt + üst) */
+  const slab = (s0, s1, yLo, yHi, k, soffit = true, topFace = false) => { const n = Math.max(1, Math.ceil((s1 - s0) / 0.7));
+    for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, la = yLo(a), lb = yLo(b); if (la >= yHi && lb >= yHi) continue; const ya = Math.min(la, yHi), yb = Math.min(lb, yHi);
+      for (const sg of [-1, 1]) quad(W(a, sg * TH, ya), W(b, sg * TH, yb), W(b, sg * TH, yHi), W(a, sg * TH, yHi), colr(k * (sg > 0 ? 1 : 0.94)));
+      if (soffit) quad(W(a, -TH, ya), W(b, -TH, yb), W(b, TH, yb), W(a, TH, ya), colr(k * 0.66));
+      if (topFace) quad(W(a, -TH, yHi), W(b, -TH, yHi), W(b, TH, yHi), W(a, TH, yHi), colr(k * 0.9)); } };
+  const endFace = (sv, y0, y1, k) => { if (y1 > y0) quad(W(sv, -TH, y0), W(sv, TH, y0), W(sv, TH, y1), W(sv, -TH, y1), colr(k * 0.8)); };
+  let prev = 0, nRoad = 0, nBay = 0, nGap = 0;
+  const solid = (a, b, i) => { if (b - a < 0.05) return; const n = Math.max(1, Math.ceil((b - a) / 6)); for (let q = 0; q < n; q++) { const s0 = a + (b - a) * q / n, s1 = a + (b - a) * (q + 1) / n, g = Math.min(gAt(s0), gAt(s1)); if (TOP - g < 0.6) continue; const k = 0.93 + 0.12 * hs(i * 7 + q); slab(s0, s1, () => g - 2.5, TOP, k, false, true); endFace(s0, g - 2.5, TOP, k); endFace(s1, g - 2.5, TOP, k); } };
+  bays.forEach((B, bi) => {
+    solid(prev, B.a, bi); prev = B.b;
+    const c = (B.a + B.b) / 2, h = (B.b - B.a) / 2, g = Math.max(gAt(B.a), gAt(B.b), gAt(c)), H = TOP - g, k = 0.95 + 0.1 * hs(bi * 3.1);
+    if (H < 2.2) { if (!B.road) { prev = B.a; } else nGap++; return; }                                 // kemer yere iniyor: göz yok (yol varsa açıklık)
+    const arch = (crown, rise) => (sv) => crown - rise + rise * Math.sqrt(Math.max(0, 1 - ((sv - c) / h) ** 2));
+    if (H - 1.3 < (B.road ? 4.7 : 3)) { if (B.road) { nGap++; return; } prev = B.a; return; }           // alçak yer: yol için açıklık, yoksa dolu duvar
+    if (H > 15) { // iki katlı: alt kemer, kuşak, üst kemer
+      const bandLo = g + H * 0.54, bandHi = bandLo + 1.3, r1 = Math.min(h, bandLo - g - (B.road ? 3.6 : 2.5)), r2 = Math.min(h, TOP - 1.4 - bandHi - 1.2);
+      slab(B.a, B.b, arch(bandLo, r1), bandHi, k, true, true);
+      if (r2 > 0.8) slab(B.a, B.b, arch(TOP - 1.4, r2), TOP, k, true, true); else slab(B.a, B.b, () => bandHi, TOP, k, false, true);
+    } else { const r1 = Math.min(h, TOP - 1.3 - g - (B.road ? 3.6 : 2.2)); slab(B.a, B.b, arch(TOP - 1.3, r1), TOP, k, true, true); }
+    if (B.road) nRoad++; else nBay++;
+  });
+  solid(prev, LEN, 9999);
+  // 5) sahte karo olarak ekle (yol kesimi uygulanmaz: gözler zaten yola göre açıldı)
+  const n = V.length, col = new Uint8Array(n * 3); for (let i = 0; i < n; i++) { col[3 * i] = C8[i][0]; col[3 * i + 1] = C8[i][1]; col[3 * i + 2] = C8[i][2]; }
+  const idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i; const mid = at(LEN / 2);
+  LMSRC.push({ t: [900, 0, Math.round(mid[0]), Math.round(mid[1]), n], ox: Math.round(mid[0]) - 1600, oz: Math.round(mid[1]) - 1600, pos: { length: n * 3 }, col, idx, ni: n, P: (i) => V[i], nocut: true });
+  { let hm = 0; for (let q = 0; q < LEN; q += 5) hm = Math.max(hm, TOP - gAt(q)); log(`Bozdoğan Kemeri en yüksek yeri ${hm.toFixed(1)} m`); }
+  log(`Bozdoğan Kemeri yeniden kuruldu: ${LEN.toFixed(0)} m, tepe ${TOP.toFixed(1)} m; haritadan ${removed} üçgen çıkarıldı, ${n / 3} üçgen eklendi; ${nRoad} yol gözü, ${nBay} düzenli göz, ${nGap} açıklık`);
+}
 const LMOCC0 = new Uint8Array(LMW * LMH);
 // yapının o noktadaki tepe yüksekliği (zeminden, 0,25 m adım; 2 m'lik ızgara): geniş yolun üstünden geçen yüksek yapıyı (su kemeri) ayırt etmek için
 const LTW = Math.ceil(LMW / 2), LTH = Math.ceil(LMH / 2), LMTOP = new Uint8Array(LTW * LTH);
@@ -615,12 +684,12 @@ const lmAt = (x, z, r = 0) => { const i = Math.floor((x - GX0) / LMC), j = Math.
   /** bu nokta kesilecek mi: yolun içinde ve kemer biçimli açıklığın altında (kenarda 3,4 m, ortada yol yarı genişliği kadar daha yüksek).
    *  Dar yolda yüksek yapı (kapı kütlesi, cami altı geçit) yolun üstünde kemer olarak kalır; alçak duvar tamamen açılır. */
   const cutAt = (x, y, z) => { if (gateCut(x, y, z)) return true; const q = roadIn(x, z); if (!q || q[0] < 0.15) return false; if (q[2]) return y > q[3] - 1.3 && y < q[3] + 7; const g = sampleF(x, z);
-    const aq = Math.hypot(x + 1960, z - 835) < 170; // Bozdoğan Kemeri: yan yollar ve alçalan uçlar da aynı kuralla
-    if (q[4] <= 3 || q[4] === 5 || aq) { const top = lmTop(x, z); if (top > (aq ? 6 : 13)) return y < g + top - Math.max(3.2, top * 0.2); } // ana yolun üstünden geçen yüksek yapı: ayaklar kalkar, üst kuşak köprü gibi kalır
+    if (q[4] <= 3 || q[4] === 5) { const top = lmTop(x, z); if (top > 13) return y < g + top - Math.max(3.2, top * 0.2); } // ana yolun üstünden geçen yüksek yapı: ayaklar kalkar, üst kuşak köprü gibi kalır
     return y < g + 3.4 + Math.min(9, Math.sqrt(Math.max(0, q[1] * q[1] - (q[1] - q[0]) * (q[1] - q[0])))); };
   let triIn = 0, triOut = 0, cutN = 0, segN = 0, capN = 0; const KEEP = LMSRC.map(() => []), caps = [];
   LMSRC.forEach((T, ti) => {
     const out = KEEP[ti]; let keep = [], anyCut = false, fine = 0.5;
+    if (T.nocut) { for (let k = 0; k < T.ni; k += 3) { const a = T.idx[k], b = T.idx[k + 1], c = T.idx[k + 2]; triIn++; out.push(T.P(a), T.P(b), T.P(c), [T.col[3 * a], T.col[3 * a + 1], T.col[3 * a + 2]], [T.col[3 * b], T.col[3 * b + 1], T.col[3 * b + 2]], [T.col[3 * c], T.col[3 * c + 1], T.col[3 * c + 2]]); } return; }
     const emit = (A, B, C, ca, cb, cc, depth, PA, PB, PC) => {
       const dAB = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]), dBC = Math.hypot(B[0] - C[0], B[1] - C[1], B[2] - C[2]), dCA = Math.hypot(C[0] - A[0], C[1] - A[1], C[2] - A[2]), e = Math.max(dAB, dBC, dCA);
       const cx = (A[0] + B[0] + C[0]) / 3, cy = (A[1] + B[1] + C[1]) / 3, cz = (A[2] + B[2] + C[2]) / 3;
@@ -693,6 +762,17 @@ const lmAt = (x, z, r = 0) => { const i = Math.floor((x - GX0) / LMC), j = Math.
     }
     log(`kapı açıldı: ${G.name} (cepheler ${face[-1].toFixed(1)} / ${face[1].toFixed(1)} m)`);
   }
+  // geçit kaplaması: yolun, üstü kapalı bir yapının içinden geçtiği yerde (cami altı, kemerli geçit) açılan boşluğun içi
+  // tünel gibi kaplanır (iki yan duvar + kemer tonoz); böylece yapının içi boş kabuk gibi görünmez
+  { const topRaw = (x, z) => { const i = Math.floor((x - GX0) / 2), j = Math.floor((z - GZ0) / 2); return i >= 0 && j >= 0 && i < LTW && j < LTH ? LMTOP[j * LTW + i] / 4 : 0; };
+    let lin = 0; const NV = 8, dark = [112, 98, 78], dark2 = [92, 80, 64];
+    for (const r of R) { if (r.bridge || r.w[0] === 8 || !r.cross) continue; const P = r.pts, n = P.length, sec = new Array(n).fill(null);
+      for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nx = -tz, nz = tx, hw = (r.hw ? r.hw[i] : r.w[1] / 2) - 0.15, [x, z] = P[i], g = sampleF(x, z), need = 3.4 + hw * 0.7;
+        if (hw > 6 || Math.min(topRaw(x, z), topRaw(x + nx * hw * 0.7, z + nz * hw * 0.7), topRaw(x - nx * hw * 0.7, z - nz * hw * 0.7)) < need) continue; // üstü açık: kaplama yok
+        const ring = [[x - nx * hw, g - 0.4, z - nz * hw]]; for (let k = 0; k <= NV; k++) { const t = Math.PI * k / NV, lat = -hw * Math.cos(t); ring.push([x + nx * lat, g + 3.4 + hw * Math.sin(t), z + nz * lat]); } ring.push([x + nx * hw, g - 0.4, z + nz * hw]); sec[i] = ring; }
+      for (let i = 0; i + 1 < n; i++) { const A = sec[i], B = sec[i + 1]; if (!A || !B) continue; let ti = 0, bd = 1e18; LMSRC.forEach((T, q) => { if (T.nocut) return; const d = (T.t[2] - P[i][0]) ** 2 + (T.t[3] - P[i][1]) ** 2; if (d < bd) { bd = d; ti = q; } });
+        for (let k = 0; k + 1 < A.length; k++) { const c = k === 0 || k === A.length - 2 ? dark : dark2; KEEP[ti].push(A[k], B[k], B[k + 1], c, c, c, A[k], B[k + 1], A[k + 1], c, c, c); lin += 2; } } }
+    log(`geçit kaplaması: ${lin} üçgen`); }
   // doluluk (kesimden sonra) ve karo dosyaları
   const tilesOut = [];
   LMSRC.forEach((T, ti) => {

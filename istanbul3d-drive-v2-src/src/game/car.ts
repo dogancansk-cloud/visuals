@@ -104,6 +104,8 @@ export class Walls {
 }
 
 export interface Obstacle { x: number; z: number; r: number; vx: number; vz: number; hit?: (power: number) => void }
+/** yol kenarı nesnesi: solid = sağlam (direk, ağaç, durak: araba çarpıp durur), değilse devrilir (çöp kutusu, levha, bank, saksı) */
+export interface PropHit { x: number; z: number; r: number; solid: boolean; slow: number; dmg: number; hit?: (dx: number, dz: number, speed: number) => void }
 
 // ---------- fizik ----------
 const GEARS = [0, 11, 19, 27, 35, 44]; // vites başına üst hız (m/s)
@@ -111,6 +113,8 @@ export class Car {
   x = 0; z = 0; y = 0; vy = 0; yaw = 0; vx = 0; vz = 0; yawRate = 0; steer = 0;
   rpm = 900; gear = 1; slip = 0; pitch = 0; roll = 0; airborne = false;
   vmax = 39; damage = 0; lastHit = 0; inWater = 0;
+  /** hasar %100'e ulaşınca araba yürümez (ana döngü onarıp yola koyar) */
+  broken = false;
   /** ıslak zemin (0-1): tutuş ve fren azalır */
   wet = 0;
   /** çizim için ara değerlenmiş duruş (fizik 120 Hz, ekran farklı hızda: takılma olmasın) */
@@ -166,7 +170,7 @@ export class Car {
     let g = this.G.H(x, z); if (this.extraGround && g < 4) g = Math.max(g, this.extraGround(x, z)); const d = this.R.deckAt(x, z, ref);
     return d !== null && d > g - 0.5 ? d + 0.05 : g;
   }
-  step(dt: number, c: Controls, obstacles: Obstacle[]) {
+  step(dt: number, c: Controls, obstacles: Obstacle[], props: PropHit[] = []) {
     { const p = this.pv; p.x = this.x; p.z = this.z; p.y = this.y; p.yaw = this.yaw; p.pitch = this.pitch; p.roll = this.roll; }
     const [fx, fz] = this.fwd; const rx = -fz, rz = fx; // sağ = (-cos, sin)
     let vL = this.vx * fx + this.vz * fz, vS = this.vx * rx + this.vz * rz;
@@ -176,7 +180,8 @@ export class Car {
     const maxSteer = 0.6 / (1 + sp / 13);
     this.steer += (c.steer * maxSteer - this.steer) * Math.min(1, dt * (10 - Math.min(4.5, sp / 8)));
     // pedallar düğme olsa da aniden değil, kısa sürede dolar (kalkış ve fren yumuşak)
-    this.thr += (c.throttle - this.thr) * Math.min(1, dt * (c.throttle > this.thr ? 7 : 14));
+    const cthr = this.broken ? 0 : c.throttle, hurt = this.damage / 100; // hasar: motor zayıflar, son hız düşer
+    this.thr += (cthr - this.thr) * Math.min(1, dt * (cthr > this.thr ? 7 : 14));
     this.brk += (c.brake - this.brk) * Math.min(1, dt * (c.brake > this.brk ? 12 : 16));
     // motor / fren
     const onGround = !this.airborne;
@@ -184,7 +189,7 @@ export class Car {
     if (onGround) {
       const thr = this.thr, brk = this.brk;
       if (c.brake > 0 && vL > 1.5) this.brakedIn = true; else if (c.brake === 0) { this.brakedIn = false; this.stopT = 0; }
-      if (thr > 0.02) { if (vL < -0.5) a += 14 * thr; else a += (8.2 * Math.pow(Math.max(0, 1 - vL / this.vmax), 0.75) + (vL < 6 ? 2.2 * (1 - vL / 6) : 0)) * thr * (0.8 + 0.2 * surf); }
+      if (thr > 0.02) { if (vL < -0.5) a += 14 * thr; else a += (8.2 * Math.pow(Math.max(0, 1 - vL / (this.vmax * (1 - 0.3 * hurt))), 0.75) + (vL < 6 ? 2.2 * (1 - vL / 6) : 0)) * thr * (0.8 + 0.2 * surf) * (1 - 0.3 * hurt); }
       if (brk > 0.02) {
         if (vL > 0.5) a -= 12.5 * brk * (0.72 + 0.28 * surf);
         else if (c.throttle === 0) {
@@ -247,6 +252,17 @@ export class Car {
         const nx = dx / d, nz = dz / d, p = rr - d; this.x += nx * p * 0.7; this.z += nz * p * 0.7;
         const rvn = (this.vx - o.vx) * nx + (this.vz - o.vz) * nz;
         if (rvn < 0) { this.vx -= rvn * nx * 0.9; this.vz -= rvn * nz * 0.9; hit = Math.max(hit, -rvn); o.hit?.(-rvn); }
+      }
+    }
+    // yol kenarı nesneleri: hafif olanlar devrilir (araba biraz yavaşlar, az hasar), sağlam olanlara çarpıp durur
+    for (const o of props) {
+      for (const off of [1.35, 0, -1.35]) {
+        const dx = this.x + nfx * off - o.x, dz = this.z + nfz * off - o.z, d = Math.hypot(dx, dz), rr = 0.95 + o.r; if (d >= rr || d < 1e-3) continue;
+        const sp = Math.hypot(this.vx, this.vz);
+        if (!o.solid && sp > 1.5) { o.hit?.(this.vx / sp, this.vz / sp, sp); const k = 1 - o.slow; this.vx *= k; this.vz *= k; this.damage = Math.min(100, this.damage + o.dmg * Math.min(1.5, sp / 12)); this.onHit?.(Math.min(0.7, 0.15 + sp / 40)); break; }
+        const nx = dx / d, nz = dz / d, p = rr - d; this.x += nx * p; this.z += nz * p;
+        const vn = this.vx * nx + this.vz * nz; if (vn < 0) { this.vx -= vn * nx * 1.2; this.vz -= vn * nz * 1.2; hit = Math.max(hit, -vn * 1.25); }
+        if (off !== 0) this.yaw -= Math.sign(off) * (nx * p * nrx + nz * p * nrz) * 0.3;
       }
     }
     if (hit > 2.5 && performance.now() - this.lastHit > 250) { this.lastHit = performance.now(); this.damage = Math.min(100, this.damage + hit * 0.8); this.onHit?.(Math.min(1, hit / 15)); }

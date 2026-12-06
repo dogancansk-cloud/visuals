@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
+import type { PropHit } from '../game/car';
 
 function colored(g: THREE.BufferGeometry, c: string) {
   g = g.toNonIndexed(); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -84,6 +85,17 @@ export class Props {
     for (const m of [this.treeMesh, this.treeNear, this.pineMesh, this.lampMesh, this.bulbMesh]) { m.count = 0; m.castShadow = m !== this.bulbMesh; m.frustumCulled = false; this.group.add(m); }
   }
   private cityPts!: THREE.Points;
+  private cgrid: Map<number, number[]> | null = null;
+  /** (x, z) çevresindeki ağaç gövdeleri ve lamba direkleri (sağlam engel) out'a eklenir */
+  query(x: number, z: number, out: PropHit[]) {
+    if (!this.cgrid) { // ilk kullanımda ızgara: ağaç sırası ≥ 0, lamba sırası −(i+1)
+      this.cgrid = new Map(); const add = (px: number, pz: number, id: number) => { const k = Math.floor(px / 10) * 100003 + Math.floor(pz / 10); let l = this.cgrid!.get(k); if (!l) this.cgrid!.set(k, (l = [])); l.push(id); };
+      for (let i = 0; i < this.nTrees; i++) add(this.trees[i * 4], this.trees[i * 4 + 1], i); this.lamps.forEach((L, i) => add(L[0], L[1], -(i + 1))); }
+    const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.cgrid.get((ci + a) * 100003 + cj + b); if (!l) continue;
+      for (const id of l) { if (id >= 0) { const tx = this.trees[id * 4], tz = this.trees[id * 4 + 1]; if (Math.abs(tx - x) < 7 && Math.abs(tz - z) < 7) out.push({ x: tx, z: tz, r: 0.26 * Math.max(0.6, Math.min(1.6, this.trees[id * 4 + 2] || 1)), solid: true, slow: 0, dmg: 0 }); }
+        else { const L = this.lamps[-id - 1]; if (Math.abs(L[0] - x) < 7 && Math.abs(L[1] - z) < 7) out.push({ x: L[0], z: L[1], r: 0.14, solid: true, slow: 0, dmg: 0 }); } } }
+  }
   night(n: number) { this.poolMat.opacity = n * 0.6; this.poolMesh.visible = n > 0.05; this.cityMat.opacity = n; this.cityPts.visible = n > 0.05; }
   update(px: number, pz: number, rTree: number, rLamp: number) {
     if (this.last.distanceTo(new THREE.Vector2(px, pz)) < 60) return;
