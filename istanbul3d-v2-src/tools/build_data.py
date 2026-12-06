@@ -1,3 +1,4 @@
+import os
 # İstanbul 3D v2 veri hattı: ham Overture/OSM + Copernicus DEM -> istanbul3d-v2/data/
 # Kullanım: python3 build_data.py <ham_veri_klasörü> <çıktı_klasörü>
 import json,gzip,sys,os,math,struct,collections
@@ -107,6 +108,19 @@ def oldh(x,z):
                 d=(ox-x)**2+(oz-z)**2
                 if d<bd: bd=d;best=h
     return best
+# GlobalBuildingAtlas LoD1 yükseklikleri (CC BY-NC 4.0) — OSM kimliğiyle eşlenmiş, merkez noktasıyla aranır
+GG=collections.defaultdict(list)
+try:
+    for x,z,h,v in json.load(open(SRC+'/gba_heights.json'))['osm']: GG[(int(x//10),int(z//10))].append((x,z,h))
+except Exception as e: print('gba skip',e)
+def gbah(x,z):
+    best=None;bd=16
+    for dx in(-1,0,1):
+        for dz in(-1,0,1):
+            for ox,oz,h in GG.get((int(x//10)+dx,int(z//10)+dz),()):
+                d=(ox-x)**2+(oz-z)**2
+                if d<bd: bd=d;best=h
+    return best
 recs=[]; st=collections.Counter(); KH=collections.defaultdict(list)
 for rings,h,fl,osm,cls,name in B:
     r=rings[0]; n=len(r)//2
@@ -120,10 +134,21 @@ for rings,h,fl,osm,cls,name in B:
     if h: src=1
     elif fl: h=fl*3.1+1.0; src=1
     else:
-        o=oldh(cx,cz)
-        if o: h=o; src=2
+        gh=gbah(cx,cz)
+        if gh and gh>=2.5: h=gh+0.8; src=3
+        else:
+            o=oldh(cx,cz)
+            if o: h=o; src=2
     if src: KH[(int(cx//300),int(cz//300))].append(h)
     recs.append([xs,zs,a,cx,cz,h,src]); st['src%d'%src]+=1
+# simge yapıların altındaki sıradan binalar atlanır (yerlerine eski haritadan pişirilen modeller gelir; bkz. bake_landmarks)
+HERE=os.path.dirname(os.path.abspath(__file__))
+if os.environ.get('DUMP_FP'):
+    import pickle; pickle.dump([(r[0],r[1],r[3],r[4]) for r in recs],open(os.environ['DUMP_FP'],'wb'))
+try:
+    SK=set(tuple(p) for p in json.load(open(HERE+'/lm_skip.json')))
+    n0=len(recs); recs=[r for r in recs if (round(float(r[3]),1),round(float(r[4]),1)) not in SK]; print('landmark skip',n0-len(recs))
+except Exception as e: print('no lm_skip',e)
 def med(v): v=sorted(v); return v[len(v)//2]
 for i,rc in enumerate(recs):
     xs,zs,a,cx,cz,h,src=rc
@@ -180,6 +205,6 @@ meta={'x0':X0,'z0':Z0,'w':W,'d':D,'step':STEP,'nx':NX,'nz':NZ,'reg':REG,'rx':RX,
  'regions':sorted(['%d_%d'%k for k in regs]),'roadRegions':sorted(['%d_%d'%k for k in rreg]),'trees':len(ta),'buildings':len(recs),
  'sea':[[ring(g.exterior.coords)]+[ring(i.coords) for i in g.interiors if Polygon(i).area>60] for g in seas],
  'palette':{'walls':["#f2e6d0","#ead7b7","#f5efe4","#e8c9a0","#e9e4dc","#f0d9c4","#e6d2b0","#efe1c6","#dcd6cc"],'roofs':["#c8643b","#b5523a","#d4793f","#a94a35","#d98f4e","#bf5f45","#8c8f93","#d9d2c5","#cfc8bb","#e2dccf","#c9c3b8"]},
- 'credits':'Binalar/yollar: Overture Maps (OpenStreetMap contributors, Microsoft ML Buildings; ODbL). Arazi: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA).'}
+ 'credits':'Bina yükseklikleri: GlobalBuildingAtlas (Zhu et al. 2025, CC BY-NC 4.0). Binalar/yollar: Overture Maps (OpenStreetMap contributors, Microsoft ML Buildings; ODbL). Arazi: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA).'}
 json.dump(meta,open(OUT+'/meta.json','w'),ensure_ascii=False,separators=(',',':'))
 print('done',{f:os.path.getsize(OUT+'/'+f)//1024 for f in ['terrain.bin','ground.jpg','ground_s.jpg','trees.bin','meta.json']})

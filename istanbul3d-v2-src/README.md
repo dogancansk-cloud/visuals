@@ -5,3 +5,14 @@ Sıfırdan yazılan harita. Yayın klasörü: `../istanbul3d-v2/` (derleme yok; 
 - `../istanbul3d-v2/src/worker.js`: bina ve yol geometrisi (işçi)
 - Ham veri Mac'te: `~/Developer/ist3d_osm` ve `~/istanbul3d_osm`
 Sıradaki: simge yapılar (v1'den aktarım), etiketler + bilgi sayfaları, gölge, vapurlar.
+
+## Bina yükseklikleri (GlobalBuildingAtlas)
+`gba_heights.json`: GBA.LoD1 (Zhu ve ark. 2025, CC BY-NC 4.0 — ticari kullanılamaz) yüksekliklerinin OSM yol kimliğiyle
+Overture binalarına eşlenmiş hâli. Mac'te `~/Developer/ist3d_osm/gba_match.py` üretir. Öncelik: Overture ölçümü/kat sayısı →
+GBA → eski harita → çevre ortancası.
+
+## Simge yapılar (tools/bake_landmarks)
+Eski haritadaki (istanbul3d/) simge yapı modelleri tarayıcıda sahneden okunup `istanbul3d-v2/data/lm/` altına pişirilir:
+`s1.py` (bütün alınan modeller + eski arazi) → `s2.py` (bölge maskesi, `tools/lm_skip.json`: yerine model gelen sıradan binalar)
+→ `s3.py` (maskenin içindeki eski gövdeler) → `s4.py` (yeni araziye oturt, kaynak yap, 1 km'lik karolara yaz).
+Sonra `build_data.py` yeniden çalıştırılır ki atlanacak binalar düşsün.

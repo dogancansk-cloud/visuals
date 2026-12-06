@@ -108,6 +108,26 @@ function progress() {
   if (regionsLeft === 0 && done >= chunks.size) { el.remove(); M.__ready = true; } else el.textContent = `Şehir yükleniyor… ${Math.round((done / Math.max(1, chunks.size + regionsLeft * 12)) * 100)}%`;
 }
 
+// ---------- simge yapılar: eski haritadan pişirilmiş modeller (data/lm, tools/bake_landmarks) ----------
+const lmMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const lmTiles = (M.__lm = []);
+const LM_FAR = PHONE ? 4500 : 9000;      // bundan uzaktaki karolar çizilmez
+fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
+  const order = ix.tiles.map((t) => [Math.hypot(t[2] - controls.target.x, t[3] - controls.target.z), t]).sort((a, b) => a[0] - b[0]);
+  for (const [, t] of order) {
+    try {
+      const buf = await (await fetch(`./data/lm/lm_${t[0]}_${t[1]}.bin`)).arrayBuffer(), dv = new DataView(buf);
+      const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
+      let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, ni), 1));
+      const mesh = new THREE.Mesh(g, lmMat); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
+      scene.add(mesh); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
+    } catch (e) { console.warn('lm', t, e); }
+  }
+  M.__lmReady = true;
+}).catch((e) => console.warn('lm index', e));
+
 // ---------- döngü: yalnız bir şey değişince çiz ----------
 controls.addEventListener('change', () => { M.__dirty = true; });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); M.__dirty = true; });
@@ -117,7 +137,7 @@ function loop(now) {
   controls.update();
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
-  if (now - lastSched > 250) { lastSched = now; schedule(); if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); M.__frames = ++frames;
 }
