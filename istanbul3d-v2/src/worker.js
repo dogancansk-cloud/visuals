@@ -95,6 +95,7 @@ function buildChunk(key, lite) {
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
 }
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
+const BRC = [150, 144, 136].map(lin);
 function buildRoads(key, buf) {
   const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
   const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];
@@ -104,10 +105,32 @@ function buildRoads(key, buf) {
     const d = [pts[0]];     // ~9 m'de bir örnekle ki araziye otursun
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 9)); for (let q = 1; q <= m; q++) d.push([a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m]); }
     const c = RC[cls], s = pos.length / 3;
+    // su üstü: uzun geçişler hafif kemerli köprü (en çok 6,5 m), kısa olanlar alçak
+    const gcs = d.map((p) => ground(p[0], p[1])), by = new Array(d.length).fill(0);
+    for (let i = 0; i < d.length; i++) {
+      if (!(gcs[i] < 0.3)) continue;
+      let j = i; while (j + 1 < d.length && gcs[j + 1] < 0.3) j++;
+      const n = j - i + 1, len = n * 9, top = len > 60 ? Math.min(6.5, 2.2 + len * 0.012) : 1.4;
+      for (let k = i; k <= j; k++) { const t = (k - i + 0.5) / n, e = i === 0 || j === d.length - 1 ? 1 : Math.pow(Math.sin(Math.PI * t), 0.55); by[k] = 1.4 + (top - 1.4) * e; }
+      i = j;
+    }
     for (let i = 0; i < d.length; i++) {
       const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-      for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = ground(d[i][0], d[i][1]); pos.push(x, (gc < 0.3 ? 2.2 : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
+      for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = gcs[i]; pos.push(x, (gc < 0.3 ? by[i] : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
       if (i) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+    }
+    // köprü gövdesi: su üstündeki parçalara kalınlık ve ayaklar
+    for (let i = 0; i < d.length; i++) {
+      if (!(gcs[i] < 0.3) || by[i] < 2) continue;
+      const q = s + 2 * i, e = pos.length / 3;
+      for (const k of [0, 1]) { pos.push(pos[(q + k) * 3], pos[(q + k) * 3 + 1] - 1.3, pos[(q + k) * 3 + 2]); col.push(BRC[0], BRC[1], BRC[2]); }
+      if (i && gcs[i - 1] < 0.3 && by[i - 1] >= 2) { idx.push(q - 2, e - 2, q, q, e - 2, e, q - 1, q + 1, e - 1, e - 1, q + 1, e + 1, e - 2, e - 1, e, e, e - 1, e + 1); }
+      if (i % 5 === 2) {       // ayak
+        const a = d[Math.max(0, i - 1)], b2 = d[Math.min(d.length - 1, i + 1)]; let tx = b2[0] - a[0], tz = b2[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+        const p0 = pos.length / 3, top = by[i] - 1.2, hw = w * 0.8;
+        for (const sy of [top, -3]) for (const [sl, sw] of [[-1.2, -1], [1.2, -1], [1.2, 1], [-1.2, 1]]) { pos.push(d[i][0] + tx * sl - tz * hw * sw, sy, d[i][1] + tz * sl + tx * hw * sw); col.push(BRC[0], BRC[1], BRC[2]); }
+        for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; idx.push(p0 + k, p0 + 4 + k, p0 + n, p0 + n, p0 + 4 + k, p0 + 4 + n); }
+      }
     }
   }
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };

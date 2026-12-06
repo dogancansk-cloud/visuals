@@ -68,6 +68,19 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   // doku z ekseninde alanın tamamını kaplar (TH/TW oranı d/w'ye eşit seçildi)
   const mesh = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ map: tex }))); mesh.name = 'terrain'; mesh.receiveShadow = true; scene.add(mesh);
 }
+// ---------- kenar eteği: harita boşlukta bitmesin, maket tabanı gibi dursun ----------
+{
+  const { nx, nz, step, x0, z0 } = meta, pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2), BASE = -70;
+  const ring = [];
+  for (let i = 0; i < nx; i++) ring.push([i, 0]); for (let j = 1; j < nz; j++) ring.push([nx - 1, j]); for (let i = nx - 2; i >= 0; i--) ring.push([i, nz - 1]); for (let j = nz - 2; j > 0; j--) ring.push([0, j]);
+  const P = ring.map(([i, j]) => { const h = T[j * nx + i] / 10; return [x0 + i * step, h < 0.25 ? 0.25 : h, z0 + j * step, h < 0.25]; });
+  for (let k = 0; k < P.length; k++) {
+    const a = P[k], b = P[(k + 1) % P.length], c = a[3] && b[3] ? [96, 148, 152] : [168, 132, 92], c2 = a[3] && b[3] ? [58, 98, 108] : [112, 86, 60];
+    for (const v of [[a[0], a[1], a[2], c], [a[0], BASE, a[2], c2], [b[0], b[1], b[2], c], [b[0], b[1], b[2], c], [a[0], BASE, a[2], c2], [b[0], BASE, b[2], c2]]) { pos.push(v[0], v[1], v[2]); col.push(lin(v[3][0]), lin(v[3][1]), lin(v[3][2])); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals();
+  const sk = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); sk.name = 'skirt'; scene.add(sk);
+}
 // ---------- deniz ----------
 {
   const pos = [], idx = [];
@@ -78,7 +91,7 @@ M.__shadowFit = shadowFit; M.__sun = sun;
     for (const t of tris) idx.push(s + t[0], s + t[1], s + t[2]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#a9d2d4', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
+  const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#86cfe2', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
 }
 // ---------- ağaçlar ----------
 fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {

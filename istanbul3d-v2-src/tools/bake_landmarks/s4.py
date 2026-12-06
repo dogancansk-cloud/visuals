@@ -10,13 +10,25 @@ diff=ndi.gaussian_filter(ng-og,1.6)
 def samp(G,x,z):
     i=np.clip((x-X0)/STEP,0,NX-1.001); j=np.clip((z-Z0)/STEP,0,NZ-1.001); i0=i.astype(int); j0=j.astype(int); fx=i-i0; fz=j-j0
     return G[j0,i0]*(1-fx)*(1-fz)+G[j0,i0+1]*fx*(1-fz)+G[j0+1,i0]*(1-fx)*fz+G[j0+1,i0+1]*fx*fz
+import gzip
+from PIL import Image, ImageDraw
+_im=Image.new('L',(3200,2425),0); _d=ImageDraw.Draw(_im)
+for cl,fl in json.loads(gzip.open('/mnt/user-data/uploads/istanbul3d_osm/overture_roads.json.gz','rt').read()):
+    if cl in('footway','steps','path','pedestrian','cycleway'): continue
+    _d.line([((fl[i]-X0)/4,(fl[i+1]-Z0)/4) for i in range(0,len(fl),2)],fill=1,width=25)
+_w=np.kron((np.frombuffer(open('/home/claude/visuals_new/istanbul3d-v2/data/terrain.bin','rb').read(),dtype=np.int16).reshape(NZ,NX)<3).astype(np.uint8),np.ones((7,7),np.uint8))[:2425,:3200]
+RM=np.zeros((2425,3200),bool); RM[:_w.shape[0],:_w.shape[1]]=(np.array(_im)[:_w.shape[0],:_w.shape[1]]>0)&(_w>0)
 P=[];C=[]
 for e,pos,col in pickle.load(open('whole.pkl','rb')):
     if e['name']=='x_landmarks':   # eski (yanlış yerdeki) Boğaz köprüsü alınmaz; yenisi main.js'de kurulur
         cx=pos[:,0::3].mean(1)-3975; cz=pos[:,2::3].mean(1)+2595; t=cx*0.9512+cz*0.3086; pr=np.abs(cx*0.3086-cz*0.9512); k=~((pr<45)&(t>-700)&(t<1900)); pos=pos[k]; col=col[k]
+    if e['name']=='halic-deck':    # karayolu köprülerinin eski tabliyeleri alınmaz (yenisi yol verisinden kurulur); metro köprüsü kalır
+        k=~RM[np.clip(((pos[:,2::3].mean(1)-Z0)/4).astype(int),0,RM.shape[0]-1),np.clip(((pos[:,0::3].mean(1)-X0)/4).astype(int),0,RM.shape[1]-1)]; pos=pos[k]; col=col[k]
     P.append(pos);C.append(col)
 for pos,col in pickle.load(open('generic.pkl','rb')): P.append(pos);C.append(col)
 P=np.concatenate(P).astype(np.float64); C=np.concatenate(C)
+_cx=P[:,0::3].mean(1); _cz=P[:,2::3].mean(1); _near=(np.hypot(_cx+496,_cz-387)<330)|(np.hypot(_cx+1193,_cz+122)<200)
+_k=~(RM[np.clip(((_cz-Z0)/4).astype(int),0,RM.shape[0]-1),np.clip(((_cx-X0)/4).astype(int),0,RM.shape[1]-1)]&_near); P=P[_k]; C=C[_k]   # karayolu köprülerinin üstündeki eski parçalar
 print('tris',len(P))
 V=P.reshape(-1,3); x=V[:,0]; z=V[:,2]
 inmap=(x>X0)&(x<X0+12800)&(z>Z0)&(z<Z0+9700)
