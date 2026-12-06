@@ -2,7 +2,9 @@
 let T = null, M = null, WALL = [], ROOF = [];
 const chunks = new Map();          // "cx_cz" -> bina listesi
 const CH = 500;
-const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+// köşe renkleri doğrusal uzayda okunur; sRGB değerini çevirmezsek renkler soluk çıkar
+const lin = (v) => Math.round(255 * Math.pow(v / 255, 2.2));
+const hex = (h) => [lin(parseInt(h.slice(1, 3), 16)), lin(parseInt(h.slice(3, 5), 16)), lin(parseInt(h.slice(5, 7), 16))];
 function ground(x, z) {
   const fx = (x - M.x0) / M.step, fz = (z - M.z0) / M.step;
   const i = Math.max(0, Math.min(M.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(M.nz - 2, Math.floor(fz)));
@@ -92,7 +94,7 @@ function buildChunk(key, lite) {
   }
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
 }
-const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]], RY = [0.22, 0.17, 0.13, 0.1];
+const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 function buildRoads(key, buf) {
   const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
   const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];

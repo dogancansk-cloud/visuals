@@ -27,6 +27,9 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color('#f1dcc4');
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 20, 40000);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.3, minDistance: 120, maxDistance: 17000, screenSpacePanning: false, zoomToCursor: true });
+// harita gibi: tek parmak / sol tuş gezdirir, iki parmak / sağ tuş açıyı ve yakınlığı değiştirir
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 const start = (Q.get('cam') || '').split(',').map(Number);
 if (start.length === 6 && start.every(isFinite)) { camera.position.set(start[0], start[1], start[2]); controls.target.set(start[3], start[4], start[5]); }
 else { controls.target.set(-200, 15, 1500); camera.position.set(-200 + 1500, 1900, 1500 + 2300); }
