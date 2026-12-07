@@ -146,6 +146,8 @@ html[data-theme="koyu"] .ns-daily em{color:var(--ns-acc)}
 .rt-card .rt-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .rt-card .rt-btns .ns-btn{min-height:54px;font:800 17px var(--display)}
 
+.cat-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.cat-tabs button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--ns-line);background:transparent;color:var(--ns-mut);font:700 13px var(--body);cursor:pointer}.cat-tabs button[aria-pressed="true"]{background:var(--ns-ink);color:var(--ns-bg);border-color:transparent}
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cat-card{background:var(--ns-card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px;border:2px solid transparent}.cat-card.on{border-color:var(--ns-acc)}.cat-card.lock canvas{opacity:.45;filter:grayscale(.6)}.cat-card canvas{width:100%;height:84px;display:block;border-radius:10px;background:linear-gradient(#bfe3ee,#8fcadb)}.cat-card b{font:800 15px var(--display);color:var(--ns-ink)}.cat-card small{font:600 11.5px var(--body);color:var(--ns-mut);line-height:1.3}.cat-card .ns-take{margin-top:auto;width:100%;height:38px}.catn{font:700 14px var(--body);color:var(--ns-mut)}.catb{width:min(100%,520px)!important}.ns-cat{width:100%;margin-top:4px}
 .ns-tabs{display:flex;gap:6px}.ns-tabs button{flex:1;min-height:40px;border-radius:12px;border:1.5px solid var(--ns-line);background:transparent;color:var(--ns-mut);font:700 13px var(--body);cursor:pointer;padding:0 4px}.ns-tabs button.on{background:var(--ns-ink);color:var(--ns-bg);border-color:transparent}.ns-bar{height:6px;border-radius:3px;background:var(--ns-line);margin-top:6px;overflow:hidden}.ns-bar i{display:block;height:100%;background:var(--ns-acc)}
 .ns-pips{display:flex;gap:4px;margin-top:3px}.ns-pips i{width:18px;height:6px;border-radius:3px;background:var(--ns-line)}.ns-pips i.on{background:var(--ns-acc)}
 .ns-fuel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1167,12 +1169,131 @@ const UP={
 };
 
 /* ---------- 1.0.5: rütbe ve özel işler, garaj, bakım, filo, iskele yatırımı, görünüm ---------- */
-const BOATS=[{n:'Taksi teknesi',e:'Taxi boat',c:0,b:{}},
- {n:'Ahşap gezi teknesi',e:'Wooden cruiser',c:50000,b:{motor:8,seat:2,hold:2,tank:20}},
- {n:'Sürat teknesi',e:'Speedboat',c:150000,b:{motor:24,seat:2,hold:1,tank:40}},
- {n:'Yat',e:'Yacht',c:400000,b:{motor:16,seat:6,hold:4,tank:80}},
- {n:'Lüks yat',e:'Luxury yacht',c:1000000,b:{motor:26,seat:10,hold:8,tank:140}},
- {n:'Mega yat',e:'Mega yacht',c:2000000,b:{motor:36,seat:14,hold:12,tank:220}}];
+const BCATS=[['w','Ahşap','Wooden'],['t','Taksi','Taxi'],['s','Sürat','Speed'],['y','Yat','Yachts'],['f','Semt','Districts'],['a','Ödül','Rewards'],['p','Özel','Special'],['x','Süs','Style']];
+const BA=(k,need,tr,en)=>({k,need,tr,en});
+const BCAT=[
+ {id:'kayik',c:'w',n:'Balıkçı kayığı',e:'Fishing skiff',p:5000,b:{motor:2,hold:1},d:{k:'kayik',L:28,W:11,h:['#2f6fa8','#f4f1e6'],p:'rim',dk:'#c99a63',x:['oars','planks']}},
+ {id:'sandal',c:'w',n:'Mavi sandal',e:'Blue rowboat',p:9000,b:{motor:3,seat:1,hold:1},d:{k:'kayik',L:29,W:12,h:['#f4f1e6','#4fa3d9'],p:'rim',dk:'#d9b27c',x:['oars','planks']}},
+ {id:'pera',c:'w',n:'Pera kayığı',e:'Pera caique',p:20000,b:{motor:6,seat:2,hold:1,tank:10},d:{k:'wood',L:33,W:12,h:['#7a4a21','#c99a63'],p:'planks',x:['awning']}},
+ {id:'balikci',c:'w',n:'Balıkçı teknesi',e:'Fishing boat',p:32000,b:{motor:6,seat:1,hold:4,tank:20},d:{k:'wood',L:35,W:13,h:['#e9e4d4','#c0392b'],p:'rim',dk:'#c99a63',cab:[-14,9,9,'#2f6fa8'],x:['mast','nets']}},
+ {id:'gulet',c:'w',n:'Gulet',e:'Gulet',p:60000,b:{motor:10,seat:4,hold:3,tank:30},d:{k:'wood',L:41,W:15,h:['#8b5a2b','#c99a63'],p:'planks',dk:'#d9b27c',cab:[-10,12,8,'#8b5a2b'],x:['masts2','bowsprit']}},
+ {id:'taksi',c:'t',n:'Sarı taksi',e:'Yellow taxi',p:0,b:{},d:{k:'taxi',L:34,W:15,h:['#facc15','#1b1b1b'],p:'check',dk:'#fff8e8',cab:[-7,10,9,'#fdfdf8']}},
+ {id:'kirmizi',c:'t',n:'Kırmızı taksi',e:'Red taxi',p:2000,b:{seat:1},d:{k:'taxi',L:34,W:15,h:['#d62839','#ffffff'],p:'rim',dk:'#fff8e8',cab:[-7,10,9,'#fdfdf8']}},
+ {id:'turkuaz',c:'t',n:'Turkuaz taksi',e:'Turquoise taxi',p:6000,b:{motor:2,seat:1},d:{k:'taxi',L:34,W:15,h:['#14b8a6','#ffffff'],p:'rim',dk:'#f0fdfa',cab:[-7,10,9,'#ffffff']}},
+ {id:'gece',c:'t',n:'Gece taksisi',e:'Night taxi',p:10000,b:{motor:3,seat:1,tank:10},d:{k:'taxi',L:34,W:15,h:['#1f2a44','#ffcc1f'],p:'check',dk:'#2b3a5a',cab:[-7,10,9,'#e5e7eb'],x:['lights']}},
+ {id:'suotobusu',c:'t',n:'Su otobüsü',e:'Water bus',p:25000,b:{motor:2,seat:6,tank:20},d:{k:'ferry',L:40,W:15,h:['#f7f7f2','#1e5fa8'],p:'rim',x:['bus']}},
+ {id:'surat',c:'s',n:'Sürat teknesi',e:'Speedboat',p:60000,b:{motor:18,seat:1,tank:20},d:{k:'speed',L:36,W:13,h:['#f4f4f0','#e23b3b'],p:'rim',dk:'#e5e7eb',cab:[-2,7,9,'#e23b3b']}},
+ {id:'yaris',c:'s',n:'Yarış botu',e:'Race boat',p:120000,b:{motor:26,tank:30},d:{k:'speed',L:36,W:12,h:['#ffcc1f','#111111'],p:'stripe',cab:[-6,6,7,'#111111'],x:['num']}},
+ {id:'jet',c:'s',n:'Jet bot',e:'Jet boat',p:180000,b:{motor:30,seat:2,hold:1,tank:40},d:{k:'speed',L:37,W:14,h:['#2f7fd6','#cde8ff'],p:'diag',dk:'#e0efff',cab:[-4,8,10,'#1e40af']}},
+ {id:'siyahok',c:'s',n:'Siyah ok',e:'Black arrow',p:260000,b:{motor:34,seat:2,hold:1,tank:60},d:{k:'speed',L:38,W:13,h:['#1f2937','#f59e0b'],p:'stripe',cab:[-6,8,9,'#374151'],x:['fins']}},
+ {id:'offshore',c:'s',n:'Offshore yarışçı',e:'Offshore racer',p:350000,b:{motor:40,seat:2,hold:2,tank:80},d:{k:'cat',L:40,W:16,h:['#e23b3b','#ffffff'],p:'rim',cab:[-6,10,8,'#111111']}},
+ {id:'yelkenli',c:'y',n:'Yelkenli',e:'Sailboat',p:250000,b:{motor:10,seat:4,hold:3,tank:40},d:{k:'yacht',L:38,W:13,h:['#f7f7f2','#1e3a8a'],p:'rim',dk:'#c99a63',cab:[-12,10,8,'#f7f7f2'],x:['sail']}},
+ {id:'katamaran',c:'y',n:'Katamaran',e:'Catamaran',p:400000,b:{motor:16,seat:8,hold:4,tank:80},d:{k:'cat',L:38,W:19,h:['#f7f7f2','#14b8a6'],p:'rim',cab:[-8,14,10,'#f7f7f2']}},
+ {id:'yat',c:'y',n:'Yat',e:'Yacht',p:650000,b:{motor:18,seat:8,hold:5,tank:100},d:{k:'yacht',L:40,W:15,h:['#f7f7f2','#1d3b52'],p:'rim',dk:'#eee8da',cab:[-12,18,10,'#fdfdf8'],x:['tier']}},
+ {id:'luks',c:'y',n:'Lüks yat',e:'Luxury yacht',p:1200000,b:{motor:26,seat:12,hold:8,tank:150},d:{k:'yacht',L:42,W:16,h:['#f7f7f2','#c9a227'],p:'rim',dk:'#eee8da',cab:[-10,20,11,'#fdfdf8'],x:['tier','pool','gold']}},
+ {id:'mega',c:'y',n:'Mega yat',e:'Mega yacht',p:2500000,b:{motor:34,seat:16,hold:12,tank:240},d:{k:'yacht',L:44,W:18,h:['#f7f7f2','#1d3b52'],p:'rim',dk:'#eee8da',cab:[-6,22,12,'#fdfdf8'],x:['tier','heli','gold']}},
+ {id:'kadikoy',c:'f',n:'Kadıköy',e:'Kadıköy',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'speed',L:36,W:14,h:['#ffed00','#1d2c6b'],p:'bands',cab:[-4,8,9,'#1d2c6b'],x:['pennant']}},
+ {id:'besiktas',c:'f',n:'Beşiktaş',e:'Beşiktaş',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'taxi',L:35,W:15,h:['#111111','#ffffff'],p:'bands',cab:[-7,10,9,'#111111'],x:['pennant']}},
+ {id:'seyrantepe',c:'f',n:'Seyrantepe',e:'Seyrantepe',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'speed',L:36,W:14,h:['#fdb913','#a90432'],p:'split',cab:[-4,8,9,'#a90432'],x:['pennant']}},
+ {id:'trabzon',c:'f',n:'Trabzon',e:'Trabzon',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'taxi',L:35,W:15,h:['#7a1631','#4fb3e8'],p:'bands',cab:[-7,10,9,'#4fb3e8'],x:['pennant']}},
+ {id:'bursa',c:'f',n:'Bursa',e:'Bursa',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'speed',L:36,W:14,h:['#0b8a3c','#ffffff'],p:'bands',cab:[-4,8,9,'#0b8a3c'],x:['pennant']}},
+ {id:'kasimpasa',c:'f',n:'Kasımpaşa',e:'Kasımpaşa',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'taxi',L:35,W:15,h:['#1d2c6b','#ffffff'],p:'split',cab:[-7,10,9,'#ffffff'],x:['pennant']}},
+ {id:'eyup',c:'f',n:'Eyüp',e:'Eyüp',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'speed',L:36,W:14,h:['#5b2a86','#ffd600'],p:'split',cab:[-4,8,9,'#ffd600'],x:['pennant']}},
+ {id:'basaksehir',c:'f',n:'Başakşehir',e:'Başakşehir',p:75000,b:{motor:12,seat:3,hold:2,tank:30},d:{k:'taxi',L:35,W:15,h:['#f37021','#1d2c6b'],p:'bands',cab:[-7,10,9,'#1d2c6b'],x:['pennant']}},
+ {id:'saltanat',c:'a',n:'Saltanat kayığı',e:'Imperial caique',a:BA('piers',0,'Tüm iskelelere uğra','Visit every pier'),b:{motor:14,seat:6,hold:2,tank:30},d:{k:'wood',L:40,W:13,h:['#b23a2a','#d4a017'],p:'planks',x:['awning','oars','gold']}},
+ {id:'kopru',c:'a',n:'Köprü gezgini',e:'Bridge hopper',a:BA('bridges',0,'Tüm köprülerin altından geç','Pass under every bridge'),b:{motor:16,seat:4,hold:3,tank:50},d:{k:'taxi',L:36,W:15,h:['#ff4d6d','#38bdf8'],p:'diag',cab:[-7,10,9,'#ffffff']}},
+ {id:'gecekusu',c:'a',n:'Gece kuşu',e:'Night owl',a:BA('night',50,'50 gece seferi yap','Make 50 night runs'),b:{motor:22,seat:3,hold:2,tank:60},d:{k:'speed',L:37,W:13,h:['#0b1e34','#7dd3fc'],p:'rim',cab:[-5,8,9,'#7dd3fc'],x:['glow','lights']}},
+ {id:'kaos',c:'a',n:'Kaos kaptanı',e:'Chaos captain',a:BA('kaos',100,'Kaos’ta 100 teslimat yap','Make 100 deliveries on Chaos'),b:{motor:28,seat:3,hold:3,tank:60},d:{k:'speed',L:38,W:14,h:['#7c3aed','#facc15'],p:'diag',cab:[-5,8,9,'#facc15'],x:['fins']}},
+ {id:'simitci',c:'a',n:'Simitçi teknesi',e:'Simit boat',a:BA('simit',100,'100 simit taşı','Carry 100 simits'),b:{motor:10,seat:2,hold:8,tank:40},d:{k:'wood',L:36,W:14,h:['#c2410c','#fde68a'],p:'rim',dk:'#fde68a',x:['simit']}},
+ {id:'kizak',c:'a',n:'Yılbaşı kızağı',e:'Holiday sleigh',a:BA('xm',20,'Yılbaşında 20 hediye ya da Noel Baba taşı','Deliver 20 holiday jobs'),b:{motor:18,seat:5,hold:5,tank:60},d:{k:'taxi',L:36,W:15,h:['#d62839','#ffffff'],p:'rim',dk:'#fff8e8',cab:[-7,10,9,'#ffffff'],x:['lights','tree']}},
+ {id:'kitalar',c:'a',n:'Kıtalararası',e:'Intercontinental',a:BA('cross',200,'Avrupa ile Asya arasında 200 yolcu taşı','Carry 200 cross-continent trips'),b:{motor:24,seat:8,hold:4,tank:100},d:{k:'yacht',L:40,W:15,h:['#e30a17','#ffffff'],p:'rim',dk:'#f7f7f2',cab:[-10,16,10,'#ffffff'],x:['tier']}},
+ {id:'altin',c:'a',n:'Altın tekne',e:'Golden boat',a:BA('del',1000,'Toplam 1000 teslimat yap','Make 1000 deliveries in total'),b:{motor:32,seat:12,hold:10,tank:160},d:{k:'yacht',L:42,W:16,h:['#d4a017','#fff3c4'],p:'rim',dk:'#fff3c4',cab:[-10,20,11,'#d4a017'],x:['tier','gold','glow']}},
+ {id:'neon',c:'p',n:'Neon',e:'Neon',pro:1,b:{motor:30,seat:4,hold:3,tank:80},d:{k:'speed',L:38,W:14,h:['#111111','#22d3ee'],p:'stripe',cab:[-5,8,9,'#22d3ee'],x:['glow','lights']}},
+ {id:'ejderha',c:'p',n:'Ejderha',e:'Dragon',pro:1,b:{motor:32,seat:6,hold:4,tank:100},d:{k:'dragon',L:42,W:14,h:['#0f766e','#facc15'],p:'diag',x:['dragon']}},
+ {id:'kristal',c:'p',n:'Kristal yat',e:'Crystal yacht',pro:1,b:{motor:30,seat:14,hold:10,tank:200},d:{k:'yacht',L:44,W:17,h:['#e0f2fe','#7dd3fc'],p:'rim',dk:'#f0f9ff',cab:[-8,22,11,'#bae6fd'],x:['tier','pool','glow']}},
+ {id:'altinmega',c:'p',n:'Altın mega yat',e:'Golden mega yacht',pro:1,b:{motor:38,seat:18,hold:14,tank:260},d:{k:'yacht',L:44,W:18,h:['#d4a017','#111111'],p:'rim',dk:'#fff3c4',cab:[-6,22,12,'#111111'],x:['tier','heli','gold']}}];
+const BRM={w:.2,t:0,s:.8,y:1.5,f:.6,a:1,p:1.5};
+const bdef=id=>BCAT.find(b=>b.id===id)||BCAT[5];
+const boatDef=()=>bdef(st.boat||'taksi');
+const bachV=a=>a.k==='piers'?nk(ACH.s.piers):a.k==='bridges'?nk(ACH.s.bridges):(ACH.s[a.k]|0);
+const bachN=a=>a.k==='piers'?PIERS.length:a.k==='bridges'?BRIDGES.length:a.need;
+const bachDone=b=>!!b.a&&bachV(b.a)>=bachN(b.a);
+const bown=b=>b.id==='taksi'||(st.boats||[]).includes(b.id)||bachDone(b);
+const bcount=()=>BCAT.filter(bown).length;
+const BMIG=['taksi','pera','surat','yat','luks','mega'];
+function boatAchCheck(){let seen;try{seen=JSON.parse(localStorage.getItem('bt-bach')||'[]')}catch(_){seen=[]}let ch=false;
+  for(const b of BCAT)if(b.a&&bachDone(b)&&!seen.includes(b.id)){seen.push(b.id);ch=true;toast(t('🏆 Ödül teknesi açıldı: '+b.n+'! Kataloğa bak','🏆 Reward boat unlocked: '+b.e+'! Check the catalogue'));sparkle(true)}
+  if(ch)try{localStorage.setItem('bt-bach',JSON.stringify(seen))}catch(_){}}
+function drawBoatDef(c,d,o){const L=d.L,W=d.W,hL=L/2,hW=W/2,h0=d.h[0],h1=d.h[1],X=d.x||[],tm=o.t||0,has=k=>X.includes(k);
+  c.save();c.lineJoin='round';c.lineCap='round';
+  const path=()=>{c.beginPath();
+    if(d.k==='kayik'){c.moveTo(hL,0);c.quadraticCurveTo(0,-W*.78,-hL,0);c.quadraticCurveTo(0,W*.78,hL,0)}
+    else if(d.k==='wood'){c.moveTo(hL,0);c.quadraticCurveTo(hL*.55,-hW,-hL*.2,-hW);c.quadraticCurveTo(-hL,-hW,-hL,0);c.quadraticCurveTo(-hL,hW,-hL*.2,hW);c.quadraticCurveTo(hL*.55,hW,hL,0)}
+    else if(d.k==='ferry'){c.moveTo(hL,0);c.quadraticCurveTo(hL*.75,-hW,hL*.35,-hW);c.lineTo(-hL*.75,-hW);c.quadraticCurveTo(-hL,-hW,-hL,0);c.quadraticCurveTo(-hL,hW,-hL*.75,hW);c.lineTo(hL*.35,hW);c.quadraticCurveTo(hL*.75,hW,hL,0)}
+    else if(d.k==='cat'){for(const y of[-hW*.66,hW*.66]){c.moveTo(hL,y);c.quadraticCurveTo(0,y-W*.2,-hL,y-W*.15);c.lineTo(-hL,y+W*.15);c.quadraticCurveTo(0,y+W*.2,hL,y);c.closePath()}}
+    else{const sh=d.k==='speed'||d.k==='dragon'?.12:d.k==='taxi'?.25:.38;c.moveTo(hL,0);c.quadraticCurveTo(hL*sh,-hW*1.02,-hL*.7,-hW);c.lineTo(-hL,-hW*.84);c.lineTo(-hL,hW*.84);c.lineTo(-hL*.7,hW);c.quadraticCurveTo(hL*sh,hW*1.02,hL,0)}
+    c.closePath()};
+  // gölge
+  c.fillStyle='rgba(20,40,60,.12)';c.beginPath();c.ellipse(-1,3,hL+1,hW,0,0,TAU);c.fill();
+  if(has('glow')){c.save();c.shadowColor=h1;c.shadowBlur=10+3*Math.sin(tm*4);path();c.fillStyle=h0;c.fill();c.restore()}
+  if(d.k==='cat'){c.fillStyle=h1;c.strokeStyle='#14283c';c.lineWidth=1.2;c.beginPath();c.roundRect(-hL*.7,-hW*.62,L*.62,hW*.62*2,3);c.fill();c.stroke()}
+  path();c.fillStyle=h0;c.fill();
+  c.save();path();c.clip();c.fillStyle=h1;c.strokeStyle=h1;
+  if(d.p==='rim'){c.lineWidth=W*.22;path();c.stroke()}
+  else if(d.p==='stripe'){c.fillRect(-hL,-W*.13,L,W*.26)}
+  else if(d.p==='split'){c.fillRect(-hL-2,0,L+4,hW+2)}
+  else if(d.p==='bands'){for(let k=0;k<8;k+=2)c.fillRect(-hL+k*L/8,-hW-1,L/8,W+2)}
+  else if(d.p==='diag'){for(let x=-L;x<L;x+=7){c.beginPath();c.moveTo(x,-hW-1);c.lineTo(x+3.5,-hW-1);c.lineTo(x+3.5+W,hW+1);c.lineTo(x+W,hW+1);c.closePath();c.fill()}}
+  else if(d.p==='planks'){c.lineWidth=.7;for(let y=-hW;y<hW;y+=2.4){c.beginPath();c.moveTo(-hL,y);c.lineTo(hL,y);c.stroke()}}
+  else if(d.p==='check'){for(const y of[-hW+1.2,hW-3.4])for(let x=-hL*.65;x<hL*.5;x+=4.6)c.fillRect(x,y,2.3,2.3)}
+  c.restore();
+  c.strokeStyle='#14283c';c.lineWidth=1.4;path();c.stroke();
+  if(d.dk){c.save();c.scale(.8,.7);path();c.fillStyle=d.dk;c.fill();c.restore();
+    if(has('planks')){c.save();c.scale(.8,.7);path();c.clip();c.strokeStyle='rgba(90,55,25,.35)';c.lineWidth=.6;for(let x=-hL;x<hL;x+=3){c.beginPath();c.moveTo(x,-hW);c.lineTo(x,hW);c.stroke()}c.restore()}}
+  if(has('gold')){c.save();c.scale(.9,.86);path();c.strokeStyle='#d4a017';c.lineWidth=1.1;c.stroke();c.restore()}
+  if(has('oars')){c.strokeStyle='#7a4a21';c.lineWidth=1.3;for(const x of[-2,4])for(const sg of[-1,1]){const wv=Math.sin(tm*3+x)*1.2;c.beginPath();c.moveTo(x,sg*hW*.6);c.lineTo(x-3+wv,sg*(hW+6));c.stroke()}}
+  if(has('fins')){c.fillStyle=h1;c.strokeStyle='#14283c';c.lineWidth=1;for(const sg of[-1,1]){c.beginPath();c.moveTo(-hL+3,sg*hW*.7);c.lineTo(-hL-3,sg*(hW+2));c.lineTo(-hL+8,sg*hW*.8);c.closePath();c.fill();c.stroke()}}
+  if(has('bus')){c.fillStyle='#fdfdf8';c.strokeStyle='#14283c';c.lineWidth=1.1;c.beginPath();c.roundRect(-hL*.72,-hW*.62,L*.62,hW*.62*2,3);c.fill();c.stroke();
+    c.fillStyle='#1e5fa8';for(let x=-hL*.62;x<hL*.4;x+=3.6){c.fillRect(x,-hW*.62+1,2.2,1.6);c.fillRect(x,hW*.62-2.6,2.2,1.6)}
+    c.fillStyle='#14283c';c.beginPath();c.arc(-hL*.35,0,2.2,0,TAU);c.fill();c.fillStyle='#e30a17';c.fillRect(-hL*.35-2.2,-.6,4.4,1.2)}
+  if(d.cab){const[x0,cl,cw,col]=d.cab;c.fillStyle=col;c.strokeStyle='#14283c';c.lineWidth=1.2;c.beginPath();c.roundRect(x0,-cw/2,cl,cw,d.k==='yacht'?3.5:2);c.fill();c.stroke();
+    c.fillStyle='#2b5868';c.fillRect(x0+cl-2.2,-cw/2+1,1.8,cw-2);
+    if(has('tier')){c.fillStyle='#1d3b52';c.fillRect(x0+1.5,-cw/2,cl-4,1.3);c.fillRect(x0+1.5,cw/2-1.3,cl-4,1.3);c.fillStyle='#ffffff';c.beginPath();c.roundRect(x0+2,-cw*.3,cl*.55,cw*.6,3);c.fill();c.stroke()}}
+  if(has('awning')){c.save();c.beginPath();c.roundRect(-hL*.45,-hW*.55,L*.45,W*.55*2,2);c.clip();for(let k=0;k<8;k++){c.fillStyle=k%2?'#ffffff':'#d62839';c.fillRect(-hL*.45+k*L*.45/8,-hW,L*.45/8+.3,W)}c.restore();c.strokeStyle='#14283c';c.lineWidth=1;c.beginPath();c.roundRect(-hL*.45,-hW*.55,L*.45,W*.55*2,2);c.stroke()}
+  if(has('mast')){c.fillStyle='#7a4a21';c.beginPath();c.arc(hL*.2,0,1.6,0,TAU);c.fill();c.strokeStyle='#7a4a21';c.lineWidth=.9;c.beginPath();c.moveTo(hL*.2,0);c.lineTo(-hL*.15,0);c.stroke()}
+  if(has('nets')){c.strokeStyle='rgba(20,40,60,.5)';c.lineWidth=.5;for(let k=0;k<5;k++){c.beginPath();c.moveTo(-hL*.9+k*1.6,-hW*.45);c.lineTo(-hL*.9+k*1.6+3,hW*.45);c.stroke()}}
+  if(has('masts2')){for(const x of[hL*.3,-hL*.25]){c.fillStyle='#7a4a21';c.beginPath();c.arc(x,0,1.8,0,TAU);c.fill();c.fillStyle='#f7f2e2';c.strokeStyle='#14283c';c.lineWidth=.8;c.beginPath();c.roundRect(x-hL*.38,-1.4,hL*.36,2.8,1.2);c.fill();c.stroke()}}
+  if(has('bowsprit')){c.strokeStyle='#7a4a21';c.lineWidth=1.2;c.beginPath();c.moveTo(hL-2,0);c.lineTo(hL+6,0);c.stroke()}
+  if(has('sail')){const sw=Math.sin(tm*1.3)*1.2;c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle='#14283c';c.lineWidth=1;c.beginPath();c.moveTo(hL*.25,0);c.lineTo(-hL*.75,-hW*.9+sw);c.lineTo(-hL*.75,0);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#7a4a21';c.beginPath();c.arc(hL*.25,0,1.8,0,TAU);c.fill()}
+  if(has('pool')){c.fillStyle='#5ecbf0';c.strokeStyle='#14283c';c.lineWidth=.8;c.beginPath();c.roundRect(-hL*.82,-hW*.32,L*.16,W*.32*2,1.5);c.fill();c.stroke()}
+  if(has('heli')){c.fillStyle='#1f2937';c.beginPath();c.arc(-hL*.72,0,W*.3,0,TAU);c.fill();c.strokeStyle='#facc15';c.lineWidth=.8;c.beginPath();c.arc(-hL*.72,0,W*.25,0,TAU);c.stroke();c.fillStyle='#fff';c.font='bold '+(W*.3)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('H',-hL*.72,.3)}
+  if(has('num')){c.fillStyle='#fff';c.strokeStyle='#14283c';c.lineWidth=.8;c.beginPath();c.arc(hL*.35,0,3.6,0,TAU);c.fill();c.stroke();c.fillStyle='#111';c.font='bold 5px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('7',hL*.35,.3)}
+  if(has('simit')){c.strokeStyle='#9a5a1a';c.lineWidth=1.3;for(const[x,y]of[[-6,-2.5],[-2,2.5],[2,-2.5],[6,2.5]]){c.beginPath();c.arc(x,y,1.8,0,TAU);c.stroke()}}
+  if(has('tree')){c.fillStyle='#1f8a52';c.beginPath();c.moveTo(hL*.35,0);c.lineTo(hL*.12,-3.5);c.lineTo(hL*.12,3.5);c.closePath();c.fill();c.fillStyle='#ffc933';c.beginPath();c.arc(hL*.36,0,1,0,TAU);c.fill()}
+  if(has('dragon')){c.fillStyle=h0;c.strokeStyle='#14283c';c.lineWidth=1.2;c.beginPath();c.moveTo(hL-2,-3);c.lineTo(hL+7,-1.5);c.lineTo(hL+9,0);c.lineTo(hL+7,1.5);c.lineTo(hL-2,3);c.closePath();c.fill();c.stroke();
+    c.fillStyle=h1;for(const sg of[-1,1]){c.beginPath();c.moveTo(hL+2,sg*2.4);c.lineTo(hL-2,sg*6);c.lineTo(hL,sg*2);c.closePath();c.fill();c.stroke()}
+    c.fillStyle='#ef4444';c.beginPath();c.arc(hL+5,-1,.8,0,TAU);c.arc(hL+5,1,.8,0,TAU);c.fill();
+    c.fillStyle=h1;c.beginPath();c.moveTo(-hL+1,-2.5);c.lineTo(-hL-7,Math.sin(tm*5)*2);c.lineTo(-hL+1,2.5);c.closePath();c.fill();c.stroke()}
+  if(has('pennant')){const wv=Math.sin(tm*6)*.8;c.strokeStyle='#14283c';c.lineWidth=.8;c.beginPath();c.moveTo(-hL+1,0);c.lineTo(-hL-2,0);c.stroke();
+    c.fillStyle=h0;c.beginPath();c.moveTo(-hL-2,-3);c.lineTo(-hL-12,-1.5+wv);c.lineTo(-hL-2,0);c.closePath();c.fill();c.stroke();c.fillStyle=h1;c.beginPath();c.moveTo(-hL-2,0);c.lineTo(-hL-12,1.5+wv);c.lineTo(-hL-2,3);c.closePath();c.fill();c.stroke()}
+  if(has('lights')){const LC=['#ef4444','#facc15','#22c55e','#3b82f6'];c.save();c.scale(.92,.86);for(let k=0;k<14;k++){const u=k/14*TAU,x=Math.cos(u)*hL*.9,y=Math.sin(u)*hW*.9;c.fillStyle=LC[k%4];c.globalAlpha=.55+.45*Math.sin(tm*5+k*1.7);c.beginPath();c.arc(x,y,1.1,0,TAU);c.fill()}c.restore()}
+  const np=Math.min(o.pax|0,6),nc=Math.min(o.cargo|0,5),cx=d.cab?d.cab[0]+d.cab[1]+2:0;
+  c.fillStyle='#2c2c2c';for(let k=0;k<np;k++){c.beginPath();c.arc(cx+(k>>1)*3.2,(k%2?2.2:-2.2),1.4,0,TAU);c.fill()}
+  c.fillStyle='#8a5a2b';c.strokeStyle='#14283c';c.lineWidth=.8;for(let k=0;k<nc;k++){c.fillRect(-hL*.7+(k/3|0)*3.6,-4.5+(k%3)*3,3.2,2.4);c.strokeRect(-hL*.7+(k/3|0)*3.6,-4.5+(k%3)*3,3.2,2.4)}
+  c.restore()}
+/* İskelede binen/inen yolcu ve kasa silüetleri */
+const BOARD=[];
+function boardAnim(pi,n,cargo,off){const p=PIERS[pi];if(!p)return;const k=Math.min(3,Math.max(1,n|0));
+  for(let i=0;i<k;i++){const lat=(i-(k-1)/2)*4.5,px=-p.dy,py=p.dx;
+    const a=[p.x+px*lat,p.y+py*lat],b=[p.wx+px*lat*.4,p.wy+py*lat*.4];
+    BOARD.push({x0:off?b[0]:a[0],y0:off?b[1]:a[1],x1:off?a[0]:b[0],y1:off?a[1]:b[1],t0:time+i*.28,d:1.1,c:!!cargo,col:['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'][(Math.random()*6)|0]})}}
+function drawBoard(){for(let i=BOARD.length-1;i>=0;i--){const q=BOARD[i],u=(time-q.t0)/q.d;if(u>1.25){BOARD.splice(i,1);continue}if(u<0)continue;
+  const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,y=q.y0+(q.y1-q.y0)*e,al=u<.12?u/.12:u>1?1-(u-1)/.25:1;ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(x,y);ctx.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
+  if(q.c){ctx.fillStyle='#b7793a';ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillRect(-2.6,-2.6,5.2,5.2);ctx.strokeRect(-2.6,-2.6,5.2,5.2);ctx.beginPath();ctx.arc(-3.4,0,1.2,0,TAU);ctx.fillStyle='#14283c';ctx.fill()}
+  else{const sw=Math.sin(u*TAU*3)*1.1;ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillStyle='#14283c';ctx.beginPath();ctx.ellipse(-1.2+sw,-1.3,1.1,.7,0,0,TAU);ctx.ellipse(-1.2-sw,1.3,1.1,.7,0,0,TAU);ctx.fill();
+    ctx.fillStyle=q.col;ctx.beginPath();ctx.ellipse(0,0,1.9,3.4,0,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(.4,0,1.55,0,TAU);ctx.fill();ctx.stroke()}
+  ctx.restore()}}
 const RANKS=[[0,'Stajyer','Trainee'],[50,'Kaptan','Captain'],[150,'Usta Kaptan','Master Captain'],[300,'Reis','Skipper'],[600,'Kaptan-ı Derya','Admiral']];
 const SP_N=[['VIP yolcu','VIP passenger'],['Kırılacak kargo','Fragile cargo'],['Acil sefer','Urgent run'],['Çok duraklı sefer','Multi-stop trip']];
 const rank=()=>{let r=0;for(let i=0;i<RANKS.length;i++)if((st.done||0)>=RANKS[i][0])r=i;return r};
@@ -1183,7 +1304,7 @@ const FLEET_MAX=8,fleetCost=n=>r5(25000*Math.pow(1.8,n)),FLEET_G=180,FLEET_S=40;
 const PINV_C=[4000,12000,30000],PINV_N=[['Çay ocağı','Tea stand'],['Bekleme salonu','Waiting lounge'],['Marka iskele','Flagship pier']];
 const pinv=i=>(st.pier&&PIERS[i]&&st.pier[PIERS[i].name])|0;
 const hpV=()=>st.hp==null?100:st.hp,hpK=()=>{const h=hpV();return h>=70?1:.7+.3*h/70};
-const repairCost=()=>r5(Math.max(0,100-hpV())*12*(1+(st.boat|0)*.5));
+const repairCost=()=>r5(Math.max(0,100-hpV())*12*(1+(BRM[boatDef().c]||0)));
 const jdest=j=>j.via!=null&&!j.vd?j.via:j.to;
 let shTab='jobs';
 const DIFF={
@@ -1194,14 +1315,14 @@ const DIFF={
 };
 const DF=()=>DIFF[st.diff]||DIFF.orta;
 const dn=d=>t(d.n,d.ne);
-const FRESH=()=>({diff:'orta',money:250,fuel:60,up:{motor:0,tank:0,seat:0,hold:0},done:0,earned:0,jobs:[],seen:false,streak:0,noHit:0,guide:0,boat:0,boats:[0],hp:100,fleet:0,facc:0,pier:{},cos:{p:0,w:0,f:0},own:{p:[0],w:[0],f:[0]}});
+const FRESH=()=>({diff:'orta',money:250,fuel:60,up:{motor:0,tank:0,seat:0,hold:0},done:0,earned:0,jobs:[],seen:false,streak:0,noHit:0,guide:0,boat:'taksi',boats:['taksi'],hp:100,fleet:0,facc:0,pier:{},cos:{p:0,w:0,f:0},own:{p:[0],w:[0],f:[0]}});
 let st=FRESH();
 const boat={x:0,y:0,a:0,v:0};
 const cam={x:0,y:0,ay:.5,ax:.5};let WIDE=false,PW=0;
 let moored=-1,leftPier=-1,time=0,resetArm=false,colorI=0,jobId=1;
 const offers={};
 const COLORS=['#facc15','#ef4444','#22d3ee','#10b981','#f97316','#a855f7'];
-const cap=k=>UP[k].lv[st.up[k]]+((BOATS[st.boat|0]||BOATS[0]).b[k]||0);
+const cap=k=>UP[k].lv[st.up[k]]+(CH?0:(boatDef().b[k]||0));
 const used=t=>st.jobs.reduce((s,j)=>s+(j.type===t?j.n:0),0);
 const tl=n=>(n<0?'-':'')+'₺'+Math.abs(Math.round(n)).toLocaleString(LOC());
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -1211,7 +1332,7 @@ const r5=n=>Math.round(n/5)*5;
 const KEY='bogaz-taksi-v2';
 function save(){if(CH||window.__btCloudLoad)return;try{localStorage.setItem(KEY,JSON.stringify({st,b:[boat.x,boat.y,boat.a],m:moored}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.st&&d.st.up){st=Object.assign(FRESH(),d.st);
-  st.jobs.forEach(j=>{j.id=jobId++});colorI=st.jobs.length;return d}}catch(e){}return null}
+  st.jobs.forEach(j=>{j.id=jobId++});colorI=st.jobs.length;const mg=x=>typeof x==='number'?BMIG[x]||'taksi':x;st.boat=mg(st.boat);st.boats=(st.boats||['taksi']).map(mg);return d}}catch(e){}return null}
 
 /* ---------- NPC Boğaz Trafiği (Şehir Hatları Vapurları & Tankerler) ---------- */
 const NPCS=[];
@@ -1480,7 +1601,7 @@ function renderSheet(){const sh=$('sheet');if(moored<0){sh.hidden=true;$('ui').c
   const p=PIERS[moored];ensureOffers(moored);const o=offers[moored];
   const meta=[p.side===E?t('Avrupa','Europe'):t('Anadolu','Asia'),p.fuel&&t('Yakıt','Fuel'),p.yard&&t('Tersane','Shipyard')].filter(Boolean).join(' · ');
   let h=`<div class="ns-grab"></div><div class="ns-ph"><h2>${p.name}</h2><span>${meta}</span></div>`+(EV?evHTML():'')+(CH?'':dailyHTML());
-  const T=CH?'':shTab;{const tabs=[['jobs',t('İşler','Jobs')]];if(!CH){if(p.yard)tabs.push(['yard',t('Tersane','Shipyard')]);tabs.push(['co',t('Şirket','Company')],['look',t('Görünüm','Style')])}
+  const T=CH?'':shTab;{const tabs=[['jobs',t('İşler','Jobs')]];if(!CH){if(p.yard)tabs.push(['yard',t('Tersane','Shipyard')]);tabs.push(['co',t('Şirket','Company')]);if((ACH.s.del|0)>=10)tabs.push(['cat',t('Katalog','Catalogue')])}
     if(!CH&&!tabs.some(x=>x[0]===shTab))shTab='jobs';
     if(tabs.length>1)h+=`<div class="ns-tabs">${tabs.map(x=>`<button data-act="tab" data-k="${x[0]}" id="tab_${x[0]}" class="${shTab===x[0]?'on':''}">${x[1]}${x[0]==='yard'&&hpV()<70?' 🔧':''}</button>`).join('')}</div>`}
   if(p.yard&&(CH||shTab==='yard')){h+=`<ul class="ns-jobs">`;
@@ -1491,7 +1612,7 @@ function renderSheet(){const sh=$('sheet');if(moored<0){sh.hidden=true;$('ui').c
   else{h+='<ul class="ns-jobs">';o.list.forEach((j,i)=>{const fit=canTake(j);
     h+=`<li class="ns-job"><div><b>${jobLabel(j)}${j.tour?' ↺':(j.via!=null?' → '+PIERS[j.via].name:'')+' → '+PIERS[j.to].name}</b><small><em>${tl(j.pay)}</em>${pinv(moored)&&!CH?' <em>+%'+pinv(moored)*10+'</em>':''} · ~${km(j.tour||j.via!=null?j.dist:wpath(moored,j.to).len)} km · ${mmss(j.limit)} · ${j.n} ${j.type==='pax'?t('koltuk',j.n===1?'seat':'seats'):t('kasa',j.n===1?'crate':'crates')}</small></div><button class="ns-take" data-act="take" data-i="${i}" id="take${i}" ${fit?'':'disabled'}>${fit?t('Al','Take'):t('Yer yok','Full')}</button></li>`});h+='</ul>'}}
   if((CH||shTab==='jobs')&&!p.yard&&o.list.some(j=>j.tour))h+=`<ul class="ns-jobs">${guideRow()}</ul>`;
-  if(!CH&&shTab==='co')h+=coHTML(moored);if(!CH&&shTab==='look')h+=lookHTML();
+  if(!CH&&shTab==='co')h+=coHTML(moored);
   if(p.fuel){const need=Math.floor(cap('tank')-st.fuel);
     h+=`<div class="ns-fuel"><span>${t('Yakıt','Fuel')} <small>${Math.ceil(Math.max(0,st.fuel))}/${cap('tank')} L · ₺5/L</small></span><button class="ns-btn" data-act="fuel" data-l="10" id="fuel10" ${need<1?'disabled':''}>+10 L · ₺50</button><button class="ns-btn" data-act="fuel" data-l="999" id="fuelFull" ${need<1?'disabled':''}>${need<1?t('Depo dolu','Full'):t('Doldur · ','Fill · ')+tl(need*5)}</button></div>`}
   h+=`<button class="ns-btn ns-leave" data-act="leave" id="btnLeave">${t('Demir al','Cast off')}</button>`;
@@ -1501,10 +1622,9 @@ const nsRow=(title,sub,btn)=>`<li class="ns-job"><div><b>${title}</b><small>${su
 const nsBtn=(act,k,label,dis)=>`<button class="ns-take" data-act="${act}" data-k="${k}" id="${act}_${String(k).replace(':','_')}" ${dis?'disabled':''}>${label}</button>`;
 function yardHTML(){const hp=Math.round(hpV()),rc=repairCost();
   let h=`<p class="ns-sub">${t('Bakım','Maintenance')}</p><ul class="ns-jobs">`+nsRow(t('Tekne durumu','Boat condition')+` <small>%${hp}</small>`,hp>=70?t('Çarpışmalar tekneyi yıpratır; %70’in altında hız düşer','Collisions wear the boat; below 70% it slows down'):t('Hasarlı: hızın %'+Math.round(hpK()*100)+'’e düştü','Damaged: speed is down to '+Math.round(hpK()*100)+'%'),nsBtn('repair','x',hp>=100?t('Sağlam','OK'):tl(rc),hp>=100||st.money<rc))+'</ul>';
-  h+=`<p class="ns-sub">${t('Garaj','Garage')}</p><ul class="ns-jobs">`;
-  BOATS.forEach((b,i)=>{const own=(st.boats||[0]).includes(i),cur=(st.boat|0)===i,B=b.b;
-    h+=nsRow(t(b.n,b.e),i?`+${B.motor} ${t('hız','speed')} · +${B.seat} ${t('yolcu','riders')} · +${B.hold} ${t('kasa','crates')} · +${B.tank} L`:t('Başlangıç teknesi','Starter boat'),nsBtn('boat',i,cur?t('Kullanımda','In use'):own?t('Kullan','Use'):tl(b.c),cur||(!own&&st.money<b.c)))});
-  return h+'</ul>'}
+  const mine=BCAT.filter(bown);h+=`<p class="ns-sub">${t('Teknelerim','My boats')} · ${mine.length}/${BCAT.length}</p><ul class="ns-jobs">`;
+  mine.forEach(b=>{const cur=boatDef().id===b.id,B=b.b;h+=nsRow(t(b.n,b.e),b.id==='taksi'?t('Başlangıç teknesi · yükseltmelerle büyür','Starter boat · grows with upgrades'):`+${B.motor|0} ${t('hız','speed')} · +${B.seat|0} ${t('yolcu','riders')} · +${B.hold|0} ${t('kasa','crates')} · +${B.tank|0} L`,nsBtn('boat',b.id,cur?t('Kullanımda','In use'):t('Kullan','Use'),cur))});
+  return h+`</ul><button class="ns-btn ns-cat" data-act="catalog" id="btnCat">${t('Tekne kataloğu','Boat catalogue')} · ${bcount()}/${BCAT.length}</button>`}
 function coHTML(pi){const r=rank(),nx=RANKS[r+1],lv=pinv(pi),owned=Object.values(st.pier||{}).filter(Boolean).length,f=st.fleet|0,fc=fleetCost(f);
   let h=`<p class="ns-sub">${t('Rütbe','Rank')}</p><ul class="ns-jobs"><li class="ns-job"><div style="flex:1"><b>${t(RANKS[r][1],RANKS[r][2])} <small>${st.done} ${t('teslimat','deliveries')}</small></b><small>${nx?t('Sonraki: '+nx[1]+' · '+nx[0]+' teslimat · yeni iş: '+SP_N[r][0],'Next: '+nx[2]+' · '+nx[0]+' deliveries · new job: '+SP_N[r][1]):t('En yüksek rütbedesin','You hold the top rank')}</small>${nx?`<div class="ns-bar"><i style="width:${Math.round((st.done-RANKS[r][0])/(nx[0]-RANKS[r][0])*100)}%"></i></div>`:''}</div></li></ul>`;
   h+=`<p class="ns-sub">${t('İskele yatırımı','Pier investment')} · ${owned}/${PIERS.length}</p><ul class="ns-jobs">`+nsRow(PIERS[pi].name+` <small>${lv?t(PINV_N[lv-1][0],PINV_N[lv-1][1]):t('yatırım yok','no investment')}</small>`,t('Buradan aldığın işler +%'+lv*10+(lv<3?' → +%'+(lv+1)*10+' · '+PINV_N[lv][0]:''),'Jobs taken here +'+lv*10+'%'+(lv<3?' → +'+(lv+1)*10+'% · '+PINV_N[lv][1]:'')),nsBtn('pinv','x',lv>=3?t('Tam','Max'):tl(PINV_C[lv]),lv>=3||st.money<PINV_C[lv]))+'</ul>';
@@ -1517,12 +1637,11 @@ function lookHTML(){const own=st.own||{},cos=st.cos||{};let h='';
   return h}
 
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const act=b.dataset.act;
+  if(act==='tab'&&b.dataset.k==='cat'){openCat();return}
   if(act==='tab'){shTab=b.dataset.k;try{sndUI()}catch(_){}renderSheet();return}
   if(act==='repair'){const c=repairCost();if(c>0&&st.money>=c){st.money-=c;st.hp=100;SFX.upgrade();toast(t('Tekne onarıldı · -','Boat repaired · -')+tl(c));chips()}}
-  if(act==='boat'){const i=+b.dataset.k,B=BOATS[i];if(!B)return;st.boats=st.boats||[0];
-    if(st.jobs.length){toast(t('Tekne değiştirmeden önce işlerini teslim et','Deliver your jobs before switching boats'),true);return}
-    if(st.boats.includes(i))st.boat=i;else if(st.money>=B.c){st.money-=B.c;st.boats.push(i);st.boat=i;SFX.upgrade();sparkle(true);toast(t('Yeni teknen: '+B.n+'!','Your new boat: '+B.e+'!'));try{window.BTO&&BTO.ev('buy_boat',{boat:i})}catch(_){}}
-    st.fuel=Math.min(st.fuel,cap('tank'))}
+  if(act==='boat'){if(!boatUse(b.dataset.k))return}
+  if(act==='catalog'){openCat();return}
   if(act==='pinv'){const lv=pinv(moored);if(lv<3&&st.money>=PINV_C[lv]){st.money-=PINV_C[lv];st.pier=st.pier||{};st.pier[PIERS[moored].name]=lv+1;SFX.upgrade();sparkle(false);toast(t(PIERS[moored].name+': '+PINV_N[lv][0]+' açıldı · işler +%'+(lv+1)*10,PIERS[moored].name+': '+PINV_N[lv][1]+' opened · jobs +'+(lv+1)*10+'%'));try{window.BTO&&BTO.ev('pier_invest',{level:lv+1})}catch(_){}}}
   if(act==='fleet'){const f=st.fleet|0,c=fleetCost(f);if(f<FLEET_MAX&&st.money>=c){st.money-=c;st.fleet=f+1;SFX.upgrade();sparkle(false);toast(t('Filona '+(f+1)+'. tekne katıldı','Boat no. '+(f+1)+' joined your fleet'));try{window.BTO&&BTO.ev('buy_fleet',{count:f+1})}catch(_){}}}
   if(act==='cos'){const[k,ix]=b.dataset.k.split(':'),i=+ix,L={p:PAINTS,w:WAKES,f:FLAGS}[k],it=L&&L[i];if(!it)return;st.own=st.own||{};st.cos=st.cos||{};const o=st.own[k]||(st.own[k]=[0]);
@@ -1537,6 +1656,42 @@ $('sheet').addEventListener('click',e=>{const b=e.target.closest('button[data-ac
   if(act==='menu'){if(CH){chExit();return}save();showStart(true);return}
   if(act==='reset'){if(!resetArm)resetArm=true;else{resetArm=false;st=FRESH();for(const k in offers)delete offers[k];colorI=0;moored=-1;moor(START,true);chips()}}
   hud();renderSheet();save()});
+
+/* ---------- Tekne kataloğu ---------- */
+let catTab=null;
+function boatUse(id){const b=bdef(id);if(!b||b.id!==id)return false;
+  if(st.jobs.length){toast(t('Tekne değiştirmeden önce işlerini teslim et','Deliver your jobs before switching boats'),true);return false}
+  if(!bown(b)){if(b.pro||b.a||st.money<b.p)return false;st.money-=b.p;st.boats=st.boats||['taksi'];st.boats.push(b.id);SFX.upgrade();sparkle(true);toast(t('Yeni teknen: '+b.n+'!','Your new boat: '+b.e+'!'));try{window.BTO&&BTO.ev('buy_boat',{boat:b.id,price:b.p})}catch(_){}}
+  else toast(t(b.n+' kullanımda','Now sailing: '+b.e));
+  st.boat=b.id;st.fuel=Math.min(st.fuel,cap('tank'));pulseT=1;return true}
+function openCat(){if(moored<0)return;catTab=catTab||boatDef().c;renderCat();$('catM').hidden=false}
+function catThumb(cv,d){const r=window.devicePixelRatio||1,w=cv.clientWidth||150,h=cv.clientHeight||84;cv.width=w*r;cv.height=h*r;const c=cv.getContext('2d');c.scale(r,r);
+  const k=Math.min((w-18)/(d.L+16),(h-10)/(d.W+10));c.translate(w/2+(d.x&&(d.x.includes('pennant')||d.x.includes('dragon'))?k*3:0),h/2);c.scale(k,k);drawBoatDef(c,d,{t:time,pax:0,cargo:0})}
+function renderCat(){const el=$('catB');const cur=boatDef().id,busy=st.jobs.length>0;
+  let h=`<div class="lbh"><h2>${t('Tekne kataloğu','Boat catalogue')} <small class="catn">${bcount()}/${BCAT.length}</small></h2><button data-c="x" aria-label="${t('Kapat','Close')}">✕</button></div>
+  <div class="cat-tabs">${BCATS.map(c=>`<button data-c="tab" data-k="${c[0]}" aria-pressed="${catTab===c[0]}">${t(c[1],c[2])}</button>`).join('')}</div>`;
+  if(catTab==='x')h+=`<p class="mut">${t('Renk sadece sarı taksiye uygulanır; su izi ve bayrak her teknede görünür.','Hull colour applies to the yellow taxi only; wake and flag show on every boat.')}</p>`+lookHTML();
+  else{if(busy)h+=`<p class="mut">${t('Tekne değiştirmek için önce taşıdığın işleri teslim et.','Deliver the jobs you carry before switching boats.')}</p>`;
+    if(catTab==='p')h+=`<p class="mut">${t('Özel tekneler yakında uygulama içinden satın alınabilecek.','Special boats will soon be available as in-app purchases.')}</p>`;
+    h+='<div class="cat-grid">';
+    for(const b of BCAT.filter(x=>x.c===catTab)){const own=bown(b),isCur=cur===b.id,B=b.b;let btn,sub='';
+      if(isCur)btn=`<button class="ns-take" disabled>${t('Kullanımda','In use')}</button>`;
+      else if(own)btn=`<button class="ns-take" data-c="use" data-id="${b.id}" ${busy?'disabled':''}>${t('Kullan','Use')}</button>`;
+      else if(b.pro)btn=`<button class="ns-take" disabled>${t('Yakında','Soon')}</button>`;
+      else if(b.a){const v=Math.min(bachV(b.a),bachN(b.a)),n=bachN(b.a);sub=`<div class="ns-bar"><i style="width:${Math.round(v/n*100)}%"></i></div><small>${t(b.a.tr,b.a.en)} · ${v}/${n}</small>`;btn=`<button class="ns-take" disabled>🔒</button>`}
+      else btn=`<button class="ns-take" data-c="use" data-id="${b.id}" ${busy||st.money<b.p?'disabled':''}>${tl(b.p)}</button>`;
+      const stat=b.id==='taksi'?t('Yükseltmelerle büyür','Grows with upgrades'):[B.motor?'+'+B.motor+' '+t('hız','spd'):'',B.seat?'+'+B.seat+' '+t('yolcu','seats'):'',B.hold?'+'+B.hold+' '+t('kasa','crates'):'',B.tank?'+'+B.tank+' L':''].filter(Boolean).join(' · ');
+      h+=`<div class="cat-card${isCur?' on':''}${!own&&(b.a||b.pro)?' lock':''}"><canvas data-b="${b.id}"></canvas><b>${t(b.n,b.e)}</b><small>${stat}</small>${sub}${btn}</div>`}
+    h+='</div>'}
+  el.innerHTML=h;el.querySelectorAll('canvas[data-b]').forEach(cv=>catThumb(cv,bdef(cv.dataset.b).d))}
+if(!$('catM')){const d=document.createElement('div');d.className='lbm';d.id='catM';d.hidden=true;d.setAttribute('role','dialog');d.innerHTML='<div class="lbb catb" id="catB"></div>';document.body.append(d)}
+$('catM').addEventListener('click',e=>{if(e.target.id==='catM'){$('catM').hidden=true;return}const b=e.target.closest('button');if(!b||b.disabled)return;
+  const c=b.dataset.c;if(c==='x'){$('catM').hidden=true;return}
+  if(c==='tab'){catTab=b.dataset.k;try{sndUI()}catch(_){}renderCat();return}
+  if(c==='use'){boatUse(b.dataset.id)}
+  if(b.dataset.act==='cos'){const[k,ix]=b.dataset.k.split(':'),i=+ix,L={p:PAINTS,w:WAKES,f:FLAGS}[k],it=L&&L[i];if(!it)return;st.own=st.own||{};st.cos=st.cos||{};const o=st.own[k]||(st.own[k]=[0]);
+    if(o.includes(i))st.cos[k]=i;else if(st.money>=it[3]){st.money-=it[3];o.push(i);st.cos[k]=i;SFX.upgrade();sparkle(false)}}
+  renderCat();hud();renderSheet();save()});
 /* ---------- İskele menüsü: tutamaçla aşağı/yukarı ---------- */
 let sheetMini=false,sDrag=null;
 function setMini(m){if(WIDE)m=false;sheetMini=m;$('sheet').classList.toggle('mini',m)}
@@ -1614,7 +1769,7 @@ function openRoute(j){const P=j.tour?tourLegs(moored,j.tour):j.via!=null?(()=>{c
 function closeRoute(){if(!rp||rp.closing)return;rp.closing=true;rp.tc=performance.now();$('rtCard').hidden=true;renderSheet()}
 $('rtCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rp||rp.closing)return;
   if(b.id==='rtOk'){const o=offers[rp.from],i=o?o.list.indexOf(rp.j):-1,j=rp.j;
-    if(moored===rp.from&&i>=0&&canTake(j)){o.list.splice(i,1);j.t=j.limit;j.color=COLORS[colorI++%COLORS.length];j.id=jobId++;st.jobs.push(j);chips();hud();save()}
+    if(moored===rp.from&&i>=0&&canTake(j)){o.list.splice(i,1);j.t=j.limit;j.color=COLORS[colorI++%COLORS.length];j.id=jobId++;st.jobs.push(j);boardAnim(moored,j.n,j.type!=='pax',false);chips();hud();save()}
     else toast(t('Bu iş artık alınamıyor','This job is no longer available'),true)}
   closeRoute()});
 function drawRoute(){const Q=rp.P.pts,e=rp.e;if(e<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,e*1.5);ctx.lineCap='round';ctx.lineJoin='round';
@@ -1658,7 +1813,7 @@ function moor(i,silent){moored=i;shTab='jobs';const p=PIERS[i];boat.v=0;boat.a=M
       {const iv=!CH&&j.from!=null?pinv(j.from):0;if(iv){const b=r5(pay*.1*iv);pay+=b;note+=t(' · iskele +',' · pier +')+tl(b)}}
       const rk0=rank();
       try{rvMaybe()}catch(_){}
-      if(j.xm){if(j.xm===2)note+=' · Ho ho ho!';try{SONG.jingle()}catch(_){}xmPop()}
+      if(j.xm){ACH.s.xm=(ACH.s.xm|0)+1;if(j.xm===2)note+=' · Ho ho ho!';try{SONG.jingle()}catch(_){}xmPop()}
       st.money+=pay;st.earned+=pay;st.done++;if(!CH){st.hp=Math.max(0,hpV()-.4);const rk=rank();if(rk>rk0){sparkle(true);toast(t('Rütbe atladın: '+RANKS[rk][1]+'! Yeni iş: '+SP_N[rk-1][0],'Promoted: '+RANKS[rk][2]+'! New job: '+SP_N[rk-1][1]));try{window.BTO&&BTO.ev('rank_up',{rank:rk})}catch(_){}}}if(!CH)try{window.BTO&&BTO.delivery(st,j,pay)}catch(_){}evCount(j,p);toast(jobLabel(j)+t(' teslim edildi · +',' delivered · +')+tl(pay)+note,j.t<=0);
       if(j.t>0)SFX.coin(m);else SFX.late();
       const S=ACH.s;S.del++;st.noHit=(st.noHit||0)+1;if(st.diff==='kaos')S.kaos++;
@@ -1666,7 +1821,8 @@ function moor(i,silent){moored=i;shTab='jobs';const p=PIERS[i];boat.v=0;boat.a=M
       if(j.lb&&j.lb[3]===1)S.night++;if(j.lb&&j.lb[0]==='i'&&j.lb[1]===0)S.simit+=j.n
       if(!CH){dailyAdd('del',1);dailyAdd('earn',pay);if(j.type==='pax'){dailyAdd('pax',j.n);if(j.from!=null&&PIERS[j.from]&&PIERS[j.from].side!==p.side)dailyAdd('cross',1)}
       if(j.lb&&j.lb[0]==='i')dailyAdd('item',j.lb[1]===dailyItem()?j.n:0);if(j.lb&&j.lb[3]===1)dailyAdd('night',1);if(j.t>0)dailyAdd('ontime',st.streak||0,true)}}
-    st.jobs=st.jobs.filter(j=>!here.includes(j));ACH.s.piers[p.name]=1;saveAch();checkAch()
+    here.forEach((j,q)=>boardAnim(i,j.n,j.type!=='pax',true));
+    st.jobs=st.jobs.filter(j=>!here.includes(j));ACH.s.piers[p.name]=1;saveAch();checkAch();if(!CH)try{boatAchCheck()}catch(_){}
     if(!CH){const D=daily();if(!D.piers.includes(p.name)){D.piers.push(p.name);dailyAdd('pier',D.piers.length,true)}}}
   $('tow').hidden=true;chips();hud();renderSheet();save()}
 function leave(){if(moored<0)return;const p=PIERS[moored];leftPier=moored;moored=-1;st.seen=true;SFX.resume();SFX.depart();boat.a=Math.atan2(-p.dy,-p.dx);boat.v=8;renderSheet();save()}
@@ -2219,11 +2375,13 @@ function draw(){
   }
   ctx.globalAlpha=1;
 
+  drawBoard();
   const seatLv=st.up.seat,motorLv=st.up.motor,holdLv=st.up.hold;
-  const bowExt=seatLv*1.8,sternExt=holdLv*1.5;
+  const BDf=CH?BCAT[5]:boatDef(),cust=BDf.id!=='taksi';
+  const bowExt=cust?BDf.d.L/2-18:seatLv*1.8,sternExt=cust?0:holdLv*1.5;
 
-  const tier=Math.max(boatTier(),[0,1,1,2,3,3][st.boat|0]||0),rawLen=33+bowExt+sternExt+tier*2.5,tsc=(33+(rawLen-33)*.35)/rawLen*(1+.045*(st.boat|0))*(1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI))); // en büyük hali ~38 birim: vapurdan (46) küçük
-  ctx.save();ctx.translate(boat.x,boat.y);ctx.rotate(boat.a);ctx.scale(tsc,tsc);
+  const tier=boatTier(),rawLen=33+bowExt+sternExt+tier*2.5,tsc=(33+(rawLen-33)*.35)/rawLen*1*(1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI))); // en büyük hali ~38 birim: vapurdan (46) küçük
+  ctx.save();ctx.translate(boat.x,boat.y);ctx.rotate(boat.a);{const k=cust?1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI)):tsc;ctx.scale(k,k)}
   if(isNight){
     const beam=ctx.createRadialGradient(16+bowExt,0,2,16+bowExt,0,125);
     beam.addColorStop(0,'rgba(255, 250, 210, 0.55)');beam.addColorStop(1,'rgba(255, 250, 210, 0)');
@@ -2238,7 +2396,8 @@ function draw(){
     ctx.beginPath();ctx.moveTo(4+bowExt,-9*sp-4);ctx.quadraticCurveTo(19+bowExt,0,4+bowExt,9*sp+4);ctx.stroke();
   }
 
-  const bowT=tier*2.5;
+  const bowT=cust?0:tier*2.5;let cabLen=cust?BDf.d.L*.2:10;
+  if(cust){drawBoatDef(ctx,BDf.d,{pax:used('pax'),cargo:used('cargo'),t:time})}else{
   ctx.fillStyle='#14283c';ctx.strokeStyle='#14283c';ctx.lineWidth=1;
   if(motorLv>=2){
     ctx.fillRect(-18.5-sternExt,-4.5,4,3.2);ctx.strokeRect(-18.5-sternExt,-4.5,4,3.2);
@@ -2269,7 +2428,7 @@ function draw(){
   if(tier<2){ctx.fillStyle='#1b1b1b';
   for(let k=0;k<5;k++)ctx.fillRect(-11+k*4.6,(k%2?-6.5:4.2),2.3,2.3)}
 
-  const cabLen=10+seatLv*1.4;
+  cabLen=10+seatLv*1.4;
   ctx.fillStyle=tier>=2?'#fdfdf8':'#fdfdf8';ctx.beginPath();ctx.roundRect(-7,-4.5,cabLen,9,tier>=2?4:2);ctx.fill();ctx.stroke();
   ctx.fillStyle=tier>=2?'#1d3b52':'#2b5868';ctx.fillRect(-7+cabLen-2.2,-3.6,2,7.2);
   if(tier>=2){ctx.fillStyle='#1d3b52';ctx.fillRect(-5,-4.5,cabLen-4,1.3);ctx.fillRect(-5,3.2,cabLen-4,1.3)}
@@ -2285,6 +2444,7 @@ function draw(){
   for(let k=0;k<np;k++){ctx.beginPath();ctx.arc(-5+cabLen+(k>>1)*3.2,(k%2?2.2:-2.2),1.4,0,TAU);ctx.fill()}
   ctx.fillStyle='#8a5a2b';
   for(let k=0;k<nc;k++){ctx.fillRect(-13-sternExt*0.6,-4.5+(k%3)*3,3.2,2.4);ctx.strokeRect(-13-sternExt*0.6,-4.5+(k%3)*3,3.2,2.4)}
+  }
   {const fg=(FLAGS[(st.cos&&st.cos.f)|0]||FLAGS[0])[2];if(fg){const fx=-19-sternExt,wv=Math.sin(time*6)*.5;ctx.strokeStyle='#14283c';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-15-sternExt,0);ctx.lineTo(fx,0);ctx.stroke();
     ctx.fillStyle=fg==='tr'?'#e30a17':fg==='pi'?'#111':'#fff';ctx.fillRect(fx-6,-2+wv,6,4);
     if(fg==='tr'){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx-3.4,wv,1.1,0,TAU);ctx.fill();ctx.fillStyle='#e30a17';ctx.beginPath();ctx.arc(fx-3.05,wv,.85,0,TAU);ctx.fill()}
