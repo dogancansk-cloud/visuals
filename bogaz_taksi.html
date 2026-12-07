@@ -1337,33 +1337,19 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.st&&d.
 /* ---------- NPC Boğaz Trafiği (Şehir Hatları Vapurları & Tankerler) ---------- */
 const NPCS=[];
 const TPATH=[[1640,-640],[1540,-220],[1485,-20],[1450,250],[1350,600],[1380,950],[1340,1320],[1260,1650],[1140,1970],[1020,2280],[1000,2680],[1150,3150],[1260,3460]];
-const FROUTES=[[['Eminönü'],[900,2440],[1010,2640],['Kadıköy']],[['Beşiktaş'],['Üsküdar']],[['Sarıyer'],['Beykoz']],[['Bebek'],['Kandilli']],[['Eminönü'],['Üsküdar']],
- [['Tarabya'],['Beykoz']],[['Emirgan'],['Kanlıca']],[['Yeniköy'],['Paşabahçe']],[['İstinye'],['Çubuklu']],[['Arnavutköy'],['Çengelköy']],[['Rumeli Kavağı'],['Anadolu Kavağı']]];
+const FROUTES=[[['Eminönü'],[900,2440],[1010,2640],['Kadıköy']],[['Beşiktaş'],['Üsküdar']],[['Sarıyer'],['Beykoz']],[['Bebek'],['Kandilli']],[['Kabataş'],[1000,2400],['Harem']],
+ [['Ortaköy'],['Beylerbeyi']],[['Emirgan'],['Kanlıca']],[['Yeniköy'],['Paşabahçe']],[['İstinye'],['Çubuklu']],[['Arnavutköy'],['Çengelköy']],[['Rumeli Kavağı'],['Anadolu Kavağı']]];
 // Galataport rıhtımı ile Marmara çıkışı arasındaki kruvaziyer rotaları (ikincisi yan rıhtım)
 // İki rıhtım art arda: kuzeydeki (Kabataş tarafı) ve güneydeki (Karaköy tarafı); ikisi aynı anda yanaşabilir
 const CRUISE=[[[836,2235],[833,2251],[830,2267],[864,2332],[925,2420],[1000,2565],[1012,2700],[1150,3150],[1260,3460]],
   [[818,2296],[815,2312],[812,2328],[840,2385],[910,2475],[1010,2600],[1030,2720],[1170,3160],[1270,3460]]];
 const off=(name,d)=>{const p=PIERS.find(q=>q.name===name);return[p.x-p.dx*d,p.y-p.dy*d]};
-// Vapur durağı: taksi iskelesinin yanında, rıhtıma bordadan yanaşır (kıyıya paralel, gövde kıyıya değer); taksi halkasını kapatmaz
-const FSTOPS=[];
-const FHINT={'Eminönü':[[870,2575,-1,0],[870,2625,-1,0]]}; // köşe iskeleler: vapur rıhtımı yan cephede (Sirkeci tarafı)
-function stopOf(name){const p0=PIERS.find(q=>q.name===name),wet=(x,y)=>at(mWater,x,y);
-  const anchors=[[p0,[50,58,66,44,74,82,90,100,38]]];for(const h of FHINT[name]||[]){const m=march(h[0],h[1],h[2],h[3]);anchors.push([{x:m.x,y:m.y,dx:h[2],dy:h[3]},[0,12,24]])}
-  for(const[p,LATS]of anchors){
-  const shore=(lat,ux,uy)=>{for(const o of[34,60,90]){const b=[p.x-p.dx*o+ux*lat,p.y-p.dy*o+uy*lat];if(!wet(b[0],b[1]))continue;const m=march(b[0],b[1],p.dx,p.dy);if(Math.hypot(m.x-b[0],m.y-b[1])<o+90)return[m.x,m.y]}return null};
-  for(const fl of[1,-1])for(const lat of LATS)for(const sg of[1,-1]){const ux=-p.dy*sg,uy=p.dx*sg,c=shore(lat,ux,uy),c1=shore(lat-14,ux,uy),c2=shore(lat+14,ux,uy);
-    if(!c||!c1||!c2)continue;let tx=c2[0]-c1[0],ty=c2[1]-c1[1];const tl=Math.hypot(tx,ty);if(tl<10)continue;tx*=fl/tl;ty*=fl/tl; // kıyı teğeti (önce iskeleden uzağa yanaşma, olmazsa iskele tarafından)
-    let nx=-ty,ny=tx;if(nx*p.dx+ny*p.dy>0){nx=-nx;ny=-ny} // suya bakan normal
-    const A=[c[0]+nx*10,c[1]+ny*10],Bq=[A[0]+tx*22,A[1]+ty*22],M=[A[0]+tx*50+nx*5,A[1]+ty*50+ny*5],P=[A[0]+tx*92+nx*52,A[1]+ty*92+ny*52];
-    const hull=[-26,-18,-9,0,9,18,26].every(k=>{const x=A[0]+tx*k,y=A[1]+ty*k;return wet(x+nx*5,y+ny*5)&&wet(x-nx*3,y-ny*3)});
-    const pts=[];for(let k=0;k<=1;k+=.1)pts.push([lerp(A[0],M[0],k),lerp(A[1],M[1],k)],[lerp(M[0],P[0],k),lerp(M[1],P[1],k)]);
-    if(!hull||!pts.every(q=>wet(q[0],q[1]))||!nav(P[0],P[1]))continue;
-    const ringOk=o=>{const own=o===p0;return[-26,0,26].every(k=>Math.hypot(o.wx-(A[0]+tx*k),o.wy-(A[1]+ty*k))>(own?30:32))&&Math.hypot(o.wx-M[0],o.wy-M[1])>(own?16:28)&&Math.hypot(o.wx-Bq[0],o.wy-Bq[1])>(own?16:30)};
-    if(!PIERS.every(ringOk)||!FSTOPS.every(f=>Math.hypot(f.x-A[0],f.y-A[1])>64))continue;
-    if(!BRIDGES.every(b=>{const[x1,y1,x2,y2]=b.p,vx=x2-x1,vy=y2-y1,t=Math.max(0,Math.min(1,((A[0]-x1)*vx+(A[1]-y1)*vy)/(vx*vx+vy*vy)));return Math.hypot(x1+vx*t-A[0],y1+vy*t-A[1])>40}))continue;
-    if(A[0]>790&&A[0]<925&&A[1]>2195&&A[1]<2345)continue; // Galataport rıhtımı boş kalsın
-    FSTOPS.push({x:c[0]+nx*2,y:c[1]+ny*2,a:Math.atan2(ty,tx)});return{path:[P,M,Bq,A]}}}
-  const d=75;return{path:[[p0.x-p0.dx*d,p0.y-p0.dy*d]]}}
+// Vapur durağı: iskelenin yanında, kıyıya yakın; yanaşma halkasını ve tanker şeritlerini kapatmaz
+function stopOf(name){const p=PIERS.find(q=>q.name===name);
+  for(const lat of[26,30,34])for(const sg of[1,-1])for(const d of[24,28,32]){const ux=-p.dy*sg,uy=p.dx*sg,x=p.x-p.dx*d+ux*lat,y=p.y-p.dy*d+uy*lat;
+    if([-18,-9,0,9,18].every(k=>at(mWater,x-p.dx*k,y-p.dy*k)&&at(mWater,x-p.dx*k+ux*6,y-p.dy*k+uy*6)&&at(mWater,x-p.dx*k-ux*6,y-p.dy*k-uy*6))
+      &&PIERS.every(o=>o===p||Math.hypot(o.wx-x,o.wy-y)>48)&&BRIDGES.every(b=>{const[x1,y1,x2,y2]=b.p,vx=x2-x1,vy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*vx+(y-y1)*vy)/(vx*vx+vy*vy)));return Math.hypot(x1+vx*t-x,y1+vy*t-y)>45})&&!(x>790&&x<925&&y>2195&&y<2345))return{at:[x,y],ap:[x-p.dx*60,y-p.dy*60]}}
+  return{at:off(name,75),ap:null}} // Galataport rıhtımı boş kalsın
 const PRIO={tanker:3,cruise:2,ferry:1};
 // Rota: sık örneklenmiş, yumuşatılmış çizgi + birikimli uzunluk; gemiler sabit hızla bunun üstünde ilerler
 function mkRoute(pts,smooth){const o=[];for(let i=0;i<pts.length-1;i++){const a=pts[Math.max(i-1,0)],b=pts[i],c=pts[i+1],d=pts[Math.min(i+2,pts.length-1)],n=Math.max(2,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/14));
@@ -1371,16 +1357,16 @@ function mkRoute(pts,smooth){const o=[];for(let i=0;i<pts.length-1;i++){const a=
   o.push(pts[pts.length-1].slice());const cum=[0];for(let i=1;i<o.length;i++)cum.push(cum[i-1]+Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]));return{pts:o,cum,len:cum[cum.length-1]}}
 function posOn(n,s){const r=n.r;s=clamp(s,0,r.len);let lo=1,hi=r.cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(r.cum[m]<s)lo=m+1;else hi=m}
   const a=r.pts[lo-1],b=r.pts[lo],f=(s-r.cum[lo-1])/((r.cum[lo]-r.cum[lo-1])||1),h=Math.atan2(b[1]-a[1],b[0]-a[0])+(n.dir<0?Math.PI:0),
-    ln=n.lane*(n.type==='tanker'?1:(n.type==='cruise'?clamp((Math.min(s,r.len-s)-70)/140,0,1):clamp((Math.min(s,r.len-s)-55)/70,0,1))); // herkes sancak şeridini tutar
+    ln=n.lane*(n.type==='tanker'?1:(n.type==='cruise'?clamp((Math.min(s,r.len-s)-70)/140,0,1):clamp(Math.min(s,r.len-s)/70,0,1))); // herkes sancak şeridini tutar
   return{x:lerp(a[0],b[0],f)-Math.sin(h)*ln,y:lerp(a[1],b[1],f)+Math.cos(h)*ln,a:h}}
 function routeOk(n){const d0=n.dir;let ok=true;for(const dir of(n.type==='tanker'?[1]:[1,-1])){n.dir=dir;
     for(let s=0;s<=n.r.len&&ok;s+=12){const p=posOn(n,s);if(p.x>10&&p.y>10&&p.x<W-10&&p.y<H-10&&!at(mWater,p.x,p.y))ok=false}}n.dir=d0;return ok}
-function buildNpcs(){FSTOPS.length=0;const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;
+function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;
   const add=(o,pts)=>{o.r=mkRoute(pts,true);if(!routeOk(o)){o.r=mkRoute(pts,false);if(!routeOk(o))return}o.s=o.s0*o.r.len;NPCS.push(o)};
   [[TPATH,.15,30,88,17,'#8c3b2b'],[up,.62,27,100,18,'#2b4c5e'],[TPATH,.65,30,94,17,'#3d5a45'],[up,.12,27,84,16,'#6b4a2b']].slice(0,d.tank)
     .forEach(q=>add({type:'tanker',s0:q[1],dir:1,lane:26,spd:q[2]*d.spd,len:q[3],wid:q[4],col:q[5],wait:0},q[0]));
   CRUISE.slice(0,d.cr).forEach((pts,i)=>add({type:'cruise',s0:i?1:0,dir:i?-1:1,lane:54,spd:24*d.spd,len:58,wid:13,col:'#ffffff',wait:i?4:d.wb*.5,wb:d.wb,ws:10},pts));
-  FROUTES.slice(0,d.ferry).forEach(r=>add({type:'ferry',s0:0,dir:1,lane:10,spd:30*d.spd,len:46,wid:12,col:'#f8f9fa',wait:Math.random()*14},r.flatMap((q,i)=>{if(typeof q[0]!=='string')return[q];const o=stopOf(q[0]).path;return i===0?o.slice().reverse():o})));
+  FROUTES.slice(0,d.ferry).forEach(r=>add({type:'ferry',s0:0,dir:1,lane:10,spd:30*d.spd,len:46,wid:12,col:'#f8f9fa',wait:Math.random()*14},r.flatMap((q,i)=>{if(typeof q[0]!=='string')return[q];const o=stopOf(q[0]);return !o.ap?[o.at]:i===0?[o.at,o.ap]:[o.ap,o.at]})));
   updateNpcs(0)}
 function relTo(o,px,py){const dx=px-o.x,dy=py-o.y;return[dx*Math.cos(o.a)+dy*Math.sin(o.a),-dx*Math.sin(o.a)+dy*Math.cos(o.a)]}
 // İki geminin gövde kutuları kesişiyor mu (a pozu m kadar şişirilmiş)
@@ -2319,9 +2305,6 @@ function draw(){
   halo('Kız Kulesi',KIZ.x,KIZ.y+15,THEME==='koyu'?pal.onwater:pal.ink,THEME==='koyu'?pal.water:pal.land,FS.badge,600);
 
   const dest={};for(const j of st.jobs)dest[jdest(j)]=j.color;
-  for(const f of FSTOPS){if(f.x<v.x0-60||f.x>v.x1+60||f.y<v.y0-60||f.y>v.y1+60)continue; // vapur rıhtımı (duba)
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.fillStyle=THEME==='koyu'?'rgba(0,0,0,0.22)':'rgba(20,40,60,0.12)';ctx.fillRect(-21,-1,44,7);
-    ctx.fillStyle=C.wood;ctx.fillRect(-22,-3,44,6);ctx.fillStyle='#14283c';[-18,0,18].forEach(k=>{ctx.beginPath();ctx.arc(k,0,1.3,0,TAU);ctx.fill()});ctx.restore()}
   for(let i=0;i<PIERS.length;i++){
     const p=PIERS[i];if(p.x<v.x0-140||p.x>v.x1+140||p.y<v.y0-60||p.y>v.y1+60)continue;
     ctx.strokeStyle=THEME==='koyu'?'rgba(0,0,0,0.22)':'rgba(20,40,60,0.12)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(p.x+p.dx*4+2,p.y+p.dy*4+3);ctx.lineTo(p.x-p.dx*14+2,p.y-p.dy*14+3);ctx.stroke();
