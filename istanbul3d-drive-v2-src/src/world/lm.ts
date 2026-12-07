@@ -37,11 +37,14 @@ export class LandmarkTiles {
   }
   update(px: number, pz: number) {
     if (!this.ready) return;
+    // en yakın karo önce yüklenir (liste sırası değil): araba neredeyse oranın yapıları ilk gelsin
+    let best: Tile | null = null, bd = this.far;
     for (const t of this.tiles) {
       const d = Math.hypot(t.x - px, t.z - pz);
-      if (t.state === 0 && d < this.far && this.busy < 2) void this.load(t);
+      if (t.state === 0) { if (d < bd) { bd = d; best = t; } }
       else if (t.state === 2 && t.mesh) { if (d > this.far + 600) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh = null; t.state = 0; } else t.mesh.visible = d < this.far + 200; }
     }
+    if (best && this.busy < 3) void this.load(best);
     // çarpışma: arabanın çevresindeki 3×3 parça
     const ci = Math.floor(px / this.CS), cj = Math.floor(pz / this.CS), keys: string[] = [];
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = `${ci + a}_${cj + b}`; if (this.wallKeys.has(k)) keys.push(k); }
