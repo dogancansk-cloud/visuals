@@ -9,6 +9,8 @@ mkdir -p _site/visuals
 tar --exclude=./.git --exclude=./_site --exclude=./_home -cf - . | tar -C _site/visuals -xf -
 cp _home/index.html _site/index.html
 [ -f _home/robots.txt ] && cp _home/robots.txt _site/robots.txt
+[ -f _home/app-ads.txt ] && cp _home/app-ads.txt _site/app-ads.txt
+[ -f _home/404.html ] && cp _home/404.html _site/404.html
 [ -f _home/_redirects ] && cp _home/_redirects _site/_redirects
 [ -f _home/_headers ] && cp _home/_headers _site/_headers
 echo "built: $(find _site -type f | wc -l) files"
