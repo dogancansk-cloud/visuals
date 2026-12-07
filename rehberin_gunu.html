@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rehberin Günü</title>
+<meta name="description" content="İstanbul'da bir tur rehberinin günü: planla, kuyruklara, namaz vakitlerine ve trafiğe göre karar ver.">
+<meta property="og:title" content="Rehberin Günü · A Guide's Day">
+<meta property="og:description" content="İstanbul'da bir tur gününü planla: kuyruklar, namaz vakitleri, trafik, öğle yemeği ve Boğaz vapuru.">
+<meta property="og:image" content="rehberin_gunu_thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#4c2b44; --surface:#f9ce9e; --ink:#38243a; --accent:#ae4f43; --danger:#9b3546;
+  --success:#35614e; --mid:#8b4860; --night:#302033; --cream:#fff3cc; --sea:#3f6f8f; --gold:#e9a94b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--night);color:var(--ink);font-family:"Pixelify Sans",ui-monospace,monospace;
+  -webkit-font-smoothing:none;display:flex;justify-content:center}
+button{font:inherit;color:inherit}
+.app{width:100%;max-width:440px;min-height:100vh;display:flex;flex-direction:column;gap:8px;
+  padding:10px 12px calc(14px + env(safe-area-inset-bottom));background:var(--sky)}
+.panel{background:var(--surface);border:3px solid var(--ink);
+  box-shadow:inset 0 2px 0 var(--cream),inset 0 -3px 0 #bd775e,4px 4px 0 var(--ink)}
+.hidden{display:none!important}
+
+/* üst çubuk */
+.top{display:flex;align-items:center;gap:8px;padding:6px 8px}
+.clock{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.day{font-size:13px;color:var(--mid);line-height:1.15}
+.sp{flex:1}
+.seg{display:flex;border:3px solid var(--ink)}
+.seg button{font-size:13px;padding:3px 7px;border:0;background:var(--surface);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.icon{border:3px solid var(--ink);background:var(--surface);width:32px;height:32px;cursor:pointer;font-size:15px;line-height:1}
+
+/* misafir */
+.guest{display:flex;gap:10px;padding:8px;align-items:center}
+.guest canvas{width:56px;height:56px;image-rendering:pixelated;background:#f3b98a;border:3px solid var(--ink);flex:none}
+.gname{font-size:16px;font-weight:600;line-height:1.1}
+.gsub{font-size:12px;color:var(--mid);margin:2px 0 5px}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;font-size:11px}
+.bar{height:9px;border:2px solid var(--ink);background:#f3dcc0;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;display:block;transition:width .2s steps(4)}
+.bar.low{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{border-color:var(--danger)}}
+
+/* harita */
+.mapwrap{position:relative;overflow:hidden;aspect-ratio:1/1}
+#view{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;top:6px;left:6px;background:var(--ink);color:var(--surface);font-size:12px;padding:3px 6px;border:2px solid var(--surface);pointer-events:none}
+.hud b{color:var(--gold)}
+.zoomtag{position:absolute;top:6px;right:6px;background:var(--surface);border:2px solid var(--ink);font-size:11px;padding:2px 5px;pointer-events:none}
+.mk{position:absolute;transform:translate(-50%,-115%);min-width:22px;height:22px;padding:0 3px;border:2px solid var(--ink);
+  background:var(--cream);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);transition:left .5s, top .5s}
+.mk.on{background:var(--accent);color:#fff}
+.mk.done{background:var(--success);color:#fff}
+.mk.off{opacity:.45}
+.mk .nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;background:var(--ink);color:var(--surface);
+  font-size:10px;font-weight:400;padding:1px 4px;white-space:nowrap;pointer-events:none}
+.mover{position:absolute;width:22px;height:16px;transform:translate(-50%,-60%);image-rendering:pixelated;pointer-events:none;z-index:3}
+
+/* içerik paneli */
+.card{padding:10px;display:flex;flex-direction:column;gap:8px}
+.h{font-size:17px;font-weight:700}
+.p{font-size:13px;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12px;padding:2px 6px;border:2px solid var(--ink);background:var(--cream)}
+.tag.warn{background:var(--gold)}
+.tag.bad{background:var(--danger);color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1 1 0;min-width:110px;font-size:14px;font-weight:600;padding:9px 6px;border:3px solid var(--ink);background:var(--accent);color:#fff;
+  box-shadow:inset 0 2px 0 #d97a6a,4px 4px 0 var(--ink);cursor:pointer}
+.btn.alt{background:var(--surface);color:var(--ink);box-shadow:inset 0 2px 0 var(--cream),4px 4px 0 var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.cost{font-size:11px;font-weight:400;display:block;opacity:.9}
+.event{border-left-width:10px;border-left-color:var(--accent)}
+
+/* plan */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:4px 7px;border:2px solid var(--ink);background:var(--cream);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.chip.closed{text-decoration:line-through;opacity:.6}
+.plist{display:flex;flex-direction:column;gap:4px}
+.prow{display:grid;grid-template-columns:22px 44px 1fr auto;align-items:center;gap:6px;font-size:13px;padding:3px 4px;background:#f3dcc0;border:2px solid var(--ink)}
+.prow .n{font-weight:700;text-align:center}
+.prow .tm{font-variant-numeric:tabular-nums;color:var(--mid)}
+.prow .w{font-size:11px;color:var(--danger);display:block}
+.prow .ctl{display:flex;gap:2px}
+.prow .ctl button{width:26px;height:26px;border:2px solid var(--ink);background:var(--surface);cursor:pointer;font-size:12px}
+.ret{font-size:12px;display:flex;justify-content:space-between}
+.ret.bad{color:var(--danger);font-weight:700}
+
+/* günlük */
+.log{font-size:12px;line-height:1.35;max-height:96px;overflow:auto;display:flex;flex-direction:column-reverse}
+.log div{border-bottom:1px dashed #c9a07f;padding:2px 0}
+
+/* zaman çizelgesi */
+.track{position:relative;height:26px;border:3px solid var(--ink);background:#f3dcc0;overflow:hidden}
+.blk{position:absolute;top:0;bottom:0;border-right:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;overflow:hidden;white-space:nowrap}
+.now{position:absolute;top:0;bottom:0;width:3px;background:var(--danger);box-shadow:0 0 0 1px var(--surface)}
+.ddl{position:absolute;top:0;bottom:0;width:0;border-left:3px dashed var(--ink)}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--mid);margin-top:3px}
+
+.stars{font-size:34px;letter-spacing:4px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.big{font-size:28px;font-weight:700}
+ul.lessons{list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
+ul.lessons li::before{content:"▸ ";color:var(--accent)}
+.foot{font-size:11px;color:#d9b9c4;text-align:center}
+.foot a{color:#f9ce9e}
+.help{font-size:12px;line-height:1.4}
+.help a{color:var(--mid)}
+
+@media (min-width:900px){
+  .app{max-width:1200px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);
+    grid-template-areas:"top top" "map guest" "map main" "map tl" "foot foot";grid-template-rows:auto auto auto 1fr auto;gap:12px;padding:16px;min-height:auto}
+  .top{grid-area:top}.guest{grid-area:guest}.mapwrap{grid-area:map;align-self:start}#main{grid-area:main}.tlp{grid-area:tl;align-self:start}.foot{grid-area:foot}
+  .clock{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel top">
+    <div><div class="clock" id="clock">08:30</div><div class="day" id="dayline"></div></div>
+    <div class="sp"></div>
+    <button class="icon" id="bHelp" aria-label="?">?</button>
+    <button class="icon" id="bFast" aria-pressed="false" title="Hızlı / Fast">⏩</button>
+    <div class="seg" role="group" aria-label="Dil / Language"><button id="bTR" aria-pressed="true">TR</button><button id="bEN" aria-pressed="false">EN</button></div>
+  </div>
+
+  <div class="panel guest">
+    <canvas id="face" width="16" height="16"></canvas>
+    <div style="flex:1;min-width:0">
+      <div class="gname" id="gname"></div>
+      <div class="gsub" id="gsub"></div>
+      <div class="bars">
+        <span data-t="energy"></span><div class="bar" id="bE"><i style="background:var(--success)"></i></div>
+        <span data-t="full"></span><div class="bar" id="bF"><i style="background:var(--gold)"></i></div>
+        <span data-t="mood"></span><div class="bar" id="bM"><i style="background:var(--mid)"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mapwrap" id="mapwrap">
+    <canvas id="view" width="168" height="168"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="zoomtag hidden" id="zoomtag"></div>
+  </div>
+
+  <div class="panel card" id="main"></div>
+
+  <div class="panel card tlp">
+    <div class="ret"><span data-t="timeline"></span><span id="tlret"></span></div>
+    <div class="track" id="track"></div>
+    <div class="ticks"><span>08:00</span><span>10:30</span><span>13:00</span><span>15:30</span><span>18:00</span><span>19:30</span></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+/* =====================================================================
+   Rehberin Günü — kural motoru
+   Ekrandan bağımsızdır; tarayıcıda da, node ile testte de aynı çalışır.
+   Saatler "gece yarısından beri dakika" olarak tutulur (9:00 = 540).
+   Gün numaraları: 0 Pazar … 6 Cumartesi.
+   Kaynaklar ve varsayımlar en alttaki SOURCES listesinde.
+   ===================================================================== */
+const RehberRules = (function () {
+
+  // ---------- duraklar ----------
+  // hours: [açılış, kapanış, son giriş]; prayer: turistlere kapalı aralıklar
+  const SITES = {
+    ayasofya:   { zone: 'S', pos: [61, 69], dur: 50,  cat: 'history',  queue: 1.0,
+                  hours: { kis: [540, 1170, 1140], yaz: [480, 1170, 1140] },
+                  prayer: { kis: [[765, 810], [905, 945]], yaz: [[775, 820], [1010, 1050]] },
+                  friday: [720, 870] },
+    camii:      { zone: 'S', pos: [53, 80], dur: 35,  cat: 'history',  queue: 1.0, mosqueQueue: true,
+                  hours: { kis: [510, 1000, 990], yaz: [510, 1230, 1215] },
+                  prayer: { kis: [[750, 840], [890, 950]], yaz: [[760, 850], [995, 1055]] },
+                  friday: [690, 870] },
+    topkapi:    { zone: 'S', pos: [73, 61], dur: 120, cat: 'palace',   queue: 0.8, closedDay: 2,
+                  hours: { kis: [540, 1050, 1020], yaz: [540, 1050, 1020] } },
+    yerebatan:  { zone: 'S', pos: [54, 71], dur: 40,  cat: 'history',  queue: 0.9,
+                  hours: { kis: [540, 1080, 1050], yaz: [540, 1140, 1110] } },
+    kapalicarsi:{ zone: 'B', pos: [36, 70], dur: 75,  cat: 'shopping', queue: 0, closedDay: 0,
+                  hours: { kis: [510, 1140, 1110], yaz: [510, 1140, 1110] } },
+    misir:      { zone: 'E', pos: [46, 58], dur: 40,  cat: 'shopping', queue: 0,
+                  hours: { kis: [480, 1170, 1140], yaz: [480, 1170, 1140] } },
+    galata:     { zone: 'G', pos: [53, 40], dur: 35,  cat: 'view',     queue: 1.0,
+                  hours: { kis: [510, 1095, 1065], yaz: [510, 1095, 1065] } },
+    dolmabahce: { zone: 'K', pos: [80, 29], dur: 90,  cat: 'palace',   queue: 0.7, closedDay: 1,
+                  hours: { kis: [540, 1050, 990], yaz: [540, 1140, 1080] } },
+    bogaz:      { zone: 'E', pos: [60, 52], dur: 90,  cat: 'view',     queue: 0, boat: true },
+    ogle:       { zone: null, pos: null,    dur: 65,  cat: 'food',     queue: 0, lunch: true },
+  };
+  const SITE_IDS = Object.keys(SITES);
+
+  // Özel Boğaz vapuru: Eminönü her saat başı, Kabataş her saat :45
+  const PIERS = { E: { pos: [56, 55], minute: 0 }, K: { pos: [75, 35], minute: 45 } };
+  const BOAT_HOURS = { kis: [600, 1020], yaz: [600, 1140] }; // ilk ve son kalkış (varsayım)
+
+  // ---------- bölgeler ve yol süreleri (dk) ----------
+  // S Sultanahmet, B Beyazıt/Kapalıçarşı, E Eminönü, G Galata/Karaköy, K Kabataş/Beşiktaş, T Taksim
+  const WALK = { SS: 6, BB: 5, EE: 5, GG: 5, KK: 5, TT: 5, SB: 15, SE: 15, BE: 12, EG: 20, GT: 25 };
+  const DRIVE = { SB: 15, SE: 15, SG: 20, SK: 30, ST: 35, BE: 15, BG: 20, BK: 35, BT: 35,
+                  EG: 15, EK: 25, ET: 30, GK: 15, GT: 15, KT: 15 };
+  const key = (a, b) => (a === b ? a + b : [a, b].sort((x, y) => 'SBEGKT'.indexOf(x) - 'SBEGKT'.indexOf(y)).join(''));
+
+  // ---------- misafir grupları ----------
+  const PROFILES = {
+    aile:    { size: 4, kids: 2, hotel: 'T', interest: { history: .5, palace: .6, shopping: .6, view: 1 },
+               walk: 1.2, drain: 1.2, patience: 1.6, hunger: 1.3 },
+    yasli:   { size: 2, kids: 0, hotel: 'S', interest: { history: 1, palace: .9, shopping: .4, view: .6 },
+               walk: 1.4, drain: 1.4, patience: 1.0, hunger: 1.0 },
+    gemi:    { size: 6, kids: 0, hotel: 'G', interest: { history: .9, palace: .7, shopping: .8, view: .7 },
+               walk: 1.1, drain: 1.0, patience: 1.2, hunger: 1.0, cruise: true },
+    balayi:  { size: 2, kids: 0, hotel: 'T', interest: { history: .6, palace: .5, shopping: .9, view: 1 },
+               walk: 0.9, drain: 0.8, patience: 0.8, hunger: 1.0 },
+    foto:    { size: 1, kids: 0, hotel: 'S', interest: { history: .8, palace: .5, shopping: .5, view: 1 },
+               like: { misir: .9 }, walk: 1.0, drain: 0.9, patience: 1.0, hunger: 0.9 },
+  };
+  const HOTELS = { T: [64, 15], S: [47, 85], G: [60, 45] };
+
+  // ---------- rastgelelik (tohumlu, tekrar oynanabilir) ----------
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // ---------- senaryo ----------
+  function scenario(seed) {
+    const r = rng(Math.imul(seed ^ 0x9E3779B9, 2654435761));
+    r(); r();
+    const season = r() < 0.5 ? 'kis' : 'yaz';
+    const weekday = Math.floor(r() * 7);
+    const pids = Object.keys(PROFILES);
+    const profile = pids[Math.floor(r() * pids.length)];
+    const P = PROFILES[profile];
+    const cruise = P.cruise ? true : (season === 'yaz' && r() < 0.5);
+    const start = P.cruise ? 540 : 510;          // gemi 09:00, diğerleri 08:30 otelden alış
+    const deadline = P.cruise ? 990 : 1110;      // gemiye 16:30, otele 18:30
+    return { seed, season, weekday, profile, cruise, start, deadline, hotel: P.hotel };
+  }
+
+  // ---------- yardımcılar ----------
+  const clamp = v => Math.max(0, Math.min(100, v));
+  function traffic(t, season) {
+    if ((t >= 480 && t < 600) || (t >= 1020 && t < 1140)) return 1.6;
+    return season === 'yaz' && t >= 720 && t < 960 ? 1.2 : 1.0;
+  }
+  function travel(from, to, t, sc, mods) {
+    const P = PROFILES[sc.profile];
+    const k = key(from, to);
+    const rain = mods && mods.rain ? 1.3 : 1;
+    const walk = WALK[k] != null ? Math.round(WALK[k] * P.walk * rain) : Infinity;
+    const extra = mods && mods.trafficJam ? 25 : 0;
+    const drive = DRIVE[k] != null ? Math.round(DRIVE[k] * traffic(t, sc.season) + 10 + extra) : Infinity;
+    if (from === to) return { min: walk === Infinity ? 0 : walk, mode: 'walk' };
+    return walk <= drive ? { min: walk, mode: 'walk' } : { min: drive, mode: 'drive', jam: extra > 0 };
+  }
+
+  // Kuyruk aralığı (dk) — Doğancan'ın sahadaki gözlemine göre
+  function queueRange(id, t, sc) {
+    const s = SITES[id];
+    if (!s.queue) return [0, 0];
+    let lo, hi;
+    if (sc.season === 'kis') {
+      if (t < 720) { [lo, hi] = s.mosqueQueue ? [30, 60] : [10, 30]; }
+      else if (t < 960) { [lo, hi] = s.mosqueQueue ? [15, 30] : [5, 15]; }
+      else { [lo, hi] = [0, 3]; }
+    } else {
+      if (t < 720) { [lo, hi] = sc.cruise ? [90, 120] : [45, 75]; }
+      else if (t < 960) { [lo, hi] = [45, 60]; }
+      else { [lo, hi] = [0, 5]; }
+    }
+    const f = s.mosqueQueue ? 1 : s.queue;
+    return [Math.round(lo * f), Math.round(hi * f)];
+  }
+
+  // Bir durağa t anında girilebilir mi?
+  function access(id, t, sc) {
+    const s = SITES[id];
+    if (s.lunch || s.boat) return { ok: true };
+    if (s.closedDay === sc.weekday) return { ok: false, why: 'closedDay' };
+    const [open, close, last] = s.hours[sc.season];
+    if (t < open) return { ok: false, why: 'early', until: open };
+    if (t > last) return { ok: false, why: 'late', last };
+    const wins = (s.prayer ? s.prayer[sc.season].slice() : []);
+    if (s.friday && sc.weekday === 5) wins.push(s.friday);
+    for (const [a, b] of wins) if (t >= a && t < b) return { ok: false, why: 'prayer', until: b };
+    return { ok: true, close };
+  }
+  // Ziyaret bir kapanma aralığına çarparsa kısalır
+  function visitLength(id, t, sc) {
+    const s = SITES[id];
+    let end = t + s.dur;
+    if (s.lunch || s.boat) return s.dur;
+    const wins = (s.prayer ? s.prayer[sc.season].slice() : []);
+    if (s.friday && sc.weekday === 5) wins.push(s.friday);
+    for (const [a] of wins) if (a > t && a < end) end = a;
+    end = Math.min(end, s.hours[sc.season][1]);
+    return Math.max(0, end - t);
+  }
+  function nextBoat(pier, t, sc) {
+    const [first, last] = BOAT_HOURS[sc.season];
+    const m = PIERS[pier].minute;
+    let d = Math.ceil((t - m) / 60) * 60 + m;
+    if (d < first + m) d = first + m;
+    return d <= last + m ? d : null;
+  }
+  function interest(id, sc) {
+    const P = PROFILES[sc.profile];
+    if (P.like && P.like[id] != null) return P.like[id];
+    return P.interest[SITES[id].cat] ?? 0.5;
+  }
+
+  // ---------- oyun durumu ----------
+  function newState(sc) {
+    return { sc, t: sc.start, zone: sc.hotel, energy: 85, full: 70, mood: 60,
+             seen: [], skipped: [], cats: {}, lessons: [], log: [], mods: {}, done: false,
+             eventsUsed: 0, lunchAt: null };
+  }
+  // Geçen süreye göre enerji/tokluk/keyif
+  function spend(st, min, kind) {
+    const P = PROFILES[st.sc.profile];
+    const E = { walk: -0.22, drive: 0.03, queue: -0.12, visit: -0.07, boat: 0.06, lunch: 0.25, wait: -0.03, rest: 0.6 }[kind] || 0;
+    for (let i = 0; i < min; i++) {
+      st.energy = clamp(st.energy + (E < 0 ? E * P.drain : E));
+      st.full = clamp(st.full - 0.13 * P.hunger);
+      let dm = -0.02;
+      if (kind === 'queue') dm -= 0.11 * P.patience;
+      if (st.full < 25) dm -= 0.06;
+      if (st.energy < 20) dm -= 0.08;
+      st.mood = clamp(st.mood + dm);
+    }
+    st.t += min;
+  }
+  function lesson(st, k, p) { if (!st.lessons.some(l => l.k === k && l.p === p)) st.lessons.push({ k, p }); }
+
+  // Bir ziyaretin keyif katkısı
+  function reward(st, id, frac) {
+    const s = SITES[id];
+    if (s.lunch) return 0;
+    const n = st.cats[s.cat] || 0;
+    let b = (1 + 8 * interest(id, st.sc)) * (n >= 2 ? 0.6 : 1) * frac;
+    if (st.mods.rain && s.cat === 'view') b *= 0.6;
+    return Math.round(b);
+  }
+
+  // ---------- tahmini plan (beklenen kuyruklarla) ----------
+  function estimate(sc, plan) {
+    const st = newState(sc);
+    const rows = [];
+    for (const id of plan) {
+      const s = SITES[id];
+      const row = { id, warn: null };
+      if (s.lunch) {
+        row.arrive = st.t; spend(st, s.dur, 'lunch'); st.full = clamp(st.full + 70); row.leave = st.t; rows.push(row); continue;
+      }
+      if (s.boat) {
+        let best = null;
+        for (const p of ['E', 'K']) {
+          const tr = travel(st.zone, p, st.t, sc, st.mods);
+          const dep = nextBoat(p, st.t + tr.min, sc);
+          if (dep != null && (!best || dep < best.dep)) best = { p, tr, dep };
+        }
+        if (!best) { row.warn = 'boatGone'; rows.push(row); continue; }
+        spend(st, best.tr.min, best.tr.mode); st.zone = best.p;
+        row.arrive = st.t; row.pier = best.p; row.dep = best.dep;
+        spend(st, best.dep - st.t, 'wait'); spend(st, s.dur, 'boat'); row.leave = st.t; rows.push(row); continue;
+      }
+      const tr = travel(st.zone, s.zone, st.t, sc, st.mods);
+      spend(st, tr.min, tr.mode); st.zone = s.zone; row.arrive = st.t; row.mode = tr.mode;
+      let a = access(id, st.t, sc);
+      if (!a.ok && (a.why === 'early' || a.why === 'prayer')) { row.warn = a.why; spend(st, a.until - st.t, 'wait'); a = access(id, st.t, sc); }
+      if (!a.ok) { row.warn = a.why; row.leave = st.t; rows.push(row); continue; }
+      const [lo, hi] = queueRange(id, st.t, sc); const q = Math.round((lo + hi) / 2);
+      row.queue = q; spend(st, q, 'queue');
+      const a2 = access(id, st.t, sc);
+      if (!a2.ok) { row.warn = a2.why; row.leave = st.t; rows.push(row); continue; }
+      const len = visitLength(id, st.t, sc);
+      if (len < s.dur) row.warn = row.warn || 'cut';
+      spend(st, len, 'visit'); row.leave = st.t; rows.push(row);
+    }
+    const back = travel(st.zone, sc.hotel, st.t, sc, st.mods);
+    const ret = st.t + back.min;
+    return { rows, ret, late: Math.max(0, ret - sc.deadline) };
+  }
+
+  // ---------- puan ----------
+  function score(st) {
+    const mem = Math.round(st.mood), seen = st.seen.length;
+    let stars = 0;
+    if (st.missedShip) stars = 0;
+    else if (mem >= 85 && seen >= 6) stars = 3;
+    else if (mem >= 70 && seen >= 4) stars = 2;
+    else if (mem >= 50) stars = 1;
+    return { mem, seen, stars };
+  }
+
+  const SOURCES = [
+    ['Açılış saatleri, kapalı günler', 'https://istanbul-tourist-information.com/tr/istanbul-da-acilis-saatleri/'],
+    ['Ayasofya ziyaret kuralları', 'https://istanbul-tourist-information.com/tr/ayasofya-guncel-bilgi/'],
+    ['Topkapı süreleri', 'https://istanbul.com/tr/topkapi-palace'],
+    ['Yerebatan kış saatleri', 'https://www.alomaliye.com/2026/11/03/yerebatan-sarnicinda-ziyaret-saatleri-degisiyor/'],
+    ['Sultanahmet Camii namaz kapanışları', 'https://istanbul.com/tr/blue-mosque'],
+    ['Dolmabahçe yaz saatleri', 'https://www.alomaliye.com/2026/06/26/dolmabahce-sarayinda-yaz-saati-uygulamasi-basladi/'],
+  ];
+  // Varsayımlar (oyunda kolayca değiştirilebilir): namaz aralıkları yaklaşık; Boğaz vapuru 90 dk ve
+  // kalkış saatleri 10:00–17:00 (kış) / 10:00–19:00 (yaz); yol süreleri ve misafir hızları tahmini.
+  // Kuyruklar ve Boğaz vapuru saatleri: Doğancan'ın saha bilgisi.
+
+  return { SITES, SITE_IDS, PIERS, PROFILES, HOTELS, rng, scenario, travel, queueRange, access,
+           visitLength, nextBoat, interest, newState, spend, lesson, reward, estimate, score, clamp, SOURCES };
+})();
+if (typeof module !== 'undefined') module.exports = RehberRules;
+
+</script>
+<script>
+"use strict";
+const R = RehberRules, S = R.SITES;
+
+/* ================== metinler ================== */
+const TX = {
+ tr:{
+  days:["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"],
+  season:{kis:"Kış",yaz:"Yaz"},
+  energy:"Enerji",full:"Tokluk",mood:"Keyif",timeline:"Gün",seen:"Gezilen",happy:"Keyif",
+  site:{ayasofya:"Ayasofya",camii:"Sultanahmet Camii",topkapi:"Topkapı Sarayı",yerebatan:"Yerebatan Sarnıcı",kapalicarsi:"Kapalıçarşı",
+        misir:"Mısır Çarşısı",galata:"Galata Kulesi",dolmabahce:"Dolmabahçe Sarayı",bogaz:"Boğaz vapuru",ogle:"Öğle yemeği"},
+  short:{ayasofya:"Ayasofya",camii:"Camii",topkapi:"Topkapı",yerebatan:"Yerebatan",kapalicarsi:"Çarşı",misir:"Mısır",galata:"Galata",dolmabahce:"Dolmabahçe",bogaz:"Boğaz",ogle:"Öğle",ret:"Dönüş",start:"Alış"},
+  zone:{S:"Sultanahmet",B:"Beyazıt",E:"Eminönü",G:"Galata",K:"Kabataş",T:"Taksim"},
+  pier:{E:"Eminönü",K:"Kabataş"},
+  prof:{aile:["Okafor ailesi","4 kişi · 2 çocuk · çocuklar sabırsız"],yasli:["Tanaka çifti","2 kişi · emekli · yavaş yürür, tarih sever"],
+        gemi:["Miller grubu","6 kişi · kruvaziyer yolcusu"],balayi:["Rossi çifti","Balayı · Boğaz ve çarşı sever"],foto:["Lena","Fotoğrafçı · manzara ve renk peşinde"]},
+  hotel:{T:"Taksim'deki otel",S:"Sultanahmet'teki otel",G:"Galataport'taki gemi"},
+  cruiseDay:"Limanda kruvaziyer var",
+  briefTitle:"Bugünün misafiri",
+  briefRet:(h,d)=>`${h} · alış ${d[0]}, dönüş en geç ${d[1]}`,
+  briefShip:d=>`Gemi kalkmadan ${d} itibarıyla herkes gemide olmalı.`,
+  planBtn:"Planı yap",
+  planTitle:"Günü planla",
+  planHint:"Haritadaki kutulara ya da aşağıdaki adlara dokun. Sırayı oklarla değiştir.",
+  start:"Güne başla",
+  retLine:(t,d)=>`Tahmini dönüş ${t} · son ${d}`,
+  warn:{closedDay:"bugün kapalı",late:"son girişi kaçırır",prayer:"namaz vakti, bekleme",early:"açılışı bekler",cut:"ziyaret yarıda kalır",boatGone:"vapur kalmadı"},
+  queueEst:q=>`kuyruk ~${q} dk`,
+  pierEst:(p,t)=>`${p} ${t}`,
+  moving:(a,b,m)=>`${a} → ${b} (${m==="walk"?"yürüyerek":"araçla"})`,
+  editPlan:"Planı değiştir",
+  editTitle:"Kalan plan",
+  cont:"Devam",
+  arrive:x=>`${x} varıldı`,
+  queue:(x,q)=>`${x}: kapıda ${q} dakikalık kuyruk var.`,
+  wait:"Bekle",skip:"Atla",later:"Sonraya bırak",ok:"Tamam",
+  waitCost:q=>`−${q} dk`,
+  closedDay:(x,d)=>`${x} ${d} günleri kapalı. Bugün giremezsiniz.`,
+  late:(x,t)=>`${x} için son giriş ${t}. Geç kaldınız.`,
+  prayer:(x,t)=>`${x} namaz vakti nedeniyle turistlere kapalı. ${t}'te açılacak.`,
+  early:(x,t)=>`${x} ${t}'te açılıyor, kapıda bekliyorsunuz.`,
+  boatWait:(p,t,w)=>`Sonraki vapur ${p} iskelesinden ${t}'te kalkıyor. ${w} dk beklemek gerekiyor.`,
+  boatGone:"Bugün için son Boğaz vapuru kaçtı.",
+  visit:(x,b)=>`${x} gezildi. Keyif +${b}`,
+  cutVisit:x=>`${x} ziyareti namaz vakti yüzünden kısa kesildi.`,
+  cutClose:x=>`${x} kapanış saati geldi, ziyaret kısa kesildi.`,
+  lunch:"Öğle yemeği yenildi.",
+  boatRide:"Boğaz turu başladı.",
+  ev:{
+    traffic:["Kennedy Caddesi'nde kaza","Bir sonraki araç yolculuğu 25 dk uzayacak."],
+    rain:["Yağmur başladı","Yürüyüşler yavaşlayacak, manzaralar sisli."],
+    tired:["Misafirler yoruldu","Herkesin yüzünden belli. Kısa bir çay molası?"],
+    toilet:["Tuvalet molası","Çocuklardan biri acil tuvalet arıyor. 10 dk."],
+    carpet:["Halıcı daveti","Bir dükkân sahibi çay ikram edip halı göstermek istiyor."],
+  },
+  tea:"Çay molası",teaCost:"20 dk · enerji +",go:"Devam et",goCost:"keyif −",
+  carpetIn:"Gir",carpetInCost:"30 dk",carpetOut:"Kibarca geç",
+  back:"Otele / gemiye dönüş",
+  endTitle:"Gün bitti",
+  endShip:"Gemi kaçtı!",
+  endMem:"Keyif",endSeen:"Gezilen yer",
+  learned:"Bugün öğrendiklerin",
+  again:"Aynı günü tekrar oyna",
+  newDay:"Yeni gün",
+  code:c=>`Gün kodu: ${c}`,
+  lessons:{
+    closedDay:p=>`${p[0]} ${p[1]} günleri kapalıdır.`,
+    late:p=>`${p[0]} için son giriş ${p[1]}.`,
+    prayer:p=>`${p} namaz vakitlerinde turistlere kapanır.`,
+    friday:()=>"Cuma öğlen Ayasofya ve Sultanahmet Camii turistlere kapalıdır.",
+    summerQueue:()=>"Yazın öğleden önce kuyruklar uzar; 16:00'dan sonra kuyruk biter.",
+    cruiseQueue:()=>"Kruvaziyer günü sabah kuyruğu 2 saate çıkar.",
+    winterQueue:()=>"Kışın sabah kuyruğu kısa olur, Sultanahmet Camii hariç.",
+    boat:()=>"Boğaz vapuru Eminönü'nden her saat başı, Kabataş'tan her saat :45'te kalkar.",
+    boatGone:()=>"Son Boğaz vapuru kaçtı.",
+    traffic:()=>"08–10 ve 17–19 arası araçla yollar çok uzar.",
+    hungry:()=>"Aç misafirin keyfi hızla düşer; öğle yemeğini erteleme.",
+    tired:()=>"Yorgun misafirin keyfi düşer; mola ver ya da araca bin.",
+    cut:p=>`${p} ziyareti namaz vakti yüzünden yarıda kaldı.`,
+    cutClose:p=>`${p[0]} ${p[1]}'te kapanır; uzun ziyaretleri erken başlat.`,
+    lateBack:p=>`Dönüşe ${p} dk geç kalındı.`,
+    ship:()=>"Kruvaziyer misafiri gemiye yetişemedi. Gemi saati her şeyden önce gelir.",
+    dayOff:()=>"Planı kurmadan önce günü kontrol et: Salı Topkapı, Pazartesi Dolmabahçe, Pazar Kapalıçarşı kapalı.",
+  },
+  help:`<b>Nasıl oynanır?</b><br>1. Misafiri tanı. 2. Günün planını yap: durakları ekle, sırala. Tahmini saatleri ve uyarıları gör.
+   3. Güne başla. Kuyruk, namaz vakti, trafik ya da yorgunluk çıkınca karar ver. 4. Akşam keyif ve gezilen yer sayısıyla puan al.
+   <br>Haritada 🔍 Sultanahmet kutusuna dokununca yakınlaşır; gün içinde Sultanahmet ve Kapalıçarşı'ya girince kendiliğinden yakınlaşır. ⏩ zamanı hızlandırır.`,
+  sources:"Kaynaklar",
+  assume:"Kuyruk ve vapur saatleri rehber saha bilgisi; namaz aralıkları ve yol süreleri yaklaşık.",
+  zoomS:"Sultanahmet",
+  zoneName:{S:"Sultanahmet",B:"Kapalıçarşı"}, city:"İstanbul", deadlineW:"Son dönüş",
+ },
+ en:{
+  days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+  season:{kis:"Winter",yaz:"Summer"},
+  energy:"Energy",full:"Fullness",mood:"Mood",timeline:"Day",seen:"Seen",happy:"Mood",
+  site:{ayasofya:"Hagia Sophia",camii:"Blue Mosque",topkapi:"Topkapı Palace",yerebatan:"Basilica Cistern",kapalicarsi:"Grand Bazaar",
+        misir:"Spice Bazaar",galata:"Galata Tower",dolmabahce:"Dolmabahçe Palace",bogaz:"Bosphorus boat",ogle:"Lunch"},
+  short:{ayasofya:"H. Sophia",camii:"Mosque",topkapi:"Topkapı",yerebatan:"Cistern",kapalicarsi:"Bazaar",misir:"Spice",galata:"Galata",dolmabahce:"Dolmab.",bogaz:"Boat",ogle:"Lunch",ret:"Return",start:"Pickup"},
+  zone:{S:"Sultanahmet",B:"Beyazıt",E:"Eminönü",G:"Galata",K:"Kabataş",T:"Taksim"},
+  pier:{E:"Eminönü",K:"Kabataş"},
+  prof:{aile:["The Okafor family","4 guests · 2 kids · impatient kids"],yasli:["The Tanakas","2 guests · retired · slow walkers, love history"],
+        gemi:["The Miller group","6 guests · cruise passengers"],balayi:["The Rossis","Honeymoon · love the Bosphorus and bazaars"],foto:["Lena","Photographer · chasing views and colour"]},
+  hotel:{T:"hotel in Taksim",S:"hotel in Sultanahmet",G:"ship at Galataport"},
+  cruiseDay:"A cruise ship is in port",
+  briefTitle:"Today's guests",
+  briefRet:(h,d)=>`${h} · pickup ${d[0]}, back by ${d[1]}`,
+  briefShip:d=>`Everyone must be back on board by ${d}.`,
+  planBtn:"Plan the day",
+  planTitle:"Plan the day",
+  planHint:"Tap the boxes on the map or the names below. Reorder with the arrows.",
+  start:"Start the day",
+  retLine:(t,d)=>`Est. return ${t} · deadline ${d}`,
+  warn:{closedDay:"closed today",late:"misses last entry",prayer:"prayer time, wait",early:"waits for opening",cut:"visit cut short",boatGone:"no boats left"},
+  queueEst:q=>`queue ~${q} min`,
+  pierEst:(p,t)=>`${p} ${t}`,
+  moving:(a,b,m)=>`${a} → ${b} (${m==="walk"?"on foot":"by van"})`,
+  editPlan:"Change plan",
+  editTitle:"Remaining plan",
+  cont:"Continue",
+  arrive:x=>`Arrived at ${x}`,
+  queue:(x,q)=>`${x}: a ${q}-minute queue at the gate.`,
+  wait:"Wait",skip:"Skip",later:"Do it later",ok:"OK",
+  waitCost:q=>`−${q} min`,
+  closedDay:(x,d)=>`${x} is closed on ${d}s. You can't go in today.`,
+  late:(x,t)=>`Last entry at ${x} is ${t}. You're too late.`,
+  prayer:(x,t)=>`${x} is closed to visitors for prayer. Reopens at ${t}.`,
+  early:(x,t)=>`${x} opens at ${t}; you wait at the gate.`,
+  boatWait:(p,t,w)=>`Next boat leaves ${p} at ${t}. That's a ${w}-minute wait.`,
+  boatGone:"The last Bosphorus boat has left.",
+  visit:(x,b)=>`Visited ${x}. Mood +${b}`,
+  cutVisit:x=>`${x} visit cut short for prayer time.`,
+  cutClose:x=>`${x} closed while you were inside; visit cut short.`,
+  lunch:"Lunch done.",
+  boatRide:"The Bosphorus cruise sets off.",
+  ev:{
+    traffic:["Crash on Kennedy Avenue","The next drive will take 25 min longer."],
+    rain:["It started raining","Walks get slower, views get misty."],
+    tired:["Your guests are tired","You can see it on their faces. A quick tea break?"],
+    toilet:["Toilet stop","One of the kids urgently needs a toilet. 10 min."],
+    carpet:["Carpet shop invite","A shop owner offers tea and wants to show carpets."],
+  },
+  tea:"Tea break",teaCost:"20 min · energy +",go:"Keep going",goCost:"mood −",
+  carpetIn:"Go in",carpetInCost:"30 min",carpetOut:"Politely pass",
+  back:"Back to hotel / ship",
+  endTitle:"Day over",
+  endShip:"Missed the ship!",
+  endMem:"Mood",endSeen:"Places seen",
+  learned:"What you learned today",
+  again:"Replay this day",
+  newDay:"New day",
+  code:c=>`Day code: ${c}`,
+  lessons:{
+    closedDay:p=>`${p[0]} is closed on ${p[1]}s.`,
+    late:p=>`Last entry at ${p[0]} is ${p[1]}.`,
+    prayer:p=>`${p} closes to visitors during prayer times.`,
+    friday:()=>"Hagia Sophia and the Blue Mosque close to visitors at Friday noon.",
+    summerQueue:()=>"In summer, morning queues are long; after 16:00 they disappear.",
+    cruiseQueue:()=>"On cruise days, morning queues reach 2 hours.",
+    winterQueue:()=>"In winter, morning queues are short — except at the Blue Mosque.",
+    boat:()=>"Bosphorus boats leave Eminönü on the hour and Kabataş at :45.",
+    boatGone:()=>"The last Bosphorus boat was missed.",
+    traffic:()=>"08–10 and 17–19 traffic makes drives much longer.",
+    hungry:()=>"Hungry guests lose their mood fast — don't push lunch back.",
+    tired:()=>"Tired guests lose their mood — take a break or use the van.",
+    cut:p=>`${p} visit was cut short for prayer time.`,
+    cutClose:p=>`${p[0]} closes at ${p[1]}; start long visits early.`,
+    lateBack:p=>`Return was ${p} min late.`,
+    ship:()=>"The cruise guests missed their ship. Ship time comes before everything.",
+    dayOff:()=>"Check the weekday first: Topkapı closes Tuesdays, Dolmabahçe Mondays, Grand Bazaar Sundays.",
+  },
+  help:`<b>How to play</b><br>1. Meet your guests. 2. Plan the day: add stops and order them. See estimated times and warnings.
+   3. Start the day. Decide when queues, prayer times, traffic or tiredness hit. 4. In the evening you score on mood and places seen.
+   <br>Tap 🔍 Sultanahmet to zoom in; during the day the map zooms into Sultanahmet and the Grand Bazaar automatically. ⏩ speeds up time.`,
+  sources:"Sources",
+  assume:"Queues and boat times are a licensed guide's field knowledge; prayer windows and travel times are approximate.",
+  zoomS:"Sultanahmet",
+  zoneName:{S:"Sultanahmet",B:"Grand Bazaar"}, city:"Istanbul", deadlineW:"Back by",
+ }
+};
+let lang = (new URLSearchParams(location.search).get("lang")==="en") ? "en" : "tr";
+const L = () => TX[lang];
+const fmt = m => m==null ? "--:--" : String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+
+/* ================== oyun durumu ================== */
+const qs = new URLSearchParams(location.search);
+let seed = parseInt(qs.get("seed")) || (Math.floor(Math.random()*90000)+10000);
+let sc, st, plan, phase, remaining, deferred, evR, fast=false, pendingEdit=false;
+
+
+/* ================== piksel dünya (şehir) ================== */
+const world=document.createElement("canvas"); world.width=128; world.height=128;
+const g=world.getContext("2d");
+const view=document.getElementById("view"), vg=view.getContext("2d"); vg.imageSmoothingEnabled=false;
+const pal={k:"#38243a",w:"#fff3cc",r:"#ae4f43",m:"#8b4860",s:"#f9ce9e",g:"#9aa7a3",G:"#6f7d79",b:"#3f6f8f",y:"#e9a94b",d:"#d48764",p:"#c46a8a",e:"#35614e",n:"#4c2b44",h:"#5b3a2e",B:"#2a2a3a",o:"#e07b39",t:"#2f8f83",c:"#c9b38f"};
+function inPoly(x,y,p){let o=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+function spr(x,y,rows,ctx){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=="."&&pal[ch]){ctx.fillStyle=pal[ch];ctx.fillRect(x+i,y+j,1,1)}}))}
+function painter(ctx){ return { P:(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,1,1)}, Rc:(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},
+  poly:(pts,col,edge)=>{for(let y=0;y<128;y++)for(let x=0;x<128;x++) if(inPoly(x+.5,y+.5,pts)){ctx.fillStyle=col;ctx.fillRect(x,y,1,1)}
+    if(edge){ctx.fillStyle=edge;for(let i=0;i<pts.length;i++){const[a,b]=pts[i],[c,d]=pts[(i+1)%pts.length];const n=Math.max(Math.abs(c-a),Math.abs(d-b));for(let s=0;s<=n;s++)ctx.fillRect(Math.round(a+(c-a)*s/n),Math.round(b+(d-b)*s/n),1,1);}}},
+  road:(pts,w,c)=>{ctx.fillStyle=c||"#c98a64";for(let i=0;i<pts.length-1;i++){const[a,b]=pts[i],[c2,d]=pts[i+1];const n=Math.max(Math.abs(c2-a),Math.abs(d-b));
+    for(let s=0;s<=n;s++)ctx.fillRect(Math.round(a+(c2-a)*s/n),Math.round(b+(d-b)*s/n),w,w);}},
+  blocks:(base,a,b)=>{ctx.fillStyle=base;ctx.fillRect(0,0,128,128);for(let by=0;by<128;by+=7)for(let bx=((by/7)%2)*3;bx<128;bx+=8){ctx.fillStyle=((bx*3+by)%5===0)?b:a;ctx.fillRect(bx+1,by+1,6,5)}} }; }
+
+const europeN=[[0,0],[100,0],[96,8],[90,16],[86,24],[80,32],[74,40],[66,46],[58,50],[48,48],[36,42],[24,36],[12,32],[0,30]];
+const peninsula=[[0,46],[14,48],[28,54],[40,58],[52,60],[62,58],[72,58],[80,62],[78,70],[70,78],[64,88],[54,96],[40,100],[24,104],[0,106]];
+const asia=[[128,0],[112,0],[110,12],[106,24],[104,38],[102,52],[100,64],[104,76],[110,86],[128,92]];
+const land=(x,y)=>inPoly(x,y,europeN)||inPoly(x,y,peninsula)||inPoly(x,y,asia);
+const SPR={
+ ayasofya:["k.......k","k..mmm..k","k.mpppm.k","kmpppppmk","kpppppppk","kpkpkpkpk","kpppppppk","kkkkkkkkk"],
+ camii:["k..k...k..k","k..kgggk..k","k.kgGGGgk.k","kkgGGGGGgkk","kgggggggggk","kgkgkgkgkgk","kkkkkkkkkkk"],
+ topkapi:["..k....",".krk...",".kdk.kk","kkkkkrk","kdddddk","kdkdkdk","kkkkkkk"],
+ kapalicarsi:[".k.k.k.k.","kdkdkdkdk","kdddddddk","kdkdkdkdk","kkkkkkkkk"],
+ misir:["kkkkkk","kdddyk","kdkdkk","kkkkkk"],
+ galata:["..k..",".kmk.",".kgk.",".kgk.",".kgk.","kgggk","kkkkk"],
+ dolmabahce:[".kkkkkkk.","kwwwwwwwk","kwkwkwkwk","kwwwwwwwk","kkkkkkkkk"],
+ hotel:["kkkkk","kykyk","kkkkk","kykyk","kkkkk","krrrk","kkkkk"],
+ ship:["......k.....","......kk....","kkkkkkkkkkkk","kwwwwwwwwwwk",".kwbwbwbwbk.","..kkkkkkkk.."],
+};
+function drawWorld(){
+  const {P,Rc}=painter(g);
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    if(land(x+.5,y+.5)) P(x,y,((x*7+y*13)%17===0)?"#e7b183":"#f0c393");
+    else P(x,y,(((x+y*3)%11===0)||((x*5+y)%23===0))?"#4d7f9f":"#3f6f8f");
+  }
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++)
+    if(!land(x+.5,y+.5)&&(land(x+1.5,y+.5)||land(x-.5,y+.5)||land(x+.5,y+1.5)||land(x+.5,y-.5)))P(x,y,"#bfe0e6");
+  Rc(62,62,8,5,"#6f9a5e");Rc(63,63,6,3,"#5f8a50");Rc(56,20,6,4,"#6f9a5e");
+  for(let x=20;x<66;x++)P(x,Math.round(72+(x-20)*0.03),"#c98a64");
+  for(let y=58;y<72;y++)P(52,y,"#c98a64");
+  for(let x=40;x<78;x++)P(x,Math.round(50-(x-40)*0.55),"#c98a64");
+  for(let y=20;y<44;y++)P(60-Math.round((y-20)*0.2),y,"#c98a64");
+  for(let i=0;i<10;i++){P(50+Math.round(i*0.2),49+i,"#7a5a4a");P(51+Math.round(i*0.2),49+i,"#7a5a4a")}
+  // Sultanahmet: üç simge birlikte
+  spr(57,63,SPR.topkapi.map(r=>r),g); spr(55,68,SPR.ayasofya,g); spr(51,76,SPR.camii,g);
+  spr(32,67,SPR.kapalicarsi,g); spr(43,56,SPR.misir,g); spr(51,35,SPR.galata,g); spr(76,25,SPR.dolmabahce,g);
+  Rc(55,54,4,2,"#7a5a4a"); Rc(74,35,3,2,"#7a5a4a");
+  const h=R.HOTELS[sc.hotel];
+  if(sc.hotel==="G") spr(h[0]-1,h[1]-1,SPR.ship,g); else if(sc.hotel==="T") spr(h[0]-2,h[1]-3,SPR.hotel,g);
+}
+
+/* ================== ayrıntılı sahneler ================== */
+// Sultanahmet (Google Haritalar yerleşimine göre) ve Kapalıçarşı
+const SCN={
+  S:{ c:null, world:[60,72], dive:{x:49,y:60,s:22},
+      pos:{topkapi:[77,13],ayasofya:[74,50],camii:[73,101],yerebatan:[50,72]},
+      q:{topkapi:[77,22],ayasofya:[72,66],camii:[60,112],yerebatan:[51,83]},
+      door:{B:[0,104],X:[30,0]}, hotel:[108,92], eat:[100,72],
+      N:[52,50], H:[54,90] },
+  B:{ c:null, world:[36,70], dive:{x:25,y:59,s:22},
+      pos:{kapalicarsi:[56,40]}, q:{kapalicarsi:[56,58]}, inside:{kapalicarsi:[30,82]},
+      door:{S:[127,62],X:[34,0]}, eat:[88,74] },
+};
+function drawSultanahmet(ctx){
+  const {P,Rc,poly,road,blocks}=painter(ctx);
+  blocks("#e2a97c","#f0c393","#ebb98b");
+  const top=[[52,0],[128,0],[128,34],[104,42],[90,48],[66,46],[56,30]];
+  poly(top,"#8fb17a","#7a5a4a");
+  for(let i=0;i<70;i++){const x=58+((i*37)%66),y=2+((i*23)%40); if(inPoly(x,y,top)) P(x,y,"#5f8a50");}
+  const gul=[[6,4],[44,2],[50,28],[42,56],[26,50],[12,30]];
+  poly(gul,"#6f9a5e");
+  for(let i=0;i<80;i++){const x=8+((i*29)%40),y=4+((i*17)%50); if(inPoly(x,y,gul)) P(x,y,"#4f7a42");}
+  Rc(58,80,32,18,"#6f9a5e"); Rc(59,81,30,16,"#7aa66a");
+  Rc(70,86,6,5,"#3f6f8f"); Rc(71,87,4,3,"#5a8fae"); P(73,88,"#bfe0e6");
+  Rc(45,98,12,30,"#f6dcae"); [106,114,122].forEach(y=>{Rc(50,y-4,2,5,"#9a7a6a");P(50,y-5,"#38243a");});
+  Rc(30,96,13,8,"#6f9a5e");
+  road([[34,52],[44,62],[50,72],[48,86],[40,92]],2);
+  road([[18,48],[18,90]],2);
+  road([[46,50],[90,52]],2);
+  road([[94,60],[94,128]],2);
+  road([[88,58],[128,68]],2);
+  road([[58,80],[30,92],[0,104]],3,"#b97f5c");
+  for(let x=2;x<58;x+=4){const y=Math.round(104-x*(24/58)); P(x,y+1,"#38243a");}
+  road([[58,98],[58,128]],2); road([[44,98],[44,128]],2);
+  // simge yapılar
+  spr(70,6,["..k.........k..",".kgk.......kgk.",".kgk.......kgk.","kgggk.....kgggk","kwwwkkkkkkkwwwk","kwkwkwwwwwkwkwk","kwwwkwkkkwkwwwk","kwkwkwk.kwkwkwk","kwwwkwk.kwkwwwk","kkkkkkkkkkkkkkk"],ctx);
+  spr(45,22,["....kkkkk....","kkkkkwwwkkkkk","kwwwwwwwwwwwk","kwkwkwkwkwkwk","kwkwkwkwkwkwk","kkkkkkkkkkkkk"],ctx);
+  spr(69,38,["....kkk....","..kkrrrkk..",".krrrrrrrk.","kkkkkkkkkkk","krkrkrkrkrk","krrrrrrrrrk","kkkkkkkkkkk"],ctx);
+  spr(64,50,["k...................k","k......kkkkkkk......k","k....kkgggggggkk....k","k...kgggggggggggk...k","k..kgGgggggggggGgk..k","k.kkkkkkkkkkkkkkkkk.k","k.kmpppppppppppppmk.k","kkkmpkpkpkpkpkpkpmkkk","kpkmpppppppppppppmkpk","kpkmpkpkpkpkpkpkpmkpk","kpkmpppppppppppppmkpk","kkkkkkkkkkkkkkkkkkkkk"],ctx);
+  spr(46,72,["kkkkkkkkk","kdddddddk","kdkdkdkdk","kdkdkdkdk","kdddkdddk","kkkkkkkkk"],ctx);
+  spr(62,101,["k...k.............k...k","k...k.....kkk.....k...k","k...k...kkgggkk...k...k","k..kkk.kgggggggk.kkk..k","k..kgk.kgGgggGgk.kgk..k","k.kgggkkkkkkkkkkkgggk.k","kkgggggggggggggggggggkk","kgkgkgkgkgkgkgkgkgkgkgk","kgggggggggggggggggggggk","kgkbkgkbkgkbkgkbkgkbkgk","kkkkkkkkkkkkkkkkkkkkkkk"],ctx);
+  spr(34,112,["kkkkkkkkkkk","kdddddddddk","kdkdkdkdkdk","kdkdkdkdkdk","kdddddddddk","kkkkkkkkkkk"],ctx);
+  // lokanta tabelası
+  spr(98,64,["kkkkk","kyyyk","kkkkk","..k.."],ctx);
+  if(sc.hotel==="S") spr(SCN.S.hotel[0]-2,SCN.S.hotel[1]-8,SPR.hotel,ctx);
+}
+function drawBazaar(ctx){
+  const {P,Rc,poly,road,blocks}=painter(ctx);
+  blocks("#e2a97c","#f0c393","#ebb98b");
+  // Kapalıçarşı çatıları: kubbe ızgarası
+  const baz=[[2,40],[50,36],[54,64],[50,126],[2,126]];
+  poly(baz,"#b9a48a","#38243a");
+  for(let y=42;y<124;y+=6)for(let x=4;x<52;x+=6) if(inPoly(x+2,y+2,baz)){
+    Rc(x,y,5,5,"#8f8478"); Rc(x+1,y,3,1,"#6f6a66"); Rc(x+1,y+1,3,3,"#a7a39c"); P(x+2,y+1,"#d6d2c8"); }
+  // ana sokak (Kalpakçılar)
+  road([[52,58],[40,70],[30,82],[22,96]],2,"#f6dcae");
+  road([[10,72],[46,90]],1,"#f6dcae");
+  // Nuruosmaniye Camii ve avlusu
+  Rc(60,18,30,26,"#6f9a5e"); Rc(61,19,28,24,"#7aa66a");
+  spr(66,20,["k.............k","k....kkkkk....k","k...kgggggk...k","k..kgGgggGgk..k","kkkkkkkkkkkkkkk","kgkgkgkgkgkgkgk","kgggggggggggggk","kkkkkkkkkkkkkkk"],ctx);
+  // Nuruosmaniye Kapısı (çarşı girişi)
+  spr(51,40,["..kkkkk..",".kddddk..","kdkkkkdk.","kdk..kdk.","kdk..kdk.","kkk..kkk."].map(r=>r.padEnd(9,".")),ctx);
+  // Divanyolu ve tramvay
+  road([[128,62],[60,62],[56,66]],3,"#b97f5c");
+  for(let x=60;x<128;x+=4) P(x,63,"#38243a");
+  // Çemberlitaş sütunu
+  spr(100,40,[".k.","kgk","kGk","kgk","kGk","kgk","kGk","kgk","kGk","kgk","kkk"],ctx);
+  // Beyazıt yönü
+  road([[0,30],[60,30]],2); road([[34,0],[34,30]],2);
+  spr(8,8,["k.........k","k...kkk...k","k.kgggggk.k","kkkkkkkkkkk","kgkgkgkgkgk","kkkkkkkkkkk"],ctx);
+  // lokanta
+  spr(86,66,["kkkkk","kyyyk","kkkkk","..k.."],ctx);
+}
+
+/* ================== kamera ================== */
+const camOverview={x:22,y:6,s:84};
+let mapMode="world", cam={...camOverview}, camAnim=null;
+function animCam(c, D){
+  return new Promise(res=>{
+    const from={...cam}, t0=performance.now(); cancelAnimationFrame(camAnim);
+    const step=now=>{ const k=Math.min(1,(now-t0)/D), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      cam={x:from.x+(c.x-from.x)*e,y:from.y+(c.y-from.y)*e,s:from.s+(c.s-from.s)*e};
+      drawView(); if(k<1) camAnim=requestAnimationFrame(step); else res(); };
+    camAnim=requestAnimationFrame(step);
+  });
+}
+async function diveTo(z){ if(mapMode===z) return; if(mapMode!=="world") await cutTo("world");
+  await animCam(SCN[z].dive, fast?150:500); mapMode=z; cam={x:0,y:0,s:128}; afterCam(); }
+async function cutTo(z){ mapMode=z; cam = z==="world" ? {...camOverview} : {x:0,y:0,s:128}; afterCam(); }
+async function surface(){ if(mapMode==="world") return; const z=mapMode; mapMode="world"; cam={...SCN[z].dive}; afterCam();
+  await animCam(camOverview, fast?150:500); }
+function afterCam(){ refreshMarkers(); updateRoute(); drawView(); }
+function w2v(p){ return [ (p[0]-cam.x)/cam.s*100, (p[1]-cam.y)/cam.s*100 ]; }
+const sceneOf = zone => SCN[zone] ? zone : null;
+function stopPos(id){
+  if(mapMode!=="world") return SCN[mapMode].pos[id] || null;
+  if(S[id].zone==="S") return SCN.S.world;
+  return S[id].boat ? R.PIERS[(planInfo[id]&&planInfo[id].pier)||"E"].pos : S[id].pos;
+}
+let routePts=[];
+function drawView(){
+  vg.imageSmoothingEnabled=false;
+  vg.fillStyle="#3f6f8f"; vg.fillRect(0,0,168,168);
+  vg.drawImage(mapMode==="world"?world:SCN[mapMode].c,cam.x,cam.y,cam.s,cam.s,0,0,168,168);
+  const k=168/cam.s; vg.fillStyle="#ffffff";
+  for(let i=0;i<routePts.length-1;i++){
+    const [a,b]=routePts[i],[c,d]=routePts[i+1]; const n=Math.max(1,Math.abs(c-a),Math.abs(d-b));
+    const stepN = mapMode==="world"?3:5;
+    for(let s=0;s<=n;s+=stepN){ const x=a+(c-a)*s/n, y=b+(d-b)*s/n;
+      vg.fillRect(Math.floor((x-cam.x)*k), Math.floor((y-cam.y)*k), Math.max(1,Math.round(k*.6)), Math.max(1,Math.round(k*.6))); }
+  }
+  positionMarkers(); positionGroup();
+  const zt=document.getElementById("zoomtag");
+  if(mapMode!=="world"){ zt.innerHTML = (phase==="run"||phase==="event") ? L().zoneName[mapMode] : `← ${L().city}`; zt.classList.remove("hidden"); }
+  else zt.classList.add("hidden");
+}
+
+/* ================== işaretler ================== */
+const mapwrap=document.getElementById("mapwrap");
+const markers={};
+function buildMarkers(){
+  for(const id of [...R.SITE_IDS.filter(i=>!S[i].lunch),"_S"]){
+    const b=document.createElement("button"); b.className="mk"; b.dataset.id=id;
+    b.onclick=()=>{
+      if(id==="_S"){ if(phase!=="run"&&phase!=="event") diveTo("S"); return; }
+      if(phase==="plan"||phase==="edit") togglePlan(id); };
+    mapwrap.appendChild(b); markers[id]=b; }
+  const zt=document.getElementById("zoomtag"); zt.style.pointerEvents="auto"; zt.style.cursor="pointer";
+  zt.onclick=()=>{ if(phase!=="run"&&phase!=="event") surface(); };
+}
+function curList(){ return phase==="plan" ? plan : (phase==="end"? [] : remaining); }
+function positionMarkers(){
+  for(const id in markers){ const b=markers[id];
+    let p;
+    if(id==="_S") p = mapMode==="world" ? SCN.S.world : null;
+    else p = stopPos(id);
+    if(mapMode==="world" && id!=="_S" && S[id].zone==="S") p=null;
+    if(!p){ b.style.display="none"; continue; }
+    const [x,y]=w2v(p); b.style.left=x+"%"; b.style.top=y+"%";
+    b.style.display=(x<-2||x>102||y<0||y>104)?"none":"flex"; }
+}
+function refreshMarkers(){
+  const list=curList(), T=L();
+  for(const id in markers){ const b=markers[id];
+    if(id==="_S"){ const n=list.filter(i=>S[i]&&S[i].zone==="S").length;
+      b.className="mk"+(n?" on":""); b.innerHTML=`🔍${n?` ${n}`:""}<span class="nm">${T.zoneName.S}</span>`; b.setAttribute("aria-label",T.zoneName.S); continue; }
+    const i=list.indexOf(id), done=st.seen.includes(id);
+    b.className="mk"+(i>=0?" on":"")+(done?" done":"")+(S[id].closedDay===sc.weekday?" off":"");
+    b.innerHTML=(done?"✓":(i>=0?(i+1):(phase==="plan"||phase==="edit"?"+":"·")))+`<span class="nm">${T.short[id]}</span>`;
+    b.setAttribute("aria-label",T.site[id]); b.title=T.site[id]; }
+  positionMarkers();
+}
+function updateRoute(){
+  const list=curList(); routePts=[];
+  if(phase==="end"||phase==="brief") return;
+  if(mapMode==="world"){
+    const start = phase==="plan" ? R.HOTELS[sc.hotel] : groupPos;
+    routePts.push(start);
+    list.forEach(id=>{ if(S[id].lunch) return; const p=S[id].zone==="S"?SCN.S.world:(S[id].boat?R.PIERS.E.pos:S[id].pos);
+      const l=routePts[routePts.length-1]; if(!l||l[0]!==p[0]||l[1]!==p[1]) routePts.push(p); });
+    if(list.length) routePts.push(R.HOTELS[sc.hotel]);
+  } else {
+    const z=mapMode; let prev = (phase==="run"||phase==="edit"||phase==="event") ? groupPos : null;
+    for(const id of list){ if(S[id].lunch) continue; const q=SCN[z].q[id]; if(!q) { if(prev) break; else continue; }
+      if(prev) routePts.push(...scenePath(z,prev,q).slice(routePts.length?1:0)); else routePts.push(q); prev=q; }
+  }
+}
+
+/* ================== grup: rehber + misafirler ================== */
+// sahnede yürüme yolları (sokak kavşakları üzerinden)
+function scenePath(z,a,b){
+  const pts=[a];
+  if(z==="S"){ const N=SCN.S.N, H=SCN.S.H; const aN=a[1]<45, bN=b[1]<45, needH=[a,b].some(p=>p[1]>94||p[0]<20);
+    if(aN) pts.push(N); if(needH && !(aN&&bN)) pts.push(H); if(bN && !aN) pts.push(N); }
+  if(z==="B"){ if(b===SCN.B.inside.kapalicarsi || (a[0]>60 && b[0]<50)) pts.push([56,64]); }
+  pts.push(b); return pts;
+}
+const grp=document.createElement("canvas"); grp.className="mover"; mapwrap.appendChild(grp);
+const gctx=grp.getContext("2d");
+const qcan=document.createElement("canvas"); qcan.className="mover"; mapwrap.appendChild(qcan);
+const qctx=qcan.getContext("2d");
+let groupPos=[64,15], facing=1, pose="idle", qState=null;
+const TOUR={ aile:[["y","h",0],["b","B",0],["r","h",1],["e","y",1]], yasli:[["b","g",0],["m","g",0]],
+  gemi:[["w","y",0],["r","B",0],["b","h",0],["y","g",0]], balayi:[["r","B",0],["w","h",0]], foto:[["e","o",0]] };
+function drawFig(ctx,x,y,shirt,hair,kid,frame,poseF,guide,dir){
+  const P=(px,py,c)=>{ctx.fillStyle=pal[c]||c;ctx.fillRect(x+(dir<0?4-px:px),y+py,1,1)};
+  const top = kid?2:0;
+  const rows = kid ? [".HHH.",".sss.","CCCCC",".CCC.",".PPP."] : [".HHH.",".HsH.",".sss.","CCCCC",".CCC.",".CCC.",".PPP."];
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{ if(ch===".")return; const c= ch==="H"?hair: ch==="C"?shirt: ch==="P"?"n": ch; P(i,top+j,c); }));
+  const ly = top+rows.length;
+  if(poseF==="eat"){ P(1,ly,"n");P(3,ly,"n"); }
+  else if(frame===1){ P(0,ly,"k");P(3,ly,"k"); P(0,ly+1,"k");P(4,ly+1,"k"); }
+  else { P(1,ly,"k");P(3,ly,"k"); P(1,ly+1,"k");P(3,ly+1,"k"); }
+  if(guide){ // bayrak
+    const fx= dir<0 ? -1 : 5; ctx.fillStyle=pal.k; for(let i=0;i<7;i++) ctx.fillRect(x+fx,y-3+i,1,1);
+    ctx.fillStyle=pal.r; ctx.fillRect(x+fx+(dir<0?-2:1),y-3,2,2);
+    if(poseF==="point"){ const up=frame===1; ctx.fillStyle=pal.t; ctx.fillRect(x+(dir<0?-2:5),y+(up?1:2),2,1); ctx.fillStyle=pal.s; ctx.fillRect(x+(dir<0?-3:7),y+(up?0:2),1,1); }
+  }
+  if(poseF==="shop" && !guide && !kid){ ctx.fillStyle=pal.y; ctx.fillRect(x+(dir<0?-1:5),y+5,2,3); }
+  if(poseF==="photo" && !guide){ ctx.fillStyle=pal.B; ctx.fillRect(x+(dir<0?0:2),y+3,3,2); if(frame===1){ctx.fillStyle="#ffffff";ctx.fillRect(x+(dir<0?1:3),y+2,1,1);} }
+}
+function renderGroup(now){
+  const T0=now||performance.now();
+  const mode=pose;
+  let W,H=13;
+  if(mode==="drive"){ grp.width=11; grp.height=6; gctx.clearRect(0,0,11,6);
+    spr(1,0,[".kkkkkkk.","kwbwbwbwk","kyyyyyyyk",".kk...kk."].map(r=>dirFlip(r)),gctx); }
+  else if(mode==="boat"){ grp.width=11; grp.height=6; gctx.clearRect(0,0,11,6);
+    spr(1,0,["....k....","..kkwk...","kkkkkkkkk",".krrrrrk."].map(r=>dirFlip(r)),gctx); }
+  else {
+    const tour=TOUR[sc.profile]; W=8+tour.length*6+2; grp.width=W; grp.height=H; gctx.clearRect(0,0,W,H);
+    const moving = mode==="walk";
+    const fr = moving ? (Math.floor(T0/(fast?70:150))%2) : (mode==="point"||mode==="photo" ? Math.floor(T0/600)%2 : (mode==="queue"? (Math.floor(T0/900)%5===0?1:0):0));
+    const bob = moving && fr ? 1 : 0;
+    // rehber önde
+    const order=[["t","h",0,true],...tour.map(t=>[t[0],t[1],t[2],false])];
+    order.forEach((f,i)=>{ const off = i===0 ? 0 : 8+(i-1)*6;
+      const x = facing>0 ? W-6-off-1 : off+1;
+      const myFr = moving ? ((fr+i)%2) : fr;
+      const pf = (!f[3] && sc.profile==="foto" && mode==="point") ? "photo" : mode;
+      drawFig(gctx,x,3+((moving&&(i%2===fr))?bob:0),pal[f[0]],pal[f[1]],f[2],myFr,pf,f[3],facing); });
+    if(mode==="eat"){ gctx.fillStyle=pal.h; gctx.fillRect(2,9,W-4,1); gctx.fillStyle=pal.w; gctx.fillRect(4,8,2,1); gctx.fillRect(W-7,8,2,1); }
+  }
+  positionGroup();
+  // kuyruk
+  if(qState){ const n=qState.n; const w=n*6+1; qcan.width=Math.max(1,w); qcan.height=12; qctx.clearRect(0,0,w,12);
+    const cols=["r","b","y","m","e","w","o","p"];
+    for(let i=0;i<n;i++){ const shuffle = (Math.floor(T0/700)+i)%6===0 ? 1:0; drawFig(qctx,w-6-i*6+shuffle,2,pal[cols[i%8]],pal[["h","B","y","g"][i%4]],0,0,"idle",false,1); }
+    qcan.style.display="block"; positionQueue(); } else qcan.style.display="none";
+}
+function dirFlip(r){ return facing<0 ? [...r].reverse().join("") : r; }
+function figScale(){ const unit=mapwrap.clientWidth/cam.s; return mapMode==="world" ? Math.min(unit*0.75,3.2) : unit; }
+function positionGroup(){
+  const [x,y]=w2v(groupPos), sc2=figScale();
+  grp.style.width=(grp.width*sc2)+"px"; grp.style.height=(grp.height*sc2)+"px";
+  grp.style.left=x+"%"; grp.style.top=y+"%"; grp.style.transform="translate(-50%,-90%)";
+}
+function positionQueue(){
+  if(!qState) return; const [x,y]=w2v(qState.Q), sc2=figScale();
+  qcan.style.width=(qcan.width*sc2)+"px"; qcan.style.height=(qcan.height*sc2)+"px";
+  qcan.style.left=x+"%"; qcan.style.top=y+"%"; qcan.style.transform="translate(-100%,-90%)";
+}
+function setPose(p){ pose=p; }
+(function loop(now){ if(sc) renderGroup(now); requestAnimationFrame(loop); })(performance.now());
+
+/* ================== yüz ================== */
+function drawFace(){
+  const f=document.getElementById("face").getContext("2d"); f.clearRect(0,0,16,16);
+  const hair={aile:"h",yasli:"g",gemi:"y",balayi:"B",foto:"o"}[sc.profile];
+  const shirt={aile:"y",yasli:"b",gemi:"w",balayi:"r",foto:"e"}[sc.profile];
+  const rows=["................",".....HHHHHH.....","....HHHHHHHH....","...HHHHHHHHHH...","...HsssssssH....","...ksskssksk....","...kssssssk.....","...ksssrrssk....","....kssssssk....",".....kkkkkk.....","....kCCCCCCk....","...kCCCCCCCCk...","..kCCCCCCCCCCk..","..kCCCCCCCCCCk..","..kkkkkkkkkkkk..","................"];
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{ if(ch===".")return; f.fillStyle= ch==="H"?pal[hair]: ch==="C"?pal[shirt] : pal[ch]; f.fillRect(i,j,1,1);}));
+  if(sc.profile==="foto"){ f.fillStyle=pal.k; f.fillRect(6,11,4,3); f.fillStyle=pal.g; f.fillRect(7,12,2,1); }
+}
+
+/* ================== yeni oyun ================== */
+function newGame(sd){
+  seed = sd; sc = R.scenario(seed); st = R.newState(sc); plan = []; remaining=[]; deferred={};
+  evR = R.rng(seed*7+3); phase="brief"; pendingEdit=false; msgs=[]; qState=null;
+  drawWorld();
+  SCN.S.c=document.createElement("canvas"); SCN.S.c.width=SCN.S.c.height=128; drawSultanahmet(SCN.S.c.getContext("2d"));
+  SCN.B.c=document.createElement("canvas"); SCN.B.c.width=SCN.B.c.height=128; drawBazaar(SCN.B.c.getContext("2d"));
+  if(sc.hotel==="S"){ mapMode="S"; cam={x:0,y:0,s:128}; groupPos=[...SCN.S.hotel]; }
+  else { mapMode="world"; cam={...camOverview}; groupPos=[...R.HOTELS[sc.hotel]]; }
+  setPose("idle"); facing=1; drawFace(); renderAll();
+}
+
+/* ================== ekran parçaları ================== */
+const $=id=>document.getElementById(id);
+const main=$("main");
+let planInfo={};
+function renderTop(){
+  $("clock").textContent=fmt(st.t);
+  $("dayline").textContent=`${L().season[sc.season]} · ${L().days[sc.weekday]}`+(sc.cruise?" · ⚓":"");
+  const p=L().prof[sc.profile]; $("gname").textContent=p[0]; $("gsub").textContent=p[1];
+  [["bE",st.energy],["bF",st.full],["bM",st.mood]].forEach(([id,v])=>{ const b=$(id); b.firstElementChild.style.width=v+"%"; b.classList.toggle("low",v<22); });
+  $("hud").innerHTML=`${L().seen} <b>${st.seen.length}</b> · ${L().happy} <b>${Math.round(st.mood)}</b>`;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L()[e.dataset.t]);
+  $("bTR").setAttribute("aria-pressed",lang==="tr"); $("bEN").setAttribute("aria-pressed",lang==="en");
+  $("bFast").setAttribute("aria-pressed",fast);
+  $("foot").innerHTML=`${L().code(seed)} · <a href="#" id="srcLink">${L().sources}</a>`;
+  $("srcLink").onclick=e=>{e.preventDefault(); showHelp()};
+}
+function renderTrack(){
+  const tr=$("track"); tr.innerHTML=""; const s0=480, s1=1170, W=s1-s0;
+  const col={history:"#ae4f43",palace:"#8b4860",shopping:"#35614e",view:"#3f6f8f",food:"#e9a94b"};
+  let blocks=[];
+  if(phase==="plan"){ const e=R.estimate(sc,plan); planInfo={}; e.rows.forEach(r=>{planInfo[r.id]=r; if(r.arrive!=null&&r.leave>r.arrive) blocks.push([r.arrive,r.leave,r.id])}); $("tlret").textContent=L().retLine(fmt(e.ret),fmt(sc.deadline)); }
+  else { blocks=st.log.filter(b=>b.id).map(b=>[b.a,b.b,b.id]); $("tlret").textContent=`${L().deadlineW} ${fmt(sc.deadline)}`; }
+  for(const [a,b,id] of blocks){ const d=document.createElement("div"); d.className="blk";
+    d.style.left=((a-s0)/W*100)+"%"; d.style.width=((b-a)/W*100)+"%"; d.style.background=col[S[id].cat];
+    if(S[id].cat==="food") d.style.color="var(--ink)"; d.textContent=L().short[id]; tr.appendChild(d); }
+  const dl=document.createElement("div"); dl.className="ddl"; dl.style.left=((sc.deadline-s0)/W*100)+"%"; tr.appendChild(dl);
+  const n=document.createElement("div"); n.className="now"; n.style.left=((Math.min(st.t,s1)-s0)/W*100)+"%"; tr.appendChild(n);
+}
+function renderAll(){ renderTop(); renderMain(); renderTrack(); refreshMarkers(); updateRoute(); drawView(); }
+
+function renderMain(){
+  const T=L(); main.className="panel card";
+  if(phase==="brief"){
+    const p=T.prof[sc.profile];
+    main.innerHTML=`<div class="h">${T.briefTitle}: ${p[0]}</div><div class="p">${p[1]}</div>
+      <div class="tags"><span class="tag">${T.season[sc.season]}</span><span class="tag">${T.days[sc.weekday]}</span>${sc.cruise?`<span class="tag warn">⚓ ${T.cruiseDay}</span>`:""}</div>
+      <div class="p">${T.briefRet(T.hotel[sc.hotel],[fmt(sc.start),fmt(sc.deadline)])}</div>
+      ${sc.profile==="gemi"?`<div class="p"><b>${T.briefShip(fmt(sc.deadline))}</b></div>`:""}
+      <div class="btns"><button class="btn" id="goPlan">${T.planBtn}</button></div>`;
+    $("goPlan").onclick=()=>{ phase="plan"; renderAll(); };
+  }
+  else if(phase==="plan"||phase==="edit"){
+    const list = phase==="plan"?plan:remaining;
+    const est = phase==="plan" ? R.estimate(sc,plan) : null;
+    const rowsHtml = list.map((id,i)=>{
+      const r = est ? est.rows[i] : null;
+      let w = r && r.warn ? `<span class="w">${T.warn[r.warn]}</span>` : "";
+      if(r && r.queue>=20 && !r.warn) w=`<span class="w" style="color:var(--mid)">${T.queueEst(r.queue)}</span>`;
+      if(r && r.pier) w=`<span class="w" style="color:var(--mid)">${T.pierEst(T.pier[r.pier],fmt(r.dep))}</span>`;
+      return `<div class="prow"><span class="n">${i+1}</span><span class="tm">${r?fmt(r.arrive):""}</span>
+        <span>${T.site[id]}${w}</span>
+        <span class="ctl"><button data-a="up" data-i="${i}" aria-label="↑">↑</button><button data-a="dn" data-i="${i}" aria-label="↓">↓</button><button data-a="rm" data-i="${i}" aria-label="✕">✕</button></span></div>`;
+    }).join("");
+    const avail = R.SITE_IDS.filter(id=>!st.seen.includes(id));
+    const chips = avail.map(id=>`<button class="chip${S[id].closedDay===sc.weekday?" closed":""}" data-id="${id}" aria-pressed="${list.includes(id)}">${T.site[id]}</button>`).join("");
+    const late = est && est.late>0;
+    main.innerHTML=`<div class="h">${phase==="plan"?T.planTitle:T.editTitle}</div>
+      ${phase==="plan"?`<div class="p">${T.planHint}</div>`:""}
+      <div class="chips">${chips}</div>
+      <div class="plist">${rowsHtml}</div>
+      ${est?`<div class="ret${late?" bad":""}"><span>${T.retLine(fmt(est.ret),fmt(sc.deadline))}</span></div>`:""}
+      <div class="btns"><button class="btn" id="goRun" ${list.length||phase==="edit"?"":"disabled"}>${phase==="plan"?T.start:T.cont}</button></div>`;
+    main.querySelectorAll(".chip").forEach(b=>b.onclick=()=>togglePlan(b.dataset.id));
+    main.querySelectorAll(".ctl button").forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i, a=b.dataset.a;
+      if(a==="rm") list.splice(i,1);
+      if(a==="up"&&i>0) [list[i-1],list[i]]=[list[i],list[i-1]];
+      if(a==="dn"&&i<list.length-1) [list[i+1],list[i]]=[list[i],list[i+1]];
+      renderAll(); });
+    $("goRun").onclick=()=>{ if(phase==="plan"){ remaining=plan.slice(); runDay(); } else { phase="run"; resumeEdit(); } };
+  }
+}
+function togglePlan(id){
+  const list = phase==="plan"?plan:remaining;
+  if(st.seen.includes(id)) return;
+  const i=list.indexOf(id); if(i>=0) list.splice(i,1); else list.push(id);
+  renderAll();
+}
+
+/* ================== gün akışı ================== */
+const MSPM=()=>fast?6:28; // oyun dakikası başına ms
+let logBox=null, msgs=[];
+function runView(statusText){
+  const T=L(); main.className="panel card";
+  main.innerHTML=`<div class="h" id="status">${statusText||""}</div><div class="log" id="logbox"></div>
+    <div class="btns"><button class="btn alt" id="goEdit">${T.editPlan}</button></div>`;
+  logBox=$("logbox"); renderLog();
+  $("goEdit").onclick=()=>{ pendingEdit=true; $("goEdit").disabled=true; };
+}
+function say(s){ msgs.push(`<span class="tm">${fmt(st.t)}</span> ${s}`); renderLog(); }
+function renderLog(){ if(logBox) logBox.innerHTML=msgs.slice().reverse().map(m=>`<div>${m}</div>`).join(""); }
+function status(s){ const e=$("status"); if(e) e.textContent=s; }
+
+// Zamanı canlı akıt; istenirse grup bir yol boyunca yürür ya da kuyrukta ilerler
+async function passTime(min, kind, o={}){
+  if(min<=0) return;
+  const path=o.path, total=min*MSPM(); let used=0; const t0=performance.now();
+  let lens=[], Ltot=0;
+  if(path){ for(let i=0;i<path.length-1;i++){ const d=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]); lens.push(d); Ltot+=d; } }
+  setPose(o.pose || (path ? (o.mode==="drive"?"drive":o.mode==="boat"?"boat":"walk") : "idle"));
+  while(true){
+    await new Promise(r=>requestAnimationFrame(r));
+    const k=Math.min(1,(performance.now()-t0)/total);
+    const want=Math.round(min*k);
+    if(want>used){ R.spend(st,want-used,kind); used=want; }
+    if(path && Ltot>0){ let d=k*Ltot, i=0; while(i<lens.length-1 && d>lens[i]){ d-=lens[i]; i++; }
+      const a=path[i], b=path[i+1], f=lens[i]?Math.min(1,d/lens[i]):1;
+      groupPos=[a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; if(Math.abs(b[0]-a[0])>0.5) facing = b[0]>a[0]?1:-1; }
+    if(o.queue){ qState.n=Math.max(0,Math.ceil(o.queue.n0*(1-k)));
+      const lp = figScale()/(mapwrap.clientWidth/cam.s);
+      groupPos=[o.queue.Q[0]-(qState.n*6+5)*lp, o.queue.Q[1]]; facing=1; }
+    renderTop(); renderTrack();
+    if(k>=1) break;
+  }
+  if(o.queue) qState=null;
+  if(!o.keepPose) setPose("idle");
+}
+function decide(title, text, options){
+  return new Promise(res=>{
+    phase="event"; main.className="panel card event";
+    main.innerHTML=`<div class="h">⚠ ${title}</div><div class="p">${text}</div>
+      <div class="btns">${options.map((o,i)=>`<button class="btn${i?" alt":""}" data-i="${i}">${o[0]}${o[1]?`<span class="cost">${o[1]}</span>`:""}</button>`).join("")}</div>`;
+    main.querySelectorAll("button").forEach(b=>b.onclick=()=>{ phase="run"; runView(); res(options[+b.dataset.i][2]); });
+  });
+}
+let editResolve=null;
+function resumeEdit(){ if(editResolve){ const r=editResolve; editResolve=null; r(); } }
+
+// hedef noktalar
+function destFor(zone, tid){
+  const z=sceneOf(zone);
+  if(z){ if(tid==="hotel") return SCN[z].hotel; if(tid==="eat") return SCN[z].eat; return SCN[z].q[tid] || SCN[z].world; }
+  if(tid==="hotel") return R.HOTELS[sc.hotel];
+  if(tid==="pierE") return R.PIERS.E.pos; if(tid==="pierK") return R.PIERS.K.pos;
+  return S[tid] ? S[tid].pos : groupPos;
+}
+async function travelTo(zone, tid){
+  const T=L();
+  const tr=R.travel(st.zone, zone, st.t, sc, st.mods);
+  const fs=sceneOf(st.zone), ts=sceneOf(zone), dest=destFor(zone,tid);
+  if(tr.min>0 && st.zone!==zone) status(T.moving(T.zone[st.zone],T.zone[zone],tr.mode));
+  if(tr.mode==="drive" && ((st.t>=480&&st.t<600)||(st.t>=1020&&st.t<1140))) R.lesson(st,"traffic");
+  const k=tr.mode;
+  if(fs && fs===ts){                                   // aynı sahnede yürüyüş
+    if(mapMode!==fs) await cutTo(fs);
+    await passTime(Math.max(tr.min,2), k, {path:scenePath(fs,groupPos,dest), mode:"walk"});
+  } else if(fs && ts){                                  // Sultanahmet ⇄ Kapalıçarşı: doğrudan sahne geçişi
+    if(mapMode!==fs) await cutTo(fs);
+    const m1=Math.round(tr.min/2);
+    await passTime(m1, k, {path:scenePath(fs,groupPos,SCN[fs].door[ts]), mode:"walk"});
+    await cutTo(ts); groupPos=[...SCN[ts].door[fs]];
+    await passTime(tr.min-m1, k, {path:scenePath(ts,groupPos,dest), mode:"walk"});
+  } else if(fs && !ts){                                 // sahneden şehre
+    if(mapMode!==fs) await cutTo(fs);
+    const m1=Math.max(2,Math.round(tr.min*0.25));
+    await passTime(m1, k, {path:scenePath(fs,groupPos,SCN[fs].door.X), mode:"walk"});
+    groupPos=[...SCN[fs].world]; await surface();
+    await passTime(tr.min-m1, k, {path:[groupPos,dest], mode:tr.mode});
+  } else if(!fs && ts){                                 // şehirden sahneye
+    if(mapMode!=="world") await cutTo("world");
+    const m1=Math.round(tr.min*0.75);
+    await passTime(m1, k, {path:[groupPos,SCN[ts].world], mode:tr.mode});
+    await diveTo(ts); groupPos=[...SCN[ts].door.X];
+    await passTime(tr.min-m1, k, {path:scenePath(ts,groupPos,dest), mode:"walk"});
+  } else {                                              // şehirde
+    if(mapMode!=="world") await cutTo("world");
+    await passTime(tr.min, k, {path:[groupPos,dest], mode:tr.mode});
+  }
+  if(tr.jam) st.mods.trafficJam=false;
+  st.zone=zone; groupPos=[...dest]; setPose("idle"); updateRoute(); drawView();
+}
+
+async function maybeEvent(nextId){
+  if(st.eventsUsed>=3) return;
+  const r=evR(), T=L();
+  if(sc.season==="kis" && !st.mods.rain && st.t>=660 && r<0.14){
+    st.eventsUsed++; st.mods.rain=true;
+    await decide(T.ev.rain[0],T.ev.rain[1],[[T.ok,"",0]]); return; }
+  const nz=S[nextId]&&S[nextId].zone, tr= nz ? R.travel(st.zone,nz,st.t,sc,{}) : null;
+  if(tr && tr.mode==="drive" && !st.usedJam && r>0.82){
+    st.eventsUsed++; st.usedJam=true; st.mods.trafficJam=true;
+    await decide(T.ev.traffic[0],T.ev.traffic[1],[[T.ok,"",0]]); return; }
+  if(sc.profile==="aile" && !st.usedToilet && r>0.5 && r<0.62){
+    st.eventsUsed++; st.usedToilet=true;
+    await decide(T.ev.toilet[0],T.ev.toilet[1],[[T.ok,"10",0]]); await passTime(10,"wait"); }
+}
+async function maybeTired(){
+  const T=L();
+  if(st.energy<38 && !st.teaOffered){
+    st.teaOffered=true;
+    const c=await decide(T.ev.tired[0],T.ev.tired[1],[[T.tea,T.teaCost,1],[T.go,T.goCost,0]]);
+    if(c){ await passTime(20,"rest",{pose:"eat"}); st.mood=R.clamp(st.mood+3); } else { st.mood=R.clamp(st.mood-4); R.lesson(st,"tired"); }
+  }
+}
+
+async function doStop(id){
+  const T=L(), s=S[id], name=T.site[id];
+  if(s.lunch){
+    status(T.site.ogle); const a=st.t;
+    if(st.full<25) R.lesson(st,"hungry");
+    const z=sceneOf(st.zone);
+    if(z){ if(mapMode!==z) await cutTo(z); await passTime(5,"walk",{path:scenePath(z,groupPos,SCN[z].eat),mode:"walk"}); }
+    await passTime(s.dur-(z?5:0),"lunch",{pose:"eat"}); st.full=R.clamp(st.full+70);
+    st.log.push({id,a,b:st.t}); say(T.lunch); remaining.shift(); return;
+  }
+  if(s.boat){
+    let best=null;
+    for(const p of ["E","K"]){ const tr=R.travel(st.zone,p,st.t,sc,st.mods); const dep=R.nextBoat(p,st.t+tr.min,sc);
+      if(dep!=null&&(!best||dep<best.dep)) best={p,dep}; }
+    if(!best){ R.lesson(st,"boatGone"); await decide(name,T.boatGone,[[T.ok,"",0]]); st.skipped.push(id); remaining.shift(); return; }
+    planInfo[id]={pier:best.p};
+    await travelTo(best.p, "pier"+best.p);
+    const w=best.dep-st.t;
+    R.lesson(st,"boat");
+    if(w>25){
+      const c=await decide(name,T.boatWait(T.pier[best.p],fmt(best.dep),w),[[T.wait,T.waitCost(w),1],[T.skip,"",0]]);
+      if(!c){ st.skipped.push(id); st.mood=R.clamp(st.mood-2); remaining.shift(); return; }
+    }
+    status(T.boatWait(T.pier[best.p],fmt(best.dep),w)); await passTime(w,"wait");
+    const a=st.t; status(T.boatRide); say(T.boatRide);
+    const P0=R.PIERS[best.p].pos, P1=[82,44], P2=[92,14];
+    await passTime(90,"boat",{path:[P0,P1,P2,P1,P0],mode:"boat"});
+    groupPos=[...P0];
+    const b=R.reward(st,id,1); st.mood=R.clamp(st.mood+b); st.cats.view=(st.cats.view||0)+1;
+    st.seen.push(id); st.log.push({id,a,b:st.t}); say(T.visit(name,b)); remaining.shift(); refreshMarkers(); return;
+  }
+  await maybeEvent(id);
+  await travelTo(s.zone, id);
+  let a=R.access(id,st.t,sc);
+  if(!a.ok && a.why==="early"){ say(T.early(name,fmt(a.until))); await passTime(a.until-st.t,"wait"); a=R.access(id,st.t,sc); }
+  if(!a.ok){
+    if(a.why==="closedDay"){ R.lesson(st,"closedDay",[name,T.days[sc.weekday]]); R.lesson(st,"dayOff");
+      await decide(name,T.closedDay(name,T.days[sc.weekday]),[[T.ok,"",0]]); st.skipped.push(id); remaining.shift(); return; }
+    if(a.why==="late"){ R.lesson(st,"late",[name,fmt(a.last)]);
+      await decide(name,T.late(name,fmt(a.last)),[[T.ok,"",0]]); st.skipped.push(id); remaining.shift(); return; }
+    if(a.why==="prayer"){
+      R.lesson(st, sc.weekday===5&&s.friday&&st.t>=s.friday[0]&&st.t<s.friday[1] ? "friday" : "prayer", name);
+      const w=a.until-st.t, opts=[[T.wait,T.waitCost(w),"wait"]];
+      if((deferred[id]||0)<2 && remaining.length>1) opts.push([T.later,"","later"]);
+      opts.push([T.skip,"","skip"]);
+      const c=await decide(name,T.prayer(name,fmt(a.until)),opts);
+      if(c==="later"){ deferred[id]=(deferred[id]||0)+1; remaining.push(remaining.shift()); return; }
+      if(c==="skip"){ st.skipped.push(id); st.mood=R.clamp(st.mood-2); remaining.shift(); return; }
+      await passTime(w,"wait");
+    }
+  }
+  // kuyruk
+  const [lo,hi]=R.queueRange(id,st.t,sc);
+  const q=Math.round(lo+(hi-lo)*evR());
+  if(q>0){
+    if(sc.season==="yaz" && st.t<720 && q>=40) R.lesson(st, sc.cruise?"cruiseQueue":"summerQueue");
+    if(sc.season==="kis" && s.mosqueQueue && q>=30) R.lesson(st,"winterQueue");
+  }
+  if(q>=20){
+    const opts=[[T.wait,T.waitCost(q),"wait"]];
+    if((deferred[id]||0)<2 && remaining.length>1) opts.push([T.later,"","later"]);
+    opts.push([T.skip,"","skip"]);
+    qState={Q:groupPos.slice(), n:Math.min(6,Math.max(2,Math.round(q/15)))};
+    const c=await decide(name,T.queue(name,q),opts);
+    if(c!=="wait"){ qState=null; }
+    if(c==="later"){ deferred[id]=(deferred[id]||0)+1; remaining.push(remaining.shift()); return; }
+    if(c==="skip"){ st.skipped.push(id); st.mood=R.clamp(st.mood-2); remaining.shift(); return; }
+  }
+  if(q>0){ status(T.queue(name,q)); const Q=destFor(s.zone,id); const n0=Math.min(6,Math.max(1,Math.round(q/15)));
+    qState={Q,n:n0}; await passTime(q,"queue",{pose:"queue",queue:{Q,n0}}); groupPos=[...Q]; }
+  const a2=R.access(id,st.t,sc);
+  if(!a2.ok){ const msg=a2.why==="prayer"?T.prayer(name,fmt(a2.until)):T.late(name,fmt(S[id].hours[sc.season][2]));
+    if(a2.why==="prayer") R.lesson(st,"prayer",name); else R.lesson(st,"late",[name,fmt(S[id].hours[sc.season][2])]);
+    await decide(name,msg,[[T.ok,"",0]]); st.skipped.push(id); remaining.shift(); return; }
+  // ziyaret
+  const len=R.visitLength(id,st.t,sc), va=st.t;
+  status(name);
+  let used=0;
+  if(id==="kapalicarsi" && mapMode==="B"){ await passTime(6,"visit",{path:scenePath("B",groupPos,SCN.B.inside.kapalicarsi),mode:"walk"}); used=6;
+    if(evR()<0.5){
+      const c=await decide(T.ev.carpet[0],T.ev.carpet[1],[[T.carpetIn,T.carpetInCost,1],[T.carpetOut,"",0]]);
+      if(c){ await passTime(30,"visit",{pose:"shop"}); st.mood=R.clamp(st.mood+Math.round(8*R.interest(id,sc)-2)); } } }
+  facing = 1;
+  await passTime(len-used,"visit",{pose: s.cat==="shopping"?"shop":"point"});
+  if(id==="kapalicarsi" && mapMode==="B"){ await passTime(0,"visit"); groupPos=[...SCN.B.q.kapalicarsi]; }
+  const frac=len/s.dur; const b=R.reward(st,id,frac);
+  st.mood=R.clamp(st.mood+b); st.cats[s.cat]=(st.cats[s.cat]||0)+1;
+  if(frac<0.9){ const byClose = st.t >= s.hours[sc.season][1];
+    if(byClose){ R.lesson(st,"cutClose",[name,fmt(s.hours[sc.season][1])]); say(T.cutClose(name)); }
+    else { R.lesson(st,"cut",name); say(T.cutVisit(name)); } }
+  st.seen.push(id); st.log.push({id,a:va,b:st.t}); say(T.visit(name,b));
+  remaining.shift(); refreshMarkers();
+}
+
+async function runDay(){
+  phase="run"; msgs=[]; st.t=sc.start; renderAll(); runView();
+  if(sc.hotel==="S"){ if(mapMode!=="S") await cutTo("S"); groupPos=[...SCN.S.hotel]; }
+  else if(mapMode!=="world") await surface();
+  while(remaining.length && st.t<1170){
+    await doStop(remaining[0]);
+    updateRoute(); drawView(); renderTop(); renderTrack();
+    if(remaining.length){ await maybeTired(); }
+    if(pendingEdit && remaining.length){
+      pendingEdit=false; phase="edit"; renderAll();
+      await new Promise(r=>editResolve=r); runView(); updateRoute(); drawView(); }
+  }
+  const T=L(); status(T.back);
+  await travelTo(sc.hotel, "hotel");
+  const late=Math.max(0, st.t-sc.deadline);
+  if(late>0){
+    if(sc.profile==="gemi"){ st.missedShip=true; st.mood=R.clamp(st.mood-50); R.lesson(st,"ship"); }
+    else { st.mood=R.clamp(st.mood-late/2); R.lesson(st,"lateBack",late); }
+  }
+  phase="end"; showEnd();
+}
+
+function showEnd(){
+  const T=L(), sco=R.score(st);
+  renderTop(); renderTrack(); refreshMarkers(); routePts=[]; drawView();
+  main.className="panel card";
+  const ls = st.lessons.map(l=>`<li>${T.lessons[l.k](l.p)}</li>`).join("") || `<li>${T.lessons.boat()}</li>`;
+  main.innerHTML=`<div class="h">${st.missedShip?T.endShip:T.endTitle}</div>
+    <div class="stars">${"★".repeat(sco.stars)}${"☆".repeat(3-sco.stars)}</div>
+    <div class="btns" style="gap:16px"><div><div class="p">${T.endMem}</div><div class="big">${sco.mem}</div></div>
+      <div><div class="p">${T.endSeen}</div><div class="big">${sco.seen}</div></div></div>
+    <div class="h" style="font-size:14px">${T.learned}</div><ul class="lessons">${ls}</ul>
+    <div class="btns"><button class="btn" id="again">${T.again}</button><button class="btn alt" id="newday">${T.newDay}</button></div>`;
+  $("again").onclick=()=>newGame(seed);
+  $("newday").onclick=()=>newGame(Math.floor(Math.random()*90000)+10000);
+}
+
+let helpBackup=null;
+function showHelp(){
+  if(phase==="event"||helpBackup) return;
+  const T=L();
+  const src=R.SOURCES.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(" · ");
+  const box=document.createElement("div"); box.className="panel card"; box.id="helpbox";
+  box.innerHTML=`<div class="help">${T.help}</div><div class="help"><b>${T.sources}:</b> ${src}<br>${T.assume}</div>
+    <div class="btns"><button class="btn alt" id="closeHelp">${T.ok}</button></div>`;
+  main.after(box); helpBackup=true;
+  $("closeHelp").onclick=()=>{ box.remove(); helpBackup=null; };
+}
+
+/* ================== düğmeler ================== */
+function relang(l){ lang=l; document.documentElement.lang=l;
+  if(phase==="run"||phase==="event"){ renderTop(); refreshMarkers(); drawView(); } else renderAll(); }
+$("bTR").onclick=()=>relang("tr");
+$("bEN").onclick=()=>relang("en");
+$("bFast").onclick=()=>{ fast=!fast; renderTop(); };
+$("bHelp").onclick=()=>showHelp();
+window.addEventListener("resize",drawView);
+
+buildMarkers();
+newGame(seed);
+
+// test ve ajanlar için küçük arayüz
+window.__REHBER__={ rules:R, get state(){return st}, get scenario(){return sc}, get phase(){return phase}, get mapMode(){return mapMode},
+  setPlan(p){ plan=p.slice(); renderAll(); }, start(){ remaining=plan.slice(); return runDay(); }, fast(v){fast=v}, newGame };
+</script>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
