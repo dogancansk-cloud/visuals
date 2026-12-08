@@ -1915,7 +1915,9 @@ function step(dt){
         if(bumpT<=0){stun=DF().stun;bumpT=stun+1.5;boat.v*=.2;st.noHit=0;if(!CH){st.hp=Math.max(0,hpV()-10);st.jobs.forEach(j=>{if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();const hit=DF().hit;st.money-=hit;try{window.BTO&&BTO.ev('collision',{difficulty:st.diff})}catch(_){}toast(t('Çarpışma! Motor '+stun+' saniye stop etti · -','Collision! Engine stalled for '+stun+' seconds · -')+tl(hit),true)}}
     }
     const px0=boat.x,py0=boat.y;
-    if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92}else boat.v*=-.3;
+    const dwx=(cx+WX.wx)*dt,dwy=(cy+WX.wy)*dt; // rüzgâr+akıntı kayması: kıyıya iterse sadece o kısım iptal olur, teknenin kendi hareketi sürer (fırtınada kıyıya yapışıp kalmasın)
+    if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx-dwx,ny-dwy)){boat.x=nx-dwx;boat.y=ny-dwy}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92}
+    else if(nav(nx-dwx,boat.y)){boat.x=nx-dwx;boat.v*=.92}else if(nav(boat.x,ny-dwy)){boat.y=ny-dwy;boat.v*=.92}else boat.v*=-.3;
     BRIDGES.forEach((b,bi)=>{if(!ACH.s.bridges[bi]&&segX([px0,py0],[boat.x,boat.y],[b.p[0],b.p[1]],[b.p[2],b.p[3]])){ACH.s.bridges[bi]=1;saveAch()}});
     wakeT-=dt;if(wakeT<=0&&Math.abs(boat.v)>12){wakeT=.055;wake.push({x:boat.x-Math.cos(boat.a)*(14+st.up.hold*1.5),y:boat.y-Math.sin(boat.a)*(14+st.up.hold*1.5),l:1})}
     if(leftPier>=0&&Math.hypot(PIERS[leftPier].wx-boat.x,PIERS[leftPier].wy-boat.y)>60)leftPier=-1;
