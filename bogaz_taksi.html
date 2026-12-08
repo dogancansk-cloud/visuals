@@ -1285,11 +1285,11 @@ function drawBoatDef(c,d,o){const L=d.L,W=d.W,hL=L/2,hW=W/2,h0=d.h[0],h1=d.h[1],
 /* İskelede binen/inen yolcu ve kasa silüetleri */
 const BOARD=[];
 function boardAnim(pi,n,cargo,off){const p=PIERS[pi];if(!p)return;const k=Math.min(3,Math.max(1,n|0));
-  for(let i=0;i<k;i++){const lat=(i-(k-1)/2)*4.5,px=-p.dy,py=p.dx;
+  for(let i=0;i<k;i++){const lat=(i-(k-1)/2)*7,px=-p.dy,py=p.dx;
     const a=[p.x+px*lat,p.y+py*lat],b=[p.wx+px*lat*.4,p.wy+py*lat*.4];
-    BOARD.push({x0:off?b[0]:a[0],y0:off?b[1]:a[1],x1:off?a[0]:b[0],y1:off?a[1]:b[1],t0:time+i*.28,d:1.1,c:!!cargo,col:['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'][(Math.random()*6)|0]})}}
+    BOARD.push({x0:off?b[0]:a[0],y0:off?b[1]:a[1],x1:off?a[0]:b[0],y1:off?a[1]:b[1],t0:time+(off?.25:.45)+i*.42,d:1.5,c:!!cargo,col:['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'][(Math.random()*6)|0]})}}
 function drawBoard(){for(let i=BOARD.length-1;i>=0;i--){const q=BOARD[i],u=(time-q.t0)/q.d;if(u>1.25){BOARD.splice(i,1);continue}if(u<0)continue;
-  const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,y=q.y0+(q.y1-q.y0)*e,al=u<.12?u/.12:u>1?1-(u-1)/.25:1;ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(x,y);ctx.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
+  const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,y=q.y0+(q.y1-q.y0)*e,al=u<.12?u/.12:u>1?1-(u-1)/.25:1;ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(x,y);ctx.scale(2,2);ctx.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
   if(q.c){ctx.fillStyle='#b7793a';ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillRect(-2.6,-2.6,5.2,5.2);ctx.strokeRect(-2.6,-2.6,5.2,5.2);ctx.beginPath();ctx.arc(-3.4,0,1.2,0,TAU);ctx.fillStyle='#14283c';ctx.fill()}
   else{const sw=Math.sin(u*TAU*3)*1.1;ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillStyle='#14283c';ctx.beginPath();ctx.ellipse(-1.2+sw,-1.3,1.1,.7,0,0,TAU);ctx.ellipse(-1.2-sw,1.3,1.1,.7,0,0,TAU);ctx.fill();
     ctx.fillStyle=q.col;ctx.beginPath();ctx.ellipse(0,0,1.9,3.4,0,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(.4,0,1.55,0,TAU);ctx.fill();ctx.stroke()}
@@ -2380,7 +2380,6 @@ function draw(){
   }
   ctx.globalAlpha=1;
 
-  drawBoard();
   const seatLv=st.up.seat,motorLv=st.up.motor,holdLv=st.up.hold;
   const BDf=CH?BCAT[5]:boatDef(),cust=BDf.id!=='taksi';
   const bowExt=cust?BDf.d.L/2-18:seatLv*1.8,sternExt=cust?0:holdLv*1.5;
@@ -2548,7 +2547,7 @@ function draw(){
     ctx.globalAlpha=1;
   }
 
-  drawTourSights();drawDolphins();if(XMAS)drawSanta();drawWind(v);
+  drawBoard();drawTourSights();drawDolphins();if(XMAS)drawSanta();drawWind(v);
   if(rp)drawRoute();
   ctx.setTransform(dpr,0,0,dpr,0,0);drawFog(ox,oy);if(XMAS)xmSnow();
 
