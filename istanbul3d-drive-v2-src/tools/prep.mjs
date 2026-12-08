@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildWorship, lmClusters, dropFloating, dropRoadBodies } from './worship.mjs';
+import { buildWorship, lmClusters, dropFloating, dropRoadBodies, listBoxes } from './worship.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAP = path.resolve(HERE, '../../istanbul3d/data');
@@ -528,9 +528,10 @@ const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * ST
   const keep = blds.filter((o) => !res.dropV2.has(o)); blds.length = 0; blds.push(...keep);
   for (const r of res.rings) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } WSR.push([x0, z0, x1, z1, r]); }
   if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsdbg.json`, JSON.stringify(res.dbg));
+  if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsextra.json`, JSON.stringify(res.extraLog));
   { // eski haritadan kalan artıklar: havada duran yer tutucular ve yolun üstünde kalan kutu gövdeler
     let protect = []; try { protect = J(`${OUT}/meta.json`).landmarks.map((l) => [l.x, l.z]); } catch { /* ilk çalıştırma */ }
-    const K = lmClusters({ LMSRC, sampleF }), fl = dropFloating({ K, sampleF, inGrid, log }), rb = dropRoadBodies({ K, R, protect, inGrid, log }); K.apply();
+    const K = lmClusters({ LMSRC, sampleF }), fl = dropFloating({ K, sampleF, inGrid, log }), rb = dropRoadBodies({ K, R, protect, inGrid, log }); const bx = listBoxes({ K, protect, inGrid }); if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/boxes.json`, JSON.stringify(bx.map(({ r, c, ...o }) => o))); K.apply();
     if (process.env.DUMP) { fs.writeFileSync(`${process.env.DUMP}/floating.json`, JSON.stringify(fl)); fs.writeFileSync(`${process.env.DUMP}/roadbodies.json`, JSON.stringify(rb)); } }
   if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsrings.json`, JSON.stringify({ rings: res.rings, bl: blds.map((o) => o.b.p[0][0]) }));
   fs.writeFileSync(`${OUT}/worship.json`, JSON.stringify({ note: 'Yeniden kurulan camiler ve kiliseler: [ad, x, z, tür]', sites: res.names }));
@@ -600,6 +601,36 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
       if (any && pass === 0) { shifted++; r.moved = true; }
     }
   }
+  // 0b) simge yapıyı yalnız bir yandan sıyıran yol (köşe tıraşı): ekseni karşı tarafa, orada yer varsa, yerel olarak it.
+  //     Böylece yapı kesilmez, yol onun yanından geçer. İki yandan da sıkışan ya da yapının içinden geçen yol geçit olarak kalır.
+  let pushed = 0;
+  for (const r of R) {
+    if (r.bridge) continue; const P = r.pts, n = P.length, full = r.w[1] / 2; if (n < 2) continue;
+    const minHalf = r.w[0] === 7 || r.w[0] === 8 ? 0.9 : 1.2, lmFloor = r.w[0] >= 6 ? 1.05 : Math.max(1.6, full * 0.55), C = full + 2;
+    const push = new Array(n).fill(0), N = new Array(n), S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nx = -tz, nz = tx; N[i] = [nx, nz];
+      let lmL = C, lmR = C, allL = C + 3, allR = C + 3; const [x, z] = P[i], rad = C + 4;
+      for (let ca = Math.floor((x - rad) / EC); ca <= Math.floor((x + rad) / EC); ca++) for (let cc = Math.floor((z - rad) / EC); cc <= Math.floor((z + rad) / EC); cc++) {
+        const L = EH.get(`${ca},${cc}`); if (!L) continue;
+        for (let k = 0; k < L.length; k += 5) {
+          const ax = L[k + 1], az = L[k + 2], dx = L[k + 3] - ax, dz = L[k + 4] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9)));
+          const vx = ax + dx * t - x, vz = az + dz * t - z, al = vx * tx + vz * tz; if (Math.abs(al) > 3) continue; const lat = vx * nx + vz * nz;
+          if (lat > 0) { allL = Math.min(allL, lat); if (L[k] < 0) lmL = Math.min(lmL, lat); } else { allR = Math.min(allR, -lat); if (L[k] < 0) lmR = Math.min(lmR, -lat); }
+        }
+      }
+      const need = (d) => lmFloor + 0.5 - d;
+      if (lmL < lmFloor && lmR >= lmFloor + 0.5 && lmL > 0.05) { const room = allR - (minHalf + 0.4); const v = Math.min(need(lmL), room, 3); if (v > 0.2) { push[i] = -v; any = true; } }
+      else if (lmR < lmFloor && lmL >= lmFloor + 0.5 && lmR > 0.05) { const room = allL - (minHalf + 0.4); const v = Math.min(need(lmR), room, 3); if (v > 0.2) { push[i] = v; any = true; } }
+    }
+    if (!any) continue;
+    // yumuşak tümsek: her itme çevresine 8 m'de sönerek yayılır (en büyüğü geçerli)
+    const sh = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) if (push[i]) for (let j = 0; j < n; j++) { const w = Math.max(0, 1 - Math.abs(S[j] - S[i]) / 8); const v = push[i] * (w * w * (3 - 2 * w)); if (Math.abs(v) > Math.abs(sh[j])) sh[j] = v; }
+    for (let j = 0; j < n; j++) { if (j === 0 || j === n - 1) continue; if (Math.abs(sh[j]) > 0.05) P[j] = [P[j][0] + N[j][0] * sh[j], P[j][1] + N[j][1] * sh[j]]; }
+    pushed++; r.moved = true;
+  }
   // 1) araç yolunun tam üstündeki küçük binalar çıkarılır (araba geçemez)
   const cand = new Set();
   for (const r of R) { if (r.bridge || r.w[0] === 7 || r.w[0] === 8) continue; for (const [x, z] of r.pts) clearance(x, z, 2, (bi) => { if (blds[bi].area < 1500) cand.add(bi); }); }
@@ -610,7 +641,7 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
     const full = r.w[1] / 2; if (r.bridge) continue;
     const minHalf = r.w[0] === 7 || r.w[0] === 8 ? 0.9 : 1.2;
     // simge yapı (sur, cami duvarı…): yol yanından geçiyorsa ona göre daralır; yolun ortasına kadar giriyorsa orası bir geçittir, yapı orada açılır
-    const lmFloor = r.w[0] >= 6 ? minHalf + 0.2 : Math.max(1.6, full * 0.55); r.cross = null; // dar sokak yapının yanından sıkışarak geçer; ana yol en çok yarıya kadar daralır
+    const lmFloor = r.w[0] >= 6 ? 1.05 : Math.max(1.6, full * 0.55); r.cross = null; // dar sokak yapının yanından sıkışarak geçer; ana yol en çok yarıya kadar daralır
     const raw = r.pts.map(([x, z], i) => { let d = clearance(x, z, full + 0.3, null) - 0.3; const dl = clearLm(x, z, full + 0.3) - 0.3; if (dl < d) { if (dl >= lmFloor) { d = dl; lmNarrow++; } else { lmCross++; (r.cross || (r.cross = new Set())).add(i); } } if (d < minHalf) tight++; return Math.max(minHalf, Math.min(full, d)); });
     // kenar dalgalanmasın: önce ±2 nokta en küçük, sonra yumuşat, sonra yine ölçülen boşluğu aşma
     const nn = raw.length, mn = raw.map((_, i) => { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(nn - 1, i + 3); k++) m = Math.min(m, raw[k]); return m; });
@@ -626,7 +657,7 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
     fs.writeFileSync(`${D}/roads.json`, JSON.stringify(R.map((r) => ({ c: r.w[0], w: r.w[1], b: r.bridge ? 1 : 0, p: r.pts.map((q) => [+q[0].toFixed(1), +q[1].toFixed(1)]), hw: r.hw ? r.hw.map((v) => +v.toFixed(2)) : null, x: r.cross ? [...r.cross] : null }))));
     fs.writeFileSync(`${D}/bl.json`, JSON.stringify(blds.filter((_, i) => !kill.has(i)).map((o) => o.b.p[0][0].map((v) => +v.toFixed(1)))));
     fs.writeFileSync(`${D}/meta.json`, JSON.stringify({ GX0, GZ0, LMW, LMH, LTW, LTH })); }
-  log(`yol daraltma: ${shifted} yol ekseni ortalandı, ${narrowed} yol daraltıldı, ${before - blds.length} bina yol üstünde olduğu için çıkarıldı, ${tight} sıkışık nokta`);
+  log(`yol daraltma: ${shifted} yol ekseni ortalandı, ${pushed} yol simge yapının yanından geçecek kadar itildi, ${narrowed} yol daraltıldı, ${before - blds.length} bina yol üstünde olduğu için çıkarıldı, ${tight} sıkışık nokta`);
 }
 
 const CH = 250;
