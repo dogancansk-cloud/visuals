@@ -944,6 +944,14 @@ const PIERS=PD.map(d=>{const s=march(d[1],d[2],d[3],d[4]);let off=22,wx,wy;
   const k=d[6]==='N'?(JN.y-s.y)*1.05+60:Math.hypot(s.x-JN.x,s.y-JN.y)+(d[6]==='G'?30:0);
   return{name:d[0],x:s.x,y:s.y,dx:s.dx,dy:s.dy,wx,wy,side:d[5],br:d[6],k,fuel:d[7].includes('f'),yard:d[7].includes('y')}});
 const START=PIERS.findIndex(p=>p.name==='Karaköy');
+// İskele yanaşma düzeni: iskelenin bir yanında vapur (halkanın yarısını kapatır), öbür yanında taksi; ikisi de iskeleye paralel
+PIERS.forEach(p=>{const ox=-p.dx,oy=-p.dy,w=(x,y)=>at(mWater,x,y);
+  const fScore=(sg,c)=>{let n=0;const ux=-p.dy*sg,uy=p.dx*sg,cx=p.x+ox*c+ux*12,cy=p.y+oy*c+uy*12;for(let k=-21;k<=21;k+=7)for(const l of[-6,0,6])if(w(cx+ox*k+ux*l,cy+oy*k+uy*l))n++;return n};
+  let best=null;for(const c of[27,31,35])for(const sg of[1,-1]){const sc=fScore(sg,c);if(!best||sc>best.sc+.5)best={sc,sg,c};if(sc===21)break}
+  p.fs=best.sg;p.fc=best.c;p.fok=best.sc>=20;const ts=-p.fs,ux=-p.dy*ts,uy=p.dx*ts;
+  let tc=18;for(const c of[18,22,26,30]){if([-14,0,14].every(k=>w(p.x+ox*(c+k)+ux*9,p.y+oy*(c+k)+uy*9))){tc=c;break}}
+  p.tx=p.x+ox*tc+ux*9;p.ty=p.y+oy*tc+uy*9;p.ta=Math.atan2(oy,ox);
+  let uo=p.fc+30;while(uo<p.fc+60&&!nav(p.x+ox*uo+ux*7,p.y+oy*uo+uy*7))uo+=4;p.ox=p.x+ox*uo+ux*7;p.oy=p.y+oy*uo+uy*7;if(!nav(p.ox,p.oy)){p.ox=p.wx;p.oy=p.wy}});
 function route(a,b){const e=Math.hypot(a.x-b.x,a.y-b.y);return Math.max(e,a.br===b.br?Math.abs(a.k-b.k):a.k+b.k)}
 
 function span(x,y,dx,dy){const a=march(x,y,dx,dy),b=march(x,y,-dx,-dy);return[a.x+a.dx*8,a.y+a.dy*8,b.x+b.dx*8,b.y+b.dy*8]}
@@ -1286,10 +1294,19 @@ function drawBoatDef(c,d,o){const L=d.L,W=d.W,hL=L/2,hW=W/2,h0=d.h[0],h1=d.h[1],
 const BOARD=[];
 function boardAnim(pi,n,cargo,off){const p=PIERS[pi];if(!p)return;const k=Math.min(3,Math.max(1,n|0));
   for(let i=0;i<k;i++){const lat=(i-(k-1)/2)*7,px=-p.dy,py=p.dx;
-    const a=[p.x+px*lat,p.y+py*lat],b=[p.wx+px*lat*.4,p.wy+py*lat*.4];
+    const a=[p.x-p.dx*4+px*lat*.3,p.y-p.dy*4+py*lat*.3],b=[p.tx+p.dx*lat*.6,p.ty+p.dy*lat*.6];
     BOARD.push({x0:off?b[0]:a[0],y0:off?b[1]:a[1],x1:off?a[0]:b[0],y1:off?a[1]:b[1],t0:time+(off?.25:.45)+i*.42,d:1.5,c:!!cargo,col:['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'][(Math.random()*6)|0]})}}
-function drawBoard(){for(let i=BOARD.length-1;i>=0;i--){const q=BOARD[i],u=(time-q.t0)/q.d;if(u>1.25){BOARD.splice(i,1);continue}if(u<0)continue;
-  const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,y=q.y0+(q.y1-q.y0)*e,al=u<.12?u/.12:u>1?1-(u-1)/.25:1;ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(x,y);ctx.scale(2,2);ctx.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
+function ferryCrowd(n,pi){const p=PIERS[pi];if(!p||!p.fok)return;if(Math.abs(p.x-cam.x)>700||Math.abs(p.y-cam.y)>900)return; // vapur: önce inenler, sonra binenler (kalabalık)
+  const ux=-p.dy*p.fs,uy=p.dx*p.fs,cols=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6','#f97316'],R=Math.random;
+  const one=(off,t0,cargo)=>{const al=8+R()*30,sh=[p.x-p.dx*(3+R()*3)+ux*(2+R()*4),p.y-p.dy*(3+R()*3)+uy*(2+R()*4)],fb=[p.x-p.dx*al+ux*(6+R()*2),p.y-p.dy*al+uy*(6+R()*2)];
+    const mid=[p.x-p.dx*al+ux*1.5,p.y-p.dy*al+uy*1.5],A=off?fb:sh,B=off?sh:fb;
+    // iskele üstünden yürü: gövde → iskele ortası → kıyı (ya da tersi)
+    BOARD.push({x0:A[0],y0:A[1],x1:mid[0],y1:mid[1],t0,d:.45,c:cargo,col:cols[(R()*8)|0],seg:1,sc:1.6,nx:B[0],ny:B[1]})};
+  const kOff=6+((R()*4)|0),kOn=5+((R()*4)|0);
+  for(let i=0;i<kOff;i++)one(true,time+.3+i*.22,R()<.12);
+  for(let i=0;i<kOn;i++)one(false,time+2.1+i*.22,R()<.12)}
+function drawBoard(){for(let i=BOARD.length-1;i>=0;i--){const q=BOARD[i];if(q.seg&&time-q.t0>q.d){const L=Math.hypot(q.nx-q.x1,q.ny-q.y1);q.t0+=q.d;q.x0=q.x1;q.y0=q.y1;q.x1=q.nx;q.y1=q.ny;q.d=Math.max(.5,L/34);q.seg=0;q.mid=1}const u=(time-q.t0)/q.d;if(u>1.25){BOARD.splice(i,1);continue}if(u<0)continue;
+  const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,y=q.y0+(q.y1-q.y0)*e,al=u<.12&&!q.mid?u/.12:u>1?1-(u-1)/.25:1;ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(x,y);ctx.scale(q.sc||2,q.sc||2);ctx.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
   if(q.c){ctx.fillStyle='#b7793a';ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillRect(-2.6,-2.6,5.2,5.2);ctx.strokeRect(-2.6,-2.6,5.2,5.2);ctx.beginPath();ctx.arc(-3.4,0,1.2,0,TAU);ctx.fillStyle='#14283c';ctx.fill()}
   else{const sw=Math.sin(u*TAU*3)*1.1;ctx.strokeStyle='#fff';ctx.lineWidth=.9;ctx.fillStyle='#14283c';ctx.beginPath();ctx.ellipse(-1.2+sw,-1.3,1.1,.7,0,0,TAU);ctx.ellipse(-1.2-sw,1.3,1.1,.7,0,0,TAU);ctx.fill();
     ctx.fillStyle=q.col;ctx.beginPath();ctx.ellipse(0,0,1.9,3.4,0,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(.4,0,1.55,0,TAU);ctx.fill();ctx.stroke()}
@@ -1344,12 +1361,9 @@ const FROUTES=[[['Eminönü'],[900,2440],[1010,2640],['Kadıköy']],[['Beşikta�
 const CRUISE=[[[836,2235],[833,2251],[830,2267],[864,2332],[925,2420],[1000,2565],[1012,2700],[1150,3150],[1260,3460]],
   [[818,2296],[815,2312],[812,2328],[840,2385],[910,2475],[1010,2600],[1030,2720],[1170,3160],[1270,3460]]];
 const off=(name,d)=>{const p=PIERS.find(q=>q.name===name);return[p.x-p.dx*d,p.y-p.dy*d]};
-// Vapur durağı: iskelenin yanında, kıyıya yakın; yanaşma halkasını ve tanker şeritlerini kapatmaz
-function stopOf(name){const p=PIERS.find(q=>q.name===name);
-  for(const lat of[26,30,34])for(const sg of[1,-1])for(const d of[24,28,32]){const ux=-p.dy*sg,uy=p.dx*sg,x=p.x-p.dx*d+ux*lat,y=p.y-p.dy*d+uy*lat;
-    if([-18,-9,0,9,18].every(k=>at(mWater,x-p.dx*k,y-p.dy*k)&&at(mWater,x-p.dx*k+ux*6,y-p.dy*k+uy*6)&&at(mWater,x-p.dx*k-ux*6,y-p.dy*k-uy*6))
-      &&PIERS.every(o=>o===p||Math.hypot(o.wx-x,o.wy-y)>48)&&BRIDGES.every(b=>{const[x1,y1,x2,y2]=b.p,vx=x2-x1,vy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*vx+(y-y1)*vy)/(vx*vx+vy*vy)));return Math.hypot(x1+vx*t-x,y1+vy*t-y)>45})&&!(x>790&&x<925&&y>2195&&y<2345))return{at:[x,y],ap:[x-p.dx*60,y-p.dy*60]}}
-  return{at:off(name,75),ap:null}} // Galataport rıhtımı boş kalsın
+// Vapur durağı: iskelenin yanına bordadan yanaşır (taksinin karşı tarafı), pruva kıyıya
+function stopOf(name){const p=PIERS.find(q=>q.name===name);if(!p.fok)return{at:off(name,75),ap:null};
+  const ux=-p.dy*p.fs,uy=p.dx*p.fs,x=p.x-p.dx*p.fc+ux*12,y=p.y-p.dy*p.fc+uy*12;return{at:[x,y],mid:[x-p.dx*28,y-p.dy*28],ap:[x-p.dx*62,y-p.dy*62]}}
 const PRIO={tanker:3,cruise:2,ferry:1};
 // Rota: sık örneklenmiş, yumuşatılmış çizgi + birikimli uzunluk; gemiler sabit hızla bunun üstünde ilerler
 function mkRoute(pts,smooth){const o=[];for(let i=0;i<pts.length-1;i++){const a=pts[Math.max(i-1,0)],b=pts[i],c=pts[i+1],d=pts[Math.min(i+2,pts.length-1)],n=Math.max(2,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/14));
@@ -1366,7 +1380,7 @@ function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;
   [[TPATH,.15,30,88,17,'#8c3b2b'],[up,.62,27,100,18,'#2b4c5e'],[TPATH,.65,30,94,17,'#3d5a45'],[up,.12,27,84,16,'#6b4a2b']].slice(0,d.tank)
     .forEach(q=>add({type:'tanker',s0:q[1],dir:1,lane:26,spd:q[2]*d.spd,len:q[3],wid:q[4],col:q[5],wait:0},q[0]));
   CRUISE.slice(0,d.cr).forEach((pts,i)=>add({type:'cruise',s0:i?1:0,dir:i?-1:1,lane:54,spd:24*d.spd,len:58,wid:13,col:'#ffffff',wait:i?4:d.wb*.5,wb:d.wb,ws:10},pts));
-  FROUTES.slice(0,d.ferry).forEach(r=>add({type:'ferry',s0:0,dir:1,lane:10,spd:30*d.spd,len:46,wid:12,col:'#f8f9fa',wait:Math.random()*14},r.flatMap((q,i)=>{if(typeof q[0]!=='string')return[q];const o=stopOf(q[0]);return !o.ap?[o.at]:i===0?[o.at,o.ap]:[o.ap,o.at]})));
+  FROUTES.slice(0,d.ferry).forEach(r=>add({type:'ferry',s0:0,dir:1,lane:10,spd:30*d.spd,len:46,wid:12,col:'#f8f9fa',wait:Math.random()*14,pa:PIERS.findIndex(p=>p.name===r[0][0]),pb:PIERS.findIndex(p=>p.name===r[r.length-1][0])},r.flatMap((q,i)=>{if(typeof q[0]!=='string')return[q];const o=stopOf(q[0]);return !o.ap?[o.at]:i===0?[o.at,o.mid,o.ap]:[o.ap,o.mid,o.at]})));
   updateNpcs(0)}
 function relTo(o,px,py){const dx=px-o.x,dy=py-o.y;return[dx*Math.cos(o.a)+dy*Math.sin(o.a),-dx*Math.sin(o.a)+dy*Math.cos(o.a)]}
 // İki geminin gövde kutuları kesişiyor mu (a pozu m kadar şişirilmiş)
@@ -1397,8 +1411,8 @@ function updateNpcs(dt){
       n.held=hold;
       if(!hold){n.s=s1;
         if(n.type==='tanker'){if(n.s>n.r.len)n.s=0}
-        else if(n.s>=n.r.len){n.s=n.r.len;n.dir=-1;n.wait=n.type==='cruise'?n.ws:5}
-        else if(n.s<=0){n.s=0;n.dir=1;n.wait=n.type==='cruise'?n.wb:5}}}
+        else if(n.s>=n.r.len){n.s=n.r.len;n.dir=-1;n.wait=n.type==='cruise'?n.ws:5;if(n.type==='ferry')ferryCrowd(n,n.pb)}
+        else if(n.s<=0){n.s=0;n.dir=1;n.wait=n.type==='cruise'?n.wb:5;if(n.type==='ferry')ferryCrowd(n,n.pa)}}}
     const p=posOn(n,n.s);n.x=p.x;n.y=p.y;n.a=p.a});
 }
 
@@ -1825,7 +1839,7 @@ function moor(i,silent){moored=i;shTab='jobs';const p=PIERS[i];boat.v=0;boat.a=M
     st.jobs=st.jobs.filter(j=>!here.includes(j));ACH.s.piers[p.name]=1;saveAch();checkAch();if(!CH)try{boatAchCheck()}catch(_){}
     if(!CH){const D=daily();if(!D.piers.includes(p.name)){D.piers.push(p.name);dailyAdd('pier',D.piers.length,true)}}}
   $('tow').hidden=true;chips();hud();renderSheet();save()}
-function leave(){if(moored<0)return;const p=PIERS[moored];leftPier=moored;moored=-1;st.seen=true;SFX.resume();SFX.depart();boat.a=Math.atan2(-p.dy,-p.dx);boat.v=8;renderSheet();save()}
+let undk=0;function leave(){if(moored<0)return;const p=PIERS[moored];leftPier=moored;moored=-1;undk=.6;st.seen=true;SFX.resume();SFX.depart();boat.a=Math.atan2(-p.dy,-p.dx);boat.v=8;renderSheet();save()}
 $('tow').addEventListener('click',()=>{let best=-1,bd=1e9;PIERS.forEach((p,i)=>{if(!p.fuel)return;const d=Math.hypot(p.wx-boat.x,p.wy-boat.y);if(d<bd){bd=d;best=i}});
   st.money-=500;st.fuel=cap('tank');boat.x=PIERS[best].wx;boat.y=PIERS[best].wy;leftPier=-1;toast(t('Çekici seni '+PIERS[best].name+' iskelesine getirdi, depo dolu · -₺500','The tow boat brought you to '+PIERS[best].name+' pier, tank full · -₺500'),true);moor(best)});
 
@@ -1903,9 +1917,11 @@ function step(dt){
     const inB=boat.x>800&&boat.y<2650,cf=DF().cur,cx=inB?(st.diff==='kaos'?cf*.6*Math.cos(time*.21):-1):0,cy=inB?(st.diff==='kaos'?cf*Math.sin(time*.3):cf):0;
     let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;
 
+    const inRing=PIERS.some(p=>Math.hypot(p.wx-nx,p.wy-ny)<36);
     for(const n of NPCS){
       if(n.hornT>0)n.hornT-=dt;
       if(!(n.hornT>0)&&!(n.wait>0)&&n.spd>0){const hx_=boat.x-n.x,hy_=boat.y-n.y,fwd=hx_*Math.cos(n.a)+hy_*Math.sin(n.a),side=-hx_*Math.sin(n.a)+hy_*Math.cos(n.a),ahead=Math.max(n.type==='ferry'?90:130,n.spd*(n.type==='ferry'?5:7));if(fwd>n.len*.3&&fwd<n.len*.5+ahead&&Math.abs(side)<n.wid*.5+20){n.hornT=9;n.honk=1.6;SFX.horn(n.type)}} /* korna: yalnızca pruvanın önündeki koridora girince */
+      if(n.type==='ferry'&&inRing)continue; // iskelede yanaşmış vapur: halkaya giren taksiye çarpmaz (taksi öbür yana yanaşır)
       const dx=nx-n.x,dy=ny-n.y,lx=dx*Math.cos(n.a)+dy*Math.sin(n.a),ly=-dx*Math.sin(n.a)+dy*Math.cos(n.a),hx=n.len*.5+12,hy=n.wid*.5+7;
       if(Math.abs(lx)<hx&&Math.abs(ly)<hy){const sd=ly>=0?1:-1,push=hy-Math.abs(ly)+1;
         let qx=nx-Math.sin(n.a)*sd*push,qy=ny+Math.cos(n.a)*sd*push;
@@ -1916,14 +1932,15 @@ function step(dt){
     }
     const px0=boat.x,py0=boat.y;
     const dwx=(cx+WX.wx)*dt,dwy=(cy+WX.wy)*dt; // rüzgâr+akıntı kayması: kıyıya iterse sadece o kısım iptal olur, teknenin kendi hareketi sürer (fırtınada kıyıya yapışıp kalmasın)
-    if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx-dwx,ny-dwy)){boat.x=nx-dwx;boat.y=ny-dwy}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92}
+    if(undk>0&&leftPier>=0){undk-=dt;const p=PIERS[leftPier],k=Math.min(1,dt*7),fp=NPCS.some(n=>n.type==='ferry'&&(n.pa===leftPier||n.pb===leftPier)),gx=fp?p.ox:p.wx,gy=fp?p.oy:p.wy;boat.x+=(gx-boat.x)*k;boat.y+=(gy-boat.y)*k;boat.a=wrap(boat.a+wrap(p.ta-boat.a)*k)} // iskeleden ayrılış: önce halkanın ortasına süzül
+    else if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx-dwx,ny-dwy)){boat.x=nx-dwx;boat.y=ny-dwy}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92}
     else if(nav(nx-dwx,boat.y)){boat.x=nx-dwx;boat.v*=.92}else if(nav(boat.x,ny-dwy)){boat.y=ny-dwy;boat.v*=.92}else boat.v*=-.3;
     BRIDGES.forEach((b,bi)=>{if(!ACH.s.bridges[bi]&&segX([px0,py0],[boat.x,boat.y],[b.p[0],b.p[1]],[b.p[2],b.p[3]])){ACH.s.bridges[bi]=1;saveAch()}});
     wakeT-=dt;if(wakeT<=0&&Math.abs(boat.v)>12){wakeT=.055;wake.push({x:boat.x-Math.cos(boat.a)*(14+st.up.hold*1.5),y:boat.y-Math.sin(boat.a)*(14+st.up.hold*1.5),l:1})}
     if(leftPier>=0&&Math.hypot(PIERS[leftPier].wx-boat.x,PIERS[leftPier].wy-boat.y)>60)leftPier=-1;
     if(Math.abs(boat.v)<34)for(let i=0;i<PIERS.length;i++){if(i===leftPier)continue;const p=PIERS[i];if(Math.hypot(p.wx-boat.x,p.wy-boat.y)<26){moor(i);break}}
     $('tow').hidden=!(st.fuel<=0&&moored<0);
-  }else{const p=PIERS[moored];boat.x+=(p.wx-boat.x)*Math.min(1,dt*6);boat.y+=(p.wy-boat.y)*Math.min(1,dt*6)}
+  }else{const p=PIERS[moored],k=Math.min(1,dt*4);boat.x+=(p.tx-boat.x)*k;boat.y+=(p.ty-boat.y)*k;boat.a=wrap(boat.a+wrap(p.ta-boat.a)*k);boat.v=0} // iskelenin taksi tarafına paralel yanaş
   for(let i=wake.length-1;i>=0;i--){wake[i].l-=dt*.85;if(wake[i].l<=0)wake.splice(i,1)}
   const kf=Math.min(1,dt*6);cam.x+=(boat.x-cam.x)*kf;cam.y+=(boat.y-cam.y)*kf;cam.ay+=((moored>=0&&!WIDE&&!sheetMini?(cw<700?.2:.28):.5)-cam.ay)*kf;cam.ax+=((moored>=0&&WIDE?(cw-PW-28)/2/cw:.5)-cam.ax)*kf;
   chipT-=dt;if(chipT<=0){chipT=.25;if(st.jobs.length)chips()}
@@ -2309,8 +2326,8 @@ function draw(){
   const dest={};for(const j of st.jobs)dest[jdest(j)]=j.color;
   for(let i=0;i<PIERS.length;i++){
     const p=PIERS[i];if(p.x<v.x0-140||p.x>v.x1+140||p.y<v.y0-60||p.y>v.y1+60)continue;
-    ctx.strokeStyle=THEME==='koyu'?'rgba(0,0,0,0.22)':'rgba(20,40,60,0.12)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(p.x+p.dx*4+2,p.y+p.dy*4+3);ctx.lineTo(p.x-p.dx*14+2,p.y-p.dy*14+3);ctx.stroke();
-    ctx.strokeStyle=C.wood;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(p.x+p.dx*4,p.y+p.dy*4);ctx.lineTo(p.x-p.dx*14,p.y-p.dy*14);ctx.stroke();
+    ctx.strokeStyle=THEME==='koyu'?'rgba(0,0,0,0.22)':'rgba(20,40,60,0.12)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(p.x+p.dx*4+2,p.y+p.dy*4+3);ctx.lineTo(p.x-p.dx*26+2,p.y-p.dy*26+3);ctx.stroke();
+    ctx.strokeStyle=C.wood;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(p.x+p.dx*4,p.y+p.dy*4);ctx.lineTo(p.x-p.dx*26,p.y-p.dy*26);ctx.stroke();
     ctx.fillStyle=C.crit;ctx.strokeStyle='#14283c';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x+p.dx*4,p.y+p.dy*4,4.5,0,TAU);ctx.fill();ctx.stroke();
     if(isNight){
       ctx.fillStyle='rgba(255, 215, 100, 0.35)';ctx.beginPath();ctx.arc(p.x-p.dx*12,p.y-p.dy*12,9,0,TAU);ctx.fill();
