@@ -31,14 +31,21 @@ export class Explore {
     for (const w of R.ways) if (w.code !== 8) this.total += w.len;
     try {
       const s = JSON.parse(localStorage.getItem('drv2_explore') || 'null');
-      if (s) { for (const id of s.lm || []) if (lms.some((l) => l.id === id)) this.found.add(id); for (const i of s.ways || []) if (R.ways[i]) { this.ways.add(i); this.done += R.ways[i].len; } this.km = s.km || 0; }
+      if (s) {
+        for (const id of s.lm || []) if (lms.some((l) => l.id === id)) this.found.add(id);
+        // eski kayıt (v yok): yollar kavşaklarda bölünmeden önceki numaralar; her eski yol, yeni parçalarının hepsine çevrilir
+        let ids: number[] = s.ways || [];
+        if (s.v !== 2 && R.parts) { const start: number[] = []; let acc = 0; for (const c of R.parts) { start.push(acc); acc += c; } const old = ids; ids = []; for (const o of old) for (let q = 0; q < (R.parts[o] ?? 0); q++) ids.push(start[o] + q); }
+        for (const i of ids) if (R.ways[i] && !this.ways.has(i)) { this.ways.add(i); if (R.ways[i].code !== 8) this.done += R.ways[i].len; }
+        this.km = s.km || 0;
+      }
     } catch { /* kayıt yoksa sıfırdan */ }
     this.chip();
   }
   get markers(): Marker[] { return this.lms.map((l) => ({ x: l.x, z: l.z, found: this.found.has(l.id), name: l.name })); }
   get percent() { return this.total ? (this.done / this.total) * 100 : 0; }
   private chip() { this.ui.chip.textContent = `🧭 ${this.found.size}/${this.lms.length} · %${this.percent.toFixed(1).replace('.', ',')} sokak · ${this.km.toFixed(1).replace('.', ',')} km`; }
-  private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ lm: [...this.found], ways: [...this.ways], km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
+  private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ v: 2, lm: [...this.found], ways: [...this.ways], km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
   reset() { this.found.clear(); this.ways.clear(); this.km = 0; this.done = 0; this.save(); this.chip(); }
   update(dt: number, car: { x: number; z: number; y: number; speed: number }) {
     // yol sayacı

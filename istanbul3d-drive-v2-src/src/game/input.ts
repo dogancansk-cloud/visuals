@@ -31,9 +31,9 @@ export class Input {
   private has(...k: string[]) { return k.some((x) => this.keys.has(x)); }
   update(dt: number) {
     const c = this.c;
-    // klavye direksiyonu yumuşak döner, bırakınca hızla ortalanır
+    // klavye direksiyonu: basınca çabuk döner (karşı yöne geçerken daha da çabuk), bırakınca hızla ortalanır
     const kd = (this.has('d', 'arrowright') ? 1 : 0) - (this.has('a', 'arrowleft') ? 1 : 0);
-    if (kd !== 0) this.kSteer += (kd - this.kSteer) * Math.min(1, dt * 5); else this.kSteer += (0 - this.kSteer) * Math.min(1, dt * 9);
+    if (kd !== 0) this.kSteer += (kd - this.kSteer) * Math.min(1, dt * (kd * this.kSteer < 0 ? 12 : 8)); else this.kSteer += (0 - this.kSteer) * Math.min(1, dt * 12);
     // dokunmatik: ortada hassas, kenarda tam (eğri) ve parmak titremesi süzülür
     const tRaw = Math.sign(this.touchSteer) * Math.pow(Math.abs(this.touchSteer), 1.35); this.tSm += (tRaw - this.tSm) * Math.min(1, dt * 16);
     let steer = this.steerId !== null ? this.tSm : this.kSteer; if (this.steerId === null) this.tSm = 0;

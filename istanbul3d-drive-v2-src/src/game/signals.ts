@@ -8,6 +8,8 @@ import type { Ground } from '../world/ground';
 export type Light = 'g' | 'y' | 'r';
 interface Approach { w: number; end: 0 | 1; dx: number; dz: number; hw: number; phase: 0 | 1 }
 interface Sig { node: Node; ap: Approach[]; stop: number; off: number; cycle: number }
+/** ana yol sayılan sınıflar: ana arter, cadde, toplayıcı ve tramvay caddesi */
+const major = (code: number) => code <= 4 || code === 9;
 
 const G_A = 13, G_B = 11, Y = 3, ALLRED = 1.5;
 
@@ -23,21 +25,34 @@ export class Signals {
     for (const node of R.nodes) {
       const ws = node.ways.filter((r) => DRIVE.has(R.ways[r.w].code) && R.ways[r.w].code !== 7);
       if (ws.length < 3) continue;
-      if (!ws.some((r) => R.ways[r.w].code <= 4)) continue;
-      const ap: Approach[] = ws.map((r) => {
-        const w = R.ways[r.w], n = w.pts.length / 2;
-        // kavşaktan dışa doğru yön (ilk ~8 m)
-        let k = r.end === 0 ? 0 : n - 1; const step = r.end === 0 ? 1 : -1; let dx = 0, dz = 0;
-        for (let q = 0; q < 3 && k + step >= 0 && k + step < n; q++, k += step) { dx = w.pts[2 * (k + step)] - node.x; dz = w.pts[2 * (k + step) + 1] - node.z; }
-        const l = Math.hypot(dx, dz) || 1; return { w: r.w, end: r.end, dx: dx / l, dz: dz / l, hw: w.width / 2, phase: 0 as 0 | 1 };
-      });
-      // iki faz: ilk yaklaşımla aynı eksende olanlar (±40°) A, diğerleri B
-      const a0 = Math.atan2(ap[0].dz, ap[0].dx);
+      if (!ws.some((r) => major(R.ways[r.w].code))) continue;
+      const ap: Approach[] = ws.map((r) => { const w = R.ways[r.w], [dx, dz] = R.dirAt(w, r.end); return { w: r.w, end: r.end, dx, dz, hw: w.width / 2, phase: 0 as 0 | 1 }; }); // kavşaktan dışa doğru yön
+      // iki faz: en büyük yolun ekseninde olanlar (±40°) A, onu kesenler B
+      const lead = ap.reduce((a, b) => { const ca = R.ways[a.w], cb = R.ways[b.w], ra = ca.code === 9 ? 3.5 : ca.code, rb = cb.code === 9 ? 3.5 : cb.code; return rb < ra || (rb === ra && cb.width > ca.width) ? b : a; });
+      const a0 = Math.atan2(lead.dz, lead.dx);
       let nb = 0; for (const a of ap) { let d = Math.abs(((Math.atan2(a.dz, a.dx) - a0) % Math.PI + Math.PI) % Math.PI); d = Math.min(d, Math.PI - d); a.phase = d < 0.7 ? 0 : 1; nb += a.phase; }
       if (nb === 0 || nb === ap.length) continue;
+      // ışık yalnız iki ana yolun kesiştiği yerde: her iki fazda da bir ana yol olmalı (ana yola açılan ara sokakta ışık olmaz, ara sokak yol verir)
+      if (!ap.some((a) => a.phase === 0 && major(R.ways[a.w].code)) || !ap.some((a) => a.phase === 1 && major(R.ways[a.w].code))) continue;
       const stop = Math.max(...ap.map((a) => a.hw)) + 4;
       const s: Sig = { node, ap, stop, off: (node.id * 7.31) % 30, cycle: G_A + G_B + 2 * (Y + ALLRED) };
       this.list.push(s); this.byNode.set(node.id, s);
+    }
+    // birbirine çok yakın ışıklar (bölünmüş yolun iki şeridi, yan yana iki kavşak) tek kavşak gibi çalışır: aynı anda, aynı eksene yeşil
+    { const cell = new Map<string, Sig[]>(); const key = (x: number, z: number) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`;
+      for (const s of this.list) { const k = key(s.node.x, s.node.z); let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(s); }
+      const seen = new Set<Sig>();
+      for (const s0 of this.list) {
+        if (seen.has(s0)) continue; const grp: Sig[] = [s0], st = [s0]; seen.add(s0);
+        while (st.length) { const c = st.pop()!, ci = Math.floor(c.node.x / 40), cj = Math.floor(c.node.z / 40);
+          for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const o of cell.get(`${i},${j}`) || []) if (!seen.has(o) && Math.hypot(o.node.x - c.node.x, o.node.z - c.node.z) < 32) { seen.add(o); grp.push(o); st.push(o); } }
+        if (grp.length < 2) continue;
+        // ortak eksen: gruptaki en büyük yolun doğrultusu
+        let lead: Approach = s0.ap[0], lr = 99, lw = 0;
+        for (const s of grp) for (const a of s.ap) { const w = R.ways[a.w], r = w.code === 9 ? 3.5 : w.code; if (r < lr || (r === lr && w.width > lw)) { lr = r; lw = w.width; lead = a; } }
+        const a0 = Math.atan2(lead.dz, lead.dx);
+        for (const s of grp) { s.off = s0.off; const ph = s.ap.map((a) => { let d = Math.abs(((Math.atan2(a.dz, a.dx) - a0) % Math.PI + Math.PI) % Math.PI); d = Math.min(d, Math.PI - d); return (d < 0.7 ? 0 : 1) as 0 | 1; }); if (ph.some((p) => p === 0) && ph.some((p) => p === 1)) s.ap.forEach((a, i) => (a.phase = ph[i])); }
+      }
     }
     const mat = new THREE.MeshLambertMaterial({ color: '#30343a' });
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 6).translate(0, 1.7, 0), mat, 600);

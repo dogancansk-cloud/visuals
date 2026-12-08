@@ -19,9 +19,11 @@ export class Roads {
   private chunks: { mesh: THREE.Group; cx: number; cz: number }[] = [];
   names: Record<string, string>;
   lamps: number[][];
+  /** kaynak (OSM) yol başına parça sayısı: yollar kavşaklarda bölünmeden önceki numaralardan yeni numaralara geçiş için */
+  parts: number[] | null;
 
-  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }, private G: Ground) {
-    this.names = data.names; this.lamps = data.lamps;
+  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][]; parts?: number[] }, private G: Ground) {
+    this.names = data.names; this.lamps = data.lamps; this.parts = data.parts ?? null;
     const nodeKey = new Map<string, number>();
     const nodeOf = (x: number, z: number) => {
       const k = `${Math.round(x * 2)},${Math.round(z * 2)}`;
@@ -53,6 +55,12 @@ export class Roads {
   private cellKey(x: number, z: number) { return Math.floor(x / this.CELL) * 100003 + Math.floor(z / this.CELL); }
   /** yolun k. noktasındaki yarı genişlik (daralan sokaklarda yerel) */
   halfAt(w: Way, k: number, t = 0) { return w.hw ? w.hw[k] + (w.hw[Math.min(k + 1, w.hw.length - 1)] - w.hw[k]) * t : w.width / 2; }
+  /** yolun bir ucundan (0 baş, 1 son) dışarı doğru yön: ilk ~8 m'nin doğrultusu */
+  dirAt(w: Way, end: 0 | 1): [number, number] {
+    const n = w.pts.length / 2, step = end === 0 ? 1 : -1; let k = end === 0 ? 0 : n - 1; const x0 = w.pts[2 * k], z0 = w.pts[2 * k + 1]; let dx = 0, dz = 0;
+    while (k + step >= 0 && k + step < n && Math.hypot(dx, dz) < 8) { k += step; dx = w.pts[2 * k] - x0; dz = w.pts[2 * k + 1] - z0; }
+    const l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l];
+  }
   /** yolun k. noktasındaki yükseklik */
   yAt(w: Way, k: number) { return w.ys ? w.ys[k] : this.G.H(w.pts[2 * k], w.pts[2 * k + 1]); }
 
@@ -120,8 +128,13 @@ export class Roads {
         quad(b[target], pt(pa, na, oa - wa / 2, ya), pt(pa, na, oa + wa / 2, ya), pt(pb, nb, ob - wb / 2, yb), pt(pb, nb, ob + wb / 2, yb), cc);
       }
     };
-    // kavşak yarıçapı: bir düğümde 3+ yol buluşuyorsa çizgiler orada kesilir (iki yolun uç uca eklendiği yerde kesilmez)
-    const nodeR = (id: number) => { const ws = this.nodes[id].ways.filter((r) => this.ways[r.w].code !== 8); if (ws.length < 3) return 0; return Math.max(...ws.map((r) => this.ways[r.w].width / 2)) + 3.5; };
+    // kavşak payı: çizgiler, yolu kesen (aynı doğrultuda devam etmeyen) başka bir araç yolunun kenarında biter.
+    // Yaya sokağı ve servis yolu çizgiyi kesmez; iki parçanın uç uca eklendiği yerde de kesilmez.
+    const nodeR = (w: Way, end: 0 | 1) => {
+      const [ux, uz] = this.dirAt(w, end); let r = 0;
+      for (const o of this.nodes[end === 0 ? w.a : w.b].ways) { const q = this.ways[o.w]; if (q === w || q.code === 7 || q.code === 8) continue; const [vx, vz] = this.dirAt(q, o.end); if (ux * vx + uz * vz < -0.9) continue; r = Math.max(r, q.width / 2 + (q.code <= 4 || q.code === 9 ? 3.5 : 1.8)); }
+      return r;
+    };
     const asph = new THREE.Color('#56575c');
     for (const w of this.ways) {
       const hw = w.width / 2;
@@ -132,7 +145,7 @@ export class Roads {
         strip(w, 0, w.width, 0.06, asph, 'road');
       }
       if (w.code > 6 && w.code !== 9) continue;
-      const s0 = nodeR(w.a), s1 = w.len - nodeR(w.b); if (s1 - s0 < 6) continue;
+      const s0 = nodeR(w, 0), s1 = w.len - nodeR(w, 1); if (s1 - s0 < 4) continue;
       const l = w.bridge ? 0.09 : 0.06;
       // orta çizgi: çift yönlü caddelerde düz, sokaklarda kesikli
       if (!w.oneway && w.lanes >= 2 && w.width >= 5.5) strip(w, 0, 0.16, l, markC, 'mark', s0, s1, w.code <= 3 ? 0 : 4, 1);
