@@ -4,6 +4,11 @@ import sys,re
 src2d,_,out=sys.argv[1:4]
 d2=open(src2d,encoding='utf-8').read()
 V3=open(sys.argv[2],encoding='utf-8').read()
+import os
+SRC=os.path.dirname(os.path.abspath(sys.argv[2]))
+# v3_view.js içindeki /*@include dosya.js*/ satırları, aynı klasördeki dosyanın içeriğiyle değişir
+V3=re.sub(r'/\*@include ([\w.]+)\*/',lambda m:open(os.path.join(SRC,m.group(1)),encoding='utf-8').read(),V3)
+TEST=len(sys.argv)>4 and sys.argv[4]=='test'
 
 s=d2
 def rep(a,b,cnt=1):
@@ -23,27 +28,18 @@ rep("</head>",'''<script type="importmap">{"imports":{"three":"https://cdn.jsdel
 rep('<canvas id="c"','<div id="load3"><i></i><span>Boğaz yükleniyor… · Loading…</span></div><div id="fail3" hidden><p>3B görüntü bu cihazda açılamadı. <a href="bogaz_taksi.html">2B Boğaz Taksi</a> her cihazda çalışır.</p></div>\n<canvas id="gl" aria-hidden="true"></canvas><canvas id="c"')
 s=s.replace('<h1>Boğaz <span>Taksi</span></h1>','<h1>Boğaz <span>Taksi 3B</span></h1>').replace('<h1 id="nsLoginT">Boğaz <span>Taksi</span></h1>','<h1 id="nsLoginT">Boğaz <span>Taksi 3B</span></h1>')
 # kayıtlar 2B'den ayrı
-rep("KEY='bogaz-taksi-v2'","KEY='bt3d-v3'");rep("KEY='bt-daily'","KEY='bt3d-daily'");rep("KEY='bt-ch'","KEY='bt3d-ch'");rep("_KEY='bogaz-taksi-ach'","_KEY='bt3d-ach'")
+for a,b in [("'bogaz-taksi-v2'","'bt3d-v3'"),("'bt-daily'","'bt3d-daily'"),("'bt-ch'","'bt3d-ch'"),("'bogaz-taksi-ach'","'bt3d-ach'"),("'bt-bach'","'bt3d-bach'"),("'bt-cloud-msg'","'bt3d-cloud-msg'")]:
+    assert s.count(a)>=1,a;s=s.replace(a,b)
+# bulut kaydı da ayrı: saves3d/<uid>
+n0=s.count("collection('saves')");assert n0>=3,n0;s=s.replace("collection('saves')","collection('saves3d')")
 # skor tablosu 3B için ayrı koleksiyonlar
 n1=s.count("collection('lb_'+");assert n1>=3,n1;s=s.replace("collection('lb_'+","collection('lb3d_'+")
 rep("const chCol=()=>'ch_'+","const chCol=()=>'ch3d_'+")
-# joystick: kameraya göre (yukarı = ileri)
-# 3B sürüş: joystick yukarı = gaz, aşağı = geri, yanlar = dümen (kameraya göre)
-rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);turn=clamp(d*3,-1,1);thr=Math.min(1,(len-8)/46)*Math.max(0,Math.cos(d));if(Math.abs(d)>1.1)thr=Math.max(thr,.3)}}",
-    "if(len>8){const k=Math.min(1,(len-8)/46),ux=dx/len,uy=dy/len,sx=Math.abs(ux)<.12?0:(Math.abs(ux)-.12)/.88*Math.sign(ux);turn=Math.sign(sx)*Math.pow(Math.abs(sx),1.35)*Math.min(1,k*1.5);thr=uy<0?-uy*k:-uy*k*.45;if(Math.abs(uy)<.25)thr=Math.max(thr,.25*k)}}")
-# 3B sürüş fiziği: ağırlık hissi (yumuşak hızlanma, süzülme), yavaş dönen dümen, hıza bağlı dönüş, dönüşte dışa kayma
-rep("""    const tv=thr*cap('motor'),acc=Math.abs(tv)<Math.abs(boat.v)?42:60;
-    boat.v+=clamp(tv-boat.v,-acc*dt,acc*dt);
-    boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));""",
-"""    const tv=thr*cap('motor'),rr=turn===0?5:3.6;boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-rr*dt,rr*dt);
-    {const v0=boat.v,brk=thr!==0&&tv*boat.v<0&&Math.abs(boat.v)>4,kk=thr===0?.5:brk?2:1.15;
-      boat.v+=(tv-boat.v)*(1-Math.exp(-kk*dt))+clamp(tv-boat.v,-7*dt,7*dt)*(thr===0?.7:1);if((tv-v0)*(tv-boat.v)<0)boat.v=tv;
-      boat.v*=1-.2*Math.abs(boat.rud)*dt;boat.acc=(boat.acc||0)+((boat.v-v0)/Math.max(dt,1e-3)-(boat.acc||0))*Math.min(1,dt*6)}
-    const sp_=Math.abs(boat.v),tr_=boat.rud*2.25*(.2+.8*Math.min(1,sp_/22))*(1-.2*Math.min(1,sp_/Math.max(1,cap('motor'))))*(boat.v<-2?-1:1);
-    boat.a=wrap(boat.a+tr_*dt);boat.slip=(boat.slip||0)+(-tr_*boat.v*.1-(boat.slip||0))*Math.min(1,dt*2.6);""")
-rep("let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;",
-    "let nx=boat.x+(Math.cos(boat.a)*boat.v-Math.sin(boat.a)*(boat.slip||0)+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+Math.cos(boat.a)*(boat.slip||0)+cy+WX.wy)*dt;")
-s=s.replace("ekrana basılı tutup sürükle; tekne o yöne döner ve hızlanır.","ekrana basılı tutup sürükle: yukarı gaz, aşağı geri, sağ-sol dümen.").replace("press and drag on the screen; the boat turns that way and speeds up.","press and drag on the screen: up is throttle, down is reverse, left-right steers.")
+# joystick 2B'deki gibi: parmağı sürüklediğin yöne gider. 3B'de yön kameraya göredir (yukarı = ekranda ileri).
+# Hız, ivme ve dönüş değerleri 2B ile birebir aynı kalır; dalga, yatma, baş kalkması yalnızca görüntüdür (v3_view.js).
+rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);","if(len>8){const d=wrap((V3?V3.joy(Math.atan2(dy,dx)):Math.atan2(dy,dx))-boat.a);")
+# iskeleden ayrılış: 3B'de tekne iskelenin ucunun ilerisine süzülür (2B'deki nokta 3B iskelenin üstüne denk geliyor)
+rep("gx=fp?p.ox:p.wx,gy=fp?p.oy:p.wy","gx=fp?p.ox:(p.u3?p.u3[0]:p.wx),gy=fp?p.oy:(p.u3?p.u3[1]:p.wy)")
 # GPS oku ayarı (yalnızca 3B)
 rep("let ECO=false;","let ECO=false;let GPS=true;try{GPS=localStorage.getItem('bt3d-gps')!=='0'}catch(_){}")
 rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   <div class="ns-row"><span>${t('GPS oku','GPS arrow')}</span><button class="ns-sw" type="button" data-s="gps" aria-pressed="${GPS}" aria-label="${t('GPS oku','GPS arrow')}"><i></i></button></div>
@@ -57,6 +53,7 @@ rep("/* ---------- Boot ---------- */",V3+"\n/* ---------- Boot ---------- */")
 rep("_startWhenFontsReady()\n})();","""_startWhenFontsReady();
 function v3go(){if(V3)return;try{V3=makeV3(window.THREE);V3.resize();V3.snap()}catch(e){console.error(e);$('fail3').hidden=false}const l=$('load3');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),600)}}
 if(window.THREE)setTimeout(v3go,30);else addEventListener('three-ready',()=>setTimeout(v3go,30),{once:true});
-window.__bt3={st,boat,PIERS,NPCS,moor:i=>moor(i),get V3(){return V3},get rp(){return rp},WX,DOL,setTime:v=>{time=v},step:dt=>step(dt)};
+window.__bt3={st,boat,PIERS,NPCS,moor:i=>moor(i),get V3(){return V3},get rp(){return rp},WX,DOL,setTime:v=>{time=v},step:dt=>step(dt)};/*TESTHOOK*/
 })();""")
+s=s.replace('/*TESTHOOK*/','window.__ev=s=>eval(s);' if TEST else '')
 open(out,'w',encoding='utf-8').write(s);print('ok',len(s))
