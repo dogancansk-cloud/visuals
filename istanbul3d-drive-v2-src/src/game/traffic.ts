@@ -262,10 +262,13 @@ export class Traffic {
   // ---------- yayalar ----------
   /** kaldırım yanı. Bölünmüş (tek yönlü) ana yolda yalnız gidiş yönünün sağı: sol taraf orta refüj ya da karşı şerittir */
   private pedSide(w: Way, dir: 1 | -1 = 1) { if (w.code === 7) return (Math.random() - 0.5) * w.width * 0.8; const m = w.width / 2 + 0.7 + Math.random() * 1.3; return w.oneway && w.code <= 5 ? m * dir : m * (Math.random() < 0.5 ? -1 : 1); }
+  /** kalabalık yerler (İstiklal, çarşılar): oyuncu yakındaysa yayaların çoğu orada doğar */
+  crowd: { near: (x: number, z: number) => boolean; in: (x: number, z: number) => boolean } | null = null;
   private spawnPed(p: Ped | null, px: number, pz: number, initial: boolean): Ped | null {
+    const bias = !!this.crowd && this.crowd.near(px, pz) && Math.random() < 0.7;
     for (let tries = 0; tries < 20; tries++) {
       const n = this.R.nearest(px + (Math.random() - 0.5) * 360, pz + (Math.random() - 0.5) * 360, 50, walkable);
-      if (!n) continue; const d = Math.hypot(n.px - px, n.pz - pz); if (d < (initial ? 12 : 80) || d > 180) continue;
+      if (!n) continue; if (bias && tries < 13 && !this.crowd!.in(n.px, n.pz)) continue; const d = Math.hypot(n.px - px, n.pz - pz); if (d < (initial ? 12 : 80) || d > 180) continue;
       const w = n.w; const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1; const sAlong = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t;
       const o = p || ({} as Ped), kid = Math.random() < 0.07;
       Object.assign(o, { way: w, dir, s: dir === 1 ? sAlong : w.len - sAlong, side: this.pedSide(w, dir), v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, col: new THREE.Color(this.rnd(CLOTH)), col2: new THREE.Color(this.rnd(PANTS)), variant: Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2, alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0 });

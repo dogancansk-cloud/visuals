@@ -19,7 +19,10 @@ export class Trams {
   onBell: ((dist: number) => void) | null = null;
   /** önü kapalı mı (araba, oyuncu): (x, z) çevresinde engel varsa true */
   blocked: ((x: number, z: number) => boolean) | null = null;
-  constructor(data: number[][], R: Roads, G: Ground) {
+  private nCars: number; private vmax: number;
+  /** opt: vagon sayısı, hız, vagon modeli, tramvay konacak en kısa hat, yalnız ilk hatta tramvay (nostaljik tramvay için) */
+  constructor(data: number[][], R: Roads, G: Ground, opt: { cars?: number; speed?: number; geom?: THREE.BufferGeometry; minLen?: number; firstOnly?: boolean } = {}) {
+    this.nCars = opt.cars ?? CARS; this.vmax = opt.speed ?? 9.5;
     const railPos: number[] = [];
     for (const raw of data) {
       // 4 m'de bir örnekle, yüksekliği zeminden (köprüde güverteden) al
@@ -34,14 +37,14 @@ export class Trams {
         const ax = p[3 * i], ay = p[3 * i + 1], az = p[3 * i + 2], bx = p[3 * i + 3], by = p[3 * i + 4], bz = p[3 * i + 5]; let nx = -(bz - az), nz = bx - ax; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
         for (const o of [-0.72, 0.72]) { const a0 = [ax + nx * (o - 0.05), ay, az + nz * (o - 0.05)], a1 = [ax + nx * (o + 0.05), ay, az + nz * (o + 0.05)], b0 = [bx + nx * (o - 0.05), by, bz + nz * (o - 0.05)], b1 = [bx + nx * (o + 0.05), by, bz + nz * (o + 0.05)]; railPos.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); }
       }
-      if (line.len >= 600) { const k = Math.max(1, Math.round(line.len / 1700)); for (let q = 0; q < k; q++) this.trams.push({ line, s: 30 + (line.len - 60) * (q + 0.37) / k, wait: 0, next: 0, v: 0 }); }
+      if (line.len >= (opt.minLen ?? 600) && !(opt.firstOnly && this.trams.length)) { const k = opt.firstOnly ? 1 : Math.max(1, Math.round(line.len / 1700)); for (let q = 0; q < k; q++) this.trams.push({ line, s: 30 + (line.len - 60) * (q + 0.37) / k, wait: 0, next: 0, v: 0 }); }
     }
     for (const t of this.trams) t.next = t.s + 200 + Math.random() * 250;
     // hat sonu: ucu başka bir hattın başına yakınsa (gidiş-dönüş çifti) tramvay oradan devam eder
     for (const L of this.lines) { const n = L.p.length / 3, ex = L.p[3 * n - 3], ez = L.p[3 * n - 1]; let bd = 90; for (const M of this.lines) { if (M === L || M.len < 300) continue; const d = Math.hypot(M.p[0] - ex, M.p[2] - ez); if (d < bd) { bd = d; L.next = M; } } }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(railPos, 3)); rg.computeVertexNormals();
     const rails = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: '#2c2e33', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -10 })); rails.frustumCulled = false; rails.renderOrder = 3; this.group.add(rails);
-    this.mesh = new THREE.InstancedMesh(tramCarGeom(), fleetMaterial(), Math.max(1, this.trams.length * CARS)); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.group.add(this.mesh);
+    this.mesh = new THREE.InstancedMesh(opt.geom ?? tramCarGeom(), fleetMaterial(), Math.max(1, this.trams.length * this.nCars)); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.group.add(this.mesh);
   }
   private light: ((node: number, dx: number, dz: number) => 'g' | 'y' | 'r') | null = null;
   /** hatların geçtiği ışıklı kavşakları bulur; tramvay kırmızıda dur çizgisinde bekler */
@@ -68,17 +71,17 @@ export class Trams {
       const head = this.at(t.line, t.s, this.A), d = Math.hypot(head.x - px, head.z - pz);
       if (t.wait > 0) { t.wait -= dt; t.v = 0; if (t.wait <= 0 && d < 170) this.onBell?.(d); }
       else {
-        t.v += Math.sign(9.5 - t.v) * Math.min(Math.abs(9.5 - t.v), 1.2 * dt); if (t.next - t.s < 30) t.v = Math.min(t.v, Math.max(0.6, Math.sqrt(2 * 1.0 * Math.max(0, t.next - t.s))));
+        t.v += Math.sign(this.vmax - t.v) * Math.min(Math.abs(this.vmax - t.v), 1.2 * dt); if (t.next - t.s < 30) t.v = Math.min(t.v, Math.max(0.6, Math.sqrt(2 * 1.0 * Math.max(0, t.next - t.s))));
         if (this.light && t.line.sig) for (const g of t.line.sig) { const dist = g.s - g.stop - 1 - (t.s + 4.7); if (dist < -2) continue; if (dist > 45) break; const L = this.light(g.node, g.dx, g.dz); if (L !== 'g' && !(L === 'y' && dist < t.v * 1.2)) t.v = Math.min(t.v, Math.sqrt(2 * 1.3 * Math.max(0, dist))); break; }
         t.stuck = t.v < 0.2 ? (t.stuck || 0) + dt : 0; if ((t.stuck || 0) > 14) t.stuck = 0; // 8 sn'den uzun kilitlenirse yavaşça ilerler
         if (d < 320 && this.blocked && (t.stuck || 0) < 8) { const a = this.at(t.line, t.s + 4.7 + 5, this.B), b2 = this.blocked(a.x, a.z); const c = this.at(t.line, t.s + 4.7 + 11, this.B); if (b2) t.v = Math.max(0, t.v - 9 * dt); else if (this.blocked(c.x, c.z)) t.v = Math.min(t.v, 2.5); }
         t.s += t.v * dt;
-        if (t.s >= t.line.len - 2) { if (t.line.next) t.line = t.line.next; t.s = 30; t.next = 150 + Math.random() * 250; t.wait = 9; t.v = 0; }        // hat sonu: başa döner
+        if (t.s >= t.line.len - 2) { if (t.line.next) t.line = t.line.next; t.s = this.nCars > 1 ? 30 : 3.4; t.next = 150 + Math.random() * 250; t.wait = 9; t.v = 0; }        // hat sonu: başa döner
         else if (t.s >= t.next) { t.wait = 7; t.next = t.s + 380 + Math.random() * 220; }                                // durak
       }
       if (d > 700) continue;
-      for (let c = 0; c < CARS; c++) {
-        const sc = t.s - c * GAP; if (sc < 5) continue;
+      for (let c = 0; c < this.nCars; c++) {
+        const sc = t.s - c * GAP; if (sc < (this.nCars > 1 ? 5 : 3.3)) continue;
         const a = this.at(t.line, sc + 3.2, this.A), b = this.at(t.line, sc - 3.2, this.B); const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
         this.e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); this.q.setFromEuler(this.e); a.add(b).multiplyScalar(0.5); this.M.compose(a, this.q, this.S); this.mesh.setMatrixAt(n++, this.M); this.carPos.push(a.x, a.z, dx / 6.4, dz / 6.4);
         if (d < 70) for (const o of [-3, 0, 3]) this.obstacles.push({ x: a.x + (dx / 6.4) * o, z: a.z + (dz / 6.4) * o, r: 1.55, vx: (dx / 6.4) * t.v, vz: (dz / 6.4) * t.v });
@@ -92,9 +95,11 @@ export class Trams {
 // ---------- martılar ----------
 interface Gull { f: number; r: number; h: number; a: number; w: number }
 export class Gulls {
-  readonly mesh: THREE.InstancedMesh; private gulls: Gull[] = []; private flocks: { x: number; z: number; tx: number; tz: number; sea: boolean }[] = []; private timer = 0; private uTime = { value: 0 };
+  readonly mesh: THREE.InstancedMesh; private gulls: Gull[] = []; private flocks: { x: number; z: number; tx: number; tz: number; sea: boolean; fol?: boolean }[] = []; private timer = 0; private uTime = { value: 0 };
   /** en yakın sürünün uzaklığı ve deniz üstünde olup olmadığı (ses için) */
   nearest = { d: 1e9, sea: false };
+  /** izlenecek tekneler (vapurlar): sürülerin yarısı en yakın vapurların peşine takılır */
+  follow: (() => { position: { x: number; z: number } }[]) | null = null;
   constructor(private G: Ground, count: number) {
     const col = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.deleteAttribute('normal'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
     const wing = (s: number) => { const g = new THREE.BufferGeometry(), x0 = 0.05 * s, x1 = 0.36 * s, x2 = 0.68 * s; g.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, 0.12, x1, 0, 0.1, x1, 0, -0.1, x0, 0, 0.12, x1, 0, -0.1, x0, 0, -0.1, x1, 0, 0.1, x2, 0, -0.02, x1, 0, -0.1], 3)); const W = [0.86, 0.88, 0.9], T = [0.2, 0.21, 0.23]; g.setAttribute('color', new THREE.Float32BufferAttribute([...W, ...W, ...W, ...W, ...W, ...W, ...W, ...T, ...W], 3)); return g; };
@@ -118,11 +123,15 @@ export class Gulls {
         f.tx = best[0]; f.tz = best[1]; if (Math.hypot(f.x - px, f.z - pz) > 600) { f.x = f.tx; f.z = f.tz; }
       });
     }
+    if (this.follow) { // vapurun peşindeki sürüler: alçaktan, dar halkada döner
+      const B = this.follow().filter((b) => Math.hypot(b.position.x - px, b.position.z - pz) < 520).sort((a, b) => Math.hypot(a.position.x - px, a.position.z - pz) - Math.hypot(b.position.x - px, b.position.z - pz)), half = Math.ceil(this.flocks.length / 2);
+      this.flocks.forEach((f, i) => { const b = i < half ? B[i] : undefined; f.fol = !!b; if (b) { f.tx = b.position.x; f.tz = b.position.z; f.sea = true; const k = Math.min(1, dt * 1.6); if (Math.hypot(f.x - f.tx, f.z - f.tz) > 400) { f.x = f.tx; f.z = f.tz; } f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; } });
+    }
     this.nearest.d = 1e9;
     for (const f of this.flocks) { const k = Math.min(1, dt * 0.25); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; const d = Math.hypot(f.x - px, f.z - pz); if (d < this.nearest.d) { this.nearest.d = d; this.nearest.sea = f.sea; } }
     this.gulls.forEach((g, i) => {
-      const f = this.flocks[g.f]; g.a += (g.w / g.r) * dt; const rr = g.r * (1 + 0.25 * Math.sin(g.a * 0.37 + i));
-      this.P.set(f.x + Math.cos(g.a) * rr, g.h + (f.sea ? 0 : 14) + Math.sin(g.a * 0.6 + i) * 2.5, f.z + Math.sin(g.a) * rr);
+      const f = this.flocks[g.f]; g.a += (g.w / g.r) * dt * (f.fol ? 1.6 : 1); const rr = g.r * (1 + 0.25 * Math.sin(g.a * 0.37 + i)) * (f.fol ? 0.55 : 1);
+      this.P.set(f.x + Math.cos(g.a) * rr, (f.fol ? 7 + g.h * 0.4 : g.h + (f.sea ? 0 : 14)) + Math.sin(g.a * 0.6 + i) * 2.5, f.z + Math.sin(g.a) * rr);
       const dir = Math.sign(g.w); this.e.set(0, Math.atan2(-Math.sin(g.a) * dir, Math.cos(g.a) * dir), -0.4 * dir, 'YXZ'); this.q.setFromEuler(this.e); this.M.compose(this.P, this.q, this.S); this.mesh.setMatrixAt(i, this.M);
     });
     this.mesh.count = this.gulls.length; this.mesh.instanceMatrix.needsUpdate = true;

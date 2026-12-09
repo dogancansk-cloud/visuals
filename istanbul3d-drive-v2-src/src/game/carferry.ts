@@ -75,6 +75,8 @@ export class CarFerry {
   private anim: { p: number[]; cum: number[]; dur: number; t: number; yaw: number; a: number } | null = null;
   private camA = 0.9; private camD = 34; private camH = 13; private camYaw = 0; private ease: Float32Array; private tmp = [0, 0];
   get ready() { return this.boats.length === 2; }
+  /** vapur gövdeleri (martılar izler) */
+  get hulls() { return this.boats.map((b) => b.obj); }
   get active() { return this.phase !== 'idle'; }
 
   constructor(terms: Terminal[], private ferries: Ferries, private ground: (x: number, z: number) => number) {

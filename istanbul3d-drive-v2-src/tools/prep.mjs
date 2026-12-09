@@ -969,6 +969,7 @@ const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
     lampsOut.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, ...L.slice(2)]);
   }
   audit.lambalar = { toplam: world.lamps.length, denizde: sea, binaIcindeVeyaYolda: inB, kaldirimaItilen: moved, kalan: lampsOut.length }; }
+const cityLots = []; // benzinlik arsaları: ağaç dikilmez
 // ---------- sokak mobilyası: çöp kutusu, durak, bank, saksı, reklam panosu, büfe, trafik levhası ----------
 // kaldırıma (yol kenarının hemen dışına) dizilir; binaya, suya, başka yola, özel yapıya denk gelen atlanır
 { const F = [], cnt = {}; const hsh = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -1010,7 +1011,52 @@ const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
     if (one && len > 50 && eSt.length >= 3) at(3, 1, 0.7, 6, 0.3, 1, 2);
     if (len > 60 && code <= 4 && eEnd.length >= 3) at(n - 5, 1, 0.7, 6, 0.3, 1, 3);
   });
-  fs.writeFileSync(`${OUT}/furniture.json`, JSON.stringify({ note: '[tür, x*10, z*10, yön*100, çeşit] beşlileri. Türler: 0 çöp kutusu, 1 durak, 2 bank, 3 saksı, 4 reklam panosu, 5 büfe, 6 levha', items: F }));
+  // ---- çarşılar ve seyyar satıcılar: tür 7 tezgâh (0 manav, 1 balıkçı, 2 baharat/lokum, 3 hediyelik), tür 8 araba (0 kestane, 1 mısır, 2 midye, 3 çay ocağı) ----
+  { const ZONES = [[3823, 3649, 240], [2215, -2190, 175], [-700, 760, 300], [-800, 1150, 260], [-126, -1194, 135], [3151, -299, 155], [3990, -2660, 100]]; // Kadıköy, Beşiktaş, Eminönü–Tahtakale, Mahmutpaşa, Balık Pazarı, Üsküdar, Ortaköy
+    const inZ = (x, z) => ZONES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+    const freeS = (x, z, r) => { if (isWater(x, z) || nearLamp(x, z) || lmAt(x, z, 1) || SP.rings.some((ring) => pip(ring, x, z))) return false; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (inBuilding(x + a, z + b)) return false; return true; };
+    const used = []; const clear = (x, z, d) => { for (let i = F.length - 5; i >= 0; i -= 5) { if (F[i] !== 7 && F[i] !== 8 && F[i] !== 1 && F[i] !== 5) continue; if (Math.hypot(F[i + 1] / 10 - x, F[i + 2] / 10 - z) < d) return false; } return true; }; void used;
+    R.forEach((r, ri) => {
+      const code = r.w[0]; if (r.bridge || code < 6 || code > 7) return; const P = r.pts, n = P.length; if (n < 5) return; const mid = P[n >> 1], zone = inZ(mid[0], mid[1]); if (!zone && code !== 7) return;
+      const hw0 = r.w[1] / 2; let side = hsh(ri, 11) < 0.5 ? 1 : -1;
+      const place = (k, type, off, rad, v, gap) => { if (k < 2 || k > n - 3) return; const a = P[k - 1], b = P[k + 1]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const hw = r.hw ? r.hw[k] : hw0;
+        for (const sd of [side, -side]) { const x = P[k][0] - dz * sd * (hw + off), z = P[k][1] + dx * sd * (hw + off); if (!freeS(x, z, rad) || !clear(x, z, gap)) continue; const o = roadNear(x, z, 8); if (o && o[0] < hw + off - 0.3) continue; put(type, x, z, Math.atan2(dz * sd, -dx * sd), v); side = -sd; return; } };
+      if (zone) { for (let k = 2 + Math.floor(hsh(ri, 12) * 2); k < n - 2; k += 2) if (hsh(ri, k * 3 + 1) < 0.78) place(k, 7, 0.38, 0.6, Math.floor(hsh(ri, k + 40) * 4), 3.4);
+        for (let k = 5; k < n - 2; k += 11) place(k, 8, 0.5, 0.5, Math.floor(hsh(ri, k + 80) * 4), 9); }
+      else for (let k = 6 + Math.floor(hsh(ri, 13) * 20); k < n - 2; k += 30) place(k, 8, 0.6, 0.5, Math.floor(hsh(ri, k + 80) * 4), 25); // yaya sokaklarında arada bir araba
+    });
+    // iskelelerin ve keşif noktalarının yanına birer seyyar satıcı
+    for (const q of shoreOut.piers) for (const [a, b, v] of [[-13, 6.5, 0], [12, 7.5, 2]]) { const x = q.x + q.ox * b - q.oz * a, z = q.z + q.oz * b + q.ox * a; if (!isWater(x, z) && !inBuilding(x, z) && clear(x, z, 4)) put(8, x, z, Math.atan2(q.ox, q.oz), v); }
+  }
+  // ---- istasyon girişleri (gerçek yerler; yola en yakın boş kaldırım noktasına oturtulur) ve benzinlikler ----
+  { const LON0 = 28.979, LAT0 = 41.0235, KXc = 84034, KZc = 110574;
+    // [tür, ad, enlem, boylam] tür: M metro, R Marmaray, T Tünel, F füniküler
+    const ST = [['M', 'Taksim', 41.0370, 28.9858], ['M', 'Şişhane', 41.0286, 28.9735], ['M', 'Vezneciler', 41.0128, 28.9595], ['M', 'Osmanbey', 41.0530, 28.9875], ['M', 'Aksaray', 41.0115, 28.9483], ['M', 'Emniyet-Fatih', 41.0176, 28.9393], ['M', 'Topkapı-Ulubatlı', 41.0245, 28.9302],
+      ['M', 'Yenikapı', 41.0050, 28.9512], ['M', 'Kadıköy', 40.9905, 29.0225], ['M', 'Fıstıkağacı', 41.0283, 29.0280], ['M', 'Bağlarbaşı', 41.0215, 29.0353], ['M', 'Altunizade', 41.0222, 29.0456], ['M', 'Üsküdar', 41.0262, 29.0146],
+      ['R', 'Sirkeci', 41.0152, 28.9768], ['R', 'Üsküdar', 41.0254, 29.0156], ['R', 'Ayrılık Çeşmesi', 41.0002, 29.0301], ['R', 'Yenikapı', 41.0044, 28.9524], ['R', 'Söğütlüçeşme', 40.9912, 29.0375], ['R', 'Kazlıçeşme', 40.9925, 28.9178],
+      ['F', 'Kabataş', 41.0340, 28.9920], ['F', 'Taksim', 41.0366, 28.9866], ['T', 'Karaköy', 41.0227, 28.9744], ['T', 'Beyoğlu', 41.0277, 28.9741]];
+    const stations = [], taken = [];
+    const spot = (tx, tz, maxD, rad, off) => { let best = null, bd = maxD; for (const r of R) { const code = r.w[0]; if (r.bridge || code < 2 || code > 7 || code === 5) continue; const P = r.pts, n = P.length, hw0 = r.w[1] / 2; if (Math.abs(P[0][0] - tx) > 1200 || Math.abs(P[0][1] - tz) > 1200) continue;
+        for (let k = 2; k < n - 2; k++) { const d0 = Math.hypot(P[k][0] - tx, P[k][1] - tz); if (d0 > bd + 12) continue; const a = P[k - 1], b = P[k + 1]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const hw = r.hw ? r.hw[k] : hw0;
+          for (const sd of [1, -1]) { const x = P[k][0] - dz * sd * (hw + off), z = P[k][1] + dx * sd * (hw + off), d = Math.hypot(x - tx, z - tz); if (d >= bd || !free(x, z, rad) || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 14)) continue; let ok = true; for (const e of [-rad, rad]) if (!free(x + dx * e, z + dz * e, rad * 0.6)) ok = false; if (!ok) continue; bd = d; best = { x, z, yaw: Math.atan2(dz * sd, -dx * sd) }; } } }
+      return best; };
+    for (const [t, name, la, lo] of ST) { const tx = (lo - LON0) * KXc, tz = -(la - LAT0) * KZc; if (tx < GX0 + 60 || tz < GZ0 + 60 || tx > GX0 + (NX - 1) * STEP - 60 || tz > GZ0 + (NZ - 1) * STEP - 60) continue; const b = spot(tx, tz, 170, 2.4, 2.9); if (!b) continue; taken.push([b.x, b.z]); stations.push({ t, n: name, x: +b.x.toFixed(1), z: +b.z.toFixed(1), yaw: +b.yaw.toFixed(3), d: Math.round(Math.hypot(b.x - tx, b.z - tz)) }); }
+    // benzinlik + tamirci: ana yol kenarında 28 × 15 m boş, düz arsa; birbirinden en az 1,3 km uzak
+    const fuel = [], cand = [];
+    R.forEach((r, ri) => { const code = r.w[0]; if (r.bridge || code < 1 || code > 3) return; const P = r.pts, n = P.length, hw0 = r.w[1] / 2;
+      for (let k = 6; k < n - 6; k += 4) { const a = P[k - 1], b = P[k + 1]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const hw = r.hw ? r.hw[k] : hw0, sd = 1, cx = P[k][0] - dz * sd * (hw + 10.5), cz = P[k][1] + dx * sd * (hw + 10.5);
+        if (Math.hypot(P[k + 5][0] - P[k - 5][0], P[k + 5][1] - P[k - 5][1]) < 48) continue; // yol düz olmalı
+        let ok = true, h0 = 1e9, h1 = -1e9; for (let u = -14; u <= 14 && ok; u += 3.5) for (let v = -8.5; v <= 10.8; v += 3.2) { const x = cx + dx * u - dz * sd * v, z = cz + dz * u + dx * sd * v; if (isWater(x, z) || inBuilding(x, z) || lmAt(x, z, 1) || SP.rings.some((ring) => pip(ring, x, z))) { ok = false; break; } if (v > -6) { const o = roadNear(x, z, 7); if (o && o[0] < o[1] + 1.2) { ok = false; break; } } const h = sampleF(x, z); h0 = Math.min(h0, h); h1 = Math.max(h1, h); }
+        if (!ok || h1 - h0 > 1.3 || h0 < 0.6) continue; if (WSR.some((q) => cx > q[0] - 140 && cx < q[2] + 140 && cz > q[1] - 140 && cz < q[3] + 140)) continue; // cami, kilise yanına benzinlik konmaz
+        if (shoreOut.piers.some((q) => Math.hypot(q.x - cx, q.z - cz) < 300) || [[630, -1455], [-100, 1850], [-1000, 1500], [-560, 670], [3780, 3500], [2850, -255], [4000, -2650], [2300, -2050], [-330, 119], [0, 800], [1812, -1722], [-400, -236], [82, 1655]].some(([a, b]) => Math.hypot(a - cx, b - cz) < 450)) continue; // iskele ve meydanlara da
+        cand.push([hsh(ri, k), cx, cz, Math.atan2(dz * sd, -dx * sd), code]); } });
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const c of cand) { if (fuel.length >= 16) break; if (fuel.some((f) => Math.hypot(f.x - c[1], f.z - c[2]) < 1300) || stations.some((q) => Math.hypot(q.x - c[1], q.z - c[2]) < 40)) continue; fuel.push({ x: +c[1].toFixed(1), z: +c[2].toFixed(1), yaw: +c[3].toFixed(3) }); }
+    // benzinlik arsasındaki mobilya ve ağaçlar kalkar
+    { const inLot = (x, z) => fuel.some((f) => { const dx = x - f.x, dz = z - f.z, c = Math.cos(f.yaw), s2 = Math.sin(f.yaw), u = dx * c - dz * s2, v = dx * s2 + dz * c; return Math.abs(u) < 15 && v > -11.5 && v < 11.5; }); let w = 0, rem = 0; for (let i = 0; i < F.length; i += 5) { if (inLot(F[i + 1] / 10, F[i + 2] / 10)) { rem++; continue; } for (let q = 0; q < 5; q++) F[w++] = F[i + q]; } F.length = w; cityLots.push(inLot); void rem; for (let i = lampsOut.length - 1; i >= 0; i--) if (inLot(lampsOut[i][0], lampsOut[i][1])) lampsOut.splice(i, 1); }
+    fs.writeFileSync(`${OUT}/citylife.json`, JSON.stringify({ note: 'istasyon girişleri (t: M metro, R Marmaray, T Tünel, F füniküler; yerler yaklaşık, en yakın kaldırıma oturtuldu) ve benzinlik+tamirci arsaları (yön: yola bakan)', stations, fuel }));
+    log(`şehir hayatı: ${stations.length}/${ST.length} istasyon girişi (yerinden en çok ${Math.max(0, ...stations.map((q) => q.d))} m kaydı), ${fuel.length} benzinlik (${cand.length} uygun arsadan); tezgâh ${cnt[7] || 0}, seyyar satıcı ${cnt[8] || 0}`); }
+  fs.writeFileSync(`${OUT}/furniture.json`, JSON.stringify({ note: '[tür, x*10, z*10, yön*100, çeşit] beşlileri. Türler: 0 çöp kutusu, 1 durak, 2 bank, 3 saksı, 4 reklam panosu, 5 büfe, 6 levha, 7 çarşı tezgâhı, 8 seyyar satıcı arabası', items: F }));
   audit.mobilya = cnt; log(`sokak mobilyası: ${F.length / 5} parça ${JSON.stringify(cnt)}`); }
 fs.writeFileSync(`${OUT}/roads.json`, JSON.stringify({ note: 'OSM (c) OpenStreetMap contributors, ODbL. v2: yol ekseni (köprülerde 5 m noktalar + güverte yüksekliği). [kod, genişlik, şerit, tekyön, köprü, xz..., (köprü y... | 0), (yarı genişlikler)]', codes: world.codes, ways: roadsOut, names, trams: world.trams, lamps: lampsOut, parts: partsOut }));
 log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`);
@@ -1019,7 +1065,7 @@ log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`)
 {
   const inG = (t) => t[0] > GX0 + 5 && t[1] > GZ0 + 5 && t[0] < GX0 + (NX - 1) * STEP - 5 && t[1] < GZ0 + (NZ - 1) * STEP - 5;
   const T0 = [...scene.trees, ...bjk.trees, ...asia.trees.filter(inG)]; let tSea = 0, tRoad = 0, tBld = 0;
-  const T = T0.filter((t) => { if (isWater(t[0], t[1]) || (SD[Math.round((t[1] - GZ0) / STEP) * NX + Math.round((t[0] - GX0) / STEP)] ?? 99) < 1.5) { tSea++; return false; } const nr = roadNear(t[0], t[1], 12); if (nr && nr[0] < nr[1] + 0.6) { tRoad++; return false; } if (inBuilding(t[0], t[1]) || lmAt(t[0], t[1], 1)) { tBld++; return false; } return true; });
+  const T = T0.filter((t) => { if (isWater(t[0], t[1]) || (SD[Math.round((t[1] - GZ0) / STEP) * NX + Math.round((t[0] - GX0) / STEP)] ?? 99) < 1.5) { tSea++; return false; } const nr = roadNear(t[0], t[1], 12); if (nr && nr[0] < nr[1] + 0.6) { tRoad++; return false; } if (inBuilding(t[0], t[1]) || lmAt(t[0], t[1], 1) || cityLots.some((f) => f(t[0], t[1]))) { tBld++; return false; } return true; });
   audit.agaclar = { toplam: T0.length, denizdeVeyaRihtimda: tSea, yolda: tRoad, binaIcinde: tBld, kalan: T.length };
   const buf = Buffer.alloc(T.length * 10);
   T.forEach((t, i) => { buf.writeFloatLE(t[0], i * 10); buf.writeFloatLE(t[1], i * 10 + 4); buf.writeUInt8(Math.min(255, Math.round((t[2] ?? 1) * 100)), i * 10 + 8); buf.writeUInt8(t[3] ?? 0, i * 10 + 9); });

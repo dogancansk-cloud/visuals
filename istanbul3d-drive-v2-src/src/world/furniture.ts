@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PropHit } from '../game/car';
+import { standGeom, bake } from '../game/people';
 
 function col(g: THREE.BufferGeometry, hex: string) {
   if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -13,6 +14,38 @@ const pole = (r: number, h: number, x: number, z: number, hex: string, y0 = 0) =
 /** +z'ye bakan ince disk (levha yüzü) */
 const disc = (r: number, seg: number, y: number, z: number, hex: string, rot = 0) => col(new THREE.CylinderGeometry(r, r, 0.03, seg).rotateY(rot).rotateX(Math.PI / 2).translate(0, y, z), hex);
 const M = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts)!;
+const ball = (r: number, x: number, y: number, z: number, hex: string, sy = 1) => col(new THREE.IcosahedronGeometry(r, 0).scale(1, sy, 1).translate(x, y, z), hex);
+/** ayakta figür (gömlek rengi, pantolon rengi); yönü: yerel +z'ye bakar */
+const fig = (shirt: string, pants: string, x: number, z: number, yaw = 0) => { let g = bake(standGeom(pants), shirt); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k); g.clearGroups(); return g.rotateY(yaw).translate(x, 0, z); };
+/** çizgili tente: n şerit, iki renk */
+const awning = (w: number, d: number, y: number, a: string, b: string, n = 6) => Array.from({ length: n }, (_, i) => box(w / n, 0.05, d, -w / 2 + (i + 0.5) * (w / n), y, 0.1, i % 2 ? a : b));
+const STALL_AW: [string, string][] = [['#2f7d4a', '#f2efe6'], ['#2f6f9f', '#f2efe6'], ['#b3261e', '#f2efe6'], ['#d8a23a', '#f2efe6']];
+/** çarşı tezgâhı: 0 manav, 1 balıkçı, 2 baharat-lokum, 3 hediyelik */
+function stallGeom(v: number) {
+  const [a, b] = STALL_AW[v], p: THREE.BufferGeometry[] = [box(2.3, 0.08, 1.0, 0, 0.86, 0, '#8a5a33'), box(2.3, 0.5, 0.04, 0, 0.58, 0.5, a), ...[[-1.1, -0.45], [1.1, -0.45], [-1.1, 0.45], [1.1, 0.45]].map(([x, z]) => pole(0.035, 0.84, x, z, '#5a4632')),
+    ...[[-1.15, -0.55], [1.15, -0.55], [-1.15, 0.75], [1.15, 0.75]].map(([x, z]) => pole(0.03, 2.3, x, z, '#4a4d52')), ...awning(2.5, 1.6, 2.32, a, b), fig(['#c0392b', '#2e6f9e', '#3d8b5f', '#6a4c93'][v], '#30343c', 0.5, -0.85)];
+  if (v === 0) { const C = ['#e8891c', '#c8302a', '#6aa53a', '#f0c330']; for (let i = 0; i < 4; i++) { const x = -0.84 + i * 0.56; p.push(box(0.5, 0.16, 0.78, x, 0.98, 0, '#b08a5a')); for (let k = 0; k < 6; k++) p.push(ball(0.1, x - 0.12 + (k % 2) * 0.24, 1.1 + (k > 3 ? 0.1 : 0), -0.24 + (k % 3) * 0.24, C[i])); } }
+  else if (v === 1) { p.push(box(2.1, 0.1, 0.84, 0, 0.95, 0, '#dfeef5')); for (let i = 0; i < 9; i++) p.push(box(0.36, 0.05, 0.1, -0.8 + (i % 5) * 0.4, 1.03, -0.2 + Math.floor(i / 5) * 0.34, i % 3 ? '#9aa7b0' : '#d58b84')); p.push(ball(0.07, 0.9, 1.06, 0.3, '#f0c330'), ball(0.07, -0.95, 1.06, 0.28, '#f0c330')); }
+  else if (v === 2) { const C = ['#c8302a', '#e0a020', '#8a4a22', '#d0652a', '#6a8a2a', '#e8c9a0']; for (let i = 0; i < 6; i++) p.push(col(new THREE.ConeGeometry(0.16, 0.3, 8).translate(-0.9 + i * 0.36, 1.05, 0.18), C[i]), box(0.3, 0.1, 0.3, -0.9 + i * 0.36, 0.95, -0.25, i % 2 ? '#e9a6b8' : '#f3ead8')); }
+  else { const C = ['#c8302a', '#2f6f9f', '#e0a020', '#3d8b5f', '#6a4c93', '#f2efe6']; for (let i = 0; i < 6; i++) p.push(box(0.3, 0.62, 0.02, -0.9 + i * 0.36, 1.95, 0.84, C[i])); for (let i = 0; i < 5; i++) p.push(col(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10).rotateX(Math.PI / 2).translate(-0.8 + i * 0.4, 1.02, 0.3), '#1d5fb4'), ball(0.1, -0.8 + i * 0.4, 1.0, -0.15, i % 2 ? '#d8a23a' : '#b3261e', 0.7)); }
+  return M(p);
+}
+/** seyyar satıcı: 0 kestaneci, 1 mısırcı, 2 midyeci, 3 çay ocağı */
+function cartGeom(v: number) {
+  const p: THREE.BufferGeometry[] = [], wheel = (x: number, z: number) => col(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 12).rotateX(Math.PI / 2).translate(x, 0.26, z), '#2a2c30');
+  const umbrella = (hex: string) => [pole(0.025, 2.3, 0, -0.1, '#4a4d52'), col(new THREE.ConeGeometry(1.05, 0.36, 8).translate(0, 2.42, -0.1), hex)];
+  if (v === 0) { p.push(box(1.15, 0.5, 0.72, 0, 0.78, 0, '#a8281e'), box(1.2, 0.05, 0.78, 0, 1.05, 0, '#3a3d42'), wheel(-0.45, 0.4), wheel(0.45, 0.4), wheel(-0.45, -0.4), wheel(0.45, -0.4), col(new THREE.CylinderGeometry(0.2, 0.16, 0.22, 8).translate(0.32, 1.18, 0), '#2a2c30'), ...umbrella('#b3261e'));
+    for (let i = 0; i < 9; i++) p.push(ball(0.05, -0.38 + (i % 3) * 0.12, 1.11 + (i > 5 ? 0.05 : 0), -0.14 + Math.floor(i / 3) * 0.12, i % 2 ? '#5a3a22' : '#7a4a26')); p.push(fig('#e9e4d2', '#4a5568', 0, -0.8)); }
+  else if (v === 1) { p.push(box(1.2, 0.5, 0.74, 0, 0.78, 0, '#f1c21b'), box(1.25, 0.05, 0.8, 0, 1.05, 0, '#f6f4ee'), box(0.7, 0.4, 0.6, -0.2, 1.28, 0, '#cfe3ea'), wheel(-0.45, 0.4), wheel(0.45, 0.4), wheel(-0.45, -0.4), wheel(0.45, -0.4), col(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 10).translate(0.38, 1.2, 0), '#9aa0a6'), ...umbrella('#f0c330'));
+    for (let i = 0; i < 5; i++) p.push(col(new THREE.CylinderGeometry(0.035, 0.03, 0.2, 6).rotateZ(Math.PI / 2).translate(-0.2, 1.14 + (i % 2) * 0.07, -0.2 + i * 0.1), '#f0c330')); p.push(fig('#f1ede4', '#30343c', 0, -0.8)); }
+  else if (v === 2) { p.push(pole(0.02, 0.95, -0.3, -0.25, '#4a4d52'), pole(0.02, 0.95, 0.3, -0.25, '#4a4d52'), pole(0.02, 0.95, -0.3, 0.25, '#4a4d52'), pole(0.02, 0.95, 0.3, 0.25, '#4a4d52'), col(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 14).translate(0, 0.98, 0), '#b8bcc0'));
+    for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 0.12 + (i % 3) * 0.12; p.push(ball(0.05, Math.cos(a) * r, 1.04, Math.sin(a) * r, '#1b1d22', 0.6)); } for (let i = 0; i < 3; i++) p.push(ball(0.045, Math.cos(i * 2.1) * 0.38, 1.05, Math.sin(i * 2.1) * 0.38, '#f0c330')); p.push(fig('#2e6f9e', '#30343c', 0, -0.62)); }
+  else { p.push(box(1.5, 0.95, 0.62, 0, 0.48, 0, '#8a5a33'), box(1.6, 0.05, 0.72, 0, 0.98, 0, '#5a4632'), col(new THREE.CylinderGeometry(0.15, 0.17, 0.36, 10).translate(-0.4, 1.18, 0), '#c9a24a'), col(new THREE.CylinderGeometry(0.08, 0.1, 0.16, 8).translate(-0.4, 1.44, 0), '#e8e2d2'), ...awning(1.9, 1.3, 2.2, '#b3261e', '#f2efe6', 5), pole(0.03, 2.2, -0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, 0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, -0.9, 0.7, '#4a4d52'), pole(0.03, 2.2, 0.9, 0.7, '#4a4d52'));
+    for (let i = 0; i < 5; i++) p.push(col(new THREE.CylinderGeometry(0.028, 0.02, 0.08, 6).translate(0.05 + i * 0.13, 1.05, 0.12), '#9c2a1c')); for (const x of [-0.6, 0.6]) p.push(col(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8).translate(x, 0.21, 1.05), '#6a4c2a')); p.push(fig('#3d8b5f', '#30343c', 0.3, -0.75)); }
+  return M(p);
+}
+/** durakta bekleyenler (üç çeşit) */
+const WAIT = [[['#c0392b', '#30343c', -1.2, 0.15, 0.3]], [['#2e6f9e', '#4a5568', 0.9, 0.2, -0.2], ['#e9e4d2', '#30343c', 1.5, 0.35, 0.4]], [['#3d8b5f', '#30343c', -0.3, 0.3, 0], ['#d8a23a', '#4a5568', 0.5, 0.1, 0.5], ['#6a4c93', '#30343c', 2.9, 0.4, -0.6]]] as [string, string, number, number, number][][];
 
 // hepsi +z yönüne (yola) bakar, taban y = 0
 const GEOM = {
@@ -56,6 +89,7 @@ const KIOSK = ['#efe6d2', '#d6e3ec'].map((c) => new THREE.Color(c));
 const HITSPEC: Record<number, [number, boolean, number, number, number[]]> = {
   0: [0.3, false, 0.05, 1.5, [0]], 1: [0.8, true, 0, 0, [-1.5, 0, 1.5]], 2: [0.5, false, 0.16, 4, [-0.5, 0.5]], 3: [0.55, false, 0.22, 5, [0]],
   4: [0.3, true, 0, 0, [-0.45, 0.45]], 5: [1.2, true, 0, 0, [-0.6, 0.6]], 6: [0.2, false, 0.04, 2, [0]],
+  7: [0.8, false, 0.2, 4, [-0.6, 0.6]], 8: [0.6, false, 0.14, 3, [0]], // tezgâh ve seyyar satıcı devrilir
 };
 export class Furniture {
   readonly group = new THREE.Group();
@@ -79,6 +113,8 @@ export class Furniture {
     for (let v = 0; v < 4; v++) add('6' + v, (GEOM as Record<string, () => THREE.BufferGeometry>)['sign' + v](), Math.round(110 * big), false);
     this.adMat = new THREE.MeshLambertMaterial({ map: adTexture(), emissive: 0xffffff, emissiveIntensity: 0 }); this.adMat.emissiveMap = this.adMat.map;
     for (let v = 0; v < 4; v++) add('a' + v, adGeom(v), Math.round(16 * big), false, this.adMat);
+    for (let v = 0; v < 4; v++) { add('7' + v, stallGeom(v), Math.round(70 * big), true); add('8' + v, cartGeom(v), Math.round(40 * big), true); }
+    for (let v = 0; v < 3; v++) add('w' + v, M(WAIT[v].map(([sh, pa, x, z, yaw]) => fig(sh, pa, x, z, yaw))), Math.round(26 * big), false);
   }
   /** gece: reklam panoları ışıklı */
   night(n: number) { this.adMat.emissiveIntensity = n * 0.75; }
@@ -110,6 +146,8 @@ export class Furniture {
         if (type === 6) put('6' + v, x, y, z, yaw);
         else if (type === 4) { put('4', x, y, z, yaw); put('a' + v, x, y, z, yaw); }
         else if (type === 5) put('5', x, y, z, yaw, KIOSK[v % 2]);
+        else if (type === 7 || type === 8) put(String(type) + (v & 3), x, y, z, yaw);
+        else if (type === 1) { put('1', x, y, z, yaw); if (!fall) put('w' + (v % 3), x, y, z, yaw); }
         else put(String(type), x, y, z, yaw);
       }
     }

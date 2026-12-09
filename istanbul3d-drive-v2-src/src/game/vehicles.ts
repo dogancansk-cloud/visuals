@@ -87,6 +87,14 @@ export function motoGeom() {
   return finish(parts);
 }
 /** tramvay vagonu (9,4 m): beyaz gövde, kırmızı şerit, koyu cam bandı; uçlar daralır */
+/** İstiklal'in nostaljik tramvayı: tek vagon, altı kırmızı üstü krem, fenerli çatı, iki ucu açık sahanlık */
+export function nostalgicTramGeom() {
+  const L = 3.9, RED = new THREE.Color('#b3221c'), DARK = new THREE.Color('#5c1512'), ROOF = new THREE.Color('#d9d2bd');
+  const parts = [shell(L, 1.08, 0.36, [[-L, 2.75], [-L + 0.45, 2.98], [L - 0.45, 2.98], [L, 2.75]], 16, 7, [1.5, 2.35], { low: RED, roof: ROOF, stripe: [1.34, 1.5, CREAM], every: 2 }, 0.14)];
+  for (const s of [-1, 1]) parts.push(boxp(1.9, 0.95, 0.06, 0, 0.86, s * L, RED), boxp(1.7, 0.9, 0.05, 0, 1.95, s * (L - 0.02), GLASS), boxp(0.22, 0.22, 0.06, 0, 0.8, s * (L + 0.04), s > 0 ? HEAD : TAIL), boxp(2.0, 0.1, 0.5, 0, 0.36, s * (L + 0.2), DARK));
+  parts.push(boxp(1.1, 0.22, 5.6, 0, 3.08, 0, ROOF), boxp(1.14, 0.1, 5.7, 0, 3.02, 0, GLASS), boxp(0.05, 0.05, 3.4, 0, 3.6, -0.9, DARK), boxp(0.06, 0.5, 0.06, 0, 3.35, 0.8, DARK)); // fenerli çatı ve akım çubuğu
+  return finish(parts);
+}
 export function tramCarGeom() {
   const L = 4.7, RED = new THREE.Color('#c23a2c'), GREY = new THREE.Color('#8f959c');
   const parts = [shell(L, 1.22, 0.32, [[-L, 3.1], [-L + 0.5, 3.3], [L - 0.5, 3.3], [L, 3.1]], 20, 9, [1.4, 2.6], { low: CREAM, roof: GREY, stripe: [1.02, 1.4, RED], every: 4 }, 0.16)];
