@@ -21,7 +21,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16212c;color:#f1e4c3;
 #logo{font-size:15px;letter-spacing:3px;font-weight:bold;color:#f1e4c3;text-shadow:0 2px 0 #1a120b;opacity:.9;padding-top:6px}
 #logo small{font-size:10px;letter-spacing:1px;opacity:.7;font-weight:normal}
 .pill{background:#3f2b1c;border:2px solid #20140c;box-shadow:inset 0 1px 0 #6a4a30;border-radius:6px}
-#status{padding:6px 12px;font-size:13px;text-align:center;max-width:46vw}
+#res{display:flex;gap:10px;padding:5px 10px;font-size:13px;align-items:center}
+#res .r{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#res canvas{width:18px;height:18px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
+#res .cap{opacity:.6;font-size:10px}
+#res .full b{color:#ffb3a6}
+#sbx{pointer-events:auto;overflow:hidden}
+#sbx button{all:unset;padding:6px 10px;font:bold 14px Georgia,serif;color:#b89c72;cursor:pointer;touch-action:manipulation}
+#sbx button.on{background:#d9b860;color:#2a1a10}
+#hint{display:none;padding:4px 10px;font-size:12px}
+#hint.show{display:block}
 #tr{display:flex;gap:6px;align-items:flex-start}
 #found{padding:6px 10px;font-size:12px;white-space:nowrap}
 #lang{display:flex;pointer-events:auto;overflow:hidden}
@@ -43,12 +52,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16212c;color:#f1e4c3;
 #dock button canvas{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
 #dock button.on{background:#d9b860;color:#2a1a10;box-shadow:inset 0 1px 0 #f4dc98,inset 0 -2px 0 #a8832f}
 #dock button.demo.on{background:#b5483a;color:#fff1e6;box-shadow:inset 0 1px 0 #d87a6a,inset 0 -2px 0 #7a2a22}
+#dock button .tx{display:flex;flex-direction:column;gap:1px}
+#dock button .ct{display:flex;align-items:center;gap:2px;font-size:11px;opacity:.95}
+#dock button .ct canvas{width:12px;height:12px}
+#dock button .ct canvas:not(:first-child){margin-left:5px}
+#dock button .ct.poor{color:#ffb3a6}
+#dock button.on .ct.poor{color:#8a2a1e}
 #card{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));top:max(52px,calc(env(safe-area-inset-top) + 46px));
   width:220px;padding:10px;box-sizing:border-box}
 #card.open{display:block}
 #card .hd{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:bold}
 #card canvas{width:40px;height:40px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
 #card p{margin:8px 0 10px;font-size:13px;line-height:1.35;color:#e6d6b0}
+#card p#cstat{margin-top:-4px;color:#ffd98a}
+#card p#cstat:empty{display:none}
 #card .bt{display:flex;gap:6px;justify-content:flex-end}
 #card button{all:unset;padding:6px 12px;font:13px Georgia,serif;border:2px solid #20140c;border-radius:5px;background:#5a3f29;color:#f1e4c3;
   box-shadow:inset 0 1px 0 #8a6644;cursor:pointer;touch-action:manipulation}
@@ -56,27 +73,31 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16212c;color:#f1e4c3;
 #rot{display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(92px,calc(env(safe-area-inset-top) + 86px));
   padding:5px 10px;font-size:12px;opacity:.85;pointer-events:none;white-space:nowrap}
 @media (max-width:600px){
-  #dock button{flex-direction:column;justify-content:center;gap:1px;min-width:62px;height:62px;padding:0 4px;font-size:11px}
+  #dock button{flex-direction:column;justify-content:center;gap:1px;min-width:62px;height:74px;padding:0 4px;font-size:11px}
+  #dock button .tx{align-items:center}
+  #top{flex-wrap:wrap}
+  #res{order:3;width:100%;box-sizing:border-box;justify-content:center;gap:7px;font-size:12px;padding:5px 6px}
   #bar,#sub{gap:4px;padding:5px}
-  #status{font-size:12px;padding:5px 8px}
   #logo{font-size:12px;letter-spacing:2px}
   #found{font-size:11px;padding:6px 7px}
 }
+@media (max-width:800px){#logo{display:none}}
+@media (max-width:700px){#res .cap{display:none}}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:block}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="top">
-  <div id="logo">ISONBURG <small>0.2</small></div>
-  <div id="status" class="pill"></div>
-  <div id="tr"><div id="found" class="pill"></div><div id="lang" class="pill"><button data-l="tr">TR</button><button data-l="en">EN</button></div></div>
+  <div id="logo">ISONBURG <small>0.3</small></div>
+  <div id="res" class="pill"></div>
+  <div id="tr"><div id="found" class="pill"></div><div id="sbx" class="pill"><button id="sbxb">&#8734;</button></div><div id="lang" class="pill"><button data-l="tr">TR</button><button data-l="en">EN</button></div></div>
 </div>
 <div id="toast"></div>
 <div id="rot" class="pill"></div>
-<div id="card" class="pill"><div class="hd"><span id="cico"></span><span id="cname"></span></div><p id="cdesc"></p>
+<div id="card" class="pill"><div class="hd"><span id="cico"></span><span id="cname"></span></div><p id="cdesc"></p><p id="cstat"></p>
   <div class="bt"><button id="cdemo" class="demo"></button><button id="cclose"></button></div></div>
-<div id="dock"><div id="sub" class="pill"></div><div id="bar" class="pill"></div></div>
+<div id="dock"><div id="hint" class="pill"></div><div id="sub" class="pill"></div><div id="bar" class="pill"></div></div>
 <script>
 (function(){
 'use strict';
@@ -92,11 +113,16 @@ var START_REVEAL=10;
 /* ---------- binalar ---------- */
 // s: kapladığı kare; flat: yassı; rev: sisi açma yarıçapı; near: yanında olması gereken zemin; sand: kuma da kurulur
 var DEF={
-  house:{s:1,rev:7}, well:{s:1,rev:5},
-  wood:{s:1,rev:6}, field:{s:2,flat:true,rev:6}, quarry:{s:1,rev:6,near:T.ROCK}, fisher:{s:1,rev:6,near:T.WATER,sand:true},
-  market:{s:2,rev:7}, store:{s:1,rev:6},
-  tower:{s:1,rev:12}, wall:{s:1,rev:3}
+  house:{s:1,rev:7,cost:{wood:5},pop:2}, well:{s:1,rev:5,cost:{stone:5}},
+  wood:{s:1,rev:6,cost:{wood:5},job:'wood'}, field:{s:2,flat:true,rev:6,cost:{wood:3},job:'wheat'},
+  quarry:{s:1,rev:6,near:T.ROCK,cost:{wood:8},job:'stone'}, fisher:{s:1,rev:6,near:T.WATER,sand:true,cost:{wood:6},job:'fish'},
+  market:{s:2,rev:7,cost:{wood:10,stone:5}}, store:{s:1,rev:6,cost:{wood:10},cap:1},
+  tower:{s:1,rev:12,cost:{stone:15}}, wall:{s:1,rev:3,cost:{stone:2}}
 };
+// kaba sayılar: ekonomi en son ayar paneliyle dengelenecek
+var RES=['wood','stone','wheat','fish','gold'];
+var RULES={start:{wood:40,stone:10,wheat:0,fish:0,gold:0},baseCap:50,storeCap:100,refund:0.5,
+  speed:1.7,workTime:3.5,marketGold:2,errandChance:0.2,gameSpeed:1};
 var CATS=[['home',['house','well']],['prod',['wood','field','quarry','fisher']],['trade',['market','store']],['def',['tower','wall']]];
 
 /* ---------- dil ---------- */
@@ -105,7 +131,7 @@ var TXT={
       home:'Konut',prod:'Üretim',trade:'Ticaret',def:'Savunma',demolish:'Yık',close:'Kapat',found:'Keşif',
       d_house:'Köylüler burada yaşar.',d_well:'Çevredeki evlere su sağlar.',d_wood:'Yakındaki ormandan odun keser.',d_field:'Buğday yetiştirir.',
       d_quarry:'Kayalıktan taş çıkarır. Kayalığın yanına kurulur.',d_fisher:'Balık tutar. Su kenarına kurulur.',
-      d_market:'Köylüler burada alışveriş yapar, altın kazanılır.',d_store:'Kaynakları saklar.',
+      d_market:'Köylüler buradan yiyecek alır; her satış altın kazandırır.',d_store:'Her kaynağın depo sınırını artırır.',
       d_tower:'Çevreyi gözetler, sisi uzaktan açar. İleride haydutlara ok atacak.',d_wall:'Haydutların yolunu keser.',
       s_none:'Bir bina seç ya da haritayı keşfet',s_build:'Yerleştirmek için bir kareye dokun',s_demo:'Yıkmak için bir binaya dokun',
       e_grass:'Sadece çime kurulabilir',e_occ:'Burası dolu',e_out:'Harita dışı',e_nob:'Burada bina yok',e_fog:'Önce burayı keşfet',
@@ -116,12 +142,15 @@ var TXT={
       p_wreck:'Batık Tekne',t_wreck:'Gövdesinde silik bir yazı: “Boğaz Taksi”. Buraya nasıl geldiğini kimse bilmiyor.',
       p_cave:'Mağara Ağzı',t_cave:'İçeriden serin bir hava ve damla sesi geliyor. Dibi görünmüyor.',
       p_hermit:'Keşiş Kulübesi',t_hermit:'Ocak hâlâ sıcak ama içeride kimse yok. Masada yarım bir harita var.',
+      e_poor:'Yeterli kaynak yok',sbx_on:'Sınırsız kaynak açık',sbx_off:'Sınırsız kaynak kapalı',full:'Depo dolu',
+      c_pop:'Sakin',c_worker:'İşçi çalışıyor',c_made:'Üretilen',c_cap:'Depo sınırı +100',c_sold:'Satış',c_visit:'Su alan',
+      i_nowork:'İşçi yok. Boşta köylü olması için ev kur.',i_nores_wood:'Yakında orman yok.',i_nores:'Yakında kaynak yok.',
       rot:'Telefonu yan çevirirsen daha rahat oynanır'},
   en:{house:'House',well:'Well',wood:'Woodcutter',field:'Field',quarry:'Quarry',fisher:'Fisher',market:'Market',store:'Storehouse',tower:'Tower',wall:'Wall',
       home:'Homes',prod:'Production',trade:'Trade',def:'Defence',demolish:'Demolish',close:'Close',found:'Found',
       d_house:'Villagers live here.',d_well:'Provides water to nearby homes.',d_wood:'Cuts wood from the nearby forest.',d_field:'Grows wheat.',
       d_quarry:'Cuts stone. Must be built next to rocks.',d_fisher:'Catches fish. Must be built next to water.',
-      d_market:'Villagers trade here and you earn gold.',d_store:'Stores resources.',
+      d_market:'Villagers buy food here; every sale earns gold.',d_store:'Raises the storage limit of every resource.',
       d_tower:'Watches the land and clears fog far around. Will shoot bandits later.',d_wall:'Blocks the path of bandits.',
       s_none:'Pick a building or explore the map',s_build:'Tap a tile to place it',s_demo:'Tap a building to demolish it',
       e_grass:'Can only build on grass',e_occ:'This spot is taken',e_out:'Outside the map',e_nob:'No building here',e_fog:'Explore this area first',
@@ -132,6 +161,9 @@ var TXT={
       p_wreck:'Shipwreck',t_wreck:'Faded letters on the hull: “Boğaz Taksi”. Nobody knows how it got here.',
       p_cave:'Cave Mouth',t_cave:'Cool air and the sound of dripping water. You cannot see the bottom.',
       p_hermit:'Hermit\'s Hut',t_hermit:'The hearth is still warm, but nobody is home. Half a map lies on the table.',
+      e_poor:'Not enough resources',sbx_on:'Unlimited resources on',sbx_off:'Unlimited resources off',full:'Storage full',
+      c_pop:'Residents',c_worker:'Worker on duty',c_made:'Produced',c_cap:'Storage limit +100',c_sold:'Sales',c_visit:'Water trips',
+      i_nowork:'No worker. Build houses to get free villagers.',i_nores_wood:'No forest nearby.',i_nores:'No resource nearby.',
       rot:'Turn your phone sideways for a better view'}
 };
 var lang='tr';
@@ -519,6 +551,24 @@ function makeSprites(){
     R(g,2,2,9,5,'#b9c0c8'); R(g,2,6,9,1,'#7c838d'); R(g,2,2,9,1,'#dfe4e9');
   });
 
+  // kaynak simgeleri
+  spr('i_wood',12,12,0,0,0,function(g){ R(g,2,6,8,3,'#8a5631'); R(g,2,6,2,3,'#e6c08c'); R(g,3,3,7,3,'#9a6a3e'); R(g,3,3,2,3,'#f0d2a0'); R(g,5,7,4,1,'#6e4526'); R(g,6,4,3,1,'#7a4a28'); });
+  spr('i_stone',12,12,0,0,0,function(g){ R(g,2,5,8,5,'#8b9099'); R(g,2,5,8,1,'#c3c7cd'); R(g,2,9,8,1,'#676d77'); R(g,4,2,5,3,'#a2a8b0'); R(g,4,2,5,1,'#cfd4da'); });
+  spr('i_wheat',12,12,0,0,0,function(g){ R(g,6,3,1,8,'#b98a2a'); R(g,5,1,2,2,'#f2d46a'); R(g,3,3,3,2,'#f2d46a'); R(g,7,4,3,2,'#e0b744'); R(g,3,6,3,2,'#e0b744'); R(g,7,7,3,2,'#c79a2e'); });
+  spr('i_fish',12,12,0,0,0,function(g){ R(g,2,4,6,4,'#6aa6de'); R(g,3,3,4,1,'#6aa6de'); R(g,3,8,4,1,'#6aa6de'); R(g,8,5,1,2,'#6aa6de'); R(g,9,3,2,6,'#3f6fb0'); R(g,3,5,1,1,'#14161a'); R(g,3,7,5,1,'#d4e4ee'); });
+  spr('i_gold',12,12,0,0,0,function(g){ R(g,4,2,4,8,'#e0b744'); R(g,2,4,8,4,'#e0b744'); R(g,3,3,6,6,'#e0b744'); R(g,4,4,2,1,'#f4dc98'); R(g,4,4,1,3,'#f4dc98'); R(g,7,5,1,4,'#a8832f'); R(g,5,8,3,1,'#a8832f'); });
+  spr('i_people',12,12,0,0,0,function(g){ R(g,4,1,4,2,'#6e4526'); R(g,4,3,4,3,'#f0c9a0'); R(g,2,7,8,4,'#a0714a'); R(g,3,6,6,1,'#a0714a'); R(g,2,7,1,4,'#85592f'); });
+  // köylülerin taşıdığı yükler
+  spr('c_wood',8,5,0,0,0,function(g){ R(g,1,1,6,3,'#8a5631'); R(g,1,1,1,3,'#e6c08c'); R(g,3,2,3,1,'#6e4526'); });
+  spr('c_stone',6,6,0,0,0,function(g){ R(g,1,1,4,4,'#9aa0a8'); R(g,1,1,4,1,'#cfd4da'); R(g,1,4,4,1,'#676d77'); });
+  spr('c_wheat',6,7,0,0,0,function(g){ R(g,1,1,4,3,'#f2d46a'); R(g,1,3,4,1,'#e0b744'); R(g,2,4,2,2,'#c79a2e'); });
+  spr('c_fish',8,5,0,0,0,function(g){ R(g,1,1,4,3,'#6aa6de'); R(g,5,2,1,1,'#6aa6de'); R(g,6,1,1,3,'#3f6fb0'); R(g,2,2,1,1,'#14161a'); R(g,2,3,3,1,'#d4e4ee'); });
+  spr('c_gold',6,6,0,0,0,function(g){ R(g,2,1,2,4,'#e0b744'); R(g,1,2,4,2,'#e0b744'); R(g,2,2,1,1,'#f4dc98'); });
+  spr('c_bucket',6,6,0,0,0,function(g){ R(g,1,2,4,3,'#8a5631'); R(g,1,2,4,1,'#6aa6de'); R(g,2,1,2,1,'#5b3b23'); });
+  spr('c_sack',6,7,0,0,0,function(g){ R(g,1,2,4,4,'#d9c9a0'); R(g,2,1,2,1,'#b9a57c'); R(g,1,5,4,1,'#b9a57c'); });
+  // sorun işareti
+  spr('emark',5,9,2,0,0,function(g){ R(g,2,1,1,4,'#ff6a55'); R(g,2,6,1,2,'#ff6a55'); },[60,16,10]);
+
   // sis kareleri
   ['#1b2835','#1d2b39'].forEach(function(col,i){ var c=mk(32,16); diamond(c.getContext('2d'),16,0,16,col); SPR['fog'+i]={c:c}; });
   (function(){ var c=mk(32,16); diamond(c.getContext('2d'),16,0,16,'rgba(24,36,48,0.62)'); SPR.fog2={c:c}; })();
@@ -588,6 +638,235 @@ var hover=null, flash=null;
 var cam={x:0,y:N*HH,z:2.5};
 var dirty=true, animUntil=0;
 
+/* ---------- kaynaklar ---------- */
+var res={wood:0,stone:0,wheat:0,fish:0,gold:0}, cap=50, sandbox=false, floats=[];
+function resetRes(){ RES.forEach(function(k){ res[k]=RULES.start[k]; }); }
+function afford(t){ if(sandbox) return true; var c=DEF[t].cost; for(var k in c) if(res[k]<c[k]) return false; return true; }
+function pay(t){ if(sandbox) return; var c=DEF[t].cost; for(var k in c) res[k]-=c[k]; updateBar(); }
+function refund(t){ if(sandbox) return; var c=DEF[t].cost; for(var k in c) res[k]+=Math.floor(c[k]*RULES.refund); updateBar(); }
+function addFloat(fx,fy,txt,icon,bad){ floats.push({fx:fx,fy:fy,txt:txt,icon:icon,bad:bad,t0:performance.now()}); if(floats.length>40) floats.shift(); }
+function gain(k,n,b){
+  var s=DEF[b.t].s, fx=b.x+s/2, fy=b.y+s/2;
+  if(k!=='gold'&&res[k]>=cap){ addFloat(fx,fy,tx('full'),null,true); return false; }
+  res[k]=(k==='gold')?res[k]+n:Math.min(cap,res[k]+n);
+  addFloat(fx,fy,'+'+n,k,false); updateBar(); return true;
+}
+
+/* ---------- köylüler ---------- */
+var villagers=[], walk=new Uint8Array(N*N), jobT=0;
+var bfsPrev=new Int32Array(N*N), bfsStamp=new Uint32Array(N*N), bfsQ=new Int32Array(N*N), bfsGen=0;
+var DIRS=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
+function recalcWalk(){
+  for(var i=0;i<N*N;i++){
+    var t=map[i], ok=(t===T.GRASS||t===T.SAND||t===T.FOREST)&&explored[i]&&!poiMap[i];
+    if(ok&&occ[i]) ok=!!DEF[buildings[occ[i]-1].t].flat;
+    walk[i]=ok?1:0;
+  }
+}
+// en yakın uygun kareleri bulur (genişlik öncelikli arama); yol için hemen ardından pathTo çağrılır
+function bfs(sx,sy,pred,want){
+  if(sx<0||sy<0||sx>=N||sy>=N) return [];
+  bfsGen++; var h=0,t=0,out=[],s=sy*N+sx; bfsStamp[s]=bfsGen; bfsPrev[s]=-1; bfsQ[t++]=s;
+  while(h<t){
+    var c=bfsQ[h++], cx=c%N, cy=(c/N)|0;
+    if((walk[c]||c===s)&&pred(cx,cy,c)){ out.push(c); if(out.length>=want) break; }
+    for(var k=0;k<8;k++){
+      var nx=cx+DIRS[k][0], ny=cy+DIRS[k][1];
+      if(nx<0||ny<0||nx>=N||ny>=N) continue;
+      var ni=ny*N+nx; if(bfsStamp[ni]===bfsGen||!walk[ni]) continue;
+      if(k>3&&(!walk[cy*N+nx]||!walk[ny*N+cx])) continue;
+      bfsStamp[ni]=bfsGen; bfsPrev[ni]=c; bfsQ[t++]=ni;
+    }
+  }
+  return out;
+}
+function pathTo(idx){ var p=[]; while(idx!==-1){ p.push(idx); idx=bfsPrev[idx]; } p.reverse(); return p; }
+function adjPred(b){
+  var s=DEF[b.t].s;
+  return function(x,y){ if(x<b.x-1||x>b.x+s||y<b.y-1||y>b.y+s) return false; return (x>=b.x&&x<b.x+s)!==(y>=b.y&&y<b.y+s); };
+}
+function doorTile(b){
+  var s=DEF[b.t].s, best=-1, bs=-1, x, y;
+  for(y=b.y-1;y<=b.y+s;y++)for(x=b.x-1;x<=b.x+s;x++){
+    if((x>=b.x&&x<b.x+s)===(y>=b.y&&y<b.y+s)) continue;
+    if(x<0||y<0||x>=N||y>=N||!walk[y*N+x]) continue;
+    if(x+y>bs){ bs=x+y; best=y*N+x; }
+  }
+  return best;
+}
+function gatherPred(b){
+  var cx=b.x, cy=b.y;
+  if(b.t==='field') return function(x,y){ return x>=cx&&x<cx+2&&y>=cy&&y<cy+2; };
+  if(b.t==='wood') return function(x,y,i){ return map[i]===T.FOREST&&Math.abs(x-cx)<=7&&Math.abs(y-cy)<=7; };
+  var need=(b.t==='quarry')?T.ROCK:T.WATER;
+  return function(x,y){ return Math.abs(x-cx)<=3&&Math.abs(y-cy)<=3&&(tileAt(x-1,y)===need||tileAt(x+1,y)===need||tileAt(x,y-1)===need||tileAt(x,y+1)===need); };
+}
+function spawnFor(b,loaded){
+  var n=DEF[b.t].pop||0;
+  for(var i=0;i<n;i++) villagers.push({home:b,job:null,x:b.x+0.5,y:b.y+0.5,hidden:true,state:'rest',t:loaded?Math.random()*3:0.7+i*1.3,
+    hair:(Math.random()*4)|0,ph:Math.random()*4,face:1,carry:null,path:null,pi:0});
+  if(n) updateBar();
+}
+function removeResidents(b){
+  for(var i=villagers.length-1;i>=0;i--){
+    var v=villagers[i]; if(v.home!==b) continue;
+    v.dead=true; if(v.job&&v.job.worker===v) v.job.worker=null;
+    villagers.splice(i,1);
+  }
+}
+function go(v,pred,arr,want){
+  var f=bfs(Math.floor(v.x),Math.floor(v.y),pred,want||1);
+  if(!f.length) return false;
+  v.path=pathTo(f[(Math.random()*f.length)|0]); v.pi=1; v.pred=pred; v.arr=arr; v.state='walk';
+  return true;
+}
+function fail(v){ v.carry=null; v.path=null; v.hidden=true; v.state='rest'; v.t=3; }
+function goHome(v){ if(!go(v,adjPred(v.home),'home')) fail(v); }
+function nearest(type,v){
+  var best=null, bd=1e9;
+  for(var i=0;i<buildings.length;i++){ var b=buildings[i]; if(b.t!==type) continue; var d=Math.hypot(b.x-v.x,b.y-v.y); if(d<bd){ bd=d; best=b; } }
+  return (bd<=40)?best:null;
+}
+function startGather(v){
+  var j=v.job;
+  if(go(v,gatherPred(j),'gather',j.t==='field'?4:5)){ j.nores=false; return true; }
+  j.nores=true; return false;
+}
+function errand(v){
+  var m=nearest('market',v), w=nearest('well',v), opts=['wander'];
+  if(m) opts.push('market','market'); if(w) opts.push('well');
+  var o=opts[(Math.random()*opts.length)|0];
+  if(o==='market'&&go(v,adjPred(m),'market')){ v.target=m; return; }
+  if(o==='well'&&go(v,adjPred(w),'well')){ v.target=w; return; }
+  var hx=v.home.x, hy=v.home.y;
+  if(go(v,function(x,y){ return Math.abs(x-hx)<=7&&Math.abs(y-hy)<=7&&Math.random()<0.05; },'idle')) return;
+  fail(v);
+}
+function decide(v){
+  if(v.job&&v.job.dead) v.job=null;
+  if(v.job&&!v.breakNow&&startGather(v)) return;
+  v.breakNow=false;
+  errand(v);
+}
+function arrive(v){
+  var a=v.arr; v.path=null;
+  if(a==='gather'){ v.state='work'; v.t=RULES.workTime*(0.8+Math.random()*0.4); }
+  else if(a==='deliver'){
+    var j=v.job, kind=v.carry; v.carry=null;
+    if(j&&!j.dead&&kind){ gain(kind,1,j); j.made=(j.made||0)+1; }
+    if(Math.random()<RULES.errandChance) v.breakNow=true;
+    decide(v);
+  }
+  else if(a==='market'||a==='well'){ v.state='wait'; v.t=1.5; v.waitFor=a; }
+  else if(a==='idle'){ v.state='wait'; v.t=1+Math.random()*2; v.waitFor='idle'; }
+  else{ v.carry=null; v.hidden=true; v.state='rest'; v.t=v.job?1+Math.random():2+Math.random()*4; }
+}
+function afterWork(v){
+  var j=v.job;
+  if(!j||j.dead){ v.job=null; decide(v); return; }
+  v.carry=DEF[j.t].job;
+  if(!go(v,adjPred(j),'deliver')) fail(v);
+}
+function afterWait(v){
+  var b=v.target;
+  if(v.waitFor==='market'&&b&&!b.dead){
+    var f=(res.wheat>=res.fish)?'wheat':'fish';
+    if(res[f]>0){ res[f]--; gain('gold',RULES.marketGold,b); b.sold=(b.sold||0)+1; v.carry='sack'; }
+  }else if(v.waitFor==='well'&&b&&!b.dead){ b.visits=(b.visits||0)+1; v.carry='bucket'; }
+  v.target=null; goHome(v);
+}
+function stepV(v,dt){
+  var rem=RULES.speed*dt;
+  while(rem>0&&v.pi<v.path.length){
+    var n=v.path[v.pi];
+    if(!walk[n]){ if(!go(v,v.pred,v.arr)) fail(v); return; }
+    var dx=(n%N)+0.5-v.x, dy=((n/N)|0)+0.5-v.y, d=Math.hypot(dx,dy);
+    if(Math.abs(dx-dy)>0.01) v.face=(dx-dy)>0?1:-1;
+    if(d<=rem){ v.x+=dx; v.y+=dy; v.pi++; rem-=d; }
+    else{ v.x+=dx/d*rem; v.y+=dy/d*rem; rem=0; }
+  }
+  if(v.pi>=v.path.length) arrive(v);
+}
+function assignJobs(){
+  for(var i=0;i<buildings.length;i++){
+    var b=buildings[i]; if(!DEF[b.t].job) continue;
+    if(b.worker&&(b.worker.dead||b.worker.job!==b)) b.worker=null;
+    if(!b.worker){
+      var best=null, bd=1e9;
+      for(var k=0;k<villagers.length;k++){ var v=villagers[k]; if(v.job) continue; var d=Math.hypot(v.home.x-b.x,v.home.y-b.y); if(d<bd){ bd=d; best=v; } }
+      if(best){ best.job=b; b.worker=best; if(best.state==='rest') best.t=Math.min(best.t,0.4); }
+    }
+    b.issue=!b.worker?'i_nowork':(b.nores?'i_nores':null);
+  }
+}
+function sim(dt){
+  jobT-=dt;
+  if(jobT<=0){ jobT=0.5; assignJobs(); if(cardSel&&cardSel.b) document.getElementById('cstat').textContent=cardStat(cardSel.b); }
+  for(var i=0;i<villagers.length;i++){
+    var v=villagers[i];
+    if(v.state==='rest'){
+      v.t-=dt;
+      if(v.t<=0){ var a=doorTile(v.home); if(a<0){ v.t=3; } else { v.x=(a%N)+0.5; v.y=((a/N)|0)+0.5; v.hidden=false; decide(v); } }
+    }
+    else if(v.state==='walk') stepV(v,dt);
+    else if(v.state==='work'){ v.t-=dt; if(v.t<=0) afterWork(v); }
+    else if(v.state==='wait'){ v.t-=dt; if(v.t<=0) afterWait(v); }
+  }
+}
+// köylü görselleri: işe göre giysi rengi, 3 yürüme karesi
+var VLOOK={none:['#a0714a',null],wood:['#b5483a',null],wheat:['#7f9a4a','#e3c468'],stone:['#7d838c','#4f545d'],fish:['#3f6fb0','#2f5690']};
+var HAIR=['#3a2616','#6e4526','#c79a62','#1f1a16'], vCache={};
+function vspr(v){
+  var j=(v.job&&!v.job.dead)?DEF[v.job.t].job:'none', key=j+v.hair;
+  if(vCache[key]) return vCache[key];
+  var lk=VLOOK[j], fr=[];
+  for(var f=0;f<3;f++){
+    var c=mk(9,13), g=c.getContext('2d');
+    R(g,3,1,3,2,lk[1]||HAIR[v.hair]); if(lk[1]) R(g,2,2,5,1,lk[1]);
+    R(g,3,3,3,2,'#f0c9a0');
+    R(g,2,5,5,4,lk[0]); R(g,1,5,1,3,lk[0]); R(g,7,5,1,3,lk[0]); R(g,1,8,1,1,'#f0c9a0'); R(g,7,8,1,1,'#f0c9a0');
+    R(g,2,8,5,1,'#5b3b23');
+    R(g,2,9,2,(f===1)?2:3,'#4a3a2a'); R(g,5,9,2,(f===2)?2:3,'#4a3a2a');
+    outline(c,42,28,20); fr.push(c);
+  }
+  return (vCache[key]=fr);
+}
+var visV=[];
+function collectV(L,Tp,Rr,B){
+  visV.length=0;
+  for(var i=0;i<villagers.length;i++){
+    var v=villagers[i]; if(v.hidden) continue;
+    var tx0=Math.floor(v.x), ty0=Math.floor(v.y);
+    if(tx0<0||ty0<0||tx0>=N||ty0>=N||!explored[ty0*N+tx0]) continue;
+    var wx=(v.x-v.y)*HW, wy=(v.x+v.y)*HH;
+    if(wx<L-12||wx>Rr+12||wy<Tp-4||wy>B+20) continue;
+    v.k=v.x+v.y-1; visV.push(v);
+  }
+  visV.sort(function(a,b){ return a.k-b.k; });
+}
+function drawV(v,now){
+  var wx=Math.round((v.x-v.y)*HW), wy=Math.round((v.x+v.y)*HH), fr=0, bob=0;
+  if(v.state==='walk') fr=[1,0,2,0][Math.floor(now/130+v.ph)%4];
+  else if(v.state==='work'){ bob=Math.floor(now/220+v.ph)%2; fr=bob?1:0; }
+  ctx.fillStyle='rgba(20,30,20,0.35)'; ctx.fillRect(wx-3,wy-1,6,2);
+  ctx.drawImage(vspr(v)[fr],wx-4,wy-12+bob);
+  if(v.carry){ var c=SPR['c_'+v.carry].c; ctx.drawImage(c,wx-(c.width>>1)+v.face*3,wy-10-c.height+bob); }
+}
+function drawFloats(now){
+  ctx.font='bold 7px Georgia,serif'; ctx.textAlign='center'; ctx.lineJoin='round';
+  for(var i=floats.length-1;i>=0;i--){
+    var f=floats[i], a=(now-f.t0)/1400;
+    if(a>=1){ floats.splice(i,1); continue; }
+    var wx=(f.fx-f.fy)*HW, wy=(f.fx+f.fy)*HH-26-a*12;
+    var ic=f.icon?SPR['c_'+f.icon].c:null, tw=ctx.measureText(f.txt).width, off=ic?(ic.width+1)/2:0;
+    ctx.globalAlpha=a<0.7?1:(1-a)/0.3;
+    ctx.lineWidth=2; ctx.strokeStyle='rgba(30,18,10,0.9)'; ctx.strokeText(f.txt,wx+off,wy);
+    ctx.fillStyle=f.bad?'#ffb3a6':'#fff4c2'; ctx.fillText(f.txt,wx+off,wy);
+    if(ic) ctx.drawImage(ic,Math.round(wx+off-tw/2-ic.width-1),Math.round(wy-ic.height));
+  }
+  ctx.globalAlpha=1;
+}
+
 function paintFog(){
   if(!fogCv) fogCv=mk(ground.width,ground.height);
   var g=fogCv.getContext('2d'), x,y;
@@ -598,6 +877,7 @@ function paintFog(){
     for(var ay=-1;ay<=1&&!edge;ay++)for(var ax=-1;ax<=1;ax++){ var nx=x+ax, ny=y+ay; if(nx>=0&&ny>=0&&nx<N&&ny<N&&explored[ny*N+nx]){ edge=true; break; } }
     g.drawImage(SPR[edge?'fog2':('fog'+((x*3+y*5+((x*y)>>2))&1))].c,GX0+(x-y)*HW-16,GY0+(x+y)*HH);
   }
+  recalcWalk();
   dirty=true;
 }
 function reveal(cx,cy,r){
@@ -616,6 +896,9 @@ function rebuild(){
     else objs.push({x:b.x,y:b.y,d:b.x+b.y+(s===2?1.2:0.5),spr:SPR[b.t],jx:0,jy:0,b:b});
   }
   objs.sort(function(a,b){ return a.d-b.d||a.x-b.x; });
+  var st=0; for(i=0;i<buildings.length;i++) if(DEF[buildings[i].t].cap) st++;
+  cap=RULES.baseCap+st*RULES.storeCap;
+  recalcWalk(); updateBar();
   dirty=true;
 }
 function footprint(type,fx,fy){
@@ -654,7 +937,7 @@ function save(){
     localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,
       b:buildings.map(function(b){return [b.t,b.x,b.y];}),
       cam:[Math.round(cam.x),Math.round(cam.y),Math.round(cam.z*100)/100],
-      ex:packEx(), f:Object.keys(found)}));
+      ex:packEx(), f:Object.keys(found), r:res, sb:sandbox?1:0}));
   }catch(e){}
 }
 function load(){
@@ -670,9 +953,11 @@ function load(){
       var fp={x:e[1]|0,y:e[2]|0,s:DEF[e[0]].s};
       if(!hadEx&&tileAt(fp.x,fp.y)!==-1) reveal(fp.x,fp.y,DEF[e[0]].rev);
       if(check(fp,e[0])) continue;
-      buildings.push({t:e[0],x:fp.x,y:fp.y,born:0}); rebuild();
+      var nb={t:e[0],x:fp.x,y:fp.y,born:0}; buildings.push(nb); rebuild(); spawnFor(nb,true);
       reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[e[0]].rev);
     }
+    if(d.r&&typeof d.r==='object') RES.forEach(function(k){ var n=Number(d.r[k]); if(isFinite(n)&&n>=0) res[k]=Math.floor(n); });
+    sandbox=!!d.sb;
     if(Array.isArray(d.f)) d.f.forEach(function(k){ for(var j=0;j<pois.length;j++) if(pois[j].k===k) found[k]=1; });
     if(Array.isArray(d.cam)&&isFinite(d.cam[0])&&isFinite(d.cam[1])&&isFinite(d.cam[2])&&d.cam[2]>0){ cam.x=d.cam[0]; cam.y=d.cam[1]; cam.z=d.cam[2]; okCam=true; }
   }else reveal(N/2-0.5,N/2-0.5,START_REVEAL);
@@ -747,14 +1032,26 @@ function draw(now){
   }
 
   // ayakta duranlar (arkadan öne)
-  var bob=(tick&1);
+  var bob=(tick&1), vi=0;
+  collectV(L,Tp,Rr,B);
   for(i=0;i<objs.length;i++){
     var o=objs[i], ox=(o.x-o.y)*HW, oy=(o.x+o.y)*HH;
+    while(vi<visV.length&&visV[vi].k<o.d) drawV(visV[vi++],now);
     if(ox<L-48||ox>Rr+48||oy<Tp-24||oy>B+56) continue;
     if(!explored[o.y*N+o.x]) continue;
     drawSpr(o.spr,o.x,o.y,o.jx,o.jy,o.b?bounce(o.b,now):1);
     if(o.poi&&!found[o.poi.k]) ctx.drawImage(SPR.qmark.c,ox-3,oy-o.spr.oy+o.spr.top-11-bob);
   }
+  while(vi<visV.length) drawV(visV[vi++],now);
+
+  // sorunlu binaların üstünde ünlem
+  for(i=0;i<buildings.length;i++){
+    var ib=buildings[i]; if(!ib.issue) continue;
+    var ix=(ib.x-ib.y)*HW, iy=(ib.x+ib.y)*HH, isp=SPR[ib.t];
+    if(ix<L-20||ix>Rr+20||iy<Tp-20||iy>B+60) continue;
+    ctx.drawImage(SPR.emark.c,ix-2,iy-isp.oy+isp.top-11-bob);
+  }
+  drawFloats(now);
 
   // yerleştirme / yıkma gölgesi
   if(hover&&sel){
@@ -782,11 +1079,13 @@ function bounce(b,now){
   animUntil=Math.max(animUntil,now+50);
   return 1+0.28*Math.sin(t*Math.PI*2)*(1-t);
 }
-var lastTick=-1;
+var lastTick=-1, lastNow=0;
 function frame(now){
+  var dt=lastNow?Math.min(0.1,(now-lastNow)/1000):0; lastNow=now;
+  if(dt>0) sim(dt*RULES.gameSpeed);
   var tk=Math.floor(now/450);
   if(tk!==lastTick){ lastTick=tk; dirty=true; }
-  if(dirty||now<animUntil){ dirty=false; draw(now); }
+  if(dirty||now<animUntil||villagers.length||floats.length){ dirty=false; draw(now); }
   requestAnimationFrame(frame);
 }
 
@@ -799,6 +1098,8 @@ function toast(k,good){
 function demolish(b){
   var i=buildings.indexOf(b); if(i<0) return;
   buildings.splice(i,1); if(cardSel&&cardSel.b===b) cardSel=null;
+  b.dead=true; if(b.worker){ b.worker.job=null; b.worker=null; }
+  removeResidents(b); refund(b.t);
   rebuild(); save(); refreshUI();
 }
 function tap(p){
@@ -818,10 +1119,13 @@ function tap(p){
     demolish(buildings[did-1]); return;
   }
   var fp=footprint(sel,p.fx,p.fy), bad=check(fp,sel);
+  if(!bad&&!afford(sel)) bad='e_poor';
   if(bad){ if(bad!=='e_out') flash={x:fp.x,y:fp.y,s:fp.s,t0:now}; animUntil=now+500; toast(bad); return; }
-  buildings.push({t:sel,x:fp.x,y:fp.y,born:now}); animUntil=now+300;
+  pay(sel);
+  var nb={t:sel,x:fp.x,y:fp.y,born:now}; buildings.push(nb); animUntil=now+300;
   rebuild();
   if(reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[sel].rev)) paintFog();
+  spawnFor(nb,false);
   save();
 }
 
@@ -884,7 +1188,7 @@ cv.addEventListener('wheel',function(e){
 document.addEventListener('touchmove',function(e){ e.preventDefault(); },{passive:false});
 
 /* ---------- arayüz ---------- */
-var bar=document.getElementById('bar'), sub=document.getElementById('sub'), statusEl=document.getElementById('status');
+var bar=document.getElementById('bar'), sub=document.getElementById('sub'), hintEl=document.getElementById('hint'), resEls={};
 var card=document.getElementById('card'), catBtns={}, bldBtns={}, demoBtn=null, icons={};
 function icon(name){
   if(icons[name]) return icons[name];
@@ -895,13 +1199,52 @@ function icon(name){
   icons[name]=o; return o;
 }
 function iconCopy(name){ var s=icon(name), o=mk(s.width,s.height); o.getContext('2d').drawImage(s,0,0); return o; }
-function mkBtn(parent,iconName,cls,fn){
-  var b=document.createElement('button'), sp=document.createElement('span');
-  b.appendChild(iconCopy(iconName)); b.appendChild(sp); if(cls) b.className=cls;
+function mkBtn(parent,iconName,cls,fn,costOf){
+  var b=document.createElement('button'), box=document.createElement('span'), sp=document.createElement('span'), ct=null;
+  box.className='tx'; box.appendChild(sp);
+  if(costOf){
+    ct=document.createElement('span'); ct.className='ct'; var c=DEF[costOf].cost;
+    for(var k in c){ ct.appendChild(iconCopy('i_'+k)); ct.appendChild(document.createTextNode(c[k])); }
+    box.appendChild(ct);
+  }
+  b.appendChild(iconCopy(iconName)); b.appendChild(box); if(cls) b.className=cls;
   b.addEventListener('click',fn); parent.appendChild(b);
-  return {b:b,sp:sp};
+  return {b:b,sp:sp,ct:ct};
+}
+function buildBar(){
+  var el=document.getElementById('res');
+  RES.concat(['people']).forEach(function(k){
+    var s=document.createElement('span'), b=document.createElement('b'), c=document.createElement('span');
+    s.className='r'; c.className='cap'; s.appendChild(iconCopy('i_'+k)); s.appendChild(b); s.appendChild(c); el.appendChild(s);
+    resEls[k]={s:s,b:b,c:c};
+  });
+}
+function updateBar(){
+  if(!resEls.wood) return;
+  RES.forEach(function(k){
+    resEls[k].b.textContent=res[k];
+    if(k!=='gold'){ resEls[k].c.textContent='/'+cap; resEls[k].s.classList.toggle('full',res[k]>=cap); }
+  });
+  var pc=0; buildings.forEach(function(b){ pc+=DEF[b.t].pop||0; });
+  resEls.people.b.textContent=villagers.length; resEls.people.c.textContent='/'+pc;
+  for(var t in bldBtns) if(bldBtns[t].ct) bldBtns[t].ct.classList.toggle('poor',!afford(t));
+}
+function cardStat(b){
+  var d=DEF[b.t];
+  if(d.pop){ var n=0; villagers.forEach(function(v){ if(v.home===b) n++; }); return tx('c_pop')+': '+n+'/'+d.pop; }
+  if(d.job){
+    if(!b.worker) return tx('i_nowork');
+    if(b.nores) return tx(b.t==='wood'?'i_nores_wood':'i_nores');
+    return tx('c_worker')+' · '+tx('c_made')+': '+(b.made||0);
+  }
+  if(d.cap) return tx('c_cap');
+  if(b.t==='market') return tx('c_sold')+': '+(b.sold||0);
+  if(b.t==='well') return tx('c_visit')+': '+(b.visits||0);
+  return '';
 }
 function buildUI(){
+  buildBar();
+  document.getElementById('sbxb').addEventListener('click',function(){ sandbox=!sandbox; toast(sandbox?'sbx_on':'sbx_off',true); save(); refreshUI(); });
   CATS.forEach(function(c){
     catBtns[c[0]]=mkBtn(bar,c[1][0],'',function(){
       if(openCat===c[0]){ openCat=null; sel=null; } else { openCat=c[0]; sel=null; }
@@ -923,14 +1266,16 @@ function refreshUI(){
     sub.innerHTML=''; bldBtns={}; subCat=openCat;
     if(openCat) CATS.forEach(function(c){
       if(c[0]!==openCat) return;
-      c[1].forEach(function(t){ bldBtns[t]=mkBtn(sub,t,'',function(){ sel=(sel===t)?null:t; cardSel=null; hover=null; refreshUI(); dirty=true; }); });
+      c[1].forEach(function(t){ bldBtns[t]=mkBtn(sub,t,'',function(){ sel=(sel===t)?null:t; cardSel=null; hover=null; refreshUI(); dirty=true; },t); });
     });
   }
   sub.classList.toggle('open',!!openCat);
   for(k in catBtns){ catBtns[k].sp.textContent=tx(k); catBtns[k].b.classList.toggle('on',openCat===k); }
   for(k in bldBtns){ bldBtns[k].sp.textContent=tx(k); bldBtns[k].b.classList.toggle('on',sel===k); }
   demoBtn.sp.textContent=tx('demolish'); demoBtn.b.classList.toggle('on',sel==='demolish');
-  statusEl.textContent=tx(!sel?'s_none':(sel==='demolish'?'s_demo':'s_build'));
+  hintEl.textContent=sel?tx(sel==='demolish'?'s_demo':'s_build'):''; hintEl.classList.toggle('show',!!sel);
+  document.getElementById('sbxb').classList.toggle('on',sandbox);
+  updateBar();
   document.getElementById('found').textContent=tx('found')+' '+Object.keys(found).length+'/'+pois.length;
   document.getElementById('rot').textContent=tx('rot');
   Array.prototype.forEach.call(document.querySelectorAll('#lang button'),function(b){ b.classList.toggle('on',b.getAttribute('data-l')===lang); });
@@ -941,6 +1286,7 @@ function refreshUI(){
     ic.innerHTML=''; ic.appendChild(iconCopy(key));
     document.getElementById('cname').textContent=tx(cardSel.b?key:'p_'+key);
     document.getElementById('cdesc').textContent=tx((cardSel.b?'d_':'t_')+key);
+    document.getElementById('cstat').textContent=cardSel.b?cardStat(cardSel.b):'';
     document.getElementById('cdemo').style.display=cardSel.b?'':'none';
     document.getElementById('cdemo').textContent=tx('demolish');
     document.getElementById('cclose').textContent=tx('close');
@@ -952,6 +1298,7 @@ if(/[?&]reset\b/.test(location.search)){ try{ localStorage.removeItem(SAVE_KEY);
 genMap(); placePOIs(); makeSprites(); paintGround(); rebuild();
 resize();
 cam.z=Math.max(2,Math.min(3.5,Math.min(W,H)/160));
+resetRes();
 load(); clampCam(); paintFog();
 buildUI(); refreshUI();
 window.addEventListener('resize',resize);
@@ -963,7 +1310,10 @@ requestAnimationFrame(frame);
 // test için
 window.ISO={N:N,T:T,DEF:DEF,map:map,buildings:buildings,pois:pois,found:found,explored:explored,cam:cam,toScreen:toScreen,pick:pick,
   check:check,footprint:footprint,sel:function(){return sel;},card:function(){return cardSel;},redraw:function(){dirty=true;},
-  revealAll:function(){ explored.fill(1); paintFog(); }};
+  revealAll:function(){ explored.fill(1); paintFog(); },
+  res:res,villagers:villagers,RULES:RULES,walk:walk,cap:function(){return cap;},
+  sandbox:function(v){ if(v!==undefined){ sandbox=!!v; refreshUI(); } return sandbox; },
+  tick:function(sec){ for(var t=0;t<sec;t+=0.05) sim(0.05); updateBar(); dirty=true; }};
 })();
 </script>
 </body>
