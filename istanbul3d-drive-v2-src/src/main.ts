@@ -18,6 +18,7 @@ import { Traffic } from './game/traffic';
 import { Minimap } from './game/minimap';
 import { SkidFx } from './game/fx';
 import { Explore } from './game/explore';
+import { CarFerry, type Terminal } from './game/carferry';
 import { Sea } from './world/sea';
 import { Ferries } from './world/ferries';
 import { SeaTraffic } from './world/seatraffic';
@@ -92,8 +93,9 @@ async function main() {
   for (const w of roads.ways) { if (!w.bridge || !w.ys || w.code > 6) continue; for (let k = 3; k < w.pts.length / 2 - 1; k += 7) { const dx = w.pts[2 * k + 2] - w.pts[2 * k], dz = w.pts[2 * k + 3] - w.pts[2 * k + 1], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) bridgeLights.push(w.pts[2 * k] - dz / l * (w.width / 2 + 0.6) * s, w.ys[k] + 6.5, w.pts[2 * k + 1] + dx / l * (w.width / 2 + 0.6) * s); } }
   const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights); scene.add(props.group);
   const sea = new Sea(PHONE); scene.add(sea.mesh);
-  const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy())); scene.add(shore.group);
-  const ferries = new Ferries(G, shoreData.piers, roads.ways.filter((w) => w.bridge).map((w) => w.pts)); scene.add(ferries.group);
+  const cfTerms = (meta as unknown as { carferry?: Terminal[] }).carferry || []; // arabalı vapur iskeleleri
+  const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy()), cfTerms.map((q) => ({ x: q.x, z: q.z }))); scene.add(shore.group);
+  const ferries = new Ferries(G, shoreData.piers, roads.ways.filter((w) => w.bridge).map((w) => w.pts), CarFerry.blocked(cfTerms)); scene.add(ferries.group);
   const seaTraffic = new SeaTraffic(G, ferries.nav, shoreData.piers, Q.cars > 50 ? 1.3 : Q.cars > 30 ? 1 : 0.6); scene.add(seaTraffic.group);
   const furniture = new Furniture(furnData.items, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }, Q.cars > 50 ? 330 : Q.cars > 30 ? 260 : 190); scene.add(furniture.group);
   const env = new Env(scene, Q.shadows, Q.fog, PHONE);
@@ -108,6 +110,9 @@ async function main() {
   const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park);
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G);
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
+  const carFerry = new CarFerry(cfTerms, ferries, (x, z) => Math.max(G.H(x, z), shore.topAt(x, z))); scene.add(carFerry.group);
+  carFerry.onToast = toast; carFerry.onHorn = () => audio.ferryHorn(0.9);
+  $('b-ferry').onclick = () => { audio.start(); carFerry.board(car); };
   let shake = 0; // çarpınca kamera sarsılır
   car.onHit = (p) => { audio.bump(p); shake = Math.min(1, shake + 0.35 + p * 0.8); };
   const skid = new SkidFx(); scene.add(skid.group);
@@ -154,7 +159,7 @@ async function main() {
   const nextHour = () => { const h = env.hour; const nx = TIMES.find(([t]) => t > h + 0.4) || TIMES[0]; env.hour = nx[0]; timeIcon(); toast(`${nx[1]} · ${env.hourText()}`, 1100); };
   const nextCam = () => { camMode = (camMode + 1) % CAMS.length; toast(`Kamera: ${CAMS[camMode]}`, 900); };
   $('b-weather').onclick = nextWeather; $('b-time').onclick = nextHour; $('b-cam').onclick = nextCam;
-  $('b-reset').onclick = () => car.resetToRoad();
+  $('b-reset').onclick = () => { if (!carFerry.active) car.resetToRoad(); };
   // hata notu: o anın görüntüsü (yalnız 3B sahne, en çok 1280 px JPEG) + konum, saat, hava
   const notes = new Notes(() => {
     renderer.render(scene, camera); const src = renderer.domElement, k = Math.min(1, 1280 / src.width), c = document.createElement('canvas');
@@ -171,6 +176,8 @@ async function main() {
   $('minimap').onclick = () => $('minimap').classList.toggle('big');
   input.onKey = (k) => {
     if (k === 'n' && !notes.open) { notes.take(); return; }
+    if (k === 'e' || k === 'enter') { carFerry.board(car); return; }
+    if (carFerry.active) { if (k === 'c') nextCam(); else if (k === 't') nextHour(); else if (k === 'y') nextWeather(); return; } // vapurdayken yola dönülmez
     if (k === 'c') nextCam(); else if (k === 'r') car.resetToRoad(); else if (k === 't') nextHour(); else if (k === 'y') nextWeather(); else if (k === 'm') $('minimap').classList.toggle('big');
   };
   if (QS.get('hour')) env.hour = Number(QS.get('hour'));
@@ -197,7 +204,7 @@ async function main() {
 
   // ---------- kamera ----------
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false;
-  let camYaw = 0, camY = 0, camLookY = 0, camPull = 1, vSm = 0, laS = 0, shakeT = 0;
+  let camYaw = 0, camY = 0, camLookY = 0, camPull = 1, vSm = 0, laS = 0, shakeT = 0, ferryK = 0; const fV = new THREE.Vector3();
   const updateCamera = (dt: number) => {
     const [fx, fz] = car.rfwd; const v = car.speed; const cx = car.rx, cy = car.ry, cz = car.rz;
     let dist = 7.6, h = 2.7, look = 1.4;
@@ -226,6 +233,9 @@ async function main() {
       camLookY += (cy + look - camLookY) * (1 - Math.exp(-dt * 10));
       camLook.set(cx + fx * 4 + fz * laS, camLookY, cz + fz * 4 - fx * laS);
     }
+    // arabalı vapurda: kamera vapuru izler (takip kamerasından yumuşak geçiş)
+    ferryK = THREE.MathUtils.clamp(ferryK + (carFerry.active ? dt / 1.2 : -dt / 1.4), 0, 1);
+    if (ferryK > 0) { const k = ferryK * ferryK * (3 - 2 * ferryK), fc = carFerry.cam; camPos.lerp(fV.set(fc.x, fc.y, fc.z), k); camLook.lerp(fV.set(fc.lx, fc.ly, fc.lz), k); }
     camera.position.copy(camPos); camera.lookAt(camLook);
     // sarsıntı: çarpma (söner) + yol dışında hafif titreme (rastgele değil, dalgalı: görüntü kırpışmaz)
     shake *= Math.exp(-dt * 5); shakeT += dt; const sk = shake * 0.22 + car.offroad * Math.min(1, v / 10) * 0.02;
@@ -237,7 +247,8 @@ async function main() {
   let acc = 0, lastNow = 0, dtS = 1 / 60; const FIX = 1 / 120;
   const propHits: PropHit[] = []; let brokenT = 0, smokeT = 0; const dmgEl = $('dmg');
   let ftAvg = 16, adaptT = 0, lodT = 0, hudT = 0, t = 0, raiseT = 0, prCeil = 9;
-  const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street');
+  const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street'), ferryBtn = $('b-ferry');
+  const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, horn: false };
   const frame = (now: number) => {
     // kare süresi: ekranın yenileme zamanından alınır ve hafifçe süzülür (ölçüm titremesi görüntüye yansımasın); gerçek takılmada ham değer kullanılır
     const dtRaw = Math.min(0.1, lastNow ? Math.max(0.001, (now - lastNow) / 1000) : 1 / 60); lastNow = now;
@@ -247,9 +258,11 @@ async function main() {
     acc += dt; let n = 0; const obstacles = trams.obstacles.length ? traffic.obstacles.concat(trams.obstacles) : traffic.obstacles;
     // yol kenarı nesneleri (mobilya, ağaç, direk): arabanın çevresindekiler
     propHits.length = 0; furniture.query(car.x, car.z, propHits); props.query(car.x, car.z, propHits);
-    while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
-    if (n === 12) acc = 0;
-    car.wet = env.wet; car.interp(Math.min(1, acc / FIX));
+    const riding = carFerry.update(dt, t, car), ctl = riding ? IDLE : input.c; // vapurdayken araba vapurun elinde: fizik durur
+    if (riding) { acc = 0; if (carFerry.phase === 'sail') env.hour = (env.hour + dt * (14 / 60) / 24) % 24; } // yol gerçekte 20 dakika sürer: saat de ilerler
+    else { while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
+      if (n === 12) acc = 0; car.interp(Math.min(1, acc / FIX)); }
+    car.wet = env.wet;
     if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs]); wallsDirty = false; }
     signals.update(dt, car);
     trams.update(dt, car.x, car.z); traffic.blockers = trams.carPos; traffic.update(dt, car, env.night); gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
@@ -261,7 +274,7 @@ async function main() {
     }
     env.update(dt, camera.position, car.obj.position.set(car.rx, car.ry, car.rz));
     sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); shore.update(car.x, car.z, t); shore.night(env.night);
-    car.sync(input.c, env.night, dt); scene.environmentIntensity = 1 - 0.8 * env.night;
+    car.sync(ctl, env.night, dt); scene.environmentIntensity = 1 - 0.8 * env.night;
     { // lastik izi ve duman: arka tekerlekler kayarken
       const [fx, fz] = car.fwd, rx = -fz, rz = fx, amt = car.airborne ? 0 : THREE.MathUtils.clamp((car.slip - 3.2) / 5, 0, 1) * Math.min(1, car.speed / 5);
       const wl = [car.x - fx * 1.36 - rx * 0.8, 0, car.z - fz * 1.36 - rz * 0.8], wr = [car.x - fx * 1.36 + rx * 0.8, 0, car.z - fz * 1.36 + rz * 0.8];
@@ -280,12 +293,13 @@ async function main() {
     // dünya parçaları (her karede biraz)
     lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); }
     roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t;
-    audio.update({ rpm: car.rpm, throttle: input.c.throttle, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
+    audio.update({ rpm: car.rpm, throttle: ctl.throttle, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {
       hudT = 0; { const dm = Math.round(car.damage); if (dm > 0) { dmgEl.hidden = false; dmgEl.textContent = `🔧 ${dm}%`; dmgEl.classList.toggle('bad', dm >= 70); } else dmgEl.hidden = true; }
       kmh.textContent = String(Math.round(car.speed * 3.6)); gearEl.textContent = car.vLong < -0.5 ? 'G' : String(car.gear); clockEl.textContent = env.hourText(); timeIcon();
-      minimap.draw(car, null, [], traffic, explore.markers);
-      const nr = roads.nearest(car.x, car.z, 12, undefined, car.y); streetEl.textContent = nr?.w.name || '';
+      minimap.draw(car, null, [], traffic, explore.markers, carFerry.pins);
+      const nr = roads.nearest(car.x, car.z, 12, undefined, car.y); streetEl.textContent = carFerry.active ? carFerry.label : nr?.w.name || '';
+      { const pr = carFerry.prompt; if (ferryBtn.hidden !== !pr) ferryBtn.hidden = !pr; if (pr && ferryBtn.dataset.t !== pr.label) { ferryBtn.dataset.t = pr.label; ferryBtn.firstChild!.textContent = pr.label; } }
     }
     renderer.render(scene, camera);
     // telefon akıcılığı: kare süresine göre çözünürlük
@@ -298,7 +312,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { carFerry, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

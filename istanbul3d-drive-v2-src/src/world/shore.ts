@@ -48,7 +48,9 @@ export class Shore {
   private top = new Map<number, number>(); // rıhtım üstü yüksekliği, 2.5 m'lik hücrelerde (araba rıhtımın üstünde gider)
   /** (x, z) rıhtımın üstündeyse yüzey yüksekliği, değilse -Infinity */
   topAt(x: number, z: number) { return this.top.get(Math.floor(x / 2.5) * 100003 + Math.floor(z / 2.5)) ?? -Infinity; }
-  constructor(data: ShoreData, private G: Ground, aniso = 4) {
+  /** clear: rıhtımda boş kalacak yerler (arabalı vapur iskeleleri): bank, baba, bağlı tekne konmaz */
+  constructor(data: ShoreData, private G: Ground, aniso = 4, clear: { x: number; z: number }[] = []) {
+    const free = (x: number, z: number, r: number) => !clear.some((c) => Math.hypot(c.x - x, c.z - z) < r);
     this.piers = data.piers;
     const mat = new THREE.MeshLambertMaterial({ map: stoneTexture(aniso), vertexColors: true, side: THREE.DoubleSide });
     const H = (x: number, z: number) => G.H(x, z);
@@ -90,9 +92,9 @@ export class Shore {
           for (const [ex, ez] of [[0, 0], [1.25, 0], [0, 1.25], [-1.25, 0], [0, -1.25]]) { const key = Math.floor((x + ex) / 2.5) * 100003 + Math.floor((z + ez) / 2.5); if (v + 1.3 < QW && (this.top.get(key) ?? -1e9) < yy) this.top.set(key, yy); }
         }
         // babalar (15 m'de bir) ve arada bir bağlı tekne
-        if (i % 9 === 5 && !data.piers.some((p) => Math.hypot(p.x - P[2 * i], p.z - P[2 * i + 1]) < 26)) this.benches.push(P[2 * i] + O[2 * i] * (QW - 3.4), A.y, P[2 * i + 1] + O[2 * i + 1] * (QW - 3.4), Math.atan2(O[2 * i], O[2 * i + 1])); // denize bakan bank
-        if (i % 3 === 0) this.bollards.push(A.mid[0] - O[2 * i] * 0.45, A.y, A.mid[2] - O[2 * i + 1] * 0.45, 0);
-        if (rnd() < 0.045 && !data.piers.some((p) => Math.hypot(p.x - P[2 * i], p.z - P[2 * i + 1]) < 70) && G.kindAt(P[2 * i] + O[2 * i] * (QW + 14), P[2 * i + 1] + O[2 * i + 1] * (QW + 14)) === 1)
+        if (i % 9 === 5 && free(P[2 * i], P[2 * i + 1], 22) && !data.piers.some((p) => Math.hypot(p.x - P[2 * i], p.z - P[2 * i + 1]) < 26)) this.benches.push(P[2 * i] + O[2 * i] * (QW - 3.4), A.y, P[2 * i + 1] + O[2 * i + 1] * (QW - 3.4), Math.atan2(O[2 * i], O[2 * i + 1])); // denize bakan bank
+        if (i % 3 === 0 && free(P[2 * i], P[2 * i + 1], 9)) this.bollards.push(A.mid[0] - O[2 * i] * 0.45, A.y, A.mid[2] - O[2 * i + 1] * 0.45, 0);
+        if (rnd() < 0.045 && free(P[2 * i], P[2 * i + 1], 80) && !data.piers.some((p) => Math.hypot(p.x - P[2 * i], p.z - P[2 * i + 1]) < 70) && G.kindAt(P[2 * i] + O[2 * i] * (QW + 14), P[2 * i + 1] + O[2 * i + 1] * (QW + 14)) === 1)
           this.boats.push(P[2 * i] + O[2 * i] * (QW + 1.9), 0, P[2 * i + 1] + O[2 * i + 1] * (QW + 1.9), Math.atan2(-O[2 * i + 1], O[2 * i]) + (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.2);
         if (++cnt >= 60) flush();
       }

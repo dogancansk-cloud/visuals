@@ -26,7 +26,7 @@ export class Minimap {
     }
     this.ctx = cv.getContext('2d')!;
   }
-  draw(car: { x: number; z: number; yaw: number }, target: { x: number; z: number } | null, route: number[], traffic: { dots(): number[][] }, marks: { x: number; z: number; found: boolean; name: string }[] = []) {
+  draw(car: { x: number; z: number; yaw: number }, target: { x: number; z: number } | null, route: number[], traffic: { dots(): number[][] }, marks: { x: number; z: number; found: boolean; name: string }[] = [], pins: { x: number; z: number; icon: string; name: string }[] = []) {
     const cv = this.cv, c = this.ctx, big = cv.classList.contains('big');
     const size = big ? 600 : 300; if (cv.width !== size) { cv.width = cv.height = size; }
     const zoom = big ? 0.5 : 1.15; // ekran pikseli / arka plan pikseli
@@ -46,6 +46,12 @@ export class Minimap {
       c.font = `bold ${big ? 20 : 15}px system-ui, sans-serif`; c.lineWidth = 3; c.strokeStyle = '#1b1e24'; c.fillStyle = m.found ? '#ffd84a' : '#ffffff';
       const t = m.found ? '★' : '?'; c.strokeText(t, 0, 0); c.fillText(t, 0, 0);
       if (big && m.found) { c.font = '12px system-ui, sans-serif'; c.strokeText(m.name, 0, 16); c.fillStyle = '#fff'; c.fillText(m.name, 0, 16); }
+      c.restore();
+    }
+    for (const m of pins) { // iskele gibi sabit işaretler
+      const [a, b] = P(m.x, m.z); c.save(); c.translate(a, b); if (!big) c.rotate(-(Math.PI + car.yaw)); c.scale(1 / zoom, 1 / zoom);
+      c.fillStyle = '#14324f'; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, big ? 12 : 10, 0, Math.PI * 2); c.fill(); c.stroke(); c.font = `${big ? 15 : 13}px system-ui, sans-serif`; c.fillStyle = '#fff'; c.fillText(m.icon, 0, 1);
+      if (big) { c.font = '12px system-ui, sans-serif'; c.lineWidth = 3; c.strokeStyle = '#1b1e24'; c.strokeText(m.name, 0, 22); c.fillText(m.name, 0, 22); }
       c.restore();
     }
     if (target) { const [a, b] = P(target.x, target.z); c.fillStyle = '#ffd84a'; c.strokeStyle = '#1b1e24'; c.lineWidth = 2 / zoom; c.beginPath(); c.arc(a, b, 7 / zoom, 0, Math.PI * 2); c.fill(); c.stroke(); }

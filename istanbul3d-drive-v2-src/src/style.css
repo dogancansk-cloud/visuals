@@ -118,3 +118,11 @@ body.touch #card { bottom: auto; top: 22%; }
 #notes .nitem { display: grid; grid-template-columns: 22px 96px 1fr 32px; gap: 8px; align-items: center; background: #23272f; border-radius: 8px; padding: 6px; font-size: 14px; }
 #notes .nitem img { width: 96px; height: 54px; object-fit: cover; border-radius: 5px; } #notes .nitem small { color: #9aa; font-size: 12px; }
 #notes .nitem button { background: none; border: 0; color: #e66; font-size: 17px; } #notes .nempty, #notes .nhint { color: #9aa; font-size: 13px; margin: 0; }
+
+/* arabalı vapur: iskelede çıkan düğme */
+#b-ferry { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 22; padding: 11px 20px; font-size: 17px; font-weight: 800; color: #14324f; background: #ffd84a; border: 2px solid #fff; border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.45); white-space: nowrap; animation: ferrypulse 1.6s ease-in-out infinite; }
+#b-ferry[hidden] { display: none; }
+#b-ferry small { display: block; font-weight: 600; font-size: 11px; opacity: .7; margin-top: 2px; }
+body.touch #b-ferry small { display: none; }
+@keyframes ferrypulse { 50% { box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 7px rgba(255,216,74,.28); } }
+@media (max-width: 700px) { #b-ferry { font-size: 15px; padding: 10px 16px; top: 41%; } } /* telefonda keşif kartı üstte çıkar: düğme onun altında */

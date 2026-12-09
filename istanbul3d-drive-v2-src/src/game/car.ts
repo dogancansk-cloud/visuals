@@ -157,6 +157,11 @@ export class Car {
     this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = 0; this.yawRate = 0; this.y = this.groundY(x, z, yRef ?? this.G.H(x, z) + 2); this.inWater = 0; this.airborne = false;
     this.safe = { x, z, yaw }; this.pv = { x, z, y: this.y, yaw, pitch: this.pitch, roll: this.roll }; this.interp(1);
   }
+  /** araba taşınırken (vapur): fizik çalışmaz, duruş dışarıdan verilir; v gösterge ve tekerlek dönüşü içindir */
+  pose(x: number, y: number, z: number, yaw: number, v = 0, dt = 0) {
+    this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.vx = Math.sin(yaw) * v; this.vz = Math.cos(yaw) * v; this.vy = 0; this.yawRate = 0; this.pitch = this.roll = 0; this.slip = 0; this.rpm = 900 + v * 90; this.gear = 1; this.airborne = false; this.inWater = 0; this.offroad = 0; this.aLong = 0; this.steer = 0;
+    this.spin += (v * dt) / CAR.wheelR; const p = this.pv; p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.pitch = 0; p.roll = 0; this.interp(1);
+  }
   /** son iki fizik adımı arasında a (0-1) oranında ara duruş */
   interp(a: number) {
     const p = this.pv; this.rx = p.x + (this.x - p.x) * a; this.rz = p.z + (this.z - p.z) * a; this.ry = p.y + (this.y - p.y) * a;

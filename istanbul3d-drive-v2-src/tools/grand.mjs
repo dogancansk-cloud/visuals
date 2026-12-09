@@ -24,7 +24,7 @@ const sh = (c, k) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * k))))
 const ROUND = Array.from({ length: 9 }, (_, i) => [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8)]);
 const POINTED = [[1, 0], [0.95, 0.4], [0.76, 0.8], [0.42, 1.12], [0, 1.34], [-0.42, 1.12], [-0.76, 0.8], [-0.95, 0.4], [-1, 0]];
 
-export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log }) {
+export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, custom = [] }) {
   const tiles = new Map(); let V = null, K = null;
   const useTile = (x, z) => { const k = `${Math.floor(x / 1000)},${Math.floor(z / 1000)}`; let T = tiles.get(k); if (!T) tiles.set(k, (T = { V: [], K: [] })); V = T.V; K = T.K; };
   const tri = (a, b, c, col) => { V.push(a, b, c); K.push(col, col, col); }, quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
@@ -197,6 +197,9 @@ export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log }) {
     { const A = circ(q.x, q.z, r * 1.08 * Math.cos(Math.PI / n) + 0.06, n, 0); for (let i = 0; i < n; i++) { const [px, pz] = A[i], tx = -(pz - q.z), tz = px - q.x, l = Math.hypot(tx, tz) || 1, ax = (tx / l) * 0.6, az = (tz / l) * 0.6; quad([px - ax, yR + 0.7, pz - az], [px + ax, yR + 0.7, pz + az], [px + ax, yR + 2.3, pz + az], [px - ax, yR + 2.3, pz - az], GLASS); for (let k = 0; k + 1 < ROUND.length; k++) tri([px, yR + 2.3, pz], [px + ax * ROUND[k][0], yR + 2.3 + 0.6 * ROUND[k][1], pz + az * ROUND[k][0]], [px + ax * ROUND[k + 1][0], yR + 2.3 + 0.6 * ROUND[k + 1][1], pz + az * ROUND[k + 1][0]], GLASS); } }
     tube(q.x, q.z, yR + dh, r * 1.14, yR + dh + 0.25, r * 1.14, n, sh(st, 1.04), ph, 0.05); disc(q.x, q.z, yR + dh + 0.25, r * 1.14, n, sh(LEAD, 0.9), ph); shell(q.x, q.z, yR + dh + 0.25, r, r * 0.6, n, 6, LEAD, ph);
     tube(q.x, q.z, yR + dh + r * 0.6, 1.1, yR + dh + r * 0.6 + 1.6, 1.0, 8, sh(st, 0.98), 0, 0.1); shell(q.x, q.z, yR + dh + r * 0.6 + 1.6, 1.15, 1.0, 8, 3, LEAD); alem(q.x, q.z, yR + dh + r * 0.6 + 2.5, 1.2); nTri += (V.length - v0) / 3; }
+
+  // ---- kendi planıyla kurulan yapılar (ör. tools/ortakoy.mjs): aynı çizim araçlarını kullanır, bölge ve taban alanını kendisi ekler ----
+  for (const fn of custom) nTri += fn({ useTile, tri, quad, tube, disc, shell, capDome, minaret, alem, circ, sh, sampleF, zones, rings, names, ROUND, count: () => (V ? V.length / 3 : 0) }) || 0;
 
   // ---- haritadaki eski parçalar: bölgenin içinde kalan bağlı parçalar çıkarılır ----
   const pip = (r, x, z) => { let c = false; for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) if ((r[a + 1] > z) !== (r[b + 1] > z) && x < (r[b] - r[a]) * (z - r[a + 1]) / (r[b + 1] - r[a + 1]) + r[a]) c = !c; return c; };

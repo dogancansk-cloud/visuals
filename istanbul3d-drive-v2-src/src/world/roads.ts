@@ -183,7 +183,7 @@ export class Roads {
       }
       // ayak: her ~45 m, su ya da zemine kadar
       if (Math.floor(w.cum[k] / 45) !== Math.floor(w.cum[k + 1] / 45)) {
-        const g = this.G.H(P[2 * k], P[2 * k + 1]), y = ya - 1, bot = Math.min(g, 0) - 3; if (y - bot < 2.5) continue;
+        const g = this.G.H(P[2 * k], P[2 * k + 1]), y = ya - 1, bot = Math.min(g, 0) - 3; if (y - bot < 2.5 || y - Math.max(g, 0) > 22) continue; // çok yüksek güverte (otoyol viyadüğü, asma köprü): taşıyıcıları köprü modelinde
         const s = 1.4; const cx = P[2 * k], cz = P[2 * k + 1];
         const corners = [[-s, -s], [s, -s], [s, s], [-s, s]].map(([u, v]) => [cx + nx * u * (w.width / 4) + dx / l * v, cz + nz * u * (w.width / 4) + dz / l * v]);
         for (let e = 0; e < 4; e++) { const a = corners[e], b = corners[(e + 1) % 4]; arr[0].push(a[0], bot, a[1], b[0], bot, b[1], a[0], y, a[1], b[0], bot, b[1], b[0], y, b[1], a[0], y, a[1]); for (let i = 0; i < 6; i++) arr[1].push(c.r * 0.9, c.g * 0.9, c.b * 0.9); }
