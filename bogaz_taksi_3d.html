@@ -2889,7 +2889,7 @@ function keStart(k){const V=KEV[k],E={k,t:V.dur[0]+Math.random()*(V.dur[1]-V.dur
       for(let i=0;i<8;i++)if(keAdd({type:'sail',dir:1,lane:(i%4-1.5)*7,spd:(15+i%3*2)*d.spd,len:13,wid:4.2,col:cols[i],wait:0,loop:1,hornT:1e9},pts,i/8))n++;
       if(n){E.n=n;KE.marks=C;break}}}
   else if(k==='vip'){const Z={x:955,y:2140,r:30},pts=[];for(let i=0;i<=16;i++){const a=i/16*TAU;pts.push([Z.x+Math.cos(a)*(Z.r+9),Z.y+Math.sin(a)*(Z.r+9)])}
-    for(let i=0;i<2;i++)if(keAdd({type:'guard',dir:1,lane:0,spd:20,len:15,wid:5,col:'#eef1f3',wait:0,loop:1},pts,i*.5))E.n++;KE.zone=Z;E.n++}
+    KE.zone=Z;E.n++}
   KE.last=k;if(!E.n){KE.next=time+15;return}
   KE.cur=E;toast(V.ic+' '+t(V.n[0],V.n[1])+' · '+t(V.d[0],V.d[1]));try{SFX.bell()}catch(_){}}
 function keEnd(silent){const E=KE.cur;if(!E)return;for(const n of NPCS)if(n.ev)n.out=1;KE.zone=null;KE.marks=null;KE.cur=null;KE.in=0;KE.next=time+45+Math.random()*35;
@@ -2909,8 +2909,9 @@ function keStep(dt){
   if((KE.amb-=dt)<=0){KE.amb=22+Math.random()*26;if(moored<0&&KE.hornT<=0){let b=null,bd=520;for(const n of NPCS){if((n.type!=='tanker'&&n.type!=='cruise')||n.wait>0)continue;const d=Math.hypot(n.x-boat.x,n.y-boat.y);if(d<bd){bd=d;b=n}}
       if(b){SFX.horn(b.type,clamp(.75-bd/700,.06,.6));KE.hornT=3}}}
   if(st.diff!=='kaos'||CH){if(KE.cur)keEnd(true);KE.next=-1;return}
+  if(false){if(KE.cur)keEnd(true);KE.next=-1;return}
   if(KE.next<0)KE.next=time+35+Math.random()*25;
-  const E=KE.cur;if(!E){if(time>=KE.next){const ks=Object.keys(KEV).filter(k=>k!==KE.last);keStart(ks[(Math.random()*ks.length)|0])}return}
+  const E=KE.cur;if(!E){if(time>=KE.next){keStart('vip')}return}
   E.t-=dt;
   if(KE.zone&&moored<0){const Z=KE.zone,ins=Math.hypot(boat.x-Z.x,boat.y-Z.y)<Z.r;
     if(ins){if(!KE.in){toast(t('🚨 Kapalı bölge! Hemen çık','🚨 Closed zone! Leave now'),true);try{SFX.horn('ferry',.9)}catch(_){}}KE.in+=dt;
