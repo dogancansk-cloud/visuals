@@ -687,7 +687,7 @@ function perfStep(dt){if(ECO||moored>=0||paused||rp||document.hidden||window.__n
 function resize3(){const w=cw||innerWidth,h=ch||innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,ECO?1.25:PERF.lvl>=3?1.2:(TOUCH?1.6:2)));MIR.on=!ECO&&PERF.lvl<2;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?66:54;camera.updateProjectionMatrix();
   SPRAY.mat.uniforms.uScale.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360))}
 resize3();camStep(0,true);
-function draw3(){const now=performance.now(),dt=Math.min(.05,(now-(lastT||now))/1000);lastT=now;if(!joy)joyLatch=null;perfStep(dt);
+function draw3(){const now=performance.now(),dt=window.__dt||Math.min(.05,(now-(lastT||now))/1000);lastT=now;if(!joy)joyLatch=null;perfStep(dt);
   if(LANG!==lang3){lang3=LANG;lmLabels();brLabels()}
   if(rp){rp.k=rp.closing?1-(now-rp.tc)/350:Math.min(1,(now-rp.t0)/450);if(rp.closing&&rp.k<=0)rp=null;else rp.e=rp.k<.5?2*rp.k*rp.k:1-Math.pow(-2*rp.k+2,2)/2}
   const day=getDayFactor(),pal=getPalette(day),dayKey=Math.round(day*20);CURPAL=pal;CURNIGHT=day>.65;if(!miniBase||dayKey!==lastDayKey){lastDayKey=dayKey;updateMini(pal)}
@@ -699,6 +699,6 @@ function draw3(){const now=performance.now(),dt=Math.min(.05,(now-(lastT||now))/
    sunL.target.position.set(boat.x,0,boat.y);sunL.position.copy(SUN).multiplyScalar(700).add(sunL.target.position);if(SHADOWS){const w=clamp((SUN.y-.06)*12,0,1)*(1-clamp((rp&&rp.e||0)*2,0,1));sunL.shadow.intensity+=(w-sunL.shadow.intensity)*Math.min(1,dt*4)}} // gölgeyi aç/kapa yerine yumuşakça azalt
   if(rp&&rp.e){const f=1-.93*rp.e;scene.fog.density*=f;WMAT.uniforms.uFogD.value=scene.fog.density;sky.material.uniforms.uFogMix.value*=f}
   lmStep();waterEnd();if(MIR.ready)mirrorPass(dt);renderer.render(scene,camera);MIR.ready=true;overlay()}
-return{draw:draw3,resize:resize3,yaw:()=>yaw,joy:joyDir,snap:()=>camStep(0,true),dbg:()=>({scene,renderer,camera,ENV,MIR,BD})};
+return{draw:draw3,resize:resize3,yaw:()=>yaw,joy:joyDir,snap:()=>camStep(0,true),dbg:()=>({scene,renderer,camera,ENV,MIR,BD,WFX,DOLM,amp:()=>WAMP})};
 }
 
