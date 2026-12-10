@@ -44,6 +44,8 @@ const BYZ = /^(Kalenderhane Camii|Vefa Kilise Camii|Fethiye Camii|Zeyrek Molla C
 const BYZ_HIRAMI = [-2777, -493]; // Hirami Ahmet Paşa (Prodromos) — aynı adlı öbür kayıt Bizans değil
 // Galata'daki Dominiken kilisesi: kırma çatılı uzun salon, çan kulesi minare olarak
 const GOTH = /^Arap Camii$/;
+/** kurulan minareler (gece ışıkları için): [x, z, şerefe yüksekliği, tepe, şerefe yarıçapı] */
+export const MINARETS = [];
 export function buildWorship({ mosques, churches, oldB, v2B, LMSRC, sampleF, R, inGrid, isWater, log }) {
   const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   // ---- eski binalar (taban alanı kaynağı) ----
@@ -101,7 +103,7 @@ export function buildWorship({ mosques, churches, oldB, v2B, LMSRC, sampleF, R, 
   const cone = (cx, cz, y, r, stone, roof, drumH, top) => { const segs = 8, ph = Math.PI / 8; tube(cx, cz, y - 0.3, r, y + drumH, r, segs, stone, ph, 0.16);
     { const A = circ(cx, cz, r * Math.cos(Math.PI / segs) + 0.05, segs, 0), wv = Math.min(0.4, r * 0.13); for (let i = 0; i < segs; i++) { const [px, pz] = A[i], tx = -(pz - cz), tz = px - cx, l = Math.hypot(tx, tz) || 1, ax = (tx / l) * wv, az = (tz / l) * wv; quad([px - ax, y + drumH * 0.25, pz - az], [px + ax, y + drumH * 0.25, pz + az], [px + ax, y + drumH * 0.8, pz + az], [px - ax, y + drumH * 0.8, pz - az], GLASS); } }
     tube(cx, cz, y + drumH, r * 1.12, y + drumH + r * 1.45, 0.02, segs, roof, ph, 0.22); if (top) cross(cx, cz, y + drumH + r * 1.4, top[0], top[1], Math.max(0.7, r * 0.3)); };
-  const minaret = (x, z, g, rm, H, yPed, stone, cream) => { const n = 10, yS = g + H * 0.64, yU = g + H * 0.84;
+  const minaret = (x, z, g, rm, H, yPed, stone, cream) => { const n = 10, yS = g + H * 0.64, yU = g + H * 0.84; MINARETS.push([x, z, yS + 1.1, g + H, rm * 1.6]);
     tube(x, z, g - 1.8, rm * 1.5, yPed, rm * 1.5, 8, stone, Math.PI / 8, 0.14); tube(x, z, yPed, rm * 1.5, yPed + 1.2, rm, 8, sh(stone, 0.9), Math.PI / 8, 0.14);
     tube(x, z, yPed + 1.2, rm, yS, rm * 0.94, n, cream, 0, 0.16);
     tube(x, z, yS, rm * 0.94, yS + 0.6, rm * 1.6, n, sh(cream, 0.84), 0, 0.12); disc(x, z, yS + 0.6, rm * 1.6, n, sh(cream, 0.7)); tube(x, z, yS + 0.6, rm * 1.6, yS + 1.5, rm * 1.6, n, sh(cream, 0.95), 0, 0.14);

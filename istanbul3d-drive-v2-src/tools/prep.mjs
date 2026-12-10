@@ -9,9 +9,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildWorship, lmClusters, dropFloating, dropRoadBodies, listBoxes } from './worship.mjs';
-import { buildGrand } from './grand.mjs';
+import { buildWorship, lmClusters, dropFloating, dropRoadBodies, listBoxes, MINARETS as MIN_W } from './worship.mjs';
+import { buildGrand, MINARETS as MIN_G } from './grand.mjs';
 import { buildOrtakoy, ORTAKOY } from './ortakoy.mjs';
+import { buildSokullu, buildAzapkapi, buildDolmabahceCami, CUSTOM_MOSQUES } from './three.mjs';
 import { extendWorld, buildBosphorusBridge } from './asia.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -541,24 +542,40 @@ const LMSRC = LMIX.tiles.map((t) => {
 }
 // 15 Temmuz Şehitler Köprüsü: kuleler, halatlar, tabliye kirişi, viyadük ayakları (tools/asia.mjs)
 const BOSB = buildBosphorusBridge({ bridge: EXT.bridge, world, R, LMSRC, sampleF, isWater, log });
+const BOSB_LIGHTS = (BOSB && BOSB.lights) || [];
 // ---------- mahalle camileri ve kiliseler: kendi taban alanları üzerinde yeniden kurulur (tools/worship.mjs) ----------
 const WSR = [];
 const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * STEP - 40 && z < GZ0 + (NZ - 1) * STEP - 40;
 {
   const v2B = [...blds.map((o) => ({ ring: o.b.p[0][0], ref: o })), ...roadDroppedB.map((ring) => ({ ring, ref: null }))];
-  const res = buildWorship({ mosques: [...J(`${MAP}/mosques.json`).mosques, ...asia.mosques], churches: J(`${MAP}/churches.json`).churches, oldB: [...scene.buildings, ...bjk.buildings, ...asia.buildings, ...hpasa.detail_buildings], v2B, LMSRC, sampleF, R, inGrid, isWater, log });
+  const res = buildWorship({ mosques: [...J(`${MAP}/mosques.json`).mosques, ...asia.mosques].filter((m) => !CUSTOM_MOSQUES.some((c) => Math.hypot(m.x - c[0], m.z - c[1]) < 6)) /* üçü kendi planıyla kurulur (tools/three.mjs) */, churches: J(`${MAP}/churches.json`).churches, oldB: [...scene.buildings, ...bjk.buildings, ...asia.buildings, ...hpasa.detail_buildings], v2B, LMSRC, sampleF, R, inGrid, isWater, log });
   const keep = blds.filter((o) => !res.dropV2.has(o)); blds.length = 0; blds.push(...keep);
   // büyük camiler ve Taksim anıtı (tools/grand.mjs): mahalle camilerinden SONRA (onlar, modeli olan yapıya dokunmaz)
-  const gr = process.env.NOGRAND ? { rings: [], names: [] } : buildGrand({ grand: SP.out.grand, taksim: JJ(`${MAP}/wm11_landmarks.json`).taksim_anit, palaceDome: SP.out.palace.dome, LMSRC, sampleF, log, custom: [buildOrtakoy] });
-  { const keep2 = blds.filter((o) => { const r = o.b.p[0][0]; let cx = 0, cz = 0, ins = 0; for (let q = 0; q < r.length; q += 2) { cx += r[q]; cz += r[q + 1]; } cx /= r.length / 2; cz /= r.length / 2; return !gr.rings.some((g) => { if (pip(g, cx, cz)) return true; ins = 0; for (let q = 0; q < r.length; q += 2) if (pip(g, r[q], r[q + 1])) ins++; return ins >= r.length / 4; }); }); if (keep2.length !== blds.length) log(`  büyük camilerin taban alanında kalan ${blds.length - keep2.length} sıradan bina çıkarıldı`); blds.length = 0; blds.push(...keep2); }
+  const gr = process.env.NOGRAND ? { rings: [], names: [] } : buildGrand({ grand: SP.out.grand, taksim: JJ(`${MAP}/wm11_landmarks.json`).taksim_anit, palaceDome: SP.out.palace.dome, LMSRC, sampleF, log, custom: [buildOrtakoy, buildSokullu, buildAzapkapi, buildDolmabahceCami] });
+  { const keep2 = blds.filter((o) => { const r = o.b.p[0][0]; let cx = 0, cz = 0, ins = 0; for (let q = 0; q < r.length; q += 2) { cx += r[q]; cz += r[q + 1]; } cx /= r.length / 2; cz /= r.length / 2; return !gr.rings.some((g) => { if (pip(g, cx, cz)) return true; ins = 0; for (let q = 0; q < r.length; q += 2) if (pip(g, r[q], r[q + 1])) ins++; return ins >= r.length / 4; }); }); if (keep2.length !== blds.length) log(`  büyük camilerin taban alanında kalan ${blds.length - keep2.length} sıradan bina çıkarıldı`); blds.length = 0; blds.push(...keep2);
+    const touch = []; for (const o of blds) { const r = o.b.p[0][0]; let ins = 0, cx = 0, cz = 0; for (let q = 0; q < r.length; q += 2) { cx += r[q]; cz += r[q + 1]; if (gr.rings.some((g) => pip(g, r[q], r[q + 1]))) ins++; } if (ins) touch.push([Math.round(cx / (r.length / 2)), Math.round(cz / (r.length / 2)), ins, r.length / 2]); } if (touch.length) log(`  taban alanına değen ama bırakılan binalar [x, z, içerideki köşe, köşe]: ${JSON.stringify(touch)}`); }
   for (const r of [...res.rings, ...gr.rings]) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } WSR.push([x0, z0, x1, z1, r]); }
   if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsdbg.json`, JSON.stringify(res.dbg));
   if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsextra.json`, JSON.stringify(res.extraLog));
+  let LMK = null;
   { // eski haritadan kalan artıklar: havada duran yer tutucular ve yolun üstünde kalan kutu gövdeler
     let protect = []; try { protect = J(`${OUT}/meta.json`).landmarks.map((l) => [l.x, l.z]); } catch { /* ilk çalıştırma */ }
-    const K = lmClusters({ LMSRC, sampleF }), fl = dropFloating({ K, sampleF, inGrid, log }), rb = dropRoadBodies({ K, R, protect, inGrid, log }); const bx = listBoxes({ K, protect, inGrid }); if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/boxes.json`, JSON.stringify(bx.map(({ r, c, ...o }) => o))); K.apply();
+    const K = (LMK = lmClusters({ LMSRC, sampleF })), fl = dropFloating({ K, sampleF, inGrid, log }), rb = dropRoadBodies({ K, R, protect, inGrid, log }); const bx = listBoxes({ K, protect, inGrid }); if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/boxes.json`, JSON.stringify(bx.map(({ r, c, ...o }) => o))); K.apply();
     if (process.env.DUMP) { fs.writeFileSync(`${process.env.DUMP}/floating.json`, JSON.stringify(fl)); fs.writeFileSync(`${process.env.DUMP}/roadbodies.json`, JSON.stringify(rb)); } }
   if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/wsrings.json`, JSON.stringify({ rings: res.rings, bl: blds.map((o) => o.b.p[0][0]) }));
+  { // ---- gece ışıkları: minare şerefeleri, büyük camilerde mahya, boğaz köprüsünün halatları ----
+    const mins = [...MIN_W, ...MIN_G].map((m) => [m[0], m[1], m[2], m[3], m[4], 0]);
+    // haritadan gelen hazır modellerin (Süleymaniye, Sultanahmet, Yeni Cami…) minareleri: ince, yüksek, tek parça gövdeler
+    const baked = []; for (const C of LMK ? LMK.comps : []) { if (C.gone || C.hi - C.low < 22 || Math.max(C.bx1 - C.bx0, C.bz1 - C.bz0) > 7.5 || C.tris.length < 8) continue; const x = (C.bx0 + C.bx1) / 2, z = (C.bz0 + C.bz1) / 2, g = sampleF(x, z), H = C.hi; const q = baked.find((b) => Math.hypot(b[0] - x, b[1] - z) < 4); if (q) { if (H > q[2]) q[2] = H; continue; } baked.push([x, z, H, g, Math.max(C.bx1 - C.bx0, C.bz1 - C.bz0) / 2]); }
+    for (const [x, z, H, g, r] of baked) { if (mins.some((m) => Math.hypot(m[0] - x, m[1] - z) < 5)) continue; const rr = Math.max(1.6, Math.min(2.6, r * 1.1)); for (const k of H > 52 ? [0.42, 0.58, 0.72] : H > 38 ? [0.5, 0.68] : [0.64]) mins.push([x, z, g + H * k, g + H, rr, 1]); }
+    // mahya: aynı caminin iki yüksek minaresi arasına (22–70 m; her cami için bir tane, en yüksek çift)
+    const tall = []; for (const m of mins) { const g = sampleF(m[0], m[1]); if (m[3] - g < 34) continue; const q = tall.find((t) => Math.hypot(t[0] - m[0], t[1] - m[1]) < 3); if (q) { q[2] = Math.max(q[2], m[2]); continue; } tall.push([m[0], m[1], m[2], m[3]]); }
+    const pairs = []; for (let i = 0; i < tall.length; i++) for (let j = i + 1; j < tall.length; j++) { const d = Math.hypot(tall[i][0] - tall[j][0], tall[i][1] - tall[j][1]); if (d >= 22 && d <= 70) pairs.push([Math.min(tall[i][3], tall[j][3]) - d * 0.05, i, j]); }
+    pairs.sort((a, b) => b[0] - a[0]); const mahya = [];
+    for (const [, i, j] of pairs) { const a = tall[i], b = tall[j], cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2; if (mahya.some((m) => Math.hypot((m[0] + m[2]) / 2 - cx, (m[1] + m[3]) / 2 - cz) < 110)) continue; mahya.push([+a[0].toFixed(1), +a[1].toFixed(1), +b[0].toFixed(1), +b[1].toFixed(1), +(Math.min(a[2], b[2]) - 0.5).toFixed(1)]); }
+    const bl = BOSB_LIGHTS.map((v) => +v.toFixed(1));
+    fs.writeFileSync(`${OUT}/nightlights.json`, JSON.stringify({ note: 'gece ışıkları. minarets: [x, z, şerefe y, yarıçap] dörtlüleri; mahya: [x1, z1, x2, z2, y]; bridge: [x, y, z] üçlüleri (15 Temmuz Şehitler Köprüsü halatları ve kuleleri)', minarets: mins.flatMap((m) => [+m[0].toFixed(1), +m[1].toFixed(1), +m[2].toFixed(1), +m[4].toFixed(1)]), mahya, bridge: bl }));
+    log(`gece ışıkları: ${mins.length} şerefe (${baked.length} hazır model minaresi dahil), ${mahya.length} mahya, köprüde ${bl.length / 3} ışık`); }
   fs.writeFileSync(`${OUT}/worship.json`, JSON.stringify({ note: 'Yeniden kurulan camiler ve kiliseler: [ad, x, z, tür]', sites: res.names }));
 }
 const inWorship = (x, z) => { for (const w of WSR) if (x >= w[0] && x <= w[2] && z >= w[1] && z <= w[3] && pip(w[4], x, z)) return true; return false; };

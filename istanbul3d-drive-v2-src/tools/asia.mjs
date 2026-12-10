@@ -157,6 +157,12 @@ export function buildBosphorusBridge({ bridge, world, R, LMSRC, sampleF, isWater
     for (const o of [-CO, CO]) { const [x, z] = at(t, o), g = isWater(x, z) ? -6 : sampleF(x, z) - 3; box(x, z, ux, uz, 3.4, 2.6, g, TOP, STEEL); box(x, z, ux, uz, 5.5, 4.6, g, Math.max(3, g + 7), CONC); }
     for (const y of [dy - 7, 112, TOP - 5]) { const [x, z] = at(t); box(x, z, nx, nz, CO, 2.4, y - 2.2, y + 2.2, STEEL); } }
   // ana halatlar ve askılar
+  // gece ışıkları: ana halatlar boyunca (9 m'de bir), yan halatlarda, kule yüzlerinde
+  const lights = [];
+  for (const o of [-CO, CO]) { const low = deckY(0.5) + 4, sagL = (t) => { const k = (t - t0) / (t1 - t0); return low + (TOP - low) * (2 * k - 1) * (2 * k - 1); }, nL = Math.round(((t1 - t0) * len) / 9);
+    for (let i = 0; i <= nL; i++) { const t = t0 + (t1 - t0) * i / nL, [x, z] = at(t, o); lights.push(x, sagL(t) + 0.6, z); }
+    for (const [ta, tb, ya, yb] of [[0, t0, deckY(0) + 1.5, TOP], [t1, 1, TOP, deckY(1) + 1.5]]) { const n2 = Math.max(4, Math.round((Math.abs(tb - ta) * len) / 11)); for (let i = 0; i < n2; i++) { const t = ta + (tb - ta) * (i + 0.5) / n2, [x, z] = at(t, o); lights.push(x, ya + (yb - ya) * (i + 0.5) / n2 + 0.6, z); } }
+    for (const t of [t0, t1]) { const [x, z] = at(t, o); for (let y = deckY(t) + 10; y < TOP; y += 9) lights.push(x, y, z); } }
   for (const o of [-CO, CO]) { const low = deckY(0.5) + 4, sag = (t) => { const k = (t - t0) / (t1 - t0); return low + (TOP - low) * (2 * k - 1) * (2 * k - 1); }, M = 56;
     for (let i = 0; i < M; i++) { const a = t0 + (t1 - t0) * i / M, b = t0 + (t1 - t0) * (i + 1) / M, m = (a + b) / 2, [x, z] = at(m, o), y1 = sag(a), y2 = sag(b); box(x, z, ux, uz, (b - a) * len / 2 + 0.1, 0.5, (y1 + y2) / 2 - 0.5, (y1 + y2) / 2 + 0.5, sh(STEEL, 0.95), (y2 - y1) / 2);
       const hy = sag(m), dk = deckY(m); if (hy - dk > 2.5) box(x, z, ux, uz, 0.14, 0.14, dk + 0.8, hy, sh(STEEL, 1.05)); }
@@ -169,5 +175,5 @@ export function buildBosphorusBridge({ bridge, world, R, LMSRC, sampleF, isWater
   const n = V.length, col = new Uint8Array(n * 3); for (let q = 0; q < n; q++) { col[3 * q] = K[q][0]; col[3 * q + 1] = K[q][1]; col[3 * q + 2] = K[q][2]; } const idx = new Uint32Array(n); for (let q = 0; q < n; q++) idx[q] = q;
   const [mx, mz] = at(0.5); LMSRC.push({ t: [901, 0, Math.round(mx), Math.round(mz), n], ox: Math.round(mx) - 1600, oz: Math.round(mz) - 1600, pos: { length: n * 3 }, col, idx, ni: n, P: (i) => V[i], nocut: true });
   log(`15 Temmuz Şehitler Köprüsü: açıklık ${Math.round(len)} m, kuleler arası ${Math.round((t1 - t0) * len)} m, güverte ${deckY(0.5).toFixed(0)} m, viyadük ayağı ${piers}; ${n / 3} üçgen`);
-  return { x: mx, z: mz };
+  return { x: mx, z: mz, lights };
 }

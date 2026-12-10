@@ -22,6 +22,7 @@ import { CarFerry, type Terminal } from './game/carferry';
 import { CityLife, type CityData } from './world/citylife';
 import { nostalgicTramGeom } from './game/vehicles';
 import { galataLower } from './world/galata';
+import { NightLights, type NightData } from './world/nightlights';
 import { Sea } from './world/sea';
 import { Ferries } from './world/ferries';
 import { SeaTraffic } from './world/seatraffic';
@@ -59,7 +60,7 @@ async function get<T>(name: string, kind: 'json' | 'bin', label: string): Promis
 }
 
 async function main() {
-  const [meta, groundBuf, roadsData, bldBuf, treeBuf, shoreData, furnData, cityData] = await Promise.all([
+  const [meta, groundBuf, roadsData, bldBuf, treeBuf, shoreData, furnData, cityData, nightData] = await Promise.all([
     get<{ grid: { x0: number; z0: number; step: number; nx: number; nz: number }; look: { oldZ: number; sa: number[]; gk: number[] }; chunk: number; chunks: number[][]; spawns: { id: string; x: number; z: number; yaw: number; road: string }[]; landmarks: LM[] }>('meta.json', 'json', 'Bilgiler'),
     get<ArrayBuffer>('ground.bin', 'bin', 'Zemin'),
     get<{ ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }>('roads.json', 'json', 'Yollar'),
@@ -68,6 +69,7 @@ async function main() {
     get<ShoreData>('shore.json', 'json', 'Kıyı'),
     get<{ items: number[] }>('furniture.json', 'json', 'Sokaklar').catch(() => ({ items: [] as number[] })),
     fetch(DATA + 'citylife.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => (j || { stations: [], fuel: [] }) as CityData),
+    fetch(DATA + 'nightlights.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => (j || { minarets: [], mahya: [], bridge: [] }) as NightData),
   ]);
   ltext.textContent = 'Şehir kuruluyor…';
   await new Promise((r) => setTimeout(r, 30));
@@ -104,6 +106,7 @@ async function main() {
   const furniture = new Furniture(furnData.items, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }, Q.cars > 50 ? 330 : Q.cars > 30 ? 260 : 190); scene.add(furniture.group);
   const city = new CityLife(cityData, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }); scene.add(city.group);
   const galata = galataLower(roads); if (galata) scene.add(galata.group);
+  const nightLights = new NightLights(nightData); scene.add(nightLights.group); // şerefe kandilleri, mahya, boğaz köprüsü ışıkları
   const env = new Env(scene, Q.shadows, Q.fog, PHONE);
   const walls = new Walls(); blds.onCollidersChanged = () => { wallsDirty = true; }; let wallsDirty = false;
 
@@ -295,7 +298,7 @@ async function main() {
       hornT -= dt; if (hornT < 0) { hornT = 14 + Math.random() * 30; if (day > 0.2) audio.farHorn(0.5 + Math.random() * 0.5); }
     }
     env.update(dt, camera.position, car.obj.position.set(car.rx, car.ry, car.rz));
-    sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); city.night(env.night); galata?.night(env.night); shore.update(car.x, car.z, t); shore.night(env.night);
+    sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); city.night(env.night); galata?.night(env.night); nightLights.night(env.night, t); shore.update(car.x, car.z, t); shore.night(env.night);
     car.sync(ctl, env.night, dt); scene.environmentIntensity = 1 - 0.8 * env.night;
     { // lastik izi ve duman: arka tekerlekler kayarken
       const [fx, fz] = car.fwd, rx = -fz, rz = fx, amt = car.airborne ? 0 : THREE.MathUtils.clamp((car.slip - 3.2) / 5, 0, 1) * Math.min(1, car.speed / 5);
@@ -334,7 +337,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

@@ -24,6 +24,8 @@ const sh = (c, k) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * k))))
 const ROUND = Array.from({ length: 9 }, (_, i) => [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8)]);
 const POINTED = [[1, 0], [0.95, 0.4], [0.76, 0.8], [0.42, 1.12], [0, 1.34], [-0.42, 1.12], [-0.76, 0.8], [-0.95, 0.4], [-1, 0]];
 
+/** kurulan minareler (gece ışıkları için): [x, z, şerefe yüksekliği, tepe, şerefe yarıçapı] */
+export const MINARETS = [];
 export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, custom = [] }) {
   const tiles = new Map(); let V = null, K = null;
   const useTile = (x, z) => { const k = `${Math.floor(x / 1000)},${Math.floor(z / 1000)}`; let T = tiles.get(k); if (!T) tiles.set(k, (T = { V: [], K: [] })); V = T.V; K = T.K; };
@@ -37,6 +39,7 @@ export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, cus
   /** küçük kubbe: alçak kasnak + kurşun kabuk (+ alem) */
   const capDome = (cx, cz, y, r, stone, top = false, drum = 0.45) => { const n = r > 3.2 ? 12 : 10, ph = Math.PI / n; tube(cx, cz, y - 0.25, r * 1.06, y + drum, r * 1.06, n, stone, ph, 0.12); tube(cx, cz, y + drum, r * 1.1, y + drum + 0.1, r * 1.1, n, sh(LEAD, 0.82), ph, 0.05); disc(cx, cz, y + drum + 0.1, r * 1.1, n, sh(LEAD, 0.9), ph); shell(cx, cz, y + drum + 0.1, r, r * 0.82, n, 4, LEAD, ph); if (top) alem(cx, cz, y + drum + r * 0.82, Math.max(0.6, Math.min(1.1, r * 0.25))); };
   const minaret = (x, z, yB, g, H, rm, stone) => { const n = 12, two = H > 49, yP = g + Math.min(9, H * 0.2), b1 = g + H * (two ? 0.5 : 0.62), b2 = g + H * 0.68, yU = g + H * 0.84, cream = sh(stone, 1.03);
+    for (const yb of two ? [b1, b2] : [b1]) MINARETS.push([x, z, yb + 0.5, g + H, rm * 1.75]);
     tube(x, z, yB, rm * 1.55, yP, rm * 1.55, 8, stone, Math.PI / 8, 0.14); tube(x, z, yP, rm * 1.55, yP + 1.6, rm, 8, sh(stone, 0.9), Math.PI / 8, 0.14);
     tube(x, z, yP + 1.6, rm, yU, rm * 0.86, n, cream, 0, 0.16);
     for (const yb of two ? [b1, b2] : [b1]) { tube(x, z, yb - 1.1, rm * 0.95, yb, rm * 1.75, n, sh(cream, 0.82), 0, 0.12); disc(x, z, yb, rm * 1.75, n, sh(cream, 0.7)); tube(x, z, yb, rm * 1.75, yb + 1.0, rm * 1.75, n, sh(cream, 0.96), 0, 0.14); }
