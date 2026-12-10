@@ -301,7 +301,7 @@ export class Items {
     for (const p of this.projs) {
       p.life -= dt;
       if (p.target && !p.target.finished) {
-        const dx = p.target.pos.x - p.pos.x, dz = p.target.pos.z - p.pos.z, d = Math.hypot(dx, dz), sp = Math.hypot(p.vx, p.vz);
+        const dx = p.target.pos.x - p.pos.x, dz = p.target.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1, sp = Math.hypot(p.vx, p.vz);
         if (d < 45) { p.vx += ((dx / d) * sp - p.vx) * Math.min(1, dt * 4); p.vz += ((dz / d) * sp - p.vz) * Math.min(1, dt * 4); }
       }
       p.pos.x += p.vx * dt; p.pos.z += p.vz * dt;

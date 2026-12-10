@@ -53,26 +53,32 @@ export const ITEM_NAME: Record<ItemKind, string> = { marti: 'Martı', cay: 'Çay
 
 export class MiniMap {
   private bg: HTMLCanvasElement; private c: CanvasRenderingContext2D; private sx = 1; private ox = 0; private oz = 0;
+  /** çizim ölçeği: yüksek çözünürlüklü ekranlarda harita bulanık görünmesin */
+  private q: number;
   constructor(private cv: HTMLCanvasElement, private track: Track) {
+    const q = (this.q = Math.min(3, Math.max(2, Math.ceil(devicePixelRatio || 1))));
+    cv.width = cv.height = 150 * q;
     this.c = cv.getContext('2d')!;
     const T = track.T; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < T.n; i++) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
-    const W = cv.width - 20; this.sx = W / Math.max(x1 - x0, z1 - z0); this.ox = 10 - x0 * this.sx + (W - (x1 - x0) * this.sx) / 2; this.oz = 10 - z0 * this.sx + (W - (z1 - z0) * this.sx) / 2;
+    const W = cv.width - 20 * q; this.sx = W / Math.max(x1 - x0, z1 - z0); this.ox = 10 * q - x0 * this.sx + (W - (x1 - x0) * this.sx) / 2; this.oz = 10 * q - z0 * this.sx + (W - (z1 - z0) * this.sx) / 2;
     this.bg = document.createElement('canvas'); this.bg.width = cv.width; this.bg.height = cv.height;
     const b = this.bg.getContext('2d')!; b.lineJoin = b.lineCap = 'round';
     const path = () => { b.beginPath(); for (let i = 0; i <= T.n; i++) { const k = i % T.n; const [x, y] = this.p(T.x[k], T.z[k]); i ? b.lineTo(x, y) : b.moveTo(x, y); } };
-    path(); b.strokeStyle = 'rgba(60,58,71,.45)'; b.lineWidth = 11; b.stroke();
-    path(); b.strokeStyle = '#fff8ee'; b.lineWidth = 6; b.stroke();
-    const [tx, tz] = this.p(T.tower.x, T.tower.z); b.fillStyle = '#8da6c2'; b.beginPath(); b.arc(tx, tz, 5, 0, 7); b.fill();
-    const [sx, sz] = this.p(T.x[0], T.z[0]); b.fillStyle = '#3c3a47'; b.fillRect(sx - 1.5, sz - 7, 3, 14);
+    path(); b.strokeStyle = 'rgba(60,58,71,.45)'; b.lineWidth = 11 * q; b.stroke();
+    path(); b.strokeStyle = '#fff8ee'; b.lineWidth = 6 * q; b.stroke();
+    const [tx, tz] = this.p(T.tower.x, T.tower.z); b.fillStyle = '#8da6c2'; b.beginPath(); b.arc(tx, tz, 5 * q, 0, 7); b.fill();
+    // başlangıç çizgisi: pist yönüne dik
+    const [sx, sz] = this.p(T.x[0], T.z[0]); b.strokeStyle = '#3c3a47'; b.lineWidth = 3 * q; b.lineCap = 'butt'; b.beginPath(); b.moveTo(sx + T.tz[0] * 7 * q, sz - T.tx[0] * 7 * q); b.lineTo(sx - T.tz[0] * 7 * q, sz + T.tx[0] * 7 * q); b.stroke();
   }
   private p(x: number, z: number): [number, number] { return [x * this.sx + this.ox, z * this.sx + this.oz]; }
   draw(karts: Kart[], player: Kart) {
-    const c = this.c; c.clearRect(0, 0, this.cv.width, this.cv.height); c.drawImage(this.bg, 0, 0);
-    for (const k of [...karts].sort((a) => (a === player ? 1 : -1))) {
+    const c = this.c, q = this.q; c.clearRect(0, 0, this.cv.width, this.cv.height); c.drawImage(this.bg, 0, 0);
+    for (const k of [...karts].sort((a, b) => Number(a === player) - Number(b === player))) {
+      if (k.gone) continue;
       const [x, y] = this.p(k.pos.x, k.pos.z);
-      c.fillStyle = '#' + k.def.color.toString(16).padStart(6, '0'); c.strokeStyle = k === player ? '#3c3a47' : '#fff'; c.lineWidth = k === player ? 3 : 2;
-      c.beginPath(); c.arc(x, y, k === player ? 6.5 : 4.5, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#' + k.def.color.toString(16).padStart(6, '0'); c.strokeStyle = k === player ? '#3c3a47' : '#fff'; c.lineWidth = (k === player ? 3 : 2) * q;
+      c.beginPath(); c.arc(x, y, (k === player ? 6.5 : 4.5) * q, 0, 7); c.fill(); c.stroke();
     }
   }
 }
@@ -86,6 +92,7 @@ export class Msg {
 }
 
 export function fmt(t: number) {
-  const m = Math.floor(t / 60), s = t - m * 60;
+  // önce salise yuvarlanır: 59,996 sn "0:60.00" değil "1:00.00" görünsün
+  const cs = Math.max(0, Math.round(t * 100)), m = Math.floor(cs / 6000), s = (cs - m * 6000) / 100;
   return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`;
 }

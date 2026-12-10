@@ -1,6 +1,6 @@
 // Bosphorus Drift — ana döngü, oyun durumu, kamera, menüler.
 import * as THREE from 'three';
-import { Track, Textures } from './track';
+import { Track, Textures, type Frame } from './track';
 import { World, WorldData, SUN_DIR } from './world/world';
 import { Props } from './props';
 import { Ink } from './post';
@@ -51,7 +51,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPref
 catch { $('#ltxt').textContent = 'Bu cihazda 3B görüntü başlatılamadı.'; throw new Error('webgl'); }
 // pil tasarrufu: çözünürlük 1.25x, parlama kapalı, yarış 30 kare/sn
 const saver = () => store.get('saver') === '1';
-let PR = Math.min(devicePixelRatio, saver() ? 1.25 : 2);
+let PR = Number(Q.get('pr')) || Math.min(devicePixelRatio, saver() ? 1.25 : 2); // ?pr= yalnızca test için (düşük çözünürlükte hızlı çizim)
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -208,11 +208,11 @@ const myLook = () => shop.look(CHARS[charIdx].id);
 let diff = (store.get('diff') as 'kolay' | 'normal' | 'zor') || 'normal';
 audio.muted = store.get('mute') === '1';
 // ---- kupa: üç pist art arda, sıraya göre puan. Pist değişimi sayfayı yenilediği için durum oturumda saklanır.
-interface Cup { order: string[]; i: number; pts: number[]; char: number; diff: string; done: number; last: number[] }
+interface Cup { order: string[]; i: number; pts: number[]; char: number; diff: string; done: number; last: number[]; rivals: number[] }
 const CUP_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
 const cupStore = { get(): Cup | null { try { return JSON.parse(sessionStorage.getItem('bd.cup') || 'null'); } catch { return null; } }, set(c: Cup | null) { try { if (c) sessionStorage.setItem('bd.cup', JSON.stringify(c)); else sessionStorage.removeItem('bd.cup'); } catch { /* yok */ } } };
 let cup: Cup | null = Q.has('cup') ? cupStore.get() : null;
-if (cup && cup.order[cup.i] !== PIST) cup = null;
+if (cup && (cup.order[cup.i] !== PIST || !Array.isArray(cup.rivals) || cup.rivals.length !== 7)) cup = null;
 if (cup) { charIdx = cup.char; diff = cup.diff as typeof diff; }
 let mode: 'tek' | 'kupa' = 'tek';
 // ---- rekorlar (pist başına en iyi yarış ve tur süresi)
@@ -256,12 +256,18 @@ let todNow: TodMode = 0;
 function setTod(m: TodMode) { todNow = m; tod.set(m); lamps.set(tod.mode); weather.dim = tod.mode === 2 ? 0.28 : tod.mode === 1 ? 0.75 : 1; weather.rebase(); }
 const pickTod = (r: number): TodMode => (Q.has('tod') ? (Number(Q.get('tod')) as TodMode) : r < 0.4 ? 0 : r < 0.72 ? 1 : 2);
 
+/** oyuncu dışındaki karakterlerden rastgele 7 rakip */
+function pickRivals(me: number) {
+  const a = CHARS.map((_, i) => i).filter((i) => i !== me);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 7);
+}
 function setupRace() {
   for (const k of karts) scene.remove(k.model.root);
   items.reset(); trails.reset();
   karts = []; ais = [];
-  // rakipler: kalan karakterlerden rastgele 7'si (kilitli yeni karakterler de rakip olarak çıkabilir)
-  const order = CHARS.map((_, i) => i).filter((i) => i !== charIdx).sort(() => Math.random() - 0.5);
+  // rakipler: kalan karakterlerden rastgele 7'si (kilitli yeni karakterler de rakip olarak çıkabilir); kupada dört yarışta da aynı 7 rakip
+  const order = cup ? cup.rivals : pickRivals(charIdx);
   const grid = [0, 1, 2, 3, 4, 5, 6, 7]; const pSlot = 5;
   const skills = diff === 'kolay' ? [0.2, 0.25, 0.3, 0.34, 0.38, 0.42, 0.45] : diff === 'zor' ? [0.8, 0.83, 0.86, 0.9, 0.93, 0.96, 1.0] : [0.5, 0.53, 0.56, 0.6, 0.64, 0.7, 0.75];
   let ai = 0;
@@ -303,15 +309,48 @@ const kartEvents = {
 // ---------- kamera ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let camFov = 70, camInit = false, camYaw = 0, shake = 0, fovKick = 0, flashV = 0, warpV = 0;
+const selTmp = new THREE.Vector3(), selUp = new THREE.Vector3();
+const camF: Frame = { i: 0, t: 0, s: 0, d: 0, h: 0, w: 12, tx: 1, tz: 0, flags: 0 };
+/** seçim ve garaj ekranında kartın görüneceği boş alan (CSS pikseli); menü yeniden çizilince ve ekran boyutu değişince sıfırlanır */
+let selFree: { cx: number; cy: number; w: number; h: number; wk: number } | null = null;
+function measureSel() {
+  const W = innerWidth, H = innerHeight, rc = (q: string) => menu.querySelector<HTMLElement>(q)?.getBoundingClientRect() || null;
+  const cs = getComputedStyle(menu), sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0, st = parseFloat(cs.paddingTop) || 0;
+  const bot = rc('.selBottom'), pan = rc('.selInfo') || rc('.garPanel');
+  const x0 = sl, x1 = W - sr, y0 = st, y1 = Math.max(y0 + 60, (bot ? bot.top : H) - 6);
+  // panelin solunda, sağında, üstünde ya da altında kalan bölgelerden kartın en büyük sığdığı seçilir
+  let best = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, wk: x1 - x0 }, fit = -1;
+  const tryR = (a: number, b: number, c: number, d: number) => { const w = b - a, h = d - c, k = Math.min(w / 6.3, h / 4.5); if (w > 40 && h > 40 && k > fit) { fit = k; best = { cx: (a + b) / 2, cy: (c + d) / 2, w, h, wk: w }; } };
+  if (pan) { tryR(pan.right + 6, x1, y0, y1); tryR(x0, pan.left - 6, y0, y1); tryR(x0, x1, pan.bottom + 6, y1); tryR(x0, x1, y0, pan.top - 6); } else tryR(x0, x1, y0, y1);
+  // oklar boş alanın iki yanında, kartla aynı hizada
+  const aw = menu.querySelector<HTMLElement>('.selArrow')?.offsetWidth || 0;
+  for (const [q, side] of [['.selArrow.l', 'left'], ['.selArrow.r', 'right']] as const) {
+    const el = menu.querySelector<HTMLElement>(q); if (!el) continue;
+    el.style.top = Math.round(best.cy - aw / 2 + best.h * 0.06) + 'px'; el.style.bottom = 'auto';
+    el.style[side] = Math.round((side === 'left' ? best.cx - best.w / 2 : W - (best.cx + best.w / 2)) + 8) + 'px'; el.style[side === 'left' ? 'right' : 'left'] = 'auto';
+  }
+  if (aw) best = { ...best, wk: best.w - 2 * (aw + 12) };
+  return (selFree = best);
+}
 function updateCamera(dt: number, time: number) {
-  if (podium.on) { podium.update(dt, time, camera); camInit = false; ink.mat.uniforms.speed.value = 0; ink.mat.uniforms.warp.value = 0; ink.mat.uniforms.flash.value = 0; return; }
+  if (podium.on) {
+    podium.update(dt, time, camera);
+    // alttaki özet çubuğu kürsünün önünü kapatmasın: sahne çubuğun üstünde kalan alana ortalanır
+    const pb = menu.querySelector<HTMLElement>('.podbar')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    if (pb && pb.top > H * 0.35) camera.setViewOffset(W, H, 0, (H - pb.top) * 0.5, W, H); else if (camera.view) camera.clearViewOffset();
+    camInit = false; ink.mat.uniforms.speed.value = 0; ink.mat.uniforms.warp.value = 0; ink.mat.uniforms.flash.value = 0; return; }
   if (state === 'select') {
-    const short = innerHeight < 500, back = camera.aspect < 1 ? 11 : short ? 7.6 : 7.2;
-    camera.position.copy(SR).addScaledVector(srRight, back).add(new THREE.Vector3(0, 1.9, 0)).addScaledVector(new THREE.Vector3(-srRight.z, 0, srRight.x), camera.aspect > 1.3 ? 1.2 : 0);
-    camera.lookAt(SR.x, SR.y + (short ? 0.55 : 2.2), SR.z); camera.fov = 50; camera.updateProjectionMatrix(); camInit = false;
+    // kart, arayüzün örtmediği boş alanın ortasına ve o alana sığacak uzaklığa yerleşir (dikey, yatay, garaj: hepsi aynı kural)
+    const f = selFree || measureSel(), W = innerWidth, H = innerHeight, tanV = Math.tan((50 * Math.PI) / 360);
+    const ppm = Math.max(8, Math.min(f.w / 5.5, f.wk / 4.3, f.h / 4.5)); // kaide 5,2 m (okların altına taşabilir), kart ~3,8 m (okların arasına sığar), yükseklik ~3,7 m
+    const dist = Math.max(6.2, Math.min(34, H / (2 * tanV * ppm)));
+    const tgt = selTmp.set(SR.x, SR.y + 1.75, SR.z);
+    camera.position.copy(tgt).addScaledVector(srRight, dist * 0.985).add(selUp.set(0, dist * 0.17, 0));
+    camera.lookAt(tgt); camera.fov = 50; camera.setViewOffset(W, H, W / 2 - f.cx, H / 2 - f.cy, W, H); camInit = false;
     if (srKart) { srKart.root.rotation.y = time * 0.6; srKart.root.position.y = 0.52 + Math.abs(Math.sin(time * 3)) * 0.04; srKart.wheels.forEach((w) => (w.rotation.z -= 0.05)); for (const a of srKart.anim) a(time, 14, Math.sin(time * 0.8) * 0.5); }
     ink.mat.uniforms.speed.value = 0; ink.mat.uniforms.warp.value = 0; ink.mat.uniforms.flash.value = 0; return;
   }
+  if (camera.view) camera.clearViewOffset();
   if (state === 'title' && PIST === 'kc') {
     const s = (time * 9) % track.L, p = track.point(s, 0), q = track.point(s + 14, 0);
     camera.position.set(p.x, p.y + 3.4, p.z); camera.lookAt(q.x, q.y + 2.2, q.z); camera.fov = 62; camera.updateProjectionMatrix(); camInit = false; return;
@@ -334,6 +373,9 @@ function updateCamera(dt: number, time: number) {
   if (!camInit) { camPos.copy(want); camLook.copy(look); camInit = true; }
   const kp = 1 - Math.exp(-dt * 14), kl = 1 - Math.exp(-dt * 16);
   camPos.lerp(want, kp); camLook.lerp(look, kl);
+  // kamera pist koridorunun dışına çıkmaz: savrulmada ya da keskin virajda duvarın, direklerin ve seyircilerin içinden geçip arkasını göstermesin
+  track.frame(camPos.x, camPos.y, camPos.z, k.f.i, camF, 26);
+  { const lim = camF.w / 2 - 0.3, over = Math.abs(camF.d) - lim; if (over > 0) { const sd = Math.sign(camF.d); camPos.x += camF.tz * sd * over; camPos.z -= camF.tx * sd * over; } }
   if (camPos.y < k.f.h + 1.3) camPos.y = k.f.h + 1.3;
   shake = Math.max(shake * Math.exp(-dt * 7), k.squash * 0.35, k.boostT > 0 ? 0.04 : 0);
   camera.position.copy(camPos).add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake));
@@ -396,13 +438,12 @@ function dust(k: Kart, n: number) { for (let i = 0; i < n; i++) fx.emit(k.pos.x 
 // ---------- HUD ----------
 const hud = { spd: $('#spd b'), pos: $('#pos b'), lap: $('#lap'), time: $('#time'), item: $('#item'), itembox: $('#itembox'), simit: $('#simit b'), simitBox: $('#simit'), drift: $('#drift'), fill: $('#drift .fill'), zone: $('#drift .zone'), pips: [...document.querySelectorAll<HTMLElement>('#drift .pips i')], wrong: $('#wrong'), count: $('#count') };
 hud.zone.style.display = "none";
-let rollIcon = 0, lastPlace = 0, lastLap = 0;
+let rollIcon = 0, lastLap = 0;
 function updateHud(dt: number) {
   const k = player;
   if (hud.pos.textContent !== String(k.place)) { const up = Number(hud.pos.textContent) > k.place; hud.pos.textContent = String(k.place); if (state === 'race') { const el = hud.pos.parentElement!; el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(up ? 'up' : 'down'); } }
   hud.spd.textContent = String(Math.max(0, Math.round(k.speed * 3.6 * 1.65)));
   hud.spd.parentElement!.classList.toggle('boost', k.boostT > 0);
-  if (k.place !== lastPlace) { hud.pos.parentElement!.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 250 }); lastPlace = k.place; }
   hud.lap.textContent = `TUR ${Math.min(LAPS, Math.max(1, k.lap))}/${LAPS}`;
   hud.time.textContent = fmt(k.finished ? k.finishTime : raceT);
   hud.simit.textContent = String(k.simit); hud.simitBox.classList.toggle('full', k.simit >= 10);
@@ -511,7 +552,7 @@ function onPlayerFinish() {
   audio.finish(win);
   msg.show(win ? 'BİRİNCİSİN!' : `${player.place}. oldun!`, 'big');
   life.fireworks(track.point(0, 0));
-  $('#touch').classList.add('hide');
+  $('#touch').classList.add('hide'); input.reset();
 }
 
 // ---------- tam ekran ----------
@@ -723,7 +764,7 @@ function startOnlineRace(m: Meta) {
   raceT = 0; doneT = 0; lastBeep = 4; gasEdgeT = -9; startBoostGiven = false; lastLap = 0; camInit = false; sendAcc = 0;
   setTod(pickTod(((m.startAt % 1000) / 1000 + m.race * 0.37) % 1)); weather.clear();
   for (const k of karts) k.sync(0, 0);
-  state = 'count'; countT = (m.startAt - r.net.now()) / 1000 + 0.6;
+  state = 'count'; countT = (m.startAt - r.net.now()) / 1000 + 0.6; input.reset();
   setHud(true); audio.start(); audio.music(true);
 }
 /** her karede: uzak kartları konumla, kendi durumunu 10 Hz gönder, oda işlerini yürüt */
@@ -797,25 +838,25 @@ function setShowroomKart(i: number, force = false) {
 const STAT_NAMES = ['Hız', 'İvme', 'Yol tutuş'];
 function showSelect() {
   state = 'select'; podium.hide(); if (todNow) setTod(0); if (!portraits.length) makePortraits(); audio.music(true);
-  const chipScroll = menu.querySelector<HTMLElement>('.selBottom .chips')?.scrollLeft;
   showroom.visible = true; setShowroomKart(charIdx, true);
   for (const k of karts) k.model.root.visible = false;
   const c = CHARS[charIdx], open = shop.charOpen(charIdx);
-  menu.innerHTML = `<div class="cs">
+  const pistKeys = Object.keys(PISTS) as (keyof typeof PISTS)[];
+  menu.innerHTML = `<div class="cs" style="--n:${CHARS.length};--half:${Math.ceil(CHARS.length / 2)}">
     <div class="wallet">🥯 <b>${shop.simit}</b></div>
-    <div class="selInfo"><small>KARAKTER ${charIdx + 1}/${CHARS.length}</small><h1>${c.name}${open ? '' : ' 🔒'}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}
-      ${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><div class="bars">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</div></div>`).join('')}
+    <div class="selInfo"><small>KARAKTER ${charIdx + 1}/${CHARS.length}</small>
+      <div class="siL"><h1>${c.name}${open ? '' : ' <span class="lk">🔒</span>'}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}</div>
+      <div class="siR">${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><div class="bars">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</div></div>`).join('')}</div>
     </div>
     <button class="selArrow l" id="sPrev" aria-label="Önceki">‹</button><button class="selArrow r" id="sNext" aria-label="Sonraki">›</button>
     <div class="selBottom">
-      <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}${shop.charOpen(i) ? '' : ' locked'}" data-i="${i}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
-      <div class="selRow"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${(Object.keys(PISTS) as string[])[((Object.keys(PISTS) as string[]).indexOf(PIST) + 1) % 4]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
-      <button class="btn ghost" id="bBack">Geri</button><button class="btn alt" id="bGar">Garaj</button>${open ? '<button class="btn" id="bGo">Başla</button>' : `<button class="btn" id="bUnlock"${shop.simit < (c.price || 0) ? ' disabled' : ''}>Aç · 🥯 ${c.price}</button>`}</div>
+      <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}${shop.charOpen(i) ? '' : ' locked'}" data-i="${i}" aria-label="${ch.name}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
+      <div class="selCtl">
+        <div class="selOpts"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${pistKeys.map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${pistKeys[(pistKeys.indexOf(PIST) + 1) % pistKeys.length]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div></div>
+        <div class="selBtns"><button class="btn ghost" id="bBack">Geri</button><button class="btn alt" id="bGar">Garaj</button>${open ? '<button class="btn" id="bGo">Başla</button>' : `<button class="btn" id="bUnlock"${shop.simit < (c.price || 0) ? ' disabled' : ''}>Aç · 🥯 ${c.price}</button>`}</div>
+      </div>
     </div></div>`;
-  { // karakter şeridi kayar: seçili karakter ortaya gelir
-    const row = menu.querySelector<HTMLElement>('.selBottom .chips'), selc = row?.querySelector<HTMLElement>('.chip.sel');
-    if (row && selc) { row.scrollLeft = chipScroll ?? 0; requestAnimationFrame(() => row.scrollTo({ left: selc.offsetLeft + selc.offsetWidth / 2 - row.clientWidth / 2, behavior: chipScroll === undefined ? 'auto' : 'smooth' })); }
-  }
+  selFree = null;
   const pick = (i: number) => { charIdx = (i + CHARS.length) % CHARS.length; store.set('char', String(charIdx)); audio.click(); showSelect(); };
   menu.querySelectorAll<HTMLElement>('.chip').forEach((b) => (b.onclick = () => pick(Number(b.dataset.i))));
   $('#sPrev').onclick = () => pick(charIdx - 1); $('#sNext').onclick = () => pick(charIdx + 1);
@@ -849,21 +890,28 @@ function showGarage(tab: GTab, sel?: string) {
   const pick = sel !== undefined ? sel : cur[tab] || '';
   const it = list.find((x) => x.id === pick), owned = !it || shop.owns(it.key), equipped = (cur[tab] || '') === pick;
   const HAT_ICON: Record<string, string> = { fes: '🟥', kasket: '🧢', gozluk: '🕶️', nazar: '🧿', tac: '👑' };
+  selFree = null;
+  const oldList = menu.querySelector<HTMLElement>('.glist'), keepScroll = oldList && oldList.dataset.tab === tab ? oldList.scrollTop : -1;
   menu.innerHTML = `<div class="cs gar">
     <div class="wallet">🥯 <b>${shop.simit}</b></div>
     <div class="garPanel"><small>GARAJ · ${ch.name}</small>
       <div class="seg gtabs">${(['paint', 'hat', 'trail'] as GTab[]).map((t) => `<button data-t="${t}" class="${t === tab ? 'sel' : ''}">${{ paint: 'Renk', hat: 'Aksesuar', trail: 'İz' }[t]}</button>`).join('')}</div>
-      <div class="glist">
+      <div class="glist" data-tab="${tab}">
         <button class="gi${pick === '' ? ' sel' : ''}" data-id=""><i class="sw none"></i><span>${tab === 'paint' ? 'Orijinal' : 'Yok'}</span><em>${(cur[tab] || '') === '' ? '✓' : ''}</em></button>
         ${list.map((x) => `<button class="gi${x.id === pick ? ' sel' : ''}" data-id="${x.id}"><i class="sw" style="${x.sw ? `background:${x.sw}` : ''}">${tab === 'hat' ? HAT_ICON[x.id] || '' : ''}</i><span>${x.name}</span><em>${(cur[tab] || '') === x.id ? '✓' : shop.owns(x.key) ? '' : '🥯 ' + x.price}</em></button>`).join('')}
       </div>
       ${tab === 'paint' ? '<p class="gnote">Renk bu karaktere özel; aksesuar ve iz bütün karakterlerde kullanılır.</p>' : ''}
+      <div class="garBtns"><button class="btn ghost" id="gBack">Geri</button>
+        ${equipped ? '<button class="btn" disabled>Kullanılıyor</button>' : owned ? '<button class="btn" id="gUse">Kullan</button>' : `<button class="btn" id="gBuy"${shop.simit < it!.price ? ' disabled' : ''}>Satın al · 🥯 ${it!.price}</button>`}</div>
+      ${!owned && shop.simit < it!.price ? `<div class="gnote c">${it!.price - shop.simit} simit daha lazım. Yarışlarda topla.</div>` : ''}
     </div>
-    <div class="selBottom"><div class="selRow">
-      <button class="btn ghost" id="gBack">Geri</button>
-      ${equipped ? '<button class="btn" disabled>Kullanılıyor</button>' : owned ? '<button class="btn" id="gUse">Kullan</button>' : `<button class="btn" id="gBuy"${shop.simit < it!.price ? ' disabled' : ''}>Satın al · 🥯 ${it!.price}</button>`}
-    </div>${!owned && shop.simit < it!.price ? `<div class="gnote c">${it!.price - shop.simit} simit daha lazım. Yarışlarda simit toplayarak kazanırsın.</div>` : ''}</div>
   </div>`;
+  { // liste: kaydırma konumu korunur (seçilen öğe gözden kaybolmasın); altta devamı varsa kenarı solar
+    const gl = menu.querySelector<HTMLElement>('.glist')!;
+    const more = () => gl.classList.toggle('more', gl.scrollHeight - gl.clientHeight - gl.scrollTop > 6);
+    if (keepScroll >= 0) gl.scrollTop = keepScroll; else gl.querySelector<HTMLElement>('.gi.sel')?.scrollIntoView({ block: 'nearest' });
+    gl.addEventListener('scroll', more, { passive: true }); more(); requestAnimationFrame(more);
+  }
   menu.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => (b.onclick = () => { audio.click(); showGarage(b.dataset.t as GTab); }));
   menu.querySelectorAll<HTMLElement>('.gi').forEach((b) => (b.onclick = () => { audio.click(); showGarage(tab, b.dataset.id!); }));
   const use = () => { const l = shop.look(ch.id); if (pick) l[tab] = pick; else delete l[tab]; shop.setLook(ch.id, l); audio.lap(); showGarage(tab); };
@@ -877,7 +925,7 @@ let adDue = false, earned = 0, doubled = false;
 async function raceWithAd(start: () => void) { if (adDue && adsAvailable) { adDue = false; await interstitial(); } start(); }
 // ---------------------------------------------------------------- kupa
 function startCup() {
-  cup = { order: ['galata', 'kc', 'sa', 'bg'], i: 0, pts: CHARS.map(() => 0), char: charIdx, diff, done: -1, last: CHARS.map(() => 0) };
+  cup = { order: ['galata', 'kc', 'sa', 'bg'], i: 0, pts: CHARS.map(() => 0), char: charIdx, diff, done: -1, last: CHARS.map(() => 0), rivals: pickRivals(charIdx) };
   cupStore.set(cup); ev('cup_start'); cupGo();
 }
 function endCup() { cup = null; cupStore.set(null); }
@@ -889,7 +937,7 @@ function cupGo() {
   const u = new URL(location.href); u.search = ''; if (p !== 'galata') u.searchParams.set('pist', p); u.searchParams.set('cup', '1'); location.href = u.toString();
 }
 /** puan sırası; eşitlikte son yarışta önde biten üstte */
-function cupRank(c: Cup) { return CHARS.map((_, i) => i).sort((a, b) => c.pts[b] - c.pts[a] || c.last[a] - c.last[b]); }
+function cupRank(c: Cup) { return [c.char, ...c.rivals].sort((a, b) => c.pts[b] - c.pts[a] || c.last[a] - c.last[b]); }
 function cupTable(c: Cup) { return `<table class="res">${cupRank(c).map((ci, n) => `<tr class="${ci === c.char ? 'me' : ''}"><td class="n">${n + 1}</td><td>${CHARS[ci].name}${ci === c.char ? ' (sen)' : ''}</td><td class="t">${c.pts[ci]} puan</td></tr>`).join('')}</table>`; }
 /** sayfa yeni pistle açıldığında: sıradaki yarışın tanıtımı */
 function showCupIntro() {
@@ -911,7 +959,7 @@ function showCupFinal() {
   const c = cup, rank = cupRank(c), me = rank.indexOf(c.char) + 1;
   const best = Number(store.get('cup.' + c.diff) || 9); if (me < best) store.set('cup.' + c.diff, String(me));
   ev('cup_finish', { place: me }); if (me === 1) ev('cup_win');
-  podium.show(SR, srRight, rank.slice(0, 3), me > 3 ? c.char : null, me); life.fireworks(SR);
+  podium.show(SR, srRight, rank.slice(0, 3), me > 3 ? c.char : null, me, rank.slice(0, 3).map((ci) => (ci === c.char ? myLook() : undefined)), myLook()); life.fireworks(SR);
   menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? 'Kupa senin! 🏆' : `Kupa bitti: ${me}. oldun`}</h2>
     <div class="podnames">${rank.slice(0, 3).map((ci, i) => `<span class="${ci === c.char ? 'me' : ''}"><b>${i + 1}</b>${CHARS[ci].name} · ${c.pts[ci]}</span>`).join('')}</div>
     <div class="row"><button class="btn" id="cEnd">Bitir</button></div></div>`;
@@ -920,6 +968,7 @@ function showCupFinal() {
 function showHelp(back: () => void) {
   const it = (k: keyof typeof ICONS, t: string) => `<div><img src="${ICONS[k]}" alt=""><span><b>${ITEM_NAME[k]}</b><br>${t}</span></div>`;
   menu.innerHTML = `<div class="panel help"><h2>Nasıl oynanır</h2>
+    <div class="setrow">${mobile ? flipBtn('hFlip') : ''}${saverBtn('hSaver')}</div>
     <p>${PISTS[PIST]} pistinde <b>3 tur</b>. İlk bitiren kazanır.</p>
     <table>
       <tr><td>Gaz / fren</td><td><kbd>W</kbd> <kbd>↑</kbd> / <kbd>S</kbd> <kbd>↓</kbd> · telefonda <b>GAZ</b> ve <b>FREN</b> düğmeleri</td></tr>
@@ -931,7 +980,7 @@ function showHelp(back: () => void) {
     </table>
     <div class="items">${it('marti', 'Öndeki karta kilitlenir.')}${it('cay', 'Arkana çay dökersin, basan kayar.')}${it('nazar', '10 saniye kalkan olur. Tekrar basarsan öndekine fırlatırsın.')}${it('turbo', 'Anında hız.')}${it('simit', 'Düz gider, duvardan seker. 10 simitle üçlü.')}${it('duduk', 'Yakındaki kartları savurur.')}${it('kedi', 'Kediler öndekilerin kartına atlayıp oturur; 2 saniye yalpalar ve yavaşlarlar. Kimse ezilmez.')}</div>
     <p>Yoldaki <b>simitleri</b> topla: her biri biraz hız verir. 10 simitte eşyalar da güçlenir. Vurulursan ya da çaya basarsan 4 simit düşer. Mavi oklu pedler ve sürpriz kutuları <b>?</b> pistin her yerinde.</p>
-    <div class="row sticky">${mobile ? flipBtn('hFlip') : ''}${saverBtn('hSaver')}<button class="btn" id="bOk">Tamam</button></div></div>`;
+    <div class="row sticky"><button class="btn" id="bOk">Tamam</button></div></div>`;
   $('#bOk').onclick = () => { audio.click(); back(); };
   bindFlip('hFlip', () => showHelp(back)); bindSaver('hSaver', () => showHelp(back));
 }
@@ -943,7 +992,7 @@ function bindSaver(id: string, redraw: () => void) { const b = document.getEleme
 function flipBtn(id: string) { return `<button class="btn ghost" id="${id}">${flipped() ? 'Kontrol: gaz solda' : 'Kontrol: gaz sağda'}</button>`; }
 function bindFlip(id: string, redraw: () => void) { const b = document.getElementById(id); if (b) b.onclick = () => { audio.click(); store.set('flip', flipped() ? '0' : '1'); applyFlip(); redraw(); }; }
 function showPause() {
-  paused = true;
+  paused = true; input.reset();
   menu.innerHTML = `<div class="panel pause"><h2>Duraklatıldı</h2><div class="row col">
     <button class="btn" id="pRes">Devam</button><button class="btn alt" id="pRe">Yeniden başla</button><button class="btn ghost" id="pHow">Nasıl oynanır</button><button class="btn ghost" id="pMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button>${mobile ? flipBtn('pFlip') : ''}${saverBtn('pSaver')}${fsBtnHtml('pFs')}<button class="btn ghost" id="pMenu">Ana menü</button></div></div>`;
   bindFs('pFs', showPause); bindFlip('pFlip', showPause); bindSaver('pSaver', showPause);
@@ -971,7 +1020,7 @@ function bindReward(redraw: () => void) {
 function showPodium() {
   $('#hud').classList.add('hide');
   const order = [...karts].sort((a, b) => a.place - b.place), top = order.slice(0, 3), me = player.place;
-  podium.show(SR, srRight, top.map((k) => CHARS.indexOf(k.def)), me > 3 ? CHARS.indexOf(player.def) : null, me);
+  podium.show(SR, srRight, top.map((k) => CHARS.indexOf(k.def)), me > 3 ? CHARS.indexOf(player.def) : null, me, top.map((k) => k.look), player.look);
   if (me <= 3) life.fireworks(SR);
   menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? 'Kazandın! 🏆' : me <= 3 ? `Kürsüdesin: ${me}. oldun!` : `${me}. oldun`}</h2>
     <div class="podnames">${top.map((k, i) => `<span class="${k === player ? 'me' : ''}"><b>${i + 1}</b>${esc(nm(k))}</span>`).join('')}</div>
@@ -1010,13 +1059,14 @@ function resRows() {
 let resLast = '';
 function startCountdown() {
   onMeta = null; menu.innerHTML = ''; paused = false; showroom.visible = false; podium.hide();
-  setupRace(); state = 'count'; countT = 3.6; lastLap = 0; camInit = false;
+  setupRace(); state = 'count'; countT = 3.6; lastLap = 0; camInit = false; input.reset();
   ev('start'); ev('pist_' + PIST); ev('char_' + CHARS[charIdx].id);
   setHud(true); audio.start(); audio.music(true);
 }
 function setHud(on: boolean) {
   $('#hud').classList.toggle('hide', !on);
   $('#touch').classList.toggle('hide', !(on && (mobile || input.touch)));
+  if (!on) input.reset();
 }
 function toggleMute() { audio.setMuted(!audio.muted); store.set('mute', audio.muted ? '1' : '0'); }
 
@@ -1041,14 +1091,30 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- döngü ----------
+/** küçük ekranlarda sonuç, lobi, duraklatma gibi paneller kaydırma gerektirmeden sığsın: taşan panel oranla küçültülür */
+function fitPanels() {
+  for (const p of menu.querySelectorAll<HTMLElement>('.panel:not(.help)')) {
+    p.style.removeProperty('zoom'); p.style.removeProperty('--z');
+    // en büyük yükseklik --z ile telafi edilir: panel küçülünce görünen alanı aynı kalır, içerik sığar
+    for (let n = 0, z = 1; n < 4; n++) {
+      const over = p.scrollHeight - p.clientHeight; if (over <= 1) break;
+      z = Math.max(0.64, z * (p.clientHeight / p.scrollHeight) - 0.01); p.style.setProperty('zoom', z.toFixed(3)); p.style.setProperty('--z', z.toFixed(3));
+      if (z <= 0.64) break;
+    }
+  }
+}
+new MutationObserver(fitPanels).observe(menu, { childList: true });
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(Math.floor(w * PR), Math.floor(h * PR), false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
   camera.aspect = w / h; camera.updateProjectionMatrix(); ink.setSize(w, h, PR);
-  fx.setScale(h * PR);
+  fx.setScale(h * PR); selFree = null; fitPanels();
 }
 addEventListener('resize', resize); resize();
+// telefon çevrilince tarayıcı yeni ölçüyü gecikmeli bildirebilir: kısa aralıklarla yeniden ölç
+addEventListener('orientationchange', () => { for (const ms of [60, 250, 600]) setTimeout(resize, ms); });
+window.visualViewport?.addEventListener('resize', resize);
 
-let last = performance.now(), lastRaw = last, time = 0;
+let last = performance.now(), lastRaw = last, time = 0, pausedCls = false;
 // otomatik kalite: yarışta kare hızı düşerse çözünürlük kademeli iner, en sonda parlama kapanır
 const Q_LEVELS = [PR, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < PR);
 let qLevel = 0, qAcc = 0, qN = 0;
@@ -1062,7 +1128,7 @@ function qualityTick(raw: number) {
     resize();
   }
 }
-const ts = Number(Q.get('t') || 1), fast = Number(Q.get('fast') || 0);
+const ts = Number(Q.get('t') || 1), fast = Number(Q.get('fast') || 0), noRender = Q.has('norender'); // yalnızca test: hızlı benzetim
 // kare sınırı: 120 Hz ekranlarda bile yarış en çok 60 (pil tasarrufunda 30), menüler 30 kare/sn
 let lastDraw = 0;
 function frame(now: number) {
@@ -1074,10 +1140,19 @@ function frame(now: number) {
     lastDraw = now;
   }
   if (!fast && !Q.has('noq') && !saver()) qualityTick((now - last) / 1000);
-  let dt = Math.min(0.05, (now - last) / 1000) * ts; last = now;
+  // tarayıcının kare zamanı az geriden gelebilir (uzun bir işten sonraki ilk kare): süre asla eksi olmaz
+  let dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) * ts; last = now;
   if (fast) dt = fast / 60;
-  const rawDt = Math.min(0.25, (now - lastRaw) / 1000); lastRaw = now;
+  const rawDt = Math.max(0, Math.min(0.25, (now - lastRaw) / 1000)); lastRaw = now;
+  if (simHold) return; // yalnızca test: benzetim elle ilerletilirken kareler oyunu ilerletmez
+  advance(dt, rawDt);
+  if (!noRender) ink.render(scene, camera);
+}
+/** oyunu bir adım ilerletir (çizim hariç her şey) */
+let simHold = false;
+function advance(dt: number, rawDt: number) {
   if (paused && !onMeta) dt = 0;
+  if (paused !== pausedCls) { pausedCls = paused; document.body.classList.toggle('paused', paused); }
   time += dt;
   if (room) onlineFrame(rawDt);
   if (state === 'count') {
@@ -1132,17 +1207,20 @@ function frame(now: number) {
   // gölge kamerası oyuncuyu izler
   const focus = state === 'title' ? (PIST === 'kc' ? camera.position : new THREE.Vector3(track.T.tower.x, track.T.tower.y0 + 10, track.T.tower.z)) : state === 'select' || podium.on ? SR : player.pos;
   sun.position.copy(focus).addScaledVector(SUN_FROM, 220); sun.target.position.copy(focus);
-  ink.render(scene, camera);
 }
 
 setLoad(1, 'Hazır!');
 setTimeout(() => $('#loading').remove(), 250);
 applyFlip();
-// tarayıcı sesi ilk dokunuşta açar: menüdeyken müzik hemen başlasın
-addEventListener('pointerdown', () => audio.start(), { once: true, capture: true });
+// tarayıcı sesi ilk dokunuşta açar: menüdeyken müzik hemen başlasın. Her dokunuşta denenir: arama ya da uygulama değişimi sesi kestiyse geri gelir.
+for (const evn of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(evn, () => audio.start(), { capture: true, passive: true });
 if (Q.has('sel')) { audio.start(); showSelect(); } else if (cup) showCupIntro(); else if (Q.has('oda')) showOnline(myName() ? '' : 'Odaya katılmak için takma adını yaz, sonra “Kodla katıl”a dokun.'); else showTitle();
 // pist değişimi sonrası odaya kendiliğinden geri dön
 if (Q.has('oda') && myName()) void (async () => { try { const n = await within(ensureNet()), r = await within(Room.join(n, Q.get('oda')!, { name: myName(), char: charIdx, t: 0, look: myLook() })); if (r instanceof Room) { ev('room_link'); enterRoom(r); } else showOnline(r === 'full' ? 'Oda dolu (8 kişi).' : 'Bu kodla bir oda yok.'); } catch { showOnline('Bağlanılamadı. İnternetini kontrol edip tekrar dene.'); } })();
 if (Q.has('skip')) { audio.muted = true; startCountdown(); }
 requestAnimationFrame(frame);
-(window as unknown as Record<string, unknown>).__bd = { items, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; } };
+(window as unknown as Record<string, unknown>).__bd = { items, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; }, get srKart() { return srKart; }, get podium() { return podium; }, weather, get cup() { return cup; },
+  /** yalnızca test: kareleri durdurup oyunu n adım elle ilerletir (hızlı benzetim) */
+  sim(n: number, dt = 1 / 60) { simHold = true; for (let i = 0; i < n; i++) advance(dt, dt); }, simEnd() { simHold = false; last = lastRaw = performance.now(); }, render() { ink.render(scene, camera); },
+  /** yalnızca test: ekrandaki bir noktanın (−1..1) altındaki ilk nesneler */
+  pick(nx: number, ny: number, n = 3) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera); return rc.intersectObjects(scene.children, true).slice(0, n).map((h) => { const o = h.object as THREE.Mesh, m = o.material as THREE.MeshLambertMaterial; return { d: +h.distance.toFixed(2), p: h.point.toArray().map((v) => +v.toFixed(2)), type: o.geometry?.type, name: o.name, parent: o.parent?.name || o.parent?.type, inst: h.instanceId, col: m?.color?.getHexString?.(), map: m?.map?.image ? [m.map.image.width, m.map.image.height] : null, verts: o.geometry?.attributes?.position?.count }; }); } };

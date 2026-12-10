@@ -21,8 +21,10 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     addEventListener('blur', () => this.keys.clear());
     const steer = ui.querySelector<HTMLElement>('#tSteer')!, knob = ui.querySelector<HTMLElement>('#tKnob')!;
+    this.knob = knob;
     const W = () => Math.min(innerWidth * 0.13, 72);
-    steer.addEventListener('pointerdown', (e) => { this.touch = true; this.steerId = e.pointerId; this.steerX0 = e.clientX; steer.setPointerCapture(e.pointerId); this.tSteer = 0; knob.style.left = e.clientX - steer.getBoundingClientRect().left + 'px'; knob.style.top = e.clientY - steer.getBoundingClientRect().top + 'px'; knob.classList.add('on'); e.preventDefault(); });
+    const cap = (el: HTMLElement, id: number) => { try { el.setPointerCapture(id); } catch { /* parmak çoktan kalkmış */ } };
+    steer.addEventListener('pointerdown', (e) => { this.touch = true; this.steerId = e.pointerId; this.steerX0 = e.clientX; cap(steer, e.pointerId); this.tSteer = 0; const r = steer.getBoundingClientRect(); knob.style.left = e.clientX - r.left + 'px'; knob.style.top = e.clientY - r.top + 'px'; knob.style.setProperty('--dx', '0px'); knob.classList.add('on'); e.preventDefault(); });
     steer.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.steerId) return;
       // yumuşak eğri: ortada hassas, kenarda tam kilit; parmak çok kayarsa merkez de onunla kayar
@@ -33,26 +35,41 @@ export class Input {
       knob.style.setProperty('--dx', r * 40 + 'px');
     });
     const end = (e: PointerEvent) => { if (e.pointerId === this.steerId) { this.steerId = null; this.tSteer = 0; knob.classList.remove('on'); knob.style.setProperty('--dx', '0px'); } };
-    steer.addEventListener('pointerup', end); steer.addEventListener('pointercancel', end);
+    steer.addEventListener('pointerup', end); steer.addEventListener('pointercancel', end); steer.addEventListener('lostpointercapture', end);
+    // GAZ ve DRİFT: her düğmeyi hangi parmağın tuttuğu izlenir. Tek başparmak GAZ'dan DRİFT'e (ve geri) kayabilir;
+    // iki parmakla oynayan biri DRİFT'i bırakınca GAZ basılı kalır.
+    const gasEl = (this.gasEl = ui.querySelector<HTMLElement>('#tGas')!), drEl = (this.drEl = ui.querySelector<HTMLElement>('#tDrift')!);
+    const inside = (el: HTMLElement, e: PointerEvent, pad = 10) => { const r = el.getBoundingClientRect(); return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad; };
+    const paint = () => { this.tGas = this.gasBy !== null; this.tDrift = this.driftBy !== null; gasEl.classList.toggle('on', this.tGas); drEl.classList.toggle('on', this.tDrift); };
+    const setDrift = (id: number | null) => { if (id !== null && this.driftBy === null) this.dTap = true; this.driftBy = id; };
+    for (const el of [gasEl, drEl]) {
+      el.addEventListener('pointerdown', (e) => { this.touch = true; cap(el, e.pointerId); if (el === gasEl) this.gasBy = e.pointerId; else setDrift(e.pointerId); paint(); e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('pointermove', (e) => {
+        const id = e.pointerId; if (this.gasBy !== id && this.driftBy !== id) return;
+        const onD = inside(drEl, e), onG = inside(gasEl, e, 4);
+        if (onD) { if (this.driftBy === null) setDrift(id); }                       // parmak DRİFT'in üstüne kaydı (gaz da tutulur)
+        else if (onG) { if (this.driftBy === id) this.driftBy = null; this.gasBy ??= id; } // DRİFT'ten GAZ'a geri kaydı: drift bırakılır, turbo gelir
+        paint();
+      });
+      const up = (e: PointerEvent) => { if (this.gasBy === e.pointerId) this.gasBy = null; if (this.driftBy === e.pointerId) this.driftBy = null; paint(); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+    }
     const hold = (sel: string, set: (v: boolean) => void) => {
-      const el = ui.querySelector<HTMLElement>(sel)!;
-      el.addEventListener('pointerdown', (e) => { this.touch = true; set(true); el.classList.add('on'); el.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+      const el = ui.querySelector<HTMLElement>(sel)!; this.holds.push(el);
+      el.addEventListener('pointerdown', (e) => { this.touch = true; set(true); el.classList.add('on'); cap(el, e.pointerId); e.preventDefault(); e.stopPropagation(); });
       const off = () => { set(false); el.classList.remove('on'); };
       el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
     };
-    // parmak GAZ'dan kalkmadan DRİFT'e kayabilir (ve geri): ikisi tek başparmakla kullanılır
-    const gasEl = ui.querySelector<HTMLElement>('#tGas')!, drEl = ui.querySelector<HTMLElement>('#tDrift')!;
-    const inside = (el: HTMLElement, e: PointerEvent, pad = 10) => { const r = el.getBoundingClientRect(); return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad; };
-    const slide = (from: HTMLElement) => from.addEventListener('pointermove', (e) => {
-      const onD = inside(drEl, e), onG = inside(gasEl, e, 4);
-      if (onD && !this.tDrift) { this.tDrift = true; this.dTap = true; drEl.classList.add('on'); }
-      else if (!onD && onG && this.tDrift && from === gasEl) { this.tDrift = false; drEl.classList.remove('on'); }
-      if (from === drEl && onG && !onD) { this.tGas = true; this.tDrift = false; drEl.classList.remove('on'); gasEl.classList.add('on'); }
-    });
-    slide(gasEl); slide(drEl);
-    const offAll = () => { this.tGas = false; this.tDrift = false; gasEl.classList.remove('on'); drEl.classList.remove('on'); };
-    for (const el of [gasEl, drEl]) { el.addEventListener('pointerup', offAll); el.addEventListener('pointercancel', offAll); }
-    hold('#tDrift', (v) => { this.tDrift = v; if (v) this.dTap = true; }); hold('#tItem', (v) => { this.tItem = v; if (v) this.iTap = true; }); hold('#tBrake', (v) => (this.tBrake = v)); hold('#tGas', (v) => (this.tGas = v));
+    hold('#tItem', (v) => { this.tItem = v; if (v) this.iTap = true; }); hold('#tBrake', (v) => (this.tBrake = v));
+  }
+  private knob!: HTMLElement; private gasEl!: HTMLElement; private drEl!: HTMLElement; private holds: HTMLElement[] = [];
+  private gasBy: number | null = null; private driftBy: number | null = null;
+  /** yarış başında ve dokunmatik düğmeler gizlenince: basılı kalmış bir şey olmasın (parmak kalkışı kaçtıysa direksiyon ya da gaz takılı kalmasın) */
+  reset() {
+    this.keys.clear(); this.kSteer = 0; this.tSteer = 0; this.steerId = null; this.gasBy = null; this.driftBy = null;
+    this.tGas = this.tDrift = this.tItem = this.tBrake = false; this.dTap = this.iTap = false;
+    this.knob.classList.remove('on'); this.knob.style.setProperty('--dx', '0px');
+    for (const el of [this.gasEl, this.drEl, ...this.holds]) el.classList.remove('on');
   }
   private has(...k: string[]) { return k.some((x) => this.keys.has(x)); }
   update(dt: number) {

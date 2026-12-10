@@ -212,15 +212,20 @@ export class Bosphorus {
     const rope = this.tex.make(64, 32, (c, w, h) => { c.fillStyle = '#ff4f45'; c.fillRect(0, 0, w / 2, h); c.fillStyle = '#ffffff'; c.fillRect(w / 2, 0, w / 2, h); c.fillStyle = '#ffc233'; c.fillRect(0, 0, w, 6); }, true);
     for (let i = 0; i < T.n; i++) {
       const j = (i + 1) % T.n;
-      if (!(T.flags[i] & F_WOOD) || !(T.flags[j] & F_WOOD)) continue;
+      // sıçrama boşlukları: iniş yüksekliğinde tahta platform. Rampadan yavaş çıkan kart boşlukta havada asılı görünmez, platformun üstünden geçer.
+      // (rampa ucundaki basamak çizilmez; platform iniş tarafına bitişir)
+      const gi = !!(T.flags[i] & F_GAP), gj = !!(T.flags[j] & F_GAP), isGap = (gi || gj) && Math.abs(T.y[i] - T.y[j]) < 0.5 && (gi && gj || gi);
+      if (!isGap && (!(T.flags[i] & F_WOOD) || !(T.flags[j] & F_WOOD))) continue;
       const a = T.w[i] / 2 + 1.7, b = T.w[j] / 2 + 1.7;
       deck.quad(this.P(i, -a), this.P(j, -b), this.P(j, b), this.P(i, a), [0, i / 2], [0, (i + 1) / 2], [1, (i + 1) / 2], [1, i / 2]);
+      // vapurda korkuluk kamara duvarıyla aynı düzleme denk gelmesin (titreme): 16 cm içeri alınır
+      const ri = BG_MARKS.ferries.some(([fa, fb]) => i >= fa - 1 && i <= fb + 1) ? 0.66 : 0.5;
       for (const sd of [-1, 1]) {
-        const p0 = this.P(i, sd * (a - 0.5)), p1 = this.P(j, sd * (b - 0.5)), q0 = this.P(i, sd * (a - 0.5), 0.85), q1 = this.P(j, sd * (b - 0.5), 0.85);
+        const p0 = this.P(i, sd * (a - ri)), p1 = this.P(j, sd * (b - ri)), q0 = this.P(i, sd * (a - ri), 0.85), q1 = this.P(j, sd * (b - ri), 0.85);
         if (sd > 0) rail.quad(p0, p1, q1, q0, [i / 3, 0], [(i + 1) / 3, 0], [(i + 1) / 3, 1], [i / 3, 1]); else rail.quad(p1, p0, q0, q1, [(i + 1) / 3, 0], [i / 3, 0], [i / 3, 1], [(i + 1) / 3, 1]);
       }
       // iskele kazıkları (yalnız iskelede; vapurlar gövdenin üstünde)
-      if (!BG_MARKS.ferries.some(([fa, fb]) => i >= fa - 1 && i <= fb + 1) && i % 7 === 0) for (const sd of [-1, 1]) {
+      if (!BG_MARKS.ferries.some(([fa, fb]) => i >= fa - 1 && i <= fb + 1) && (isGap ? T.y[i] < 6 && i % 5 === 0 : i % 7 === 0)) for (const sd of [-1, 1]) {
         const p = this.P(i, sd * (a - 0.3)), hgt = p[1] + 5;
         this.solid(new THREE.CylinderGeometry(0.32, 0.36, hgt, 7), 0x8a5a30, new THREE.Matrix4().makeTranslation(p[0], p[1] - hgt / 2 + 1.1, p[2]));
         this.solid(new THREE.SphereGeometry(0.42, 7, 5), 0xfff3cf, new THREE.Matrix4().makeTranslation(p[0], p[1] + 1.25, p[2]));

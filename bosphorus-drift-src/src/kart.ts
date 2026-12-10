@@ -48,7 +48,7 @@ export class Kart {
   steerVis = 0; lean = 0; driftVis = 0; squash = 0;
   /** Garaj görünümü: turbo ve drift izinin renkleri */
   trail: THREE.Color[] | null = null;
-  constructor(readonly track: Track, charIdx: number, readonly isPlayer: boolean, public ev: KartEvents = {}, look?: Look) {
+  constructor(readonly track: Track, charIdx: number, readonly isPlayer: boolean, public ev: KartEvents = {}, readonly look?: Look) {
     this.def = CHARS[charIdx]; this.model = buildKart(this.def, look); this.model.root.scale.setScalar(KART_SCALE);
     const tr = trailOf(look); if (tr) this.trail = tr.colors.map((c) => new THREE.Color(c));
   }
@@ -180,13 +180,13 @@ export class Kart {
     // ---- yarış ilerlemesi ----
     const s = this.f.s, L = tr.L;
     if (this.lastS > L * 0.75 && s < L * 0.25) { if (this.checkpoint) { this.lap++; this.checkpoint = false; } }
-    else if (this.lastS < L * 0.25 && s > L * 0.75) { this.lap--; }
+    else if (this.lastS < L * 0.25 && s > L * 0.75) { this.lap--; this.checkpoint = true; } // çizgiden geri geçti (geri vites, savrulma, piste dönüş): yeniden ileri geçince tur geri gelir
     if (s > L * 0.4 && s < L * 0.6) this.checkpoint = true;
     this.lastS = s; this.progress = this.lap * L + s;
     // ters yön / sıkışma
     const along = Math.cos(this.yaw) * this.f.tx + Math.sin(this.yaw) * this.f.tz;
     this.wrongT = along < -0.3 && this.speed > 3 ? this.wrongT + dt : 0;
-    this.stuckT = raceOn && ctl.gas > 0 && Math.abs(this.speed) < 2 ? this.stuckT + dt : 0;
+    this.stuckT = raceOn && (ctl.gas > 0 || ctl.drift) && ctl.brake === 0 && Math.abs(this.speed) < 2 ? this.stuckT + dt : 0;
     // görsel durum
     this.steerVis += (st - this.steerVis) * Math.min(1, dt * 10);
     this.driftVis += ((this.drifting ? this.dir : 0) - this.driftVis) * Math.min(1, dt * 7);

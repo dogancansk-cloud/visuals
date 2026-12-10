@@ -10,6 +10,20 @@ import { F_HALL, F_GATE, F_HAN, F_GAL } from './kcpath';
 import { F_BRIDGE } from '../trackpath';
 import { toon } from '../characters';
 
+/** Kemerli kapıları olan duvar kesiti. Kapılar dış çizgiye çentik olarak işlenir: delik alt kenara değince oluşan eşik yüzeyi
+ *  ve kemer duvar yüksekliğini aşınca bozulan üçgenleme olmaz. Kemer yüksekliği duvarın içinde kalacak biçimde basıklaşır. */
+function archWall(L: number, H: number, gaps: { x: number; half: number; spring: number }[]) {
+  const sh = new THREE.Shape(); sh.moveTo(-L / 2, 0);
+  for (const g of [...gaps].sort((p, q) => p.x - q.x)) {
+    const spring = Math.min(g.spring, H - 2.2), rise = Math.max(0.6, Math.min(g.half, H - 1 - spring));
+    sh.lineTo(g.x - g.half, 0); sh.lineTo(g.x - g.half, spring);
+    sh.absellipse(g.x, spring, g.half, rise, Math.PI, 0, true);
+    sh.lineTo(g.x + g.half, 0);
+  }
+  sh.lineTo(L / 2, 0); sh.lineTo(L / 2, H); sh.lineTo(-L / 2, H); sh.lineTo(-L / 2, 0);
+  return sh;
+}
+
 const BAY = 5;        // kemer aralığı (m)
 const FAC_H = 4.6;    // cephe (kemer üzengisi) yüksekliği
 const SHOP_D = 2.4;   // bariyer dışından cepheye
@@ -182,9 +196,12 @@ export class Bazaar {
       const cols = [0xff6b6b, 0x6bc0ff, 0xffd54a, 0x7bdc9a, 0xd38bff, 0xff9f5a];
       for (let k = 0; k < 7; k++) { const t = (k + 0.5) / 7, i = i0 + (i1 - i0) * t; this.lampPos.push({ p: this.V(i, dm - side * (0.7 + (k % 2) * 0.35), 2.2 + (k % 3) * 0.35), c: cols[(k + i0) % cols.length] }); }
     } else if (g === 'carpet' || g === 'cloth') { // cephe yanlarında asılı halı / şal
-      for (const t of [0.12, 0.88]) {
-        const i = i0 + (i1 - i0) * t, wv = g === 'carpet' ? 1.1 : 0.5, k = Math.floor(this.rnd() * 6);
-        const u0 = (k % 3) / 3, v0 = 1 - (Math.floor(k / 3) + 1) / 2, A = this.P(i - wv, dm - side * 0.3, 0.5), B = this.P(i + wv, dm - side * 0.3, 0.5), C = this.P(i + wv, dm - side * 0.3, 3.1), D = this.P(i - wv, dm - side * 0.3, 3.1);
+      // halılar kendi açıklığının içinde kalır ve cepheyle aynı doğru üstünde asılır (eskiden komşu dükkâna taşıp oradaki halıyla üst üste biniyor, titreşiyordu)
+      const E0 = this.V(i0, d0 - side * 0.3), E1 = this.V(i1, d1 - side * 0.3), span = Math.max(1, E0.distanceTo(E1)), wid = g === 'carpet' ? 1.3 : 0.9;
+      const at = (m: number, y: number) => { const f = m / span; return [E0.x + (E1.x - E0.x) * f, E0.y + (E1.y - E0.y) * f + y, E0.z + (E1.z - E0.z) * f] as const; };
+      for (const m0 of [0.45, span - 0.45 - wid]) {
+        const k = Math.floor(this.rnd() * 6);
+        const u0 = (k % 3) / 3, v0 = 1 - (Math.floor(k / 3) + 1) / 2, A = at(m0, 0.5), B = at(m0 + wid, 0.5), C = at(m0 + wid, 3.1), D = at(m0, 3.1);
         if (side > 0) this.hang.quad(B, A, D, C, [u0, v0], [u0 + 0.33, v0], [u0 + 0.33, v0 + 0.5], [u0, v0 + 0.5]); else this.hang.quad(A, B, C, D, [u0, v0], [u0 + 0.33, v0], [u0 + 0.33, v0 + 0.5], [u0, v0 + 0.5]);
       }
     } else if (g === 'plate' || g === 'copper') { // raf üstünde tabaklar / bakır kaplar
@@ -338,11 +355,15 @@ export class Bazaar {
     for (const [i0, i1] of ranges) {
       const c0 = this.track.point(i0 * (this.track.L / T.n), 0), c1 = this.track.point(i1 * (this.track.L / T.n), 0);
       const mid = c0.clone().add(c1).multiplyScalar(0.5), len = c0.distanceTo(c1) + 8, wid = T.w[i0] + 2 * 12.5, H = 9.5, yaw = Math.atan2(c1.z - c0.z, c1.x - c0.x);
-      const grp = new THREE.Group(); grp.position.set(mid.x, Math.min(c0.y, c1.y) - 0.05, mid.z); grp.rotation.y = -yaw;
-      const fl = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), new THREE.MeshLambertMaterial({ map: this.marble('#e8dcc6', '#cdbd9f') })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.04; fl.receiveShadow = true; grp.add(fl);
+      // zemin pisti izler: salonun içinde pist hafif eğimli olabilir; düz bir zemin yolu yer yer örter (titreme) ya da altında kalırdı
+      const sMid = ((i0 + i1) / 2) * (this.track.L / T.n), roadY = (x: number) => this.track.point(sMid + x, 0).y;
+      let base = 1e9; for (let x = -len / 2; x <= len / 2 + 0.01; x += 1) base = Math.min(base, roadY(x)); base -= 0.08;
+      const grp = new THREE.Group(); grp.position.set(mid.x, base, mid.z); grp.rotation.y = -yaw;
+      const fg = new THREE.PlaneGeometry(len, wid, Math.max(2, Math.round(len / 2)), 1); fg.rotateX(-Math.PI / 2);
+      { const fp = fg.attributes.position as THREE.BufferAttribute, fu = fg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < fp.count; k++) { fp.setY(k, roadY(fp.getX(k)) - 0.08 - base); fu.setXY(k, fu.getX(k) * len / 7, fu.getY(k) * wid / 7); } fg.computeVertexNormals(); }
+      const fl = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ map: this.marble('#e8dcc6', '#cdbd9f') })); fl.receiveShadow = true; grp.add(fl);
       const wall = (L: number, x: number, z: number, ry: number, gap: number) => {
-        const sh = new THREE.Shape(); sh.moveTo(-L / 2, 0); sh.lineTo(L / 2, 0); sh.lineTo(L / 2, H); sh.lineTo(-L / 2, H); sh.lineTo(-L / 2, 0);
-        if (gap > 0) { const hole = new THREE.Path(); hole.moveTo(-gap / 2, 0); hole.lineTo(gap / 2, 0); hole.lineTo(gap / 2, 4.6); hole.absarc(0, 4.6, gap / 2, 0, Math.PI, false); hole.lineTo(-gap / 2, 0); sh.holes.push(hole); }
+        const sh = archWall(L, H, gap > 0 ? [{ x: 0, half: gap / 2, spring: 4.6 }] : []);
         const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false }); geo.translate(0, 0, -0.6);
         const uv = geo.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 8, uv.getY(k) / 8);
         const m = new THREE.Mesh(geo, wallMat); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; grp.add(m);
@@ -364,7 +385,7 @@ export class Bazaar {
         const side = k % 2 ? 1 : -1, x = -len / 2 + 4 + (k / 12) * (len - 8), z = side * (T.w[i0] / 2 + 6.5 + (k % 3) * 1.6);
         const stack = new THREE.Group();
         for (let q = 0; q < 4; q++) { const cp = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.8), toon([0xb8322c, 0x2f4f8a, 0xc98a2c, 0x6a2c5a, 0x2a7a5a][(k + q) % 5])); cp.position.y = 0.11 + q * 0.22; cp.rotation.y = q * 0.15; stack.add(cp); }
-        stack.position.set(x, 0, z); grp.add(stack);
+        stack.position.set(x, roadY(x) - 0.08 - base, z); grp.add(stack);
       }
       this.scene.add(grp);
     }
@@ -376,8 +397,11 @@ export class Bazaar {
     for (let i = 0; i < T.n; i++) if (T.flags[i] & F_HAN) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); if (!(T.flags[i] & F_BRIDGE)) y = Math.min(y, T.y[i]); }
     if (x0 > x1) return;
     const pad = 11, X0 = x0 - pad, X1 = x1 + pad, Z0 = z0 - pad, Z1 = z1 + 2, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
-    const grp = new THREE.Group(); grp.position.set(cx, y - 0.05, cz);
-    const court = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: this.marble('#ddd2bf', '#bfb39c') })); court.rotation.x = -Math.PI / 2; court.receiveShadow = true; grp.add(court);
+    // avlu zemini, kapılardan girip çıkan pistin en alçak noktasının da altında kalır (yol zeminin altında kalıp titremesin)
+    for (let i = 0; i < T.n; i++) if ((T.flags[i] & F_GATE) && !(T.flags[i] & F_BRIDGE) && T.x[i] > X0 - 3 && T.x[i] < X1 + 3 && T.z[i] > Z0 - 3 && T.z[i] < Z1 + 6) y = Math.min(y, T.y[i]);
+    const grp = new THREE.Group(); grp.position.set(cx, y - 0.09, cz);
+    const cg = new THREE.PlaneGeometry(W, D); { const cu = cg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < cu.count; k++) cu.setXY(k, cu.getX(k) * W / 7, cu.getY(k) * D / 7); }
+    const court = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: this.marble('#ddd2bf', '#bfb39c') })); court.rotation.x = -Math.PI / 2; court.receiveShadow = true; grp.add(court);
     // revak cepheleri: alt kat sivri kemerler, üst kat pencereli galeri
     const arcade = this.tex.make(512, 256, (c, w, h) => {
       c.fillStyle = '#e9dcc4'; c.fillRect(0, 0, w, h);
@@ -392,8 +416,7 @@ export class Bazaar {
     }, true);
     const H = 12, am = new THREE.MeshLambertMaterial({ map: arcade });
     const side = (L: number, x: number, z: number, ry: number, gaps: number[]) => {
-      const sh = new THREE.Shape(); sh.moveTo(-L / 2, 0); sh.lineTo(L / 2, 0); sh.lineTo(L / 2, H); sh.lineTo(-L / 2, H); sh.lineTo(-L / 2, 0);
-      for (const gx of gaps) { const hole = new THREE.Path(), gw = 8; hole.moveTo(gx - gw, 0); hole.lineTo(gx + gw, 0); hole.lineTo(gx + gw, 5); hole.absarc(gx, 5, gw, 0, Math.PI, false); hole.lineTo(gx - gw, 0); sh.holes.push(hole); }
+      const sh = archWall(L, H, gaps.map((gx) => ({ x: gx, half: 8, spring: 5 })));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.5, bevelEnabled: false }); geo.translate(0, 0, -0.75);
       const uv = geo.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + L / 2) / 16, uv.getY(k) / H);
       const m = new THREE.Mesh(geo, am); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; grp.add(m);

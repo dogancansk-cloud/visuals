@@ -448,8 +448,11 @@ export class Sultanahmet {
   private park() {
     const T = this.T, [p0, p1] = SA_MARKS.park;
     for (let i = p0 + 3, n = 0; i < p1 - 2; i += 6, n++) for (const sd of [-1, 1]) {
-      const d = sd * (this.hw(i) + 3.6), y = T.y[this.W(i)] - 0.1;
-      this.sbox(i, d, y, 5, 0.4, 2.4, 0x5c4630); this.sbox(i, d, y + 0.3, 4.6, 0.55, 2, TULIP[(n + (sd > 0 ? 2 : 0)) % TULIP.length]);
+      const d = sd * (this.hw(i) + 3.6), y = T.y[this.W(i)] - 0.1 + (n % 2) * 0.04;
+      // virajın iç yanında tarhlar birbirine girmesin: boy, komşu tarha kalan yere göre kısalır (üst üste binen yüzeyler titreşiyordu)
+      const c0 = this.V(i, d), room = Math.min(c0.distanceTo(this.V(i - 6, sd * (this.hw(i - 6) + 3.6))), c0.distanceTo(this.V(i + 6, sd * (this.hw(i + 6) + 3.6))));
+      const len = Math.max(2.4, Math.min(5, room - 1));
+      this.sbox(i, d, y, len, 0.4, 2.4, 0x5c4630); this.sbox(i, d, y + 0.3, len - 0.4, 0.55, 2, TULIP[(n + (sd > 0 ? 2 : 0)) % TULIP.length]);
       if (n % 5 === 2) { const b = sd * (this.hw(i) + 6.6); this.sbox(i, b, y, 2.4, 0.5, 0.7, 0x8a5a34); this.sbox(i, b + sd * 0.3, y + 0.5, 2.4, 0.7, 0.14, 0x8a5a34); }
     }
     // çınarlar: kalın gövde, geniş taç

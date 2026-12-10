@@ -235,7 +235,9 @@ export class Street {
     const geo = tmp.mesh().geometry;
     const spots: THREE.Matrix4[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const flock = (c: THREE.Vector3, n: number, r: number) => { for (let k = 0; k < n; k++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; m.compose(new THREE.Vector3(x, this.world.hAt(x, z) + 0.02, z), q.setFromAxisAngle(up, rnd() * 6.28), one); spots.push(m.clone()); } };
+    // kuşlar pistten uzağa doğru havalanır: sürünün yönü en yakın pist noktasından dışarı bakar (kameranın önünden geçip görüşü kapatmasınlar)
+    const away = (c: THREE.Vector3) => { let bd = 1e18, bi = 0; for (let i = 0; i < T.n; i += 2) { const dd = (T.x[i] - c.x) ** 2 + (T.z[i] - c.z) ** 2; if (dd < bd) { bd = dd; bi = i; } } return Math.atan2(-(c.z - T.z[bi]), c.x - T.x[bi]); };
+    const flock = (c: THREE.Vector3, n: number, r: number) => { const out = away(c); for (let k = 0; k < n; k++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * r, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; m.compose(new THREE.Vector3(x, this.world.hAt(x, z) + 0.02, z), q.setFromAxisAngle(up, out + (rnd() - 0.5) * 1.3), one); spots.push(m.clone()); } };
     const per = this.mobile ? 5 : 8;
     for (let s = 60; s < this.track.L - 10; s += 47) {
       if (!this.free(s)) continue;
@@ -252,8 +254,8 @@ export class Street {
         float wingK = smoothstep(0.1, 0.3, abs(position.z));
         transformed.y += wingK * sin(uTime * 34.0 + ph) * 0.3 * fly;
         transformed.z *= 1.0 + wingK * fly * 1.3;
-        transformed.y += fly * (3.5 + 3.0 * fract(ph * 0.37)) + sin(uTime * 3.0 + ph) * 0.25 * fly;
-        transformed.x += fly * (5.0 + 4.0 * fract(ph * 0.61));
+        transformed.y += fly * (4.2 + 3.2 * fract(ph * 0.37)) + sin(uTime * 3.0 + ph) * 0.25 * fly;
+        transformed.x += fly * (1.6 + 2.6 * fract(ph * 0.61));
         // yemlenme: kafa aşağı yukarı
         transformed.y -= (1.0 - fly) * smoothstep(0.08, 0.3, position.x) * max(0.0, sin(uTime * 5.0 + ph)) * 0.12;`);
     };

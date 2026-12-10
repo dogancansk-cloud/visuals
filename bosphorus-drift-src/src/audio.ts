@@ -14,7 +14,7 @@ export class Audio {
   private nextNote = 0; private step = 0; private playing = false;
 
   start() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => { /* bir sonraki dokunuşta yeniden denenir */ }); return; } // iOS'ta arama ya da uygulama değişimi sesi keser ('interrupted')
     const C = (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext);
     const ctx = (this.ctx = new C());
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(ctx.destination);
@@ -24,7 +24,8 @@ export class Audio {
     const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // motor
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-    o1.type = 'triangle'; o2.type = 'sine'; f.type = 'lowpass'; f.frequency.value = 300; // yumuşak, kısık uğultu g.gain.value = 0;
+    // yumuşak, kısık uğultu. Kazanç sıfırdan başlar: ses motoru ilk dokunuşta açılırken tam sesle uğultu patlamasın
+    o1.type = 'triangle'; o2.type = 'sine'; f.type = 'lowpass'; f.frequency.value = 300; g.gain.value = 0;
     o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.sfx); o1.start(); o2.start();
     this.eng = { o1, o2, g, f };
     // patinaj
@@ -38,12 +39,13 @@ export class Audio {
   engine(speed: number, gas: number, drifting: boolean, boost: boolean, on: boolean) {
     if (!this.ctx || !this.eng) return;
     const t = this.ctx.currentTime, e = this.eng;
-    const f0 = 46 + Math.abs(speed) * 1.5 + (boost ? 14 : 0);
+    if (!Number.isFinite(speed)) speed = 0; if (!Number.isFinite(gas)) gas = 0; // bozuk bir değer ses motorunu (ve oyun döngüsünü) durdurmasın
+    const f0 = 46 + Math.min(80, Math.abs(speed)) * 1.5 + (boost ? 14 : 0);
     e.o1.frequency.setTargetAtTime(f0, t, 0.12); e.o2.frequency.setTargetAtTime(f0 * 0.5, t, 0.12);
     e.f.frequency.setTargetAtTime(210 + gas * 170 + (boost ? 160 : 0), t, 0.15);
     e.g.gain.setTargetAtTime(on ? 0.05 + gas * 0.035 : 0, t, 0.15);
     this.skid!.g.gain.setTargetAtTime(on && drifting ? 0.035 : 0, t, 0.05);
-    this.skid!.f.frequency.setTargetAtTime(1500 + Math.abs(speed) * 20, t, 0.1);
+    this.skid!.f.frequency.setTargetAtTime(1500 + Math.min(80, Math.abs(speed)) * 20, t, 0.1);
   }
 
   private tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.2, slide = 0, when = 0) {
@@ -116,6 +118,8 @@ export class Audio {
   tick() {
     if (!this.ctx || !this.playing) return;
     const F = (m: number) => 440 * Math.pow(2, (m - 69) / 12), ST = 60 / 112 / 4;
+    // uzun bir takılmadan sonra geride kalan notalar topluca çalınmasın: kaldığı yerden şimdiden devam et
+    if (this.nextNote < this.ctx.currentTime - 0.08) this.nextNote = this.ctx.currentTime + 0.03;
     while (this.nextNote < this.ctx.currentTime + 0.25) {
       const t = this.nextNote - this.ctx.currentTime, i = this.step % 16, bar = (this.step >> 4) % 4, sec = SEC[(this.step >> 6) % 4], ch = CH[bar];
       if (i % 4 === 0) this.mdrum(t, 90, 0.32);

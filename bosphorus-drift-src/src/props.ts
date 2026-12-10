@@ -175,7 +175,7 @@ export class Props {
       for (const sd of [-1, 1]) {
         const p = this.side(i, sd * (T.w[i] / 2 + 1.75));
         const me = new THREE.Mesh(new THREE.PlaneGeometry(text.length > 9 ? 9 : 6.5, 1.3), new THREE.MeshBasicMaterial({ map: this.tex.sign(text, bg, fg), transparent: true, side: THREE.DoubleSide }));
-        me.position.set(p.x, Math.max(p.y, T.y[i]) + 1.75, p.z); me.rotation.y = -Math.atan2(T.tz[i], T.tx[i]);
+        me.position.set(p.x, Math.max(p.y, T.y[i]) + 1.75, p.z); me.rotation.y = -Math.atan2(T.tz[i], T.tx[i]) + (sd > 0 ? Math.PI : 0); // yazılı yüz her iki yanda da piste bakar (sağdaki tabela ters okunmasın)
         this.scene.add(me);
       }
     }
