@@ -1,0 +1,70 @@
+/* ===== 3B menü teması =====
+   B · Şehir Hatları (açık tema, varsayılan): krem zemin, vapur kırmızısı, baca şeridi
+   A · Gece Vapuru (koyu tema): lacivert zemin, vapur sarısı
+   Yılbaşı modunda ikisi de değişir (html.xmas): B kırmızı zemin + kar beyazı, A çam yeşili + altın */
+:root,html[data-theme="acik"]{--ns-bg:#f6f1e6;--ns-card:#ffffff;--ns-line:#e4dac6;--ns-ink:#1a2433;--ns-mut:#5a6472;--ns-acc:#d22630;--ns-acc-ink:#ffffff;--ns-teal:#b0221c;--ns-glass:rgba(246,241,230,.93);--ns-sel:#ebe3d3;
+  --m3-title:"DM Serif Display","Zilla Slab",Georgia,serif;--m3-tw:400;
+  --m3-sky:#8fc3d9;--m3-s1:#d22630;--m3-s2:#ffffff;--m3-sh:10px;--m3-sw:#d22630;--m3-eye:"";
+  --m3-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 250' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 150 L60 140 L100 120 L150 135 L210 128 L270 110 L330 130 L390 124 L390 250 L0 250Z' fill='%236d9a76'/%3E%3Crect y='186' width='390' height='64' fill='%232f6d93'/%3E%3C/svg%3E")}
+html[data-theme="koyu"]{--ns-bg:#0b1b2e;--ns-card:#142c47;--ns-line:#2c4a6b;--ns-ink:#f4efe2;--ns-mut:#9fb3c8;--ns-acc:#f2b705;--ns-acc-ink:#10233a;--ns-teal:#f2b705;--ns-glass:rgba(11,27,46,.88);--ns-sel:#2c4a6b;
+  --m3-title:"Archivo","Bricolage Grotesque",system-ui,sans-serif;--m3-tw:800;--m3-sky:#13304d;--m3-s1:#f2b705;--m3-s2:#f2b705;--m3-sh:4px;--m3-sw:#f2b705;--m3-eye:"İSTANBUL BOĞAZI";
+  --m3-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 250' preserveAspectRatio='xMidYMax slice'%3E%3Ccircle cx='322' cy='112' r='20' fill='%23f3c74f' opacity='.9'/%3E%3Cpath d='M0 170 L30 160 L30 140 L44 140 L44 156 L70 150 L82 120 L86 120 L90 150 L120 156 L150 146 L150 130 L170 130 L170 148 L210 152 L240 138 L262 110 L284 138 L320 146 L350 136 L390 142 L390 250 L0 250Z' fill='%23081625'/%3E%3Crect y='206' width='390' height='44' fill='%230b1b2e'/%3E%3C/svg%3E")}
+html[lang="en"][data-theme="koyu"]{--m3-eye:"ISTANBUL BOSPHORUS"}
+/* yılbaşı */
+html.xmas[data-theme="acik"]{--ns-bg:#fff8ef;--ns-line:#ecdcc8;--ns-teal:#1f7a4c;--m3-sw:#1f7a4c}
+html.xmas[data-theme="acik"] #start,html.xmas[data-theme="acik"] .ns-login{--ns-bg:#b51f27;--ns-card:#94181f;--ns-line:#d9606a;--ns-ink:#fff8ef;--ns-mut:#ffd9d6;--ns-acc:#fff8ef;--ns-acc-ink:#9e1a21;--ns-teal:#ffe08a;--ns-sel:#94181f;
+  --m3-sky:#24364f;--m3-s1:#ffffff;--m3-s2:#1f7a4c;--m3-eye:"YILBAŞI SEFERLERİ";
+  --m3-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 250' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23fff' opacity='.85'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3Ccircle cx='110' cy='60' r='1.6'/%3E%3Ccircle cx='200' cy='24' r='2'/%3E%3Ccircle cx='300' cy='70' r='1.6'/%3E%3Ccircle cx='360' cy='30' r='2.2'/%3E%3Ccircle cx='250' cy='110' r='1.5'/%3E%3Ccircle cx='60' cy='100' r='1.5'/%3E%3C/g%3E%3Cpath d='M0 150 L60 140 L100 120 L150 135 L210 128 L270 110 L330 130 L390 124 L390 250 L0 250Z' fill='%23f4f1ea'/%3E%3Crect y='186' width='390' height='64' fill='%231b2a3f'/%3E%3C/svg%3E")}
+html.xmas[data-theme="koyu"]{--ns-bg:#0c2a1e;--ns-card:#154431;--ns-line:#23583f;--ns-ink:#fbf6ea;--ns-mut:#b7cdbf;--ns-acc:#e7b54a;--ns-acc-ink:#0c2a1e;--ns-teal:#e7b54a;--ns-glass:rgba(12,42,30,.9);--ns-sel:#23583f;
+  --m3-sky:#103527;--m3-s1:#e7b54a;--m3-s2:#e7b54a;--m3-sw:#c8333a;--m3-eye:"YILBAŞI SEFERLERİ";
+  --m3-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 250' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23fff' opacity='.8'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3Ccircle cx='110' cy='60' r='1.6'/%3E%3Ccircle cx='200' cy='24' r='2'/%3E%3Ccircle cx='290' cy='84' r='1.6'/%3E%3Ccircle cx='360' cy='30' r='2.2'/%3E%3Ccircle cx='60' cy='100' r='1.5'/%3E%3C/g%3E%3Ccircle cx='322' cy='112' r='20' fill='%23e7b54a' opacity='.9'/%3E%3Cpath d='M0 170 L30 160 L30 140 L44 140 L44 156 L70 150 L82 120 L86 120 L90 150 L120 156 L150 146 L150 130 L170 130 L170 148 L210 152 L240 138 L262 110 L284 138 L320 146 L350 136 L390 142 L390 250 L0 250Z' fill='%23072016'/%3E%3Crect y='206' width='390' height='44' fill='%230c2a1e'/%3E%3C/svg%3E")}
+html.xmas[lang="en"] #start,html.xmas[lang="en"][data-theme="koyu"]{--m3-eye:"HOLIDAY SAILINGS"}
+
+/* açık temada menü ve ayar panelleri düz (sans) yazıyla; oyun içi "vapur bileti" görünümü olduğu gibi kalır */
+html[data-theme="acik"] #start,html[data-theme="acik"] .ns-login,html[data-theme="acik"] .ns-modal{--display:"Figtree","Segoe UI",system-ui,sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif}
+/* başlık yazı tipi */
+.ns-hero h1,.ns-sheet h2,.ns-ph h2,.lbh h2{font-family:var(--m3-title)!important;font-weight:var(--m3-tw)!important}
+.ns-sw[aria-pressed="true"]{background:var(--m3-sw)}
+/* açılış ekranı: üstte manzara paneli + baca şeridi, altında sola yaslı başlık */
+#start.start.ns::before,.ns-login::before{display:none}
+#start .ns-wrap{position:relative}
+#start .ns-wrap::before{content:"";position:absolute;left:50%;top:0;width:100vw;transform:translateX(-50%);height:calc(248px + max(18px,env(safe-area-inset-top,0px)));z-index:0;
+  background:repeating-linear-gradient(90deg,var(--m3-s1) 0 20%,var(--m3-s2) 20% 40%) left bottom/100% var(--m3-sh) no-repeat,var(--m3-art) center bottom/cover no-repeat,var(--m3-sky)}
+#start .ns-wrap>*{position:relative;z-index:1}
+#start .ns-hero{flex-grow:0;min-height:0;padding:6px 0 0;gap:0;align-items:stretch;justify-content:flex-start}
+#start .ns-hero img{width:150px;height:168px;align-self:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.22))}
+#start .ns-hero h1{margin:42px 0 0;text-align:left;font-size:44px;line-height:1}
+#start .ns-hero h1::before{content:var(--m3-eye);display:block;margin-bottom:8px;font:700 13px/1 var(--body);letter-spacing:.18em;color:var(--ns-acc)}
+html[data-theme="acik"] #start .ns-hero h1 span{color:var(--ns-acc)}
+#start .ns-act{margin-top:18px}
+#start .ns-links{margin-top:auto}
+#start .ns-prof,#start .ns-ic{background:rgba(255,255,255,.9);border-color:transparent;color:#1a2433}
+#start .ns-prof .av{background:#e9e2d2;color:#1a2433}
+#start .ns-act .ns-btn.pri{min-height:60px;border-radius:16px;font:700 19px var(--body)}
+#start .ns-act .ns-btn.sec{min-height:56px;border-radius:16px;background:var(--ns-card);border-color:transparent;color:var(--ns-ink);font:700 16px var(--body)}
+#start .ns-act .ns-btn.sec small{color:var(--ns-teal)}
+/* B: seçili zorluk beyaz hap; Kaos kırmızı */
+html[data-theme="acik"] #start .ns-seg{background:var(--ns-sel)}
+html[data-theme="acik"] #start .ns-seg button[aria-pressed="true"]{background:#ffffff;color:#1a2433}
+html[data-theme="acik"] #start #diffs button:last-child:not([aria-pressed="true"]){color:#b0221c}
+/* A: çerçeveli zorluk düğmeleri, koyu cam düğmeler */
+html[data-theme="koyu"] #start .ns-seg{background:transparent;padding:0;gap:8px;border-radius:0}
+html[data-theme="koyu"] #start .ns-seg button{height:44px;border-radius:10px;border:1.5px solid var(--ns-line)}
+html[data-theme="koyu"] #start .ns-seg button[aria-pressed="true"]{border-color:var(--ns-acc)}
+html[data-theme="koyu"] #start #diffs button:last-child:not([aria-pressed="true"]){color:#ff8a65}
+html[data-theme="koyu"] #start .ns-prof,html[data-theme="koyu"] #start .ns-ic{background:rgba(8,22,37,.62);border-color:rgba(255,255,255,.2);color:#f4efe2}
+html[data-theme="koyu"] #start .ns-prof .av{background:#2c4a6b;color:#f4efe2}
+html[data-theme="koyu"] #start .ns-act .ns-btn.pri{min-height:62px;border-radius:14px;font:800 20px var(--m3-title)}
+html[data-theme="koyu"] #start .ns-act .ns-btn.sec{border-radius:14px;font:600 17px var(--body)}
+/* yılbaşı ayrıntıları */
+html.xmas[data-theme="acik"] #start .ns-seg button[aria-pressed="true"]{background:#fff8ef;color:#9e1a21}
+html.xmas[data-theme="acik"] #start #diffs button:last-child:not([aria-pressed="true"]){color:#ffe08a}
+html.xmas[data-theme="acik"] #start .ns-act .ns-btn.sec{background:#fff8ef;color:#1a2433}
+html.xmas[data-theme="acik"] #start .ns-act .ns-btn.sec small{color:#1f7a4c}
+html.xmas[data-theme="acik"] #start .ns-hero h1::before{color:#ffe08a}
+html.xmas[data-theme="acik"] #start .ns-hero h1 span{color:#ffe08a}
+html.xmas[data-theme="koyu"] #start .ns-act .ns-btn.pri{background:#c8333a;color:#ffffff}
+html.xmas #start.start.ns::before{display:block;content:"";position:absolute;left:0;right:0;top:0;height:100%;z-index:2;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle,#fff 0 1.7px,transparent 2.2px) 0 0/96px 96px,radial-gradient(circle,#fff 0 1.2px,transparent 1.7px) 34px 22px/64px 64px;animation:m3snow 11s linear infinite}
+@keyframes m3snow{to{background-position:0 96px,34px 150px}}
+@media (prefers-reduced-motion:reduce){html.xmas #start.start.ns::before{animation:none}}

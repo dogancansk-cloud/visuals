@@ -35,12 +35,56 @@ n0=s.count("collection('saves')");assert n0>=3,n0;s=s.replace("collection('saves
 # skor tablosu 3B için ayrı koleksiyonlar
 n1=s.count("collection('lb_'+");assert n1>=3,n1;s=s.replace("collection('lb_'+","collection('lb3d_'+")
 rep("const chCol=()=>'ch_'+","const chCol=()=>'ch3d_'+")
-# joystick 2B'deki gibi: parmağı sürüklediğin yöne gider. 3B'de yön kameraya göredir (yukarı = ekranda ileri).
-# Hız, ivme ve dönüş değerleri 2B ile birebir aynı kalır; dalga, yatma, baş kalkması yalnızca görüntüdür (v3_view.js).
-rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);","if(len>8){const d=wrap((V3?V3.joy(Math.atan2(dy,dx)):Math.atan2(dy,dx))-boat.a);")
+# KONTROL (3B'ye özel, GTA'da yürür gibi): joystick'in yönü ekrana göredir ve kamera dönerken sabit kalır (v3_view.js: joyOrbit).
+# Dönüş 2B'den yumuşak: dümen ani değil kademeli döner, en yüksek dönüş hızı daha düşük.
+rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);turn=clamp(d*3,-1,1);","if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a);turn=clamp(d*2.1,-1,1);")
+rep("boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));","boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-dt*5.5,dt*5.5);boat.a=wrap(boat.a+boat.rud*1.65*dt*(.5+.5*Math.min(1,Math.abs(boat.v)/30)));")
+# AKINTI: Boğaz'da hep güneye. Kolay'da tekneyi itmez, zorluk arttıkça itme artar (2B'de Kolay 4, Zor ters yöndeydi). Görüntüsü v3_water.js'te.
+rep("const inB=boat.x>800&&boat.y<2650,cf=DF().cur,cx=inB?(st.diff==='kaos'?cf*.6*Math.cos(time*.21):-1):0,cy=inB?(st.diff==='kaos'?cf*Math.sin(time*.3):cf):0;","const CU=curAt(boat.x,boat.y),cx=CU[0],cy=CU[1];")
+rep("weather:'Poyraz 6 kn · Hafif Akıntı',weathere:'Poyraz 6 kn · Light Current'","weather:'Poyraz 6 kn · Akıntı itmez',weathere:'Poyraz 6 kn · No drift'")
+rep("weather:'Lodos 20 kn · Ters Akıntı',weathere:'Lodos 20 kn · Counter-Current'","weather:'Lodos 20 kn · Güçlü Akıntı',weathere:'Lodos 20 kn · Strong Current'")
+# yakıt %25'in altına inince gösterge kırmızı yanıp söner
+rep("$('fuelWrap').classList.toggle('low',f/cap('tank')<.2);","{const lw=!CH&&f/cap('tank')<.25;$('fuelWrap').classList.toggle('low',lw);$('fuelWrap').parentNode.classList.toggle('fuel-low',lw)}")
+rep("</head>","<style>.stat.fuel-low{border-radius:9px;animation:fl3 .8s ease-in-out infinite}.stat.fuel-low .v{color:#fff!important}.stat.fuel-low svg{color:#fff}@keyframes fl3{0%,100%{background:rgba(226,45,36,.18);box-shadow:0 0 0 4px rgba(226,45,36,.18)}50%{background:#e22d24;box-shadow:0 0 0 4px #e22d24,0 0 14px 4px rgba(226,45,36,.7)}}</style>\n</head>")
+# yolcular: 3B'de iskele boyunca yürüyen, daha yavaş ve iri yolcular; vapurlar iskelede 2 sn daha uzun bekler
+rep("function boardAnim(pi,n,cargo,off){","function boardAnim(pi,n,cargo,off){return boardAnim3(pi,n,cargo,off);")
+rep("function ferryCrowd(n,pi){","function ferryCrowd(n,pi){return ferryCrowd3(n,pi);")
+rep("n.wait=n.type==='cruise'?n.ws:5;","n.wait=n.type==='cruise'?n.ws:7;")
+rep("n.wait=n.type==='cruise'?n.wb:5;","n.wait=n.type==='cruise'?n.wb:7;")
+# KAOS OLAYLARI: olay gemileri (yelkenli, sahil güvenlik) 2B'nin gemi düzenine eklenir
+rep("updateNpcs(dt);wxStep(dt);","updateNpcs(dt);keStep(dt);wxStep(dt);")
+rep("function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;","function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;keReset();")
+rep("const PRIO={tanker:3,cruise:2,ferry:1};","const PRIO={tanker:3,cruise:2,ferry:1,guard:0,sail:0};")
+rep("if(n.type==='tanker'){if(n.s>n.r.len)n.s=0}","if(n.type==='tanker'||n.loop){if(n.s>n.r.len)n.s=n.loop?n.s-n.r.len:0}")
+rep("if(k===i)continue;const o=NPCS[k];if(o.x==null)continue;","if(k===i)continue;const o=NPCS[k];if(o.x==null||(n.type==='sail'&&o.type==='sail'))continue;")
+rep("n.hornT=9;n.honk=1.6;SFX.horn(n.type)}","n.hornT=9;n.honk=1.6;SFX.horn(n.type==='guard'?'ferry':n.type)}")
+# fotoğraf modu: duraklatma menüsünde düğme; açıkken görüntü akıcı çizilir
+rep("  if(ing)h+=`<button class=\"ns-btn pri\" type=\"button\" data-s=\"resume\">${t('Devam et','Resume')}</button>`;","  if(ing)h+=`<button class=\"ns-btn pri\" type=\"button\" data-s=\"resume\">${t('Devam et','Resume')}</button><button class=\"ns-btn\" type=\"button\" data-s=\"photo\">📷 ${t('Fotoğraf modu','Photo mode')}</button>`;")
+rep("  if(a==='help'){openHelp();return}","  if(a==='photo'){$('setM').hidden=true;setMode=null;if(V3)V3.photo();return}\n  if(a==='help'){openHelp();return}")
+rep("function frame(t){const iv=paused?(","function frame(t){const iv=window.__photo?16.6:paused?(")
+# MENÜ TEMASI (3B'ye özel): yazı tipleri ve renkler v3_menu.css + fonts/ klasöründen gömülür; tema ayarı 2B'den ayrı tutulur
+import base64
+_LAT="U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+_EXT="U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+def _ff(fam,f,rng):
+    b=base64.b64encode(open(os.path.join(SRC,'fonts',f),'rb').read()).decode()
+    return '@font-face{font-family:"%s";font-style:normal;font-weight:400 900;font-display:swap;src:url(data:font/woff2;base64,%s) format("woff2");unicode-range:%s}'%(fam,b,rng)
+_css=''.join([_ff('DM Serif Display','dm-serif-display-latin-400-normal.woff2',_LAT),_ff('DM Serif Display','dm-serif-display-latin-ext-400-normal.woff2',_EXT),
+  _ff('Archivo','archivo-latin-800-normal.woff2',_LAT),_ff('Archivo','archivo-latin-ext-800-normal.woff2',_EXT)])+open(os.path.join(SRC,'v3_menu.css'),encoding='utf-8').read()
+rep('<div id="app">','<style>'+_css+'</style>\n<div id="app">') # 2B'nin stillerinden sonra gelsin ki onları ezebilsin
+n2=s.count('bogaz-taksi-theme');assert n2>=2,n2;s=s.replace('bogaz-taksi-theme','bt3d-theme')
+rep("function xmSet(v){XMAS=v;","function xmSet(v){XMAS=v;document.documentElement.classList.toggle('xmas',!!v);")
+# çarpışmada telefon titrer (destekleyen cihazlarda)
+rep("if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();","if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();try{navigator.vibrate&&navigator.vibrate([90,40,70])}catch(_){}")
+# düdük sesi uzaklığa göre kısılabilir
+rep("horn(kind){if(!ok())return;const n=ac.currentTime,big=kind!=='ferry',f=lp(big?420:650),base=big?73:110,dur=big?2.2:1.5,pk=.22;","horn(kind,vol){if(!ok())return;const n=ac.currentTime,big=kind!=='ferry',f=lp(big?420:650),base=big?73:110,dur=big?2.2:1.5,pk=.22*(vol==null?1:vol);")
 # iskeleden ayrılış: 3B'de tekne iskelenin ucunun ilerisine süzülür (2B'deki nokta 3B iskelenin üstüne denk geliyor)
 rep("gx=fp?p.ox:p.wx,gy=fp?p.oy:p.wy","gx=fp?p.ox:(p.u3?p.u3[0]:p.wx),gy=fp?p.oy:(p.u3?p.u3[1]:p.wy)")
 # GPS oku ayarı (yalnızca 3B)
+rep("let ECO=false;","let ECO=false;let CAMD=2;try{const v=localStorage.getItem('bt3d-cam');if(v!=null)CAMD=Math.max(0,Math.min(2,+v|0))}catch(_){}")
+rep("""   <div class="ns-row"><span>${t('Dil','Language')}</span>""","""   <div class="ns-row"><span>${t('Kamera','Camera')}</span>${seg('cam',[[0,t('Yakın','Near')],[1,t('Orta','Mid')],[2,t('Uzak','Far')]],CAMD)}</div>
+   <div class="ns-row"><span>${t('Dil','Language')}</span>""")
+rep("  if(a==='lang')setLang(b.dataset.v);","  if(a==='cam'){CAMD=+b.dataset.v;try{localStorage.setItem('bt3d-cam',String(CAMD))}catch(_){}resize()}\n  if(a==='lang')setLang(b.dataset.v);")
 rep("let ECO=false;","let ECO=false;let GPS=true;try{GPS=localStorage.getItem('bt3d-gps')!=='0'}catch(_){}")
 rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   <div class="ns-row"><span>${t('GPS oku','GPS arrow')}</span><button class="ns-sw" type="button" data-s="gps" aria-pressed="${GPS}" aria-label="${t('GPS oku','GPS arrow')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Müzik','Music')}</span>""")

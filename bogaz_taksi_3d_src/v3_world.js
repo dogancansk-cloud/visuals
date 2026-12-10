@@ -63,6 +63,11 @@ function bridgeStep(day){
     if(T.g.visible){let f=tt/9;if(dir<0)f=1-f;const s=-42+(T.L+84)*f;T.g.position.set(T.x0+T.ux*s,T.H,T.z0+T.uz*s);T.gl.emissiveIntensity=day>.6?1.4:0}}}
 
 /* İskeleler: 2B'deki düzenle aynı — kıyıdan denize uzanan parmak iskele; bir yanına vapur, öbür yanına taksi paralel yanaşır */
+const SIGNS=[];
+function pierSign(name){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=112;x.fillStyle='#ffffff';x.fillRect(0,0,512,112);x.fillStyle='#d22630';x.fillRect(0,0,512,14);x.fillRect(0,98,512,14);x.fillStyle='#14283c';x.fillRect(0,14,512,3);
+  const tx=name.toLocaleUpperCase('tr');let fs=58;x.textAlign='center';x.textBaseline='middle';do{x.font='800 '+fs+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';fs-=3}while(x.measureText(tx).width>470&&fs>20);x.fillText(tx,256,59);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function buildSigns(){const g=new THREE.PlaneGeometry(8.3,1.82);for(const s of SIGNS){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pierSign(s.p.name),side:THREE.DoubleSide}));m.position.set(s.x,s.y,s.z);m.rotation.y=s.ry;scene.add(m)}}
 function buildPiers3(){
   const K=Kit(),wood='#8f6f4c',wood2='#7b5d3f',post='#4f3d2c',kiosk='#f3efe6',roof='#2f5f7a';
   const beamG=new THREE.CylinderGeometry(9,9,160,20,1,true);beamG.translate(0,80,0);
@@ -80,9 +85,13 @@ function buildPiers3(){
     const kh=Math.max(hgt(p.x+p.dx*8,p.y+p.dy*8),1);
     box(8,5.5,9,kiosk,-8,kh+2.4,0);box(8.2,1.6,6,'#2a4152',-8,kh+3.4,0);{const[x,z]=at(-8,0);K.cone(6.6,3,roof,x,kh+6.6,z,4,ry+Math.PI/4)}
     box(5,.5,6.6,'#b4aea2',-3.5,1.3,0); // kıyı ile iskele arası
-    if(p.fuel){box(1.5,2.6,1.2,'#e2473b',JL-3,3,-ts*1.8);box(1.6,.6,1.3,'#f4f4f0',JL-3,4.5,-ts*1.8)}
+    {const[sx,sz]=at(-3.05,0);for(const zz of[-3.9,3.9]){const[qx,qz]=at(-3.05,zz);K.cyl(.1,.1,2.2,'#39424a',qx,kh+6.1,qz,5)}SIGNS.push({p,x:sx,y:kh+6.35,z:sz,ry:Math.atan2(ox,oz)})} // gişenin önünde iskele tabelası
+    if(p.fuel){const fz=-ts*1.9; // yakıt istasyonu: kırmızı saçak, iki pompa, uzun direkte ışıklı tabela
+      for(const s of[JL-5.2,JL-2.2]){box(1.3,2.4,1.1,'#e2473b',s,2.9,fz);box(1.4,.55,1.2,'#f4f4f0',s,4.3,fz);box(.9,.7,.1,'#1c2226',s,3.4,fz+ts*.6)}
+      box(6.6,.4,4.2,'#e2473b',JL-3.7,6.3,fz+ts*.4);box(6.7,.5,4.3,'#f4f4f0',JL-3.7,5.9,fz+ts*.4);for(const s of[JL-6.6,JL-.8])cyl(.14,.16,4.4,'#dfe3e6',s,3.8,-ts*3);
+      cyl(.18,.24,11,'#dfe3e6',JL+.6,6.9,-ts*2.9);const[fx,fz2]=at(JL+.6,-ts*2.9);p.f3=[fx,fz2]}
     if(p.yard){box(1.4,22,1.4,'#f2b705',-3,kh+10,9);box(18,1.2,1.2,'#f2b705',3,kh+20.5,9);box(.25,9,.25,'#39424a',10,kh+15.5,9);box(2.2,1.6,2.2,'#39424a',10,kh+10.5,9)}
-    const lb=noMir(label((p.fuel?'⛽ ':'')+(p.yard?'⚓ ':'')+p.name));lb.position.set(p.x+p.dx*4,kh+17,p.y+p.dy*4);lb.visible=false;scene.add(lb);PLAB.push(lb);
+    const lb=noMir(label((p.fuel?'⛽ ':'')+(p.yard?'⚓ ':'')+p.name,'pier'));lb.position.set(p.x+p.dx*4,kh+17,p.y+p.dy*4);lb.visible=false;scene.add(lb);PLAB.push(lb);
     const bm=noMir(new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false})));bm.position.set(p.wx,0,p.wy);bm.visible=false;scene.add(bm);BEAMS.push(bm);
   });
-  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m)}
+  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m);buildSigns()}
