@@ -80,6 +80,8 @@ rep("""   <div class="ns-row"><span>${t('Dil','Language')}</span>""","""   ${ADS
    <div class="ns-row"><span>${t('Dil','Language')}</span>""")
 rep("  if(a==='photo'){","  if(a==='noads'||a==='restore'){b.disabled=true;(a==='noads'?ADS.buy():ADS.restore()).then(ok=>{toast(ok?t('Reklamsız açıldı. Teşekkürler!','Ads removed. Thank you!'):a==='restore'?t('Geri yüklenecek satın alma bulunamadı','No purchase to restore'):t('Satın alma tamamlanmadı','Purchase not completed'),!ok);renderSet()});return}\n  if(a==='photo'){")
 rep("function renderSet(){if(!setMode)return;","function renderSet(){if(!setMode)return;setTimeout(()=>{const e=$('adPrice');if(e)ADS.price().then(p=>{e.textContent=p})},0);")
+# 3B'nin kendi gizlilik sayfası (reklam ve satın alma bölümü var)
+n3=s.count('bogaz_taksi_gizlilik.html');assert n3>=1,n3;s=s.replace('bogaz_taksi_gizlilik.html','bogaz_taksi_3d_gizlilik.html')
 # çarpışmada telefon titrer (destekleyen cihazlarda)
 rep("if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();","if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();try{navigator.vibrate&&navigator.vibrate([90,40,70])}catch(_){}")
 # düdük sesi uzaklığa göre kısılabilir
