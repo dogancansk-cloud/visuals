@@ -8,6 +8,26 @@ const CUR3={kolay:0,orta:6,zor:10,kaos:14},_cu=[0,0];
 function curAt(x,y){if(!(x>800&&y<2650)){_cu[0]=_cu[1]=0;return _cu}const cf=CUR3[st.diff]??6;
   if(st.diff==='kaos'){_cu[0]=cf*.45*Math.cos(time*.21);_cu[1]=cf*(.65+.35*Math.sin(time*.3))}else{_cu[0]=-cf*.12;_cu[1]=cf}return _cu}
 const fuelLow=()=>!CH&&st.fuel/cap('tank')<.25;
+/* ---------- Ödüllü reklam (teslimat ×2) ve Reklamsız satın alma: yalnızca uygulamada (BTNATIVE.ads, native.js); web'de ?ads=test ile sahte ---------- */
+const ADS=(()=>{const N=window.BTNATIVE&&window.BTNATIVE.ads,fake=/[?&]ads=test/.test(location.search);let noAds=false;try{noAds=localStorage.getItem('bt3d-noads')==='1'}catch(_){}
+  const setNo=v=>{noAds=!!v;try{localStorage.setItem('bt3d-noads',v?'1':'0')}catch(_){}};
+  const fakeAd=l=>new Promise(r=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:#111;color:#fff;display:grid;place-items:center;font:800 22px system-ui';d.textContent='Deneme reklamı: '+l;document.body.appendChild(d);setTimeout(()=>{d.remove();r(true)},1500)});
+  if(N&&N.owned)N.owned().then(v=>{if(v)setNo(true)}).catch(()=>{});
+  return{on:!!N||fake,get noAds(){return noAds},
+    async rewarded(){if(noAds)return true;if(fake)return fakeAd('ödüllü');try{return !!(await N.rewarded())}catch(_){return false}},
+    async price(){if(N&&N.price)try{return (await N.price())||'₺49,99'}catch(_){}return '₺49,99'},
+    async buy(){if(fake){await fakeAd('satın alma');setNo(true);return true}try{const ok=await N.buy();if(ok)setNo(true);return ok}catch(_){return false}},
+    async restore(){if(fake){setNo(true);return true}try{const ok=await N.restore();if(ok)setNo(true);return ok}catch(_){return false}}}})();
+let ADP=null; // teslimattan sonra beliren "×2" düğmesi
+function adX2(pay){if(!ADS.on||CH||!(pay>0))return;if(ADP)ADP.remove();
+  const b=document.createElement('button');b.type='button';b.id='adx2';ADP=b;const T=9;
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top,0px)) + 118px);z-index:40;border:0;border-radius:16px;padding:10px 18px 12px;background:#d22630;color:#fff;font:800 16px var(--body,system-ui);box-shadow:0 6px 18px rgba(0,0,0,.3);overflow:hidden;cursor:pointer;white-space:nowrap';
+  b.innerHTML=(ADS.noAds?'⭐ ':'📺 ')+t('Kazancı ikiye katla','Double it')+' +'+tl(pay)+(ADS.noAds?'':'<small style="display:block;font:600 12px var(--body,system-ui);opacity:.9">'+t('Kısa bir reklam izle','Watch a short ad')+'</small>')+'<i style="position:absolute;left:0;bottom:0;height:4px;background:rgba(255,255,255,.85);width:100%;transition:width '+T+'s linear"></i>';
+  document.body.appendChild(b);requestAnimationFrame(()=>{const i=b.querySelector('i');if(i)i.style.width='0%'});
+  const gone=setTimeout(()=>{if(ADP===b){b.remove();ADP=null}},T*1000);
+  b.addEventListener('click',async ev=>{ev.stopPropagation();clearTimeout(gone);b.disabled=true;b.style.opacity='.6';const wasP=paused;paused=true;let ok=false;try{ok=await ADS.rewarded()}catch(_){}paused=wasP;b.remove();if(ADP===b)ADP=null;
+    if(ok){st.money+=pay;hudKey='';hud();toast(t('Kazanç ikiye katlandı · +','Earnings doubled · +')+tl(pay));try{SFX.coin(2)}catch(_){}save&&save()}else toast(t('Reklam şu an yok, sonra dene','No ad right now, try later'),true)});
+  b.addEventListener('pointerdown',ev=>ev.stopPropagation())}
 document.documentElement.classList.toggle('xmas',!!XMAS); // menü teması yılbaşı moduyla birlikte değişir (v3_menu.css)
 /* yolcular (3B): gişeden çıkıp iskele boyunca sırayla yürür, tekneye adım atar; inenler aynı yolu geri yürür. 2B'dekinden yavaş ve iri */
 const BCOL=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6','#f97316'];

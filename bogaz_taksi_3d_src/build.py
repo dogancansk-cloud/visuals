@@ -74,6 +74,12 @@ _css=''.join([_ff('DM Serif Display','dm-serif-display-latin-400-normal.woff2',_
 rep('<div id="app">','<style>'+_css+'</style>\n<div id="app">') # 2B'nin stillerinden sonra gelsin ki onları ezebilsin
 n2=s.count('bogaz-taksi-theme');assert n2>=2,n2;s=s.replace('bogaz-taksi-theme','bt3d-theme')
 rep("function xmSet(v){XMAS=v;","function xmSet(v){XMAS=v;document.documentElement.classList.toggle('xmas',!!v);")
+# ÖDÜLLÜ REKLAM ve REKLAMSIZ: teslimattan sonra ×2 düğmesi, ayarlarda satın alma (yalnızca uygulamada ya da ?ads=test)
+rep("evCount(j,p);toast(jobLabel(j)+t(' teslim edildi · +',' delivered · +')+tl(pay)+note,j.t<=0);","evCount(j,p);toast(jobLabel(j)+t(' teslim edildi · +',' delivered · +')+tl(pay)+note,j.t<=0);try{adX2(pay)}catch(_){}")
+rep("""   <div class="ns-row"><span>${t('Dil','Language')}</span>""","""   ${ADS.on?`<div class="ns-row"><span>${t('Reklamsız','No ads')}</span>${ADS.noAds?`<b style="color:var(--ns-teal)">✓ ${t('Alındı','Purchased')}</b>`:`<button class="ns-btn sec" type="button" data-s="noads" style="min-height:40px;width:auto;padding:0 14px">${t('Satın al','Buy')} · <span id="adPrice">₺49,99</span></button>`}</div>${ADS.noAds?'':`<div class="ns-row"><span style="font-size:13px;opacity:.8">${t('Daha önce aldıysan','Bought it before?')}</span><button class="ns-btn sec" type="button" data-s="restore" style="min-height:36px;width:auto;padding:0 12px;font-size:13px;white-space:nowrap">${t('Geri yükle','Restore')}</button></div>`}`:''}
+   <div class="ns-row"><span>${t('Dil','Language')}</span>""")
+rep("  if(a==='photo'){","  if(a==='noads'||a==='restore'){b.disabled=true;(a==='noads'?ADS.buy():ADS.restore()).then(ok=>{toast(ok?t('Reklamsız açıldı. Teşekkürler!','Ads removed. Thank you!'):a==='restore'?t('Geri yüklenecek satın alma bulunamadı','No purchase to restore'):t('Satın alma tamamlanmadı','Purchase not completed'),!ok);renderSet()});return}\n  if(a==='photo'){")
+rep("function renderSet(){if(!setMode)return;","function renderSet(){if(!setMode)return;setTimeout(()=>{const e=$('adPrice');if(e)ADS.price().then(p=>{e.textContent=p})},0);")
 # çarpışmada telefon titrer (destekleyen cihazlarda)
 rep("if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();","if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();try{navigator.vibrate&&navigator.vibrate([90,40,70])}catch(_){}")
 # düdük sesi uzaklığa göre kısılabilir
