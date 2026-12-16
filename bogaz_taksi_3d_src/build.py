@@ -46,6 +46,16 @@ rep("weather:'Lodos 20 kn · Ters Akıntı',weathere:'Lodos 20 kn · Counter-Cur
 # yakıt %25'in altına inince gösterge kırmızı yanıp söner
 rep("$('fuelWrap').classList.toggle('low',f/cap('tank')<.2);","{const lw=!CH&&f/cap('tank')<.25;$('fuelWrap').classList.toggle('low',lw);$('fuelWrap').parentNode.classList.toggle('fuel-low',lw)}")
 rep("</head>","<style>.stat.fuel-low{border-radius:9px;animation:fl3 .8s ease-in-out infinite}.stat.fuel-low .v{color:#fff!important}.stat.fuel-low svg{color:#fff}@keyframes fl3{0%,100%{background:rgba(226,45,36,.18);box-shadow:0 0 0 4px rgba(226,45,36,.18)}50%{background:#e22d24;box-shadow:0 0 0 4px #e22d24,0 0 14px 4px rgba(226,45,36,.7)}}</style>\n</head>")
+# BAŞLANGIÇ TEKNESİ TURKUAZ (3B'ye özel, 16 Aralık 2026): katalogdaki "Turkuaz taksi" ile yer değiştirir; o artık "Sarı taksi".
+# Tekne kimlikleri ('taksi', 'turkuaz') aynı kalır ki eski kayıtlar bozulmasın. Süs sekmesindeki varsayılan renk de turkuaz, "Taksi sarısı" satın alınan renk olur.
+rep("{id:'taksi',c:'t',n:'Sarı taksi',e:'Yellow taxi',p:0,b:{},d:{k:'taxi',L:34,W:15,h:['#facc15','#1b1b1b'],p:'check',dk:'#fff8e8',cab:[-7,10,9,'#fdfdf8']}}",
+    "{id:'taksi',c:'t',n:'Turkuaz taksi',e:'Turquoise taxi',p:0,b:{},d:{k:'taxi',L:34,W:15,h:['#1fd0d4','#10212e'],p:'check',dk:'#f6f0de',cab:[-7,10,9,'#fdfdf8']}}")
+rep("{id:'turkuaz',c:'t',n:'Turkuaz taksi',e:'Turquoise taxi',p:6000,b:{motor:2,seat:1},d:{k:'taxi',L:34,W:15,h:['#14b8a6','#ffffff'],p:'rim',dk:'#f0fdfa',cab:[-7,10,9,'#ffffff']}}",
+    "{id:'turkuaz',c:'t',n:'Sarı taksi',e:'Yellow taxi',p:6000,b:{motor:2,seat:1},d:{k:'taxi',L:34,W:15,h:['#f2b705','#1b1b1b'],p:'check',dk:'#fff8e8',cab:[-7,10,9,'#fdfdf8']}}")
+rep("['Taksi sarısı','Taxi yellow',null,0]","['Turkuaz','Turquoise',null,0]")
+rep("['Turkuaz','Turquoise','#14b8a6',2000]","['Taksi sarısı','Taxi yellow','#f2b705',2000]")
+rep("Renk sadece sarı taksiye uygulanır","Renk sadece turkuaz taksiye uygulanır")
+rep("Hull colour applies to the yellow taxi only","Hull colour applies to the turquoise taxi only")
 # yolcular: 3B'de iskele boyunca yürüyen, daha yavaş ve iri yolcular; vapurlar iskelede 2 sn daha uzun bekler
 rep("function boardAnim(pi,n,cargo,off){","function boardAnim(pi,n,cargo,off){return boardAnim3(pi,n,cargo,off);")
 rep("function ferryCrowd(n,pi){","function ferryCrowd(n,pi){return ferryCrowd3(n,pi);")
