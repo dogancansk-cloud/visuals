@@ -1,14 +1,16 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
+const DV = '?v=20261216';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
-const meta = await (await fetch('./data/meta.json')).json();
-const terrainBuf = await (await fetch('./data/terrain.bin')).arrayBuffer();
+const meta = await (await fetch('./data/meta.json' + DV)).json();
+const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
 const T = new Int16Array(terrainBuf);
 function ground(x, z) {
   const fx = (x - meta.x0) / meta.step, fz = (z - meta.z0) / meta.step;
@@ -94,7 +96,7 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#86cfe2', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
 }
 // ---------- ağaçlar ----------
-fetch('./data/trees.bin').then((r) => r.arrayBuffer()).then((buf) => {
+fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
   const a = new Float32Array(buf), stepN = PHONE ? 2 : 1, n = Math.floor(a.length / 4 / stepN);
   const geo = new THREE.IcosahedronGeometry(3.2, 0); geo.scale(1, 1.25, 1); geo.translate(0, 4.2, 0);
   const im = new THREE.InstancedMesh(geo, vivid(new THREE.MeshLambertMaterial({ flatShading: true })), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
@@ -122,8 +124,8 @@ worker.onmessage = (e) => {
   } else if (m.t === 'roads') { const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; r.receiveShadow = true; scene.add(r); M.__dirty = true; }
 };
 const byDist = (keys, f) => keys.map((k) => { const [a, b] = k.split('_').map(Number); return [k, Math.hypot(meta.x0 + (a + 0.5) * f - controls.target.x, meta.z0 + (b + 0.5) * f - controls.target.z)]; }).sort((p, q) => p[1] - q[1]).map((p) => p[0]);
-(async () => { for (const k of byDist(meta.regions, meta.reg)) { const buf = await (await fetch(`./data/b_${k}.bin`)).arrayBuffer(); worker.postMessage({ t: 'region', key: k, buf }, [buf]); } })();
-(async () => { for (const k of byDist(meta.roadRegions, meta.reg)) { const buf = await (await fetch(`./data/r_${k}.bin`)).arrayBuffer(); worker.postMessage({ t: 'roads', key: k, buf }, [buf]); } })();
+(async () => { for (const k of byDist(meta.regions, meta.reg)) { const buf = await (await fetch(`./data/b_${k}.bin${DV}`)).arrayBuffer(); worker.postMessage({ t: 'region', key: k, buf }, [buf]); } })();
+(async () => { for (const k of byDist(meta.roadRegions, meta.reg)) { const buf = await (await fetch(`./data/r_${k}.bin${DV}`)).arrayBuffer(); worker.postMessage({ t: 'roads', key: k, buf }, [buf]); } })();
 function schedule() {
   if (busy >= 2) return;
   const t = controls.target, cand = [];
@@ -146,11 +148,11 @@ function progress() {
 const lmMat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 const lmTiles = (M.__lm = []);
 const LM_FAR = PHONE ? 4500 : 9000;      // bundan uzaktaki karolar çizilmez
-fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
+fetch('./data/lm/index.json' + DV).then((r) => r.json()).then(async (ix) => {
   const order = ix.tiles.map((t) => [Math.hypot(t[2] - controls.target.x, t[3] - controls.target.z), t]).sort((a, b) => a[0] - b[0]);
   for (const [, t] of order) {
     try {
-      const buf = await (await fetch(`./data/lm/lm_${t[0]}_${t[1]}.bin`)).arrayBuffer(), dv = new DataView(buf);
+      const buf = await (await fetch(`./data/lm/lm_${t[0]}_${t[1]}.bin${DV}`)).arrayBuffer(), dv = new DataView(buf);
       const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
       let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
       const g = new THREE.BufferGeometry();
@@ -161,6 +163,12 @@ fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
   }
   M.__lmReady = true;
 }).catch((e) => console.warn('lm index', e));
+
+// ---------- Dolmabahçe Sarayı: elle modellenir (src/dolmabahce.js) ----------
+{
+  const m = new THREE.Mesh(buildDolmabahce(THREE, ground), lmMat); m.name = 'dolmabahce'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: DOLMA.ox, z: DOLMA.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__dolma = m;
+}
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------
 {
@@ -248,7 +256,7 @@ fetch('./data/lm/index.json').then((r) => r.json()).then(async (ix) => {
 
 // ---------- yer adları ----------
 const labels = [], labBox = document.createElement('div'); labBox.id = 'labels'; document.body.appendChild(labBox);
-fetch('./data/labels.json').then((r) => r.json()).then((L) => {
+fetch('./data/labels.json' + DV).then((r) => r.json()).then((L) => {
   for (const [name, x, z, area] of L) { const el = document.createElement('div'); el.className = 'lab' + (area ? ' area' : ''); el.textContent = name; labBox.appendChild(el); labels.push({ el, area, p: new THREE.Vector3(x, Math.max(0, ground(x, z)) + (area ? 20 : 48), z), w: name.length * 6.6 + 14, on: false }); }
   M.__labels = labels; M.__dirty = true;
 }).catch(() => {});

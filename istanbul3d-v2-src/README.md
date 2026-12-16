@@ -16,3 +16,12 @@ Eski haritadaki (istanbul3d/) simge yapı modelleri tarayıcıda sahneden okunup
 `s1.py` (bütün alınan modeller + eski arazi) → `s2.py` (bölge maskesi, `tools/lm_skip.json`: yerine model gelen sıradan binalar)
 → `s3.py` (maskenin içindeki eski gövdeler) → `s4.py` (yeni araziye oturt, kaynak yap, 1 km'lik karolara yaz).
 Sonra `build_data.py` yeniden çalıştırılır ki atlanacak binalar düşsün.
+
+## Dolmabahçe Sarayı (elle modellenir)
+`../istanbul3d-v2/src/dolmabahce.js`: saray, deniz çiti ve kapıları, ön bahçe, rıhtım ve saat kulesi tarayıcıda kurulur (≈34 bin üçgen).
+Taban alanları eski haritadaki `istanbul3d/data/dolmabahce_fix.json` (OSM) verisinden; saray eksenine çevrilip dikdörtgen bloklara ayrıldı
+(`dolmaPlan()`), her bloğun saçak yüksekliği, cephe düzeni ve çatısı orada yazılı. Yeni bir blok ya da kat eklemek için o liste değişir.
+`tools/dolmabahce_patch.py` veriyi modele göre düzeltir: saray alanında araziyi 1,6 m'ye düzler, zemini değişen binaların tabanını günceller,
+yapıların/yolların içindeki ağaçları çıkarır, eski pişirilmiş sarayı ve saat kulesini `data/lm` karolarından siler. `build_data.py` ya da
+`bake_landmarks` yeniden çalıştırılırsa bu araç da yeniden çalıştırılmalı. Veri değişince `main.js` içindeki `DV` sürümü artırılır.
+Sürüş v2 oyunu kendi veri kopyasını kullanır; oradaki saray ayrı (eski kütle model).
