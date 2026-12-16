@@ -25,3 +25,5 @@ Taban alanları eski haritadaki `istanbul3d/data/dolmabahce_fix.json` (OSM) veri
 yapıların/yolların içindeki ağaçları çıkarır, eski pişirilmiş sarayı ve saat kulesini `data/lm` karolarından siler. `build_data.py` ya da
 `bake_landmarks` yeniden çalıştırılırsa bu araç da yeniden çalıştırılmalı. Veri değişince `main.js` içindeki `DV` sürümü artırılır.
 Sürüş v2 oyunu kendi veri kopyasını kullanır; oradaki saray ayrı (eski kütle model).
+Önbellek: site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır;
+`dolmabahce.js` (ya da `worker.js`, `notes.js`) değişince onu çağıran satıra da `?v=...` eklenip artırılır.
