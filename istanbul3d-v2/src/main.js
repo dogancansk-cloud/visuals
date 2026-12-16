@@ -7,7 +7,7 @@ const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Mat
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261216b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261216c';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -106,20 +106,33 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261216c', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+// Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
+// Kat ≈ 3,1 m, aks ≈ 2,8 m; pencere bir pikselden küçük kalınca (uzakta) kendiliğinden kaybolur.
+const windowed = (m) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prev(sh, r);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wd;\nvarying vec4 vWd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWd = wd * 0.02;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vWd;').replace('#include <color_fragment>', `#include <color_fragment>
+  if (vWd.w > 0.5 && vWd.z > 1.9) {
+    float nf = max(1.0, floor(vWd.w / 3.1 + 0.4)), nb = max(1.0, floor(vWd.z / 2.8 + 0.3));
+    vec2 wg = vec2(vWd.x * nb / vWd.z, vWd.y * nf / vWd.w), ww = max(fwidth(wg), vec2(1e-4));
+    vec2 wq = (abs(fract(wg) - vec2(0.5, 0.56)) - vec2(0.2, 0.23)) / ww;
+    float wm = clamp(0.5 - max(wq.x, wq.y), 0.0, 1.0) * step(0.0, vWd.y) * (1.0 - smoothstep(0.1, 0.3, max(ww.x, ww.y)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.055, 0.09), wm * 0.85);
+  }`); }; m.customProgramCacheKey = () => 'bwin'; return m; };
+const bmatW = windowed(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 const rmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 const chunks = new Map();   // key -> {x,z,top,mesh,lod,want,pending}
 let busy = 0, regionsLeft = meta.regions.length; const stats = (M.__stats = { chunks: 0, tris: 0, builds: 0 });
-const mk = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3, true)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g; };
+const mk = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3, true)); if (m.wd) g.setAttribute('wd', new THREE.BufferAttribute(m.wd, 4)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g; };
 worker.onmessage = (e) => {
   const m = e.data;
   if (m.t === 'region') { for (const c of m.chunks) chunks.set(c.key, { ...c, mesh: null, lod: -1, pending: false }); regionsLeft--; progress(); schedule(); }
   else if (m.t === 'chunk') {
     busy--; const c = chunks.get(m.key); if (!c) return; c.pending = false;
     if (c.mesh) { stats.tris -= c.mesh.geometry.index.count / 3; scene.remove(c.mesh); c.mesh.geometry.dispose(); }
-    c.mesh = new THREE.Mesh(mk(m), bmat); c.mesh.name = 'b'; c.lod = m.lite ? 0 : 1; c.mesh.castShadow = c.mesh.receiveShadow = true; scene.add(c.mesh); shadowSoon(400);
+    c.mesh = new THREE.Mesh(mk(m), m.wd ? bmatW : bmat); c.mesh.name = 'b'; c.lod = m.lite ? 0 : 1; c.mesh.castShadow = c.mesh.receiveShadow = true; scene.add(c.mesh); shadowSoon(400);
     stats.tris += m.idx.length / 3; stats.builds++; M.__dirty = true; progress(); schedule();
   } else if (m.t === 'roads') { const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; r.receiveShadow = true; scene.add(r); M.__dirty = true; }
 };

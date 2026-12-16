@@ -53,15 +53,30 @@ function parseRegion(key, buf) {
 }
 function buildChunk(key, lite) {
   const L = chunks.get(key) || [], pos = [], col = [], idx = [];
-  const V = (x, y, z, c, f) => { pos.push(x, y, z); col.push(Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f)); return pos.length / 3 - 1; };
+  // wd: pencere çizimi için duvar ölçüleri (yalnız yakın parçalarda): [duvar boyunca konum, tabandan yükseklik, duvar uzunluğu, bina yüksekliği], birim 2 cm; çatıda 0
+  const wd = lite ? null : [];
+  const V = (x, y, z, c, f) => { pos.push(x, y, z); col.push(Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f)); if (wd) wd.push(0, 0, 0, 0); return pos.length / 3 - 1; };
+  const Q = (v) => Math.max(-32000, Math.min(32000, Math.round(v * 50)));
   for (const b of L) {
     if (lite && (b.flags & 8)) continue;
     const p = b.p, n = p.length / 2, y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
     const wc = WALL[b.wall % WALL.length], rc = ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
     let A = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n; A += p[2 * i] * p[2 * k + 1] - p[2 * k] * p[2 * i + 1]; }
     const s0 = pos.length / 3;
-    for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wc, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wc, wf); }
-    for (let i = 0; i < n; i++) { const k = (i + 1) % n, a = s0 + 2 * i, c = s0 + 2 * k; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
+    if (lite) {
+      for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wc, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wc, wf); }
+      for (let i = 0; i < n; i++) { const k = (i + 1) % n, a = s0 + 2 * i, c = s0 + 2 * k; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
+    } else {
+      // yakın parça: her duvarın kendi dört köşesi var; pencereler duvar başına ortalanır
+      const hq = Q(b.h), bq = Q(y0 - b.base);
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * k], bz = p[2 * k + 1], lq = Q(Math.hypot(bx - ax, bz - az));
+        const a = V(ax, y0, az, wc, wf * 0.74), a1 = V(ax, y1, az, wc, wf), c = V(bx, y0, bz, wc, wf * 0.74), c1 = V(bx, y1, bz, wc, wf), o = a * 4;
+        wd[o] = 0; wd[o + 1] = bq; wd[o + 2] = lq; wd[o + 3] = hq; wd[o + 4] = 0; wd[o + 5] = hq; wd[o + 6] = lq; wd[o + 7] = hq;
+        wd[o + 8] = lq; wd[o + 9] = bq; wd[o + 10] = lq; wd[o + 11] = hq; wd[o + 12] = lq; wd[o + 13] = hq; wd[o + 14] = lq; wd[o + 15] = hq;
+        if (A > 0) idx.push(a, a1, c, c, a1, c1); else idx.push(a, c, a1, c, c1, a1);
+      }
+    }
     let type = lite ? 0 : b.flags & 7;
     const tri = (a, bb, c) => { idx.push(a, bb, c); };
     if (type === 1) {       // kırma çatı: dikdörtgene yakınsa
@@ -92,7 +107,7 @@ function buildChunk(key, lite) {
       const e = earcut(p); for (let i = 0; i < e.length; i += 3) tri(s + e[i], s + e[i + 2], s + e[i + 1]);
     }
   }
-  return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
+  return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx), wd: wd ? new Int16Array(wd) : null };
 }
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
@@ -142,6 +157,6 @@ onmessage = (e) => {
   const m = e.data;
   if (m.t === 'init') { M = m.meta; T = new Int16Array(m.terrain); WALL = M.palette.walls.map(hex); ROOF = M.palette.roofs.map(hex); }
   else if (m.t === 'region') postMessage({ t: 'region', key: m.key, chunks: parseRegion(m.key, m.buf) });
-  else if (m.t === 'build') { const g = buildChunk(m.key, m.lite); postMessage({ t: 'chunk', key: m.key, lite: m.lite, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
+  else if (m.t === 'build') { const g = buildChunk(m.key, m.lite); postMessage({ t: 'chunk', key: m.key, lite: m.lite, ...g }, g.wd ? [g.pos.buffer, g.col.buffer, g.idx.buffer, g.wd.buffer] : [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
   else if (m.t === 'roads') { const g = buildRoads(m.key, m.buf); postMessage({ t: 'roads', key: m.key, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
 };
