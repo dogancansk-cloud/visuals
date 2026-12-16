@@ -7,7 +7,7 @@ const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Mat
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261216';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261216b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -146,23 +146,35 @@ function progress() {
 
 // ---------- simge yapılar: eski haritadan pişirilmiş modeller (data/lm, tools/bake_landmarks) ----------
 const lmMat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+const lmMat2 = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));   // sürüş oyunundan aktarılan modeller (karo no >= 400): yüz yönleri karışık, iki yüzlü çizilir
 const lmTiles = (M.__lm = []);
 const LM_FAR = PHONE ? 4500 : 9000;      // bundan uzaktaki karolar çizilmez
-fetch('./data/lm/index.json' + DV).then((r) => r.json()).then(async (ix) => {
-  const order = ix.tiles.map((t) => [Math.hypot(t[2] - controls.target.x, t[3] - controls.target.z), t]).sort((a, b) => a[0] - b[0]);
-  for (const [, t] of order) {
-    try {
-      const buf = await (await fetch(`./data/lm/lm_${t[0]}_${t[1]}.bin${DV}`)).arrayBuffer(), dv = new DataView(buf);
-      const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
-      let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
-      const mesh = new THREE.Mesh(g, lmMat); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
-      mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
-    } catch (e) { console.warn('lm', t, e); }
+// Karolar gerektikçe yüklenir: kameraya en yakın olan önce, görüş uzaklığının dışındakiler oraya gidilince (telefonda veri ve bellek az harcanır).
+const lmQueue = []; let lmBusy = 0;
+async function lmLoad(t) {
+  lmBusy++;
+  try {
+    const buf = await (await fetch(`./data/lm/lm_${t[0]}_${t[1]}.bin${DV}`)).arrayBuffer(), dv = new DataView(buf);
+    const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true), ox = dv.getFloat32(8, true), oz = dv.getFloat32(12, true);
+    let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
+    const mesh = new THREE.Mesh(g, t[0] >= 400 ? lmMat2 : lmMat); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
+    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
+  } catch (e) { console.warn('lm', t, e); }
+  lmBusy--; lmPump();
+}
+function lmPump() {
+  if (!M.__lmIndex) return;
+  while (lmBusy < 3) {
+    let bi = -1, bd = LM_FAR + camera.position.y + 900;
+    for (let k = 0; k < lmQueue.length; k++) { const t = lmQueue[k], d = Math.hypot(t[2] - camera.position.x, t[3] - camera.position.z); if (d < bd) { bd = d; bi = k; } }
+    if (bi < 0) break;
+    lmLoad(lmQueue.splice(bi, 1)[0]);
   }
-  M.__lmReady = true;
-}).catch((e) => console.warn('lm index', e));
+  M.__lmReady = lmBusy === 0;
+}
+fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.push(...ix.tiles, ...(ix.extra || [])); M.__lmIndex = true; lmPump(); }).catch((e) => console.warn('lm index', e));
 
 // ---------- Dolmabahçe Sarayı: elle modellenir (src/dolmabahce.js) ----------
 {
@@ -287,7 +299,7 @@ function loop(now) {
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
   if (shT && now > shT) { shT = 0; shadowFit(); }
-  if (now - lastSched > 250) { lastSched = now; schedule(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }

@@ -6,7 +6,7 @@
 # Kullanım:  node -e "import('../../istanbul3d-v2/src/dolmabahce.js').then(m=>console.log(JSON.stringify(m.dolmaPlan())))" > dolmabahce_plan.json
 #            python3 dolmabahce_patch.py          (yinelenebilir: ikinci kez çalıştırmak bir şey değiştirmez)
 import json, os, struct, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data')
+HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data')
 meta = json.load(open(D + '/meta.json')); NX, NZ, STEP, X0, Z0, REG = meta['nx'], meta['nz'], meta['step'], meta['x0'], meta['z0'], meta['reg']
 plan = json.load(open(HERE + '/dolmabahce_plan.json'))
 O = np.array([1809.6, -1726.5]); U = np.array([0.93598128, -0.35204978]); V = np.array([-U[1], U[0]]); Y0 = 1.9; FLAT = 16

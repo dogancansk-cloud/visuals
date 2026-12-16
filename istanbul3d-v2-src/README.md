@@ -27,3 +27,14 @@ yapıların/yolların içindeki ağaçları çıkarır, eski pişirilmiş saray�
 Sürüş v2 oyunu kendi veri kopyasını kullanır; oradaki saray ayrı (eski kütle model).
 Önbellek: site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır;
 `dolmabahce.js` (ya da `worker.js`, `notes.js`) değişince onu çağıran satıra da `?v=...` eklenip artırılır.
+
+## Sürüş v2 oyunundan aktarılan yapılar (tools/merge_drive_lm.py)
+Oyunda yeniden kurulan modeller (421 cami, 70 kilise, 9 büyük cami, Bizans kiliseleri, Bozdoğan Kemeri, Taksim Anıtı, gerçek yerindeki
+Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v2/data/lm` karolarından haritaya kopyalanır (karo no >= 400, ≈555 bin üçgen).
+- `data/lm/index.json`: `tiles` = eski pişirilmiş karolar (yerine yenisi gelen parçalar silinmiş), `extra` = aktarılan karolar.
+  Oyunun `prep.mjs`'i yalnız `tiles` listesini kaynak alır; `extra`'yı okumaz.
+- Aktarılan modellerde yüz yönleri karışık olduğu için iki yüzlü malzemeyle çizilir (`lmMat2`).
+- Karolar artık gerektikçe yüklenir (kameraya en yakın önce; `lmPump`).
+- Oyunda bir cami değişirse: oyun tarafında `prep.mjs`, sonra burada `merge_drive_lm.py` ve `dolmabahce_patch.py`, sonra `DV` sürümü.
+- Dikkat (oyun tarafı): Dolmabahçe Sarayı ve saat kulesi artık `tiles` karolarında yok (haritada `src/dolmabahce.js` kuruyor).
+  Oyun `prep.mjs`'i yeniden çalıştırılırsa saray oyunda kaybolur; oyunun kendi sarayını kurması ya da `dolmabahce.js` çıktısını alması gerekir.
