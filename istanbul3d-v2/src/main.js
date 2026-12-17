@@ -1,14 +1,15 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261217b';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261217b';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261217c';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261217c';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261217c';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261217b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261217c';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -107,7 +108,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261217b', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261217c', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -199,6 +200,11 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildSelimiye(THREE), lmMat); m.name = 'selimiye'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: SELIM.ox, z: SELIM.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__selim = m;
+}
+// ---------- Kız Kulesi: elle modellenir (src/kizkulesi.js) ----------
+{
+  const m = new THREE.Mesh(buildKizKulesi(THREE), lmMat); m.name = 'kizkulesi'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: KIZ.ox, z: KIZ.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__kiz = m;
 }
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------

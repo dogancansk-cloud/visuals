@@ -52,3 +52,10 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - `src/worker.js` → `HANDBR` listesine eksen eklendi: bu eksendeki su üstü yol şeritleri artık çizilmez (yoksa modelle üst üste biner).
 - `tools/ataturk_patch.py`: eski pişirilmiş köprü parçalarını (`lm_4_3`, `lm_5_3`) çıkarır; yinelenebilir.
 - Galata Köprüsü'nün alt kat tenteleri zaten modelde var (`AWN`), bekleyen listeden düştü.
+
+## Kız Kulesi (elle model) ve küçük temizlikler
+
+- `istanbul3d-v2/src/kit.js`: elle modeller için ortak geometri yardımcıları (kutu, kırma çatı, kesik piramit, prizma, pencereli duvar). Yeni modeller bunu kullanır; `dolmabahce.js` ve `selimiye.js` kendi yardımcılarını taşır.
+- `istanbul3d-v2/src/kizkulesi.js`: Kız Kulesi (≈570 üçgen): adacık ve rıhtım, iki katlı gövde, kule, ahşap balkon, kurşun külah, bayrak.
+- `tools/landmark_cleanup.py` (yinelenebilir): eski Kız Kulesi modelini (`lm_8_4`) ve Şemsi Paşa Camii'ni içine alan düz kutuyu (`lm_8_3`, `lm_9_3`) çıkarır.
+- Elle modellerin hepsi `main.js` içinde `lmTiles` listesine eklenir (uzaktayken gizlenir). `.js` dosyaları `?v=` ile çağrılır; biri değişince `main.js` içindeki `?v=` ve `index.html` içindeki `main.js?v=` birlikte artırılmalı.
