@@ -38,3 +38,10 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - Oyunda bir cami değişirse: oyun tarafında `prep.mjs`, sonra burada `merge_drive_lm.py` ve `dolmabahce_patch.py`, sonra `DV` sürümü.
 - Dikkat (oyun tarafı): Dolmabahçe Sarayı ve saat kulesi artık `tiles` karolarında yok (haritada `src/dolmabahce.js` kuruyor).
   Oyun `prep.mjs`'i yeniden çalıştırılırsa saray oyunda kaybolur; oyunun kendi sarayını kurması ya da `dolmabahce.js` çıktısını alması gerekir.
+
+## Selimiye Kışlası (elle model)
+
+- Model: `istanbul3d-v2/src/selimiye.js` (≈10 bin üçgen, tarayıcıda kurulur). Yeri ve yönü OSM yol ağından çıkarıldı: merkez (3092, 1687), uzun kenar doğu-güneydoğuya 29,5° dönük, 267 × 188 m. Eski pişirilmiş model eksenlere paralel duruyordu (yanlış yön).
+- Veri düzeltmesi: `tools/selimiye_patch.py` (yinelenebilir). Araziyi avlu kotuna (36 m) düzler, çevre binaların tabanını ve ağaçları yeni zemine oturtur, eski modeli `lm_9_5.bin` içinden çıkarır, etiketi taşır. Bölgenin özgün arazisi `tools/selimiye_terrain0.json` içinde saklıdır; silinmemeli.
+- Ölçüler iki dosyada (`selimiye.js` içindeki `SELIM` ve `selimiye_patch.py` başı) aynı tutulmalı.
+- Sürüş oyunu notu: kışla artık `lm/index.json` → `tiles` içinde değil; sürüş oyununun `prep.mjs` aracı yeniden çalıştırılırsa oyunda kışla da (saray gibi) kaybolur.
