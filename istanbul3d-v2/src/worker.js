@@ -112,7 +112,7 @@ function buildChunk(key, lite) {
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
 // elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez
-const HANDBR = [[-600, 587, -376, 178, 34]];
+const HANDBR = [[-600, 587, -376, 178, 34], [-948.5, -210, -1381.5, 55.5, 20]];   // Galata, Atatürk (Unkapanı)
 const onHand = (x, z) => HANDBR.some(([x1, z1, x2, z2, hw]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x1 - dx * t, z - z1 - dz * t) < hw; });
 function buildRoads(key, buf) {
   const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;

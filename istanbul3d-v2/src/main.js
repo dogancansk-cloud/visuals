@@ -1,14 +1,14 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261217a';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261217a';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261217b';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261217b';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261217a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261217b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -107,7 +107,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261216c', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261217b', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -283,6 +283,56 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
   for (const d of [a0 + 2, a1 - 2]) { const [x, z] = at(d); box(x, (deckY(d) - 3) / 2, z, nx, nz, HW, 3, (deckY(d) + 3) / 2, PIER); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
   const gb = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); gb.name = 'galata-bridge'; gb.castShadow = gb.receiveShadow = true; scene.add(gb); M.__galata = gb;
+}
+
+// ---------- Atatürk (Unkapanı) Köprüsü: dubalar üstünde yüzen çelik köprü (1940), ortada tekne geçidi için hafif kambur ----------
+{
+  const A = [-948.5, -210], B = [-1381.5, 55.5], len0 = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / len0, uz = (B[1] - A[1]) / len0, nx = -uz, nz = ux;
+  const pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2);
+  const put = (p, c) => { pos.push(p[0], p[1], p[2]); col.push(lin(c[0]), lin(c[1]), lin(c[2])); };
+  const quad = (a, b, c, d, k, n) => {            // n: yüzün bakacağı yön; sarım ona göre çevrilir
+    const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = c[0] - a[0], y2 = c[1] - a[1], z2 = c[2] - a[2];
+    const f = (y1 * z2 - z1 * y2) * n[0] + (z1 * x2 - x1 * z2) * n[1] + (x1 * y2 - y1 * x2) * n[2] < 0;
+    for (const p of f ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) put(p, k);
+  };
+  const box = (cx, cy, cz, ax, az, hl, hw, hh, c) => {
+    const bx = -az, bz = ax, v = [];
+    for (const sy of [-1, 1]) for (const sw of [-1, 1]) for (const sl of [-1, 1]) v.push([cx + ax * hl * sl + bx * hw * sw, cy + hh * sy, cz + az * hl * sl + bz * hw * sw]);
+    const m = [cx, cy, cz];
+    for (const f of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) { const q = f.map((i) => v[i]), e = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4 - m[k]); quad(q[0], q[1], q[2], q[3], c, e); }
+  };
+  let a0 = 0, a1 = len0;
+  for (let d = 0; d < len0; d += 3) if (ground(A[0] + ux * d, A[1] + uz * d) < 0.3) { a0 = d - 12; break; }
+  for (let d = len0; d > 0; d -= 3) if (ground(A[0] + ux * d, A[1] + uz * d) < 0.3) { a1 = d + 12; break; }
+  const L = a1 - a0, mid = (a0 + a1) / 2, at = (d, off = 0) => [A[0] + ux * d + nx * off, A[1] + uz * d + nz * off];
+  const sm = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  const yA = Math.max(1.6, ground(...at(a0)) + 0.35), yB = Math.max(1.6, ground(...at(a1)) + 0.35), FLAT = 4.3, HUMP = 2.3;
+  const deckY = (d) => { const e = d - a0 < L / 2 ? yA + (FLAT - yA) * sm(0, 48, d - a0) : yB + (FLAT - yB) * sm(0, 48, a1 - d); return Math.max(e + HUMP * (1 - sm(20, 72, Math.abs(d - mid))), ground(...at(d)) + 0.3); };
+  const STEEL = [158, 176, 168], GIRD = [118, 134, 130], RAIL = [104, 168, 146], ASPH = [116, 116, 120], WALK = [208, 200, 184], LINE = [236, 232, 218], HULL = [140, 148, 156], RUST = [176, 88, 60], CONC = [182, 178, 170], POST = [84, 94, 98];
+  const HW = 12.5, RW = 8.6, n = Math.round(L / 9.5), UP = [0, 1, 0], st = [];
+  for (let i = 0; i <= n; i++) { const d = a0 + i * L / n; st.push({ d, y: deckY(d) }); }
+  const P = (s, off, dy) => { const [x, z] = at(s.d, off); return [x, s.y + dy, z]; };
+  for (let i = 0; i < n; i++) {
+    const a = st[i], b = st[i + 1], gap = Math.abs((a.d + b.d) / 2 - mid) < 26, dp = gap ? 3.0 : 2.2;
+    const top = (o0, o1, dy, k) => quad(P(a, o0, dy), P(b, o0, dy), P(b, o1, dy), P(a, o1, dy), k, UP);
+    const side = (off, y0, y1, k, sg) => quad(P(a, off, y0), P(b, off, y0), P(b, off, y1), P(a, off, y1), k, [nx * sg, 0, nz * sg]);
+    top(-HW, -RW, 0.22, WALK); top(RW, HW, 0.22, WALK); top(-RW, -0.22, 0.05, ASPH); top(0.22, RW, 0.05, ASPH); top(-0.22, 0.22, 0.05, i % 2 ? ASPH : LINE);
+    quad(P(a, -HW, -0.9), P(b, -HW, -0.9), P(b, HW, -0.9), P(a, HW, -0.9), GIRD, [0, -1, 0]);
+    for (const sg of [-1, 1]) { side(sg * HW, -dp, 0.22, STEEL, sg); side(sg * HW, -dp, -0.9, GIRD, -sg); side(sg * (HW - 0.3), 0.22, 1.3, RAIL, sg); side(sg * (HW - 0.3), 0.22, 1.3, RAIL, -sg); side(sg * RW, 0.05, 0.22, WALK, -sg); }
+    if (i % 4 === 2) for (const sg of [-1, 1]) { const [x, z] = at(a.d, sg * (HW - 0.8)), [hx, hz] = at(a.d, sg * (HW - 1.9)); box(x, a.y + 2.9, z, ux, uz, 0.11, 0.11, 2.7, POST); box(hx, a.y + 5.55, hz, nx, nz, 1.2, 0.16, 0.09, POST); }
+  }
+  // dubalar: köprü eksenine dik, iki yandan taşan çelik sandıklar; ortadaki tekne geçidinde yok
+  const np = Math.max(2, Math.round((L - 70) / 19));
+  for (let i = 0; i < np; i++) {
+    const d = a0 + 35 + (L - 70) * i / (np - 1), [x, z] = at(d), y = deckY(d);
+    if (Math.abs(d - mid) < 22 || ground(x, z) > 0.3) continue;
+    box(x, -0.35, z, ux, uz, 4.6, HW + 3.6, 0.85, RUST); box(x, 1.1, z, ux, uz, 4.6, HW + 3.6, 0.6, HULL);
+    box(x, (1.7 + y - 0.9) / 2, z, ux, uz, 2.8, HW - 1.6, (y - 0.9 - 1.7) / 2, GIRD);
+  }
+  for (const d of [a0 + 6, a1 - 6]) { const [x, z] = at(d), y = deckY(d); box(x, (y - 0.9 - 3) / 2, z, ux, uz, 6, HW, (y - 0.9 + 3) / 2, CONC); }   // kıyı ayakları
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  const ab = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); ab.name = 'ataturk-bridge'; ab.castShadow = ab.receiveShadow = true; scene.add(ab); M.__ataturk = ab;
+  stats.tris += pos.length / 9;
 }
 
 // ---------- yer adları ----------

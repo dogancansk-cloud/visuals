@@ -45,3 +45,10 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - Veri düzeltmesi: `tools/selimiye_patch.py` (yinelenebilir). Araziyi avlu kotuna (36 m) düzler, çevre binaların tabanını ve ağaçları yeni zemine oturtur, eski modeli `lm_9_5.bin` içinden çıkarır, etiketi taşır. Bölgenin özgün arazisi `tools/selimiye_terrain0.json` içinde saklıdır; silinmemeli.
 - Ölçüler iki dosyada (`selimiye.js` içindeki `SELIM` ve `selimiye_patch.py` başı) aynı tutulmalı.
 - Sürüş oyunu notu: kışla artık `lm/index.json` → `tiles` içinde değil; sürüş oyununun `prep.mjs` aracı yeniden çalıştırılırsa oyunda kışla da (saray gibi) kaybolur.
+
+## Atatürk (Unkapanı) Köprüsü (elle model)
+
+- Model `istanbul3d-v2/src/main.js` içinde (Galata Köprüsü bloğunun altında, ≈2,5 bin üçgen): dubalar üstünde yüzen çelik köprü, ortada tekne geçidi için hafif kambur, korkuluk, aydınlatma direkleri. Eksen OSM yol verisinden: (-948,5; -210) → (-1381,5; 55,5), genişlik 25 m.
+- `src/worker.js` → `HANDBR` listesine eksen eklendi: bu eksendeki su üstü yol şeritleri artık çizilmez (yoksa modelle üst üste biner).
+- `tools/ataturk_patch.py`: eski pişirilmiş köprü parçalarını (`lm_4_3`, `lm_5_3`) çıkarır; yinelenebilir.
+- Galata Köprüsü'nün alt kat tenteleri zaten modelde var (`AWN`), bekleyen listeden düştü.
