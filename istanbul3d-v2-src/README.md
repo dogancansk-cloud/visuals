@@ -78,3 +78,39 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - **Kariye:** sitedeki "Kariye · Yapı evreleri" sayfasının (`test/kariye_3d.html`) dış görünüm modeli haritaya aktarıldı. `tools/kariye_dump.mjs` sayfayı başsız tarayıcıda açıp son evreyi (1945–2024) döker; `tools/kariye_bake.py` sadeleştirip (≈18 bin üçgen) `lm_950_0.bin` olarak yazar, eski kubbeli genel modeli `lm_496_499` içinden çıkarır. Döküm dosyası (`kariye_dump.json`, 3,5 MB) depoda tutulmaz.
 - **Fener Rum Patrikhanesi (Aya Yorgi):** `src/patrikhane.js` (≈440 üçgen): kubbesiz bazilika, beşik kiremit çatı, alınlıklı taş ön cephe, üç apsis, çan kulesi. Eski kubbeli genel model `landmark_cleanup.py` ile `lm_497_499` içinden çıkarılır (araç artık `extra` listesini de işler).
 - Etiketler eklendi: Kariye, Fener Rum Patrikhanesi.
+
+## 18 Aralık (gece): yeni haritadan gelen 14 not
+
+Notlar yeni haritanın "Hata bildir" düğmesiyle alındı (`harita2-notlari-20261218-2109`). Yapılanlar:
+
+- **Kariye'de çizgilenme (not 7):** pişirme sırasında üst üste binen düz çatı yüzeyleri (tuğla / taş) aynı kota düşüyordu.
+  `tools/kariye_bake.py` küçük parçalarda köşe birleştirmeyi kapatır ve yukarı bakan düz yüzleri renge göre 5–10 cm kaldırır.
+- **Üsküdar Mihrimah Sultan ve Şemsi Paşa (not 12, 13):** eski pişirilmiş karolarda yüz yönleri karışık olduğundan gövde ve kubbe
+  görünmüyordu; bütün simge karoları artık iki yüzlü çizilir (`main.js`, `lmMat2`). Anadolu yakasındaki siyaha yakın kubbeler kurşun
+  rengine çekildi (`tools/recolor_patch.py`).
+- **Büyük düz çatılı binalar (not 2, 4, 5, 6, 14):** taban alanı 1100 m²'den büyük ya da 34 m'den yüksek düz çatılı binalar artık
+  bej kutu değil: açık gri/beyaz cephe, 0,9 m parapet, içeri çekilmiş gri çatı ve 1–2 çatı kutusu (`worker.js`). Uzak pencere deseni
+  tek renge ortalanır (kırıntılanma olmasın).
+- **Yollar (not 1, 2):** Atatürk Bulvarı'nın Bozdoğan Kemeri altındaki iki kopuk parçası ve Yenikapı kıyı yolu bağlantıları eklendi
+  (`tools/roads_patch.py`).
+- **Surlar (not 9, 10):** eski düz bej kutular karolardan çıkarıldı (24.347 üçgen); sur verisi ilk haritadan `data/walls.json` olarak
+  alındı ve `src/surlar.js` ile çalışma anında yeniden kuruluyor: taş + tuğla hatıllı gövde, araziyi izleyen üst kot, dendanlar,
+  kare burçlar, ön sur, hendek duvarı (ana sur 13,2 km, ön sur 8,2 km, 257 burç). Dendanlar ayrı geometridedir ve yalnız yakından
+  çizilir (`lmTiles` kaydında `far`). Sur çizgisinin üstünde duran 56 küçük sıradan bina çıkarıldı.
+- **Edirnekapı Mihrimah Sultan (not 8):** camiyi ve avluyu içine alan 108 x 116 m'lik sıradan bina çıkarıldı; cami modeli ortaya çıktı.
+- **Ihlamur (not 3):** bina sanılan pazar alanı / otopark (175 x 96 m, 29 m) çıkarıldı; yerine yamaca oturan teraslı açık otopark +
+  pazar tezgâhları. Ihlamur Kasrı elle modellendi: Merasim Köşkü (çift kollu merdiven, sütunlu giriş, havuz) ve Maiyet Köşkü
+  (`src/ihlamur.js`). Maiyet Köşkü'nün yeri ve boyu verideki taban alanından, yaklaşık.
+- **Fenerbahçe Stadı (not 11):** 212 x 229 m'lik düz kutu çıkarıldı; stat elle modellendi (`src/fenerbahce.js`). Batısındaki ek blok
+  25 m'den 9 m'ye indirildi.
+- **Taksim (not 6):** Atatürk Kültür Merkezi elle modellendi (`src/taksim.js`: cam ön yüz + kırmızı küre); The Marmara tek bloktan
+  14 m kaide + 80 m kuleye ayrıldı.
+- **Beşiktaş İskelesi (not 14):** iskeleyi içine alan 27 m'lik kutu ve yanındaki 21 m'lik uzun kutu karodan çıkarıldı; tarihî iskele
+  binası elle modellendi (`src/besiktas.js`).
+
+Veri düzeltmelerinin tamamı `tools/notes2_patch.py` içinde (yinelenebilir). Telefon ölçümü (390 x 844, kare başına üçgen):
+açılış 1,737 → 1,743 milyon, sur görünümü 1,059 → 1,093 milyon, genel bakış 1,495 → 1,519 milyon.
+
+Açık kalanlar: Taksim–Maçka–Beşiktaş'taki öteki büyük yapılar (Hilton, Taşkışla, Harbiye, Deniz Müzesi, çarşı blokları) hâlâ genel
+"büyük bina" görünümünde; kara surlarındaki kapılar (Edirnekapı, Topkapı, Mevlanakapı…) ayrı modellenmedi; Yedikule ve Topkapı
+Sarayı deniz surları eski modelde duruyor.

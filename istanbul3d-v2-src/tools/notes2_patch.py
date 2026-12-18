@@ -63,7 +63,8 @@ print('surlar: karolardan çıkarılan üçgen', sum(cut.values()), cut)
 DROP = [(1775, -2883, 6),        # Ihlamur pazar alanı / otopark
         (1924.8, -3070.3, 4), (1910.7, -3110.9, 4), (1925.2, -3050.6, 3),      # Merasim Köşkü, Maiyet Köşkü, öndeki küçük kutu
         (4858, 3962, 8), (4781, 3894.6, 5),      # Fenerbahçe Stadı + kuzeybatı kenarındaki ince şerit
-        (-3647, -652, 6)]        # Edirnekapı Mihrimah Sultan Camii'ni içine alan kutu
+        (-3647, -652, 6),        # Edirnekapı Mihrimah Sultan Camii'ni içine alan kutu
+        (796.2, -1441.3, 6)]     # Atatürk Kültür Merkezi (yenisi src/taksim.js)
 LOWER = [(4746, 3951, 8, 90)]    # (x, z, yarıçap, yeni yükseklik dm): stadın batısındaki ek blok
 meta = json.load(open(D + '/meta.json')); X0, Z0, REG = meta['x0'], meta['z0'], meta['reg']; nd = nl = 0
 for key in meta['regions']:
@@ -78,6 +79,19 @@ for key in meta['regions']:
         recs.append(rec)
     if ch: open(fn, 'wb').write(struct.pack('<I', len(recs)) + b''.join(recs))
 print('sıradan binalar: çıkarılan', nd, '· alçaltılan', nl)
+# sur ve burç taban alanlarının içinde duran küçük sıradan binalar (bina sanılmış burçlar, sura yapışık kutular; en fazla 25 m)
+nw = 0
+for key in meta['regions']:
+    rx, rz = map(int, key.split('_')); ox, oz = X0 + rx * REG - 200, Z0 + rz * REG - 200
+    if not ((A[:, 0] > ox - 100) & (A[:, 0] < ox + REG + 500) & (A[:, 1] > oz - 100) & (A[:, 1] < oz + REG + 500)).any(): continue
+    fn = D + '/b_%s.bin' % key; dd = open(fn, 'rb').read(); cnt = struct.unpack_from('<I', dd, 0)[0]; o = 4; recs = []; cen = []; small = []
+    for _ in range(cnt):
+        nv = dd[o]; rec = dd[o:o + 8 + nv * 4]; o += 8 + nv * 4; q = np.frombuffer(rec, '<u2', nv * 2, 8).reshape(-1, 2) * 0.04
+        recs.append(rec); cen.append((ox + q[:, 0].mean(), oz + q[:, 1].mean())); small.append(max(np.ptp(q[:, 0]), np.ptp(q[:, 1])) <= 25)
+    if not recs: continue
+    cen = np.array(cen); rm = in_walls(cen[:, 0], cen[:, 1], 0.0) & np.array(small)
+    if rm.any(): nw += int(rm.sum()); open(fn, 'wb').write(struct.pack('<I', int((~rm).sum())) + b''.join(r for r, k in zip(recs, rm) if not k))
+print('sur üstündeki sıradan binalar: çıkarılan', nw)
 
 # ---------- ağaçlar: yeni gövdelerin içinde kalanlar ----------
 tr = np.frombuffer(open(D + '/trees.bin', 'rb').read(), dtype=np.float32).reshape(-1, 4)
@@ -95,3 +109,37 @@ for a in [['Fenerbahçe Stadyumu', 4869, 3966, 0]]:
     if not any(l[0] == a[0] for l in L): L.append(a); n += 1
 if n: json.dump(L, open(lf, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('etiket: değişen', n)
+
+# ---------- Beşiktaş İskelesi: iskeleyi içine alan 27 m'lik düz kutu, yanındaki 21 m'lik uzun kutu ve eski küçük iskele binası çıkarılır ----------
+fn = LM + '/lm_8_1.bin'; dd = open(fn, 'rb').read(); nv, ni, ox, oz = struct.unpack_from('<IIff', dd, 0)
+o = 16; pos = np.frombuffer(dd, '<u2', nv * 3, o).reshape(-1, 3); o += nv * 6; col = np.frombuffer(dd, np.uint8, nv * 3, o).reshape(-1, 3); o += nv * 3; o += (-o) % 4
+idx = np.frombuffer(dd, '<u2' if nv < 65536 else '<u4', ni, o).astype(np.int64).reshape(-1, 3); c0 = col[idx[:, 0]].astype(int)
+x = pos[:, 0] * 0.05 + ox; z = pos[:, 2] * 0.05 + oz; cx = x[idx].mean(1); cz = z[idx].mean(1)
+reg = (cx > 2330) & (cx < 2450) & (cz > -1995) & (cz < -1905); rm = np.zeros(len(idx), bool)
+for k in [(244, 220, 183), (212, 210, 207), (247, 206, 160), (223, 208, 169), (246, 238, 216), (100, 107, 117)]: rm |= reg & (c0 == k).all(1)
+if rm.any():
+    idx = idx[~rm]; used, inv = np.unique(idx.reshape(-1), return_inverse=True); p2 = pos[used]; c2 = col[used]; n2 = len(used)
+    b = struct.pack('<IIff', n2, len(inv), ox, oz) + p2.astype('<u2').tobytes() + c2.tobytes(); b += b'\0' * ((-len(b)) % 4) + (inv.astype('<u2') if n2 < 65536 else inv.astype('<u4')).tobytes(); open(fn, 'wb').write(b)
+    ix = json.load(open(LM + '/index.json'))
+    for t in ix['tiles']:
+        if t[0] == 8 and t[1] == 1: t[4] = len(idx)
+    json.dump(ix, open(LM + '/index.json', 'w'), separators=(',', ':'))
+print('Beşiktaş İskelesi: karodan çıkarılan üçgen', int(rm.sum()))
+
+# ---------- The Marmara (Taksim): 33 m'lik tek blok → 14 m kaide + meydana bakan kenarda 80 m'lik ince kule ----------
+key = '3_1'; rx, rz = 3, 1; ox, oz = X0 + rx * REG - 200, Z0 + rz * REG - 200
+fn = D + '/b_%s.bin' % key; dd = open(fn, 'rb').read(); cnt = struct.unpack_from('<I', dd, 0)[0]; o = 4; recs = []; done = 0
+for _ in range(cnt):
+    nv, flags, wall, roof, h, base = struct.unpack_from('<BBBBHh', dd, o); rec = dd[o:o + 8 + nv * 4]; o += 8 + nv * 4
+    q = np.frombuffer(rec, '<u2', nv * 2, 8).reshape(-1, 2).astype(float); x, z = ox + q[:, 0] * 0.04, oz + q[:, 1] * 0.04
+    if h > 250 and nv == 11 and abs(x.mean() - 601) < 6 and abs(z.mean() + 1417) < 6:
+        area = ((x * np.roll(z, -1) - np.roll(x, -1) * z).sum()) / 2; a = np.array([620.2, -1442.1]); d = np.array([568.4 - 620.2, -1452.8 + 1442.1]); L = np.hypot(*d); d /= L; n = np.array([-d[1], d[0]])
+        if n @ (np.array([601.0, -1417.0]) - a) < 0: n = -n                      # içeri (güneye) bakan yön
+        R = [a + d * 1.5 + n * 1.0, a + d * (L - 1.5) + n * 1.0, a + d * (L - 1.5) + n * 21.0, a + d * 1.5 + n * 21.0]
+        ra = sum(R[i][0] * R[(i + 1) % 4][1] - R[(i + 1) % 4][0] * R[i][1] for i in range(4)) / 2
+        if ra * area < 0: R = R[::-1]
+        recs.append(struct.pack('<BBBBHh', nv, flags, wall, roof, 140, base) + rec[8:])
+        recs.append(struct.pack('<BBBBHh', 4, flags & 0xF0, wall, roof, 800, base) + b''.join(struct.pack('<HH', int(round((p[0] - ox) / 0.04)), int(round((p[1] - oz) / 0.04))) for p in R)); done = 1
+    else: recs.append(rec)
+if done: open(fn, 'wb').write(struct.pack('<I', len(recs)) + b''.join(recs))
+print('The Marmara: ayrıldı' if done else 'The Marmara: değişiklik yok')

@@ -1,19 +1,24 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218e';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261218e';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218e';
-import { buildStadyum, STAD } from './stadyum.js?v=20261218e';
-import { buildCiragan, CIR } from './ciragan.js?v=20261218e';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218e';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218e';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218f';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261218f';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218f';
+import { buildStadyum, STAD } from './stadyum.js?v=20261218f';
+import { buildCiragan, CIR } from './ciragan.js?v=20261218f';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218f';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218f';
+import { buildSurlar } from './surlar.js?v=20261218f';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261218f';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261218f';
+import { buildAKM, AKM } from './taksim.js?v=20261218f';
+import { buildIskele, ISK } from './besiktas.js?v=20261218f';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261218e';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261218f';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -115,7 +120,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261218e', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261218f', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -233,6 +238,37 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
   const m = new THREE.Mesh(buildPatrikhane(THREE), lmMat); m.name = 'patrikhane'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: PATR.ox, z: PATR.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__patr = m;
 }
+// ---------- Ihlamur Kasrı (Merasim + Maiyet köşkleri, havuz) ve pazar alanı / otopark: elle modellenir (src/ihlamur.js) ----------
+{
+  const m = new THREE.Mesh(buildIhlamur(THREE), lmMat); m.name = 'ihlamur'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: IHL.ox, z: IHL.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__ihl = m;
+  const p = new THREE.Mesh(buildPazar(THREE, ground), lmMat); p.name = 'pazar'; p.castShadow = p.receiveShadow = true;
+  scene.add(p); lmTiles.push({ mesh: p, x: PAZAR.ox, z: PAZAR.oz, far: PHONE ? 2600 : 5000 }); stats.tris += p.geometry.attributes.position.count / 3; M.__pazar = p;
+}
+// ---------- Fenerbahçe Şükrü Saracoğlu Stadyumu: elle modellenir (src/fenerbahce.js) ----------
+{
+  const m = new THREE.Mesh(buildFenerbahce(THREE), lmMat); m.name = 'fenerbahce'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: FB.ox, z: FB.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__fb = m;
+}
+// ---------- Atatürk Kültür Merkezi (Taksim): elle modellenir (src/taksim.js) ----------
+{
+  const m = new THREE.Mesh(buildAKM(THREE), lmMat); m.name = 'akm'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: AKM.ox + 50, z: AKM.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__akm = m;
+}
+// ---------- Beşiktaş İskelesi: elle modellenir (src/besiktas.js) ----------
+{
+  const m = new THREE.Mesh(buildIskele(THREE), lmMat); m.name = 'iskele'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: ISK.ox, z: ISK.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__isk = m;
+}
+// ---------- Kara ve deniz surları: veriden işlemsel kurulur (src/surlar.js); dendanlar yalnız yakından çizilir ----------
+fetch('./data/walls.json' + DV).then((r) => r.json()).then((W) => {
+  let n = 0;
+  for (const c of buildSurlar(THREE, W, ground)) {
+    if (c.base) { const m = new THREE.Mesh(c.base, lmMat); m.name = 'sur'; m.castShadow = m.receiveShadow = true; scene.add(m); lmTiles.push({ mesh: m, x: c.x, z: c.z }); n += c.base.attributes.position.count / 3; }
+    if (c.detail) { const m = new THREE.Mesh(c.detail, lmMat); m.name = 'sur-d'; m.receiveShadow = true; m.visible = false; scene.add(m); lmTiles.push({ mesh: m, x: c.x, z: c.z, far: PHONE ? 1700 : 3200 }); n += c.detail.attributes.position.count / 3; }
+  }
+  stats.tris += n; M.__sur = n; shadowSoon(400); M.__dirty = true;
+}).catch((e) => console.warn('surlar', e));
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------
 {
@@ -401,7 +437,7 @@ function loop(now) {
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
   if (shT && now > shT) { shT = 0; shadowFit(); }
-  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
