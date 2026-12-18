@@ -71,3 +71,10 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - **Sirkeci Garı** elle modellendi: `src/sirkeci.js` (≈2,2 bin üçgen; taban alanı veriden: merkez (-183; 915), doğu-batı 96 × 21 m; anıtsal cephe kuzeye bakar). Düz kutu bina `landmark_cleanup.py` → `DROP` ile çıkarılır; "Sirkeci Garı" etiketi eklendi.
 - **Süzer Plaza** (stadyumun batısı): tek dev blok, kaide + ince kule olarak ikiye ayrıldı (`landmark_cleanup.py`).
 - **Telefon yükü ölçümü** (18 Aralık, telefon ölçüsünde pencere 390 × 844; kare başına çizilen üçgen, gölge geçişi dahil): açılış 1,59 → 1,74 milyon (+%9), Sultanahmet 1,25 → 1,27 (+%2), Beşiktaş 0,91 → 0,89 (−%3), genel bakış 1,49 → 1,55 (+%4). Sahnedeki toplam üçgen 1,80 → 2,19 milyon (+%22); simge yapılar yaklaştıkça yüklendiği ve uzaktayken gizlendiği için kare başına yük az arttı. Ölçüm için `M.__renderer` açıldı (`renderer.info`). Gerçek kare hızı bu ortamda ölçülemiyor (ekran kartı yok).
+
+## 18 Aralık (devam): site kartı, Kariye, Patrikhane
+
+- **Site kartı:** `index.html` içindeki "İstanbul 3D Şehir Haritası" kartı eski haritayı (`istanbul3d/`) açıyordu; yeni haritanın kartı yoktu. Artık ilk kart `istanbul3d-v2/` ("v2 · yeni"), eski harita "(ilk sürüm)" kartı olarak duruyor. Doğancan'ın 18 Aralık notları eski haritadan alınmıştı.
+- **Kariye:** sitedeki "Kariye · Yapı evreleri" sayfasının (`test/kariye_3d.html`) dış görünüm modeli haritaya aktarıldı. `tools/kariye_dump.mjs` sayfayı başsız tarayıcıda açıp son evreyi (1945–2024) döker; `tools/kariye_bake.py` sadeleştirip (≈18 bin üçgen) `lm_950_0.bin` olarak yazar, eski kubbeli genel modeli `lm_496_499` içinden çıkarır. Döküm dosyası (`kariye_dump.json`, 3,5 MB) depoda tutulmaz.
+- **Fener Rum Patrikhanesi (Aya Yorgi):** `src/patrikhane.js` (≈440 üçgen): kubbesiz bazilika, beşik kiremit çatı, alınlıklı taş ön cephe, üç apsis, çan kulesi. Eski kubbeli genel model `landmark_cleanup.py` ile `lm_497_499` içinden çıkarılır (araç artık `extra` listesini de işler).
+- Etiketler eklendi: Kariye, Fener Rum Patrikhanesi.

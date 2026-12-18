@@ -1,18 +1,19 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218d';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261218d';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218d';
-import { buildStadyum, STAD } from './stadyum.js?v=20261218d';
-import { buildCiragan, CIR } from './ciragan.js?v=20261218d';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218d';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218e';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261218e';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218e';
+import { buildStadyum, STAD } from './stadyum.js?v=20261218e';
+import { buildCiragan, CIR } from './ciragan.js?v=20261218e';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218e';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218e';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261218d';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261218e';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -114,7 +115,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261218d', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261218e', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -226,6 +227,11 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildSirkeci(THREE), lmMat); m.name = 'sirkeci'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: SIRK.ox, z: SIRK.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__sirk = m;
+}
+// ---------- Fener Rum Patrikhanesi (Aya Yorgi): elle modellenir (src/patrikhane.js) ----------
+{
+  const m = new THREE.Mesh(buildPatrikhane(THREE), lmMat); m.name = 'patrikhane'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: PATR.ox, z: PATR.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__patr = m;
 }
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------
