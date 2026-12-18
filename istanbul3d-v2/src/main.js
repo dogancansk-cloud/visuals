@@ -127,9 +127,9 @@ const windowed = (m) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s
     float nf = max(1.0, floor(vWd.w / 3.1 + 0.4)), nb = max(1.0, floor(vWd.z / 2.8 + 0.3));
     vec2 wg = vec2(vWd.x * nb / vWd.z, vWd.y * nf / vWd.w), ww = max(fwidth(wg), vec2(1e-4));
     vec2 wq = (abs(fract(wg) - vec2(0.5, 0.56)) - vec2(0.2, 0.23)) / ww;
-    float wm = clamp(0.5 - max(wq.x, wq.y), 0.0, 1.0) * step(0.0, vWd.y) * (1.0 - smoothstep(0.1, 0.3, max(ww.x, ww.y)));
+    float wm = mix(0.184, clamp(0.5 - max(wq.x, wq.y), 0.0, 1.0), 1.0 - smoothstep(0.1, 0.3, max(ww.x, ww.y))) * step(0.0, vWd.y);   // uzakta tek tek pencere yerine ortalama koyuluk
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.055, 0.09), wm * 0.85);
-  }`); }; m.customProgramCacheKey = () => 'bwin'; return m; };
+  }`); }; m.customProgramCacheKey = () => 'bwin2'; return m; };
 const bmatW = windowed(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 const rmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 const chunks = new Map();   // key -> {x,z,top,mesh,lod,want,pending}
@@ -181,7 +181,7 @@ async function lmLoad(t) {
     let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
-    const mesh = new THREE.Mesh(g, t[0] >= 400 ? lmMat2 : lmMat); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, lmMat2); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
   } catch (e) { console.warn('lm', t, e); }
   lmBusy--; lmPump();

@@ -60,18 +60,21 @@ function buildChunk(key, lite) {
   for (const b of L) {
     if (lite && (b.flags & 8)) continue;
     const p = b.p, n = p.length / 2, y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
-    const wc = WALL[b.wall % WALL.length], rc = ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
     let A = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n; A += p[2 * i] * p[2 * k + 1] - p[2 * k] * p[2 * i + 1]; }
+    // büyük düz çatılı yapılar (iş merkezi, okul, hastane, otel...): kum rengi blok gibi durmasın diye ayrı duvar ve çatı renkleri, yakında korkuluk + çatı kutusu
+    const big = (b.flags & 7) === 0 && (Math.abs(A) / 2 >= 1100 || b.h >= 34), par = big && !lite ? 0.9 : 0, yw = y1 + par;
+    const wc = big ? BIGW[b.wall % BIGW.length] : WALL[b.wall % WALL.length], rc = big ? BIGR[b.roof % BIGR.length] : ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
     const s0 = pos.length / 3;
     if (lite) {
-      for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wc, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wc, wf); }
+      const wl = [wc[0] * 0.844 + 1.4, wc[1] * 0.844 + 2.2, wc[2] * 0.844 + 3.6];      // uzak parça: pencerelerin ortalama koyuluğu duvar rengine katılır (yakındaki pencereli görünümle aynı ton)
+      for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wl, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wl, wf); }
       for (let i = 0; i < n; i++) { const k = (i + 1) % n, a = s0 + 2 * i, c = s0 + 2 * k; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
     } else {
       // yakın parça: her duvarın kendi dört köşesi var; pencereler duvar başına ortalanır
       const hq = Q(b.h), bq = Q(y0 - b.base);
       for (let i = 0; i < n; i++) {
         const k = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * k], bz = p[2 * k + 1], lq = Q(Math.hypot(bx - ax, bz - az));
-        const a = V(ax, y0, az, wc, wf * 0.74), a1 = V(ax, y1, az, wc, wf), c = V(bx, y0, bz, wc, wf * 0.74), c1 = V(bx, y1, bz, wc, wf), o = a * 4;
+        const a = V(ax, y0, az, wc, wf * 0.74), a1 = V(ax, yw, az, wc, wf), c = V(bx, y0, bz, wc, wf * 0.74), c1 = V(bx, yw, bz, wc, wf), o = a * 4;
         wd[o] = 0; wd[o + 1] = bq; wd[o + 2] = lq; wd[o + 3] = hq; wd[o + 4] = 0; wd[o + 5] = hq; wd[o + 6] = lq; wd[o + 7] = hq;
         wd[o + 8] = lq; wd[o + 9] = bq; wd[o + 10] = lq; wd[o + 11] = hq; wd[o + 12] = lq; wd[o + 13] = hq; wd[o + 14] = lq; wd[o + 15] = hq;
         if (A > 0) idx.push(a, a1, c, c, a1, c1); else idx.push(a, c, a1, c, c1, a1);
@@ -102,13 +105,38 @@ function buildChunk(key, lite) {
       for (let i = 0; i < n; i++) { ip[2 * i] = p[2 * i] + (b.cx - p[2 * i]) * k; ip[2 * i + 1] = p[2 * i + 1] + (b.cz - p[2 * i + 1]) * k; V(ip[2 * i], y1 + rise, ip[2 * i + 1], rc, rf * 1.08); }
       const e = earcut(ip); for (let i = 0; i < e.length; i += 3) tri(s2 + e[i], s2 + e[i + 2], s2 + e[i + 1]);
     }
-    if (type === 0 || type > 2) {
+    if (par) {              // büyük düz çatı: korkuluk (üstü + iç yüzü), içeride gri çatı, üstünde asansör / tesisat kutuları
+      const s = pos.length / 3, ip = new Float32Array(n * 2), yr = y1 + 0.25;
+      for (let i = 0; i < n; i++) {
+        const dx = b.cx - p[2 * i], dz = b.cz - p[2 * i + 1], k = Math.min(0.3, 1.1 / (Math.hypot(dx, dz) || 1)); ip[2 * i] = p[2 * i] + dx * k; ip[2 * i + 1] = p[2 * i + 1] + dz * k;
+        V(p[2 * i], yw, p[2 * i + 1], wc, wf * 1.05); V(ip[2 * i], yw, ip[2 * i + 1], wc, wf * 1.05); V(ip[2 * i], yw, ip[2 * i + 1], wc, wf * 0.78); V(ip[2 * i], yr, ip[2 * i + 1], wc, wf * 0.78);
+      }
+      for (let i = 0; i < n; i++) {
+        const q = (i + 1) % n, a = s + 4 * i, c = s + 4 * q;
+        if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1, a + 3, c + 3, a + 2, c + 3, c + 2, a + 2); else idx.push(a, c, a + 1, c, c + 1, a + 1, a + 3, a + 2, c + 3, c + 3, a + 2, c + 2);
+      }
+      const s2 = pos.length / 3; for (let i = 0; i < n; i++) V(ip[2 * i], yr, ip[2 * i + 1], rc, rf);
+      const e = earcut(ip); for (let i = 0; i < e.length; i += 3) tri(s2 + e[i], s2 + e[i + 2], s2 + e[i + 1]);
+      // çatı kutuları: en büyük bir-iki üçgenin ortasına
+      const T3 = []; for (let i = 0; i < e.length; i += 3) { const x1 = ip[2 * e[i]], z1 = ip[2 * e[i] + 1], x2 = ip[2 * e[i + 1]], z2 = ip[2 * e[i + 1] + 1], x3 = ip[2 * e[i + 2]], z3 = ip[2 * e[i + 2] + 1]; T3.push([Math.abs((x2 - x1) * (z3 - z1) - (x3 - x1) * (z2 - z1)) / 2, (x1 + x2 + x3) / 3, (z1 + z2 + z3) / 3]); }
+      T3.sort((u, v) => v[0] - u[0]);
+      const ex = p[2] - p[0], ez = p[3] - p[1], el = Math.hypot(ex, ez) || 1, ux = ex / el, uz = ez / el, nb = Math.abs(A) / 2 > 4000 ? 2 : 1;
+      for (let q = 0; q < nb && q < T3.length; q++) {
+        if (T3[q][0] < 60) break;
+        const hw = Math.min(3.4, Math.sqrt(T3[q][0]) * 0.22) * (1 + j * 0.5), hd = hw * 0.62, bh = 2.2 + j * 1.6, gx = T3[q][1], gz = T3[q][2], sb = pos.length / 3, kc = BOXC;
+        const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [gx + ux * u - uz * v, gz + uz * u + ux * v]);
+        for (const c of cs) { V(c[0], yr, c[1], kc, 0.82); V(c[0], yr + bh, c[1], kc, 1); }
+        for (let i = 0; i < 4; i++) { const k2 = (i + 1) % 4, a = sb + 2 * i, c = sb + 2 * k2; idx.push(a, c, a + 1, c, c + 1, a + 1); }
+        const st = pos.length / 3; for (const c of cs) V(c[0], yr + bh, c[1], kc, 1.06); idx.push(st, st + 2, st + 1, st, st + 3, st + 2);
+      }
+    } else if (type === 0 || type > 2) {
       const s = pos.length / 3; for (let i = 0; i < n; i++) V(p[2 * i], y1, p[2 * i + 1], rc, rf);
       const e = earcut(p); for (let i = 0; i < e.length; i += 3) tri(s + e[i], s + e[i + 2], s + e[i + 1]);
     }
   }
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx), wd: wd ? new Int16Array(wd) : null };
 }
+const BIGW = ['#e8e5de', '#d8dde2', '#efede8', '#cdd5dc', '#e4ddd0', '#dad6ce', '#c6d0d8', '#f1ece2', '#d2d6d6'].map(hex), BIGR = ['#8d959d', '#99958f', '#848d96', '#a19b93', '#7d8791'].map(hex), BOXC = hex('#c9c9c4');
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
 // elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez

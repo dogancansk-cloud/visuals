@@ -14,9 +14,18 @@ for m in d['meshes']:
     if m['type'] == 'PlaneGeometry' or m['bb'][3] - m['bb'][0] > 100: continue          # zemin düzlemi
     p = np.array(m['pos'], np.float32).reshape(-1, 3); idx = np.array(m['index'], np.int64).reshape(-1, 3) if m['index'] else np.arange(len(p)).reshape(-1, 3)
     col = m.get('mapcol') if isinstance(m.get('mapcol'), list) else [int(m['col'][i:i + 2], 16) for i in (0, 2, 4)]
-    g = 0.4 if len(idx) > 500 else 0.12
-    q = np.round(p / g).astype(np.int64); u, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.reshape(-1); pc = np.zeros((len(u), 3)); cnt = np.bincount(inv, minlength=len(u))
-    for k in range(3): pc[:, k] = np.bincount(inv, weights=p[:, k], minlength=len(u)) / cnt
+    # aynı yükseklikte üst üste binen farklı renkli yatay yüzler (duvar üstü + korniş üstü) haritada titreşiyordu:
+    # renge göre küçük bir yükseklik payı verilir (kurşun ve süsleme en üstte, taş korniş ortada, tuğla altta)
+    lift = {'8c98a8': 0.10, 'e6c28a': 0.10, 'efe6d4': 0.05}.get(m['col'], 0.0)
+    if lift and len(idx) <= 500:
+        tr_ = p[idx]; nn = np.cross(tr_[:, 1] - tr_[:, 0], tr_[:, 2] - tr_[:, 0]); upf = nn[:, 1] > 0.97 * (np.linalg.norm(nn, axis=1) + 1e-12)
+        if upf.any():
+            base = len(p); v = idx[upf].reshape(-1); p = np.concatenate([p, p[v] + np.array([0, lift, 0], np.float32)]); idx = idx.copy(); idx[upf] = (base + np.arange(len(v))).reshape(-1, 3)
+    g = 0.4 if len(idx) > 500 else 0.0
+    if g:
+        q = np.round(p / g).astype(np.int64); u, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.reshape(-1); pc = np.zeros((len(u), 3)); cnt = np.bincount(inv, minlength=len(u))
+        for k in range(3): pc[:, k] = np.bincount(inv, weights=p[:, k], minlength=len(u)) / cnt
+    else: pc = p.astype(np.float64); inv = np.arange(len(p))
     t = inv[idx]; ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2]); t = t[ok]
     _, first = np.unique(np.sort(t, axis=1), axis=0, return_index=True); t = t[np.sort(first)]
     tri = pc[t]; n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); t = t[np.linalg.norm(n, axis=1) > 1e-6]
