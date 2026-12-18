@@ -1,16 +1,18 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218b';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261218b';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218b';
-import { buildStadyum, STAD } from './stadyum.js?v=20261218b';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218c';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261218c';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218c';
+import { buildStadyum, STAD } from './stadyum.js?v=20261218c';
+import { buildCiragan, CIR } from './ciragan.js?v=20261218c';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218c';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261218b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261218c';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -111,7 +113,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261218b', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261218c', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -213,6 +215,16 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildStadyum(THREE), lmMat); m.name = 'stadyum'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: STAD.ox, z: STAD.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__stad = m;
+}
+// ---------- Çırağan Sarayı: elle modellenir (src/ciragan.js) ----------
+{
+  const m = new THREE.Mesh(buildCiragan(THREE), lmMat); m.name = 'ciragan'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: CIR.ox, z: CIR.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__cir = m;
+}
+// ---------- Sirkeci Garı: elle modellenir (src/sirkeci.js) ----------
+{
+  const m = new THREE.Mesh(buildSirkeci(THREE), lmMat); m.name = 'sirkeci'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: SIRK.ox, z: SIRK.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__sirk = m;
 }
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------

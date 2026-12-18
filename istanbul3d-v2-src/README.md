@@ -67,3 +67,5 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - **Beşiktaş Stadyumu**: `src/stadyum.js` (≈2,9 bin üçgen; sütunlu cephe, siyah-beyaz tribün, ortası açık çatı, çizgili saha). `tools/stadyum_patch.py`: dolu silindir binayı çıkarır, stadyumun içinde araziyi saha kotunun altına indirir.
 - **Boğaz Köprüsü**: Anadolu kulesinin yerinde duran 60 m'lik pencereli sıradan bina çıkarıldı (`tools/landmark_cleanup.py` → `DROP` listesi).
 - **Haydarpaşa ve Çırağan** (`tools/recolor_patch.py`, yinelenebilir): Haydarpaşa'nın simsiyah dik çatısı arduvaz mavisine çevrildi; Çırağan'ın krem düz çatıları mavimsi kurşun oldu (çatı üçgenlerinin köşeleri çoğaltılır, duvar rengi bozulmaz).
+- **Çırağan Sarayı** elle modellendi: `src/ciragan.js` (≈3,1 bin üçgen; yer ve yön eski modelden: merkez (3050; -2206,3), kıyıya paralel 122 m). Eski model `lm_9_1` içinden `tools/landmark_cleanup.py` ile çıkarılır.
+- **Sirkeci Garı** elle modellendi: `src/sirkeci.js` (≈2,2 bin üçgen; taban alanı veriden: merkez (-183; 915), doğu-batı 96 × 21 m; anıtsal cephe kuzeye bakar). Düz kutu bina `landmark_cleanup.py` → `DROP` ile çıkarılır; "Sirkeci Garı" etiketi eklendi.

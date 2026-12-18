@@ -1,11 +1,14 @@
 # Simge yapı karolarında küçük temizlikler (yinelenebilir; yalnız "tiles" listesi):
 #   - Kız Kulesi: eski pişirilmiş model çıkarılır (yenisi istanbul3d-v2/src/kizkulesi.js içinde elle modellendi)
 #   - Boğaz Köprüsü: Anadolu kulesinin yerinde duran 60 m'lik pencereli sıradan bina (yükseklik verisi kuleyi bina sanmış) çıkarılır
+#   - Çırağan Sarayı: eski pişirilmiş model çıkarılır (yenisi istanbul3d-v2/src/ciragan.js); gövdenin içinde kalan ağaçlar da
 #   - Şemsi Paşa Camii: camiyi içine alan düz kutu (lm_8_3 içinde 21, lm_9_3 içinde 6 üçgen) çıkarılır; cami modeli lm_9_3 içinde kalır
 import json, os, struct, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data')
 BOX = lambda cx, cz, c0, y1: (cx > 2680) & (cx < 2722) & (cz > -284) & (cz < -244) & ((c0 == [246, 206, 170]).all(1) | ((c0 == [232, 225, 211]).all(1) & (y1 > 18)))
-JOBS = {(8, 4): lambda cx, cz, c0, y1: np.hypot(cx - 2108, cz - 265) < 32, (8, 3): lambda cx, cz, c0, y1: (cx > 2680) & (cx < 2720) & (cz > -284) & (cz < -244), (9, 3): BOX}
+def CIR(cx, cz, c0, y1):       # Çırağan: eski model (yenisi src/ciragan.js); saray çerçevesinde |u| < 68, -28 < v < 37
+    u = (cx - 3050.0) * 0.9171 + (cz + 2206.3) * -0.3987; v = (cx - 3050.0) * 0.3987 + (cz + 2206.3) * 0.9171; return (np.abs(u) < 68) & (v > -28) & (v < 37)
+JOBS = {(9, 1): CIR, (8, 4): lambda cx, cz, c0, y1: np.hypot(cx - 2108, cz - 265) < 32, (8, 3): lambda cx, cz, c0, y1: (cx > 2680) & (cx < 2720) & (cz > -284) & (cz < -244), (9, 3): BOX}
 LM = D + '/lm'; ix = json.load(open(LM + '/index.json')); out = []; cut = {}
 for i, j, mx, mz, nt in ix['tiles']:
     fn = LM + '/lm_%d_%d.bin' % (i, j)
@@ -24,7 +27,7 @@ ix['tiles'] = out; json.dump(ix, open(LM + '/index.json', 'w'), separators=(',',
 print('çıkarılan üçgen:', cut or 0)
 
 # sıradan binalar: merkezine göre çıkarılacaklar (x, z, yarıçap)
-DROP = [(4975, -2024, 10)]
+DROP = [(4975, -2024, 10), (-183, 915, 8)]        # köprü kulesindeki sahte bina; Sirkeci Garı'nın düz kutusu (yenisi src/sirkeci.js)
 meta = json.load(open(D + '/meta.json')); X0, Z0, REG = meta['x0'], meta['z0'], meta['reg']; nd = 0
 for key in meta['regions']:
     rx, rz = map(int, key.split('_')); ox, oz = X0 + rx * REG - 200, Z0 + rz * REG - 200
@@ -36,3 +39,17 @@ for key in meta['regions']:
         recs.append(rec)
     if ch: open(fn, 'wb').write(struct.pack('<I', len(recs)) + b''.join(recs))
 print('sıradan binalar: çıkarılan', nd)
+
+# ağaçlar: elle modellenen gövdelerin içinde kalanlar (Çırağan)
+tr = np.frombuffer(open(D + '/trees.bin', 'rb').read(), dtype=np.float32).reshape(-1, 4)
+u = (tr[:, 0] - 3050.0) * 0.9171 + (tr[:, 2] + 2206.3) * -0.3987; v = (tr[:, 0] - 3050.0) * 0.3987 + (tr[:, 2] + 2206.3) * 0.9171
+drop = (np.abs(u) < 63) & (v > -23) & (v < 19)
+if drop.any(): open(D + '/trees.bin', 'wb').write(tr[~drop].astype(np.float32).tobytes())
+print('ağaçlar: çıkarılan', int(drop.sum()))
+
+# etiketler
+lf = D + '/labels.json'; L = json.load(open(lf)); add = [['Sirkeci Garı', -183, 915, 0]]; n = 0
+for a in add:
+    if not any(l[0] == a[0] for l in L): L.append(a); n += 1
+if n: json.dump(L, open(lf, 'w'), ensure_ascii=False, separators=(',', ':'))
+print('etiket: eklenen', n)
