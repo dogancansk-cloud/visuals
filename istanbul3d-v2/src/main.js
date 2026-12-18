@@ -1,24 +1,24 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218f';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261218f';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218f';
-import { buildStadyum, STAD } from './stadyum.js?v=20261218f';
-import { buildCiragan, CIR } from './ciragan.js?v=20261218f';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218f';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218f';
-import { buildSurlar } from './surlar.js?v=20261218f';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261218f';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261218f';
-import { buildAKM, AKM } from './taksim.js?v=20261218f';
-import { buildIskele, ISK } from './besiktas.js?v=20261218f';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218g';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261218g';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218g';
+import { buildStadyum, STAD } from './stadyum.js?v=20261218g';
+import { buildCiragan, CIR } from './ciragan.js?v=20261218g';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218g';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218g';
+import { buildSurlar } from './surlar.js?v=20261218g';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261218g';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261218g';
+import { buildAKM, AKM } from './taksim.js?v=20261218g';
+import { buildIskele, ISK } from './besiktas.js?v=20261218g';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261218f';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261218g';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -46,7 +46,9 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
 const start = (Q.get('cam') || '').split(',').map(Number);
 if (start.length === 6 && start.every(isFinite)) { camera.position.set(start[0], start[1], start[2]); controls.target.set(start[3], start[4], start[5]); }
-else { controls.target.set(-200, 15, 1500); camera.position.set(-200 + 1500, 1900, 1500 + 2300); }
+else { const k = Math.min(1.6, Math.max(1, 0.593 / (innerWidth / innerHeight))); controls.target.set(-75, 35, 1820); camera.position.set(-75 + 207 * k, 35 + 869 * k, 1820 + 756 * k); }     // açılış: Sultanahmet – Ayasofya (dar ekranda biraz geriden, ikisi de sığsın)
+// Açılış önceliği: önce açılış görünümünün çevresi (FIRST_R) yüklenir; yükleme yazısı o bitince kalkar, geri kalan arkadan gelir.
+const FIRST_R = 1400, FIRST = { x: controls.target.x, z: controls.target.z };
 // Canlılık: bütün malzemelerde renk doygunluğu ve hafif kontrast artırılır (?sat=1 kapatır, ?sat=1.6 daha canlı)
 const SAT = parseFloat(Q.get('sat') || '1.35'), CON = 1.08;
 const vivid = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); }; return m; };
@@ -120,7 +122,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261218f', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261218g', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -142,7 +144,7 @@ let busy = 0, regionsLeft = meta.regions.length; const stats = (M.__stats = { ch
 const mk = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3, true)); if (m.wd) g.setAttribute('wd', new THREE.BufferAttribute(m.wd, 4)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g; };
 worker.onmessage = (e) => {
   const m = e.data;
-  if (m.t === 'region') { for (const c of m.chunks) chunks.set(c.key, { ...c, mesh: null, lod: -1, pending: false }); regionsLeft--; progress(); schedule(); }
+  if (m.t === 'region') { for (const c of m.chunks) chunks.set(c.key, { ...c, mesh: null, lod: -1, pending: false }); regionsLeft--; firstRegions.delete(m.key); progress(); schedule(); }
   else if (m.t === 'chunk') {
     busy--; const c = chunks.get(m.key); if (!c) return; c.pending = false;
     if (c.mesh) { stats.tris -= c.mesh.geometry.index.count / 3; scene.remove(c.mesh); c.mesh.geometry.dispose(); }
@@ -153,6 +155,9 @@ worker.onmessage = (e) => {
 const byDist = (keys, f) => keys.map((k) => { const [a, b] = k.split('_').map(Number); return [k, Math.hypot(meta.x0 + (a + 0.5) * f - controls.target.x, meta.z0 + (b + 0.5) * f - controls.target.z)]; }).sort((p, q) => p[1] - q[1]).map((p) => p[0]);
 (async () => { for (const k of byDist(meta.regions, meta.reg)) { const buf = await (await fetch(`./data/b_${k}.bin${DV}`)).arrayBuffer(); worker.postMessage({ t: 'region', key: k, buf }, [buf]); } })();
 (async () => { for (const k of byDist(meta.roadRegions, meta.reg)) { const buf = await (await fetch(`./data/r_${k}.bin${DV}`)).arrayBuffer(); worker.postMessage({ t: 'roads', key: k, buf }, [buf]); } })();
+const firstRegions = new Set(meta.regions.filter((k) => { const [a, b] = k.split('_').map(Number), x0 = meta.x0 + a * meta.reg, z0 = meta.z0 + b * meta.reg;
+  return Math.hypot(Math.max(x0 - FIRST.x, 0, FIRST.x - x0 - meta.reg), Math.max(z0 - FIRST.z, 0, FIRST.z - z0 - meta.reg)) < FIRST_R + 300; }));
+const nearFirst = (x, z) => Math.hypot(x - FIRST.x, z - FIRST.z) < FIRST_R;
 function schedule() {
   if (busy >= 2) return;
   const t = controls.target, cand = [];
@@ -167,8 +172,12 @@ function schedule() {
 }
 function progress() {
   let done = 0; for (const c of chunks.values()) if (c.mesh) done++;
-  stats.chunks = done; const el = $('load'); if (!el) return;
-  if (regionsLeft === 0 && done >= chunks.size) { el.remove(); M.__ready = true; } else el.textContent = `Şehir yükleniyor… ${Math.round((done / Math.max(1, chunks.size + regionsLeft * 12)) * 100)}%`;
+  stats.chunks = done; if (regionsLeft === 0 && done >= chunks.size) M.__ready = true;
+  const el = $('load'); if (!el) return;
+  let need = 0, have = 0; for (const c of chunks.values()) if (nearFirst(c.x, c.z)) { need++; if (c.mesh) have++; }
+  const lmNeed = M.__lmIndex ? lmQueue.filter((t) => nearFirst(t[2], t[3])).length + lmBusy : 9;
+  if (!firstRegions.size && have >= need && lmNeed === 0) { el.remove(); M.__first = true; M.__firstMs = Math.round(performance.now()); lmPump(); }
+  else el.textContent = `Şehir yükleniyor… ${Math.min(99, Math.round(((have + (M.__lmIndex ? 6 - Math.min(6, lmNeed) : 0)) / Math.max(1, need + firstRegions.size * 20 + 6)) * 100))}%`;
 }
 
 // ---------- simge yapılar: eski haritadan pişirilmiş modeller (data/lm, tools/bake_landmarks) ----------
@@ -189,13 +198,13 @@ async function lmLoad(t) {
     const mesh = new THREE.Mesh(g, lmMat2); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
   } catch (e) { console.warn('lm', t, e); }
-  lmBusy--; lmPump();
+  lmBusy--; lmPump(); progress();
 }
 function lmPump() {
   if (!M.__lmIndex) return;
   while (lmBusy < 3) {
-    let bi = -1, bd = LM_FAR + camera.position.y + 900;
-    for (let k = 0; k < lmQueue.length; k++) { const t = lmQueue[k], d = Math.hypot(t[2] - camera.position.x, t[3] - camera.position.z); if (d < bd) { bd = d; bi = k; } }
+    let bi = -1, bd = M.__first ? LM_FAR + camera.position.y + 900 : FIRST_R;      // açılışta yalnız açılış görünümünün çevresi
+    for (let k = 0; k < lmQueue.length; k++) { const t = lmQueue[k], d = M.__first ? Math.hypot(t[2] - camera.position.x, t[3] - camera.position.z) : Math.hypot(t[2] - FIRST.x, t[3] - FIRST.z); if (d < bd) { bd = d; bi = k; } }
     if (bi < 0) break;
     lmLoad(lmQueue.splice(bi, 1)[0]);
   }

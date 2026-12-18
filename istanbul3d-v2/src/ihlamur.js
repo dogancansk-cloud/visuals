@@ -3,7 +3,7 @@
 //   Maiyet Köşkü: daha yalın, iki katlı; yeri ve boyu veri taban alanından (yaklaşık).
 //   Pazar alanı: veride 29 m'lik tek bina sanılmıştı; yamaca oturan teraslı açık otopark + pazar tezgâhları olarak kurulur.
 // Yerel eksen: u = uzun eksen, v = öne (Merasim'de güney-güneydoğu), y = zeminden yukarı. Veri düzeltmesi: tools/notes2_patch.py
-import { makeKit } from './kit.js?v=20261218f';
+import { makeKit } from './kit.js?v=20261218g';
 export const IHL = { ox: 1925.33, oz: -3068.25, ux: 0.976, uz: -0.217, y0: 21.0 };
 const MAI = { ox: 1909.1, oz: -3112.7, ux: 0.225, uz: 0.974, y0: 22.7 };
 export const PAZAR = { ox: 1760, oz: -2890 };

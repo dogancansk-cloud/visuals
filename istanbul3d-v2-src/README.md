@@ -114,3 +114,9 @@ açılış 1,737 → 1,743 milyon, sur görünümü 1,059 → 1,093 milyon, gene
 Açık kalanlar: Taksim–Maçka–Beşiktaş'taki öteki büyük yapılar (Hilton, Taşkışla, Harbiye, Deniz Müzesi, çarşı blokları) hâlâ genel
 "büyük bina" görünümünde; kara surlarındaki kapılar (Edirnekapı, Topkapı, Mevlanakapı…) ayrı modellenmedi; Yedikule ve Topkapı
 Sarayı deniz surları eski modelde duruyor.
+
+## 18 Aralık (gece, devam): hızlı açılış
+
+- Harita artık her zaman Sultanahmet – Ayasofya görünümüyle açılır (`?cam=` verilmezse). Dar ekranlı telefonlarda kamera biraz geri çekilir, iki yapı da sığsın diye.
+- Açılışta önce yalnız bu görünümün 1400 m çevresi yüklenir (binalar + simge yapılar). "Şehir yükleniyor" yazısı bu bölge bitince kalkar (`M.__first`); öteki simge yapılar arkadan, kameraya yakın olan önce gelir. `M.__ready` yine bütün binalar bitince doğrulanır.
+- Ölçüm (20 Mbit/sn telefon hattı benzetimi): açılış görünümü 7,4 sn / 8,7 MB (5,7 MB'ı Topkapı + Ayasofya çevresindeki modeller); haritanın tamamı ≈ 22 MB ve 40–55 sn arkadan iner.

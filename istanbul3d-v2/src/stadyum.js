@@ -1,7 +1,7 @@
 // Beşiktaş Stadyumu (Dolmabahçe) — elle modellenmiş: beyaz sütunlu dış cephe, iki kademeli siyah-beyaz tribün,
 // ortası açık beyaz çatı örtüsü, çizgili çim saha. Taban alanı veriden: uzun eksen 52° dönük, 213 x 161 m.
 // Yerel eksen: u = uzun eksen, v = kısa eksen, y = saha kotundan yukarı. Veri düzeltmesi: tools/stadyum_patch.py
-import { makeKit } from './kit.js?v=20261218f';
+import { makeKit } from './kit.js?v=20261218g';
 export const STAD = { ox: 1295.1, oz: -1762.9, ux: 0.6157, uz: 0.788, y0: 6.0 };
 export function buildStadyum(THREE) {
   const T = makeKit(STAD), { K, quad, tri, winWall } = T, NS = 72;
