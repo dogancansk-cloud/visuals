@@ -1,5 +1,6 @@
 # Simge yapı karolarında küçük temizlikler (yinelenebilir; yalnız "tiles" listesi):
 #   - Kız Kulesi: eski pişirilmiş model çıkarılır (yenisi istanbul3d-v2/src/kizkulesi.js içinde elle modellendi)
+#   - Boğaz Köprüsü: Anadolu kulesinin yerinde duran 60 m'lik pencereli sıradan bina (yükseklik verisi kuleyi bina sanmış) çıkarılır
 #   - Şemsi Paşa Camii: camiyi içine alan düz kutu (lm_8_3 içinde 21, lm_9_3 içinde 6 üçgen) çıkarılır; cami modeli lm_9_3 içinde kalır
 import json, os, struct, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data')
@@ -21,3 +22,17 @@ for i, j, mx, mz, nt in ix['tiles']:
     open(fn, 'wb').write(b); out.append([i, j, round(float(x[idx].mean()), 0), round(float(z[idx].mean()), 0), len(idx)])
 ix['tiles'] = out; json.dump(ix, open(LM + '/index.json', 'w'), separators=(',', ':'))
 print('çıkarılan üçgen:', cut or 0)
+
+# sıradan binalar: merkezine göre çıkarılacaklar (x, z, yarıçap)
+DROP = [(4975, -2024, 10)]
+meta = json.load(open(D + '/meta.json')); X0, Z0, REG = meta['x0'], meta['z0'], meta['reg']; nd = 0
+for key in meta['regions']:
+    rx, rz = map(int, key.split('_')); ox, oz = X0 + rx * REG - 200, Z0 + rz * REG - 200
+    if not any(ox - 50 < x < ox + REG + 450 and oz - 50 < z < oz + REG + 450 for x, z, r in DROP): continue
+    fn = D + '/b_%s.bin' % key; dd = open(fn, 'rb').read(); cnt = struct.unpack_from('<I', dd, 0)[0]; o = 4; recs = []; ch = False
+    for _ in range(cnt):
+        nv = dd[o]; rec = dd[o:o + 8 + nv * 4]; o += 8 + nv * 4; q = np.frombuffer(rec, '<u2', nv * 2, 8).reshape(-1, 2); cx, cz = ox + q[:, 0].mean() * 0.04, oz + q[:, 1].mean() * 0.04
+        if any(np.hypot(cx - x, cz - z) < r for x, z, r in DROP): ch = True; nd += 1; continue
+        recs.append(rec)
+    if ch: open(fn, 'wb').write(struct.pack('<I', len(recs)) + b''.join(recs))
+print('sıradan binalar: çıkarılan', nd)

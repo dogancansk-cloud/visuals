@@ -1,15 +1,16 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261217c';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261217c';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261217c';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261218a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261218a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261217c';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261218a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -41,9 +42,11 @@ else { controls.target.set(-200, 15, 1500); camera.position.set(-200 + 1500, 190
 const SAT = parseFloat(Q.get('sat') || '1.35'), CON = 1.08;
 const vivid = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); }; return m; };
 // Güneş + gölge: gökten az dolgu ışığı, güçlü ve sıcak bir güneş; gölge haritası yalnız kamera durunca yenilenir (?shadow=0 kapatır)
-scene.add(new THREE.HemisphereLight('#dfe9ff', '#a58a6c', 0.5));
+scene.add(new THREE.HemisphereLight('#dfe9ff', '#b89a78', 0.66));
 const sun = new THREE.DirectionalLight('#ffe9c4', 2.9), SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
 sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+// dolgu ışığı: güneşin karşı yönünden, gölgesiz. Gölgede kalan cepheler (kuzey ve doğu yüzleri) kapkara gri kalmasın diye.
+const fill = new THREE.DirectionalLight('#f4e8d4', 0.55); fill.position.set(0.62, 0.38, -0.48); scene.add(fill);
 const SHADOW = Q.get('shadow') !== '0';
 if (SHADOW) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -108,7 +111,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261217c', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261218a', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -205,6 +208,11 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildKizKulesi(THREE), lmMat); m.name = 'kizkulesi'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: KIZ.ox, z: KIZ.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__kiz = m;
+}
+// ---------- Beşiktaş Stadyumu: elle modellenir (src/stadyum.js) ----------
+{
+  const m = new THREE.Mesh(buildStadyum(THREE), lmMat); m.name = 'stadyum'; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: STAD.ox, z: STAD.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__stad = m;
 }
 
 // ---------- Boğaz Köprüsü: gerçek yol ekseninde basit asma köprü ----------

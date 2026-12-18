@@ -59,3 +59,10 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 - `istanbul3d-v2/src/kizkulesi.js`: Kız Kulesi (≈570 üçgen): adacık ve rıhtım, iki katlı gövde, kule, ahşap balkon, kurşun külah, bayrak.
 - `tools/landmark_cleanup.py` (yinelenebilir): eski Kız Kulesi modelini (`lm_8_4`) ve Şemsi Paşa Camii'ni içine alan düz kutuyu (`lm_8_3`, `lm_9_3`) çıkarır.
 - Elle modellerin hepsi `main.js` içinde `lmTiles` listesine eklenir (uzaktayken gizlenir). `.js` dosyaları `?v=` ile çağrılır; biri değişince `main.js` içindeki `?v=` ve `index.html` içindeki `main.js?v=` birlikte artırılmalı.
+
+## 18 Aralık: Topkapı, ışık, stadyum
+
+- **Topkapı Sarayı** (`tools/topkapi_patch.py`, yinelenebilir): model yerinde ve ayrıntılı (Orta Kapı kuleleri, Adalet Kulesi, mutfak bacaları, Harem kubbeleri; avlu yolları OSM ile örtüşüyor). Sorun renkti: kurşun çatı ile gölgedeki duvar aynı griydi. Saray alanında (x 230–600, z 990–1420) çatı rengi (86,100,117) → (104,128,164), duvar rengi (246,237,214) → (252,232,190). Ayrıca Orta Kapı'nın 60 m önündeki 5 sıradan bina 4,6 m'ye indirildi (yükseklik verisi kapı kulelerinden etkilenmiş, 3 katlı ev gibi duruyorlardı).
+- **Işık** (`src/main.js`): güneşin karşısından gölgesiz bir dolgu ışığı eklendi (`fill`, 0,55) ve gök ışığı 0,5 → 0,66 yapıldı. Amaç: kuzeye ve doğuya bakan cepheler koyu gri kalmasın. Bütün haritayı etkiler; geri almak için `fill` satırını silip HemisphereLight değerini ('#a58a6c', 0.5) yapmak yeter.
+- **Beşiktaş Stadyumu**: `src/stadyum.js` (≈2,9 bin üçgen; sütunlu cephe, siyah-beyaz tribün, ortası açık çatı, çizgili saha). `tools/stadyum_patch.py`: dolu silindir binayı çıkarır, stadyumun içinde araziyi saha kotunun altına indirir.
+- **Boğaz Köprüsü**: Anadolu kulesinin yerinde duran 60 m'lik pencereli sıradan bina çıkarıldı (`tools/landmark_cleanup.py` → `DROP` listesi).
