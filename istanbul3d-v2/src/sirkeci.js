@@ -1,7 +1,7 @@
 // Sirkeci Garı (1890) — elle modellenmiş: doğu-batı uzanan 96 m'lik gar binası; ortada yüksek giriş bölümü (büyük kemerli kapı,
 // üstünde gül pencere, iki yanında saat kuleleri, dik arduvaz çatı), iki yanda alçak kanatlar, uçlarda köşk çıkmaları.
 // Pembe tuğla + beyaz taş şeritler. Yerel eksen: u = doğu, v = güney (peronlar); anıtsal cephe kuzeye (-v) bakar. Taban alanı veriden.
-import { makeKit } from './kit.js?v=20261218c';
+import { makeKit } from './kit.js?v=20261218d';
 export const SIRK = { ox: -183, oz: 915, ux: 1, uz: 0, y0: 6.0 };
 export function buildSirkeci(THREE) {
   const T = makeKit(SIRK), { K, box, hip, frustum, wq, band, winWall, faces } = T;

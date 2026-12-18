@@ -2,6 +2,8 @@
 #   - Kız Kulesi: eski pişirilmiş model çıkarılır (yenisi istanbul3d-v2/src/kizkulesi.js içinde elle modellendi)
 #   - Boğaz Köprüsü: Anadolu kulesinin yerinde duran 60 m'lik pencereli sıradan bina (yükseklik verisi kuleyi bina sanmış) çıkarılır
 #   - Çırağan Sarayı: eski pişirilmiş model çıkarılır (yenisi istanbul3d-v2/src/ciragan.js); gövdenin içinde kalan ağaçlar da
+#   - Süzer Plaza (Gümüşsuyu, stadyumun batısı): 95 x 89 m'lik taban alanının tamamı 122 m yükseltilmiş dev bir bloktu;
+#     alçak kaide (22 m) + ortasında ince kule (58 x 30 m, 122 m) olarak ikiye ayrılır
 #   - Şemsi Paşa Camii: camiyi içine alan düz kutu (lm_8_3 içinde 21, lm_9_3 içinde 6 üçgen) çıkarılır; cami modeli lm_9_3 içinde kalır
 import json, os, struct, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data')
@@ -53,3 +55,20 @@ for a in add:
     if not any(l[0] == a[0] for l in L): L.append(a); n += 1
 if n: json.dump(L, open(lf, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('etiket: eklenen', n)
+
+# Süzer Plaza: tek dev blok → kaide + kule
+key = '3_1'; rx, rz = 3, 1; ox, oz = X0 + rx * REG - 200, Z0 + rz * REG - 200
+fn = D + '/b_%s.bin' % key; dd = open(fn, 'rb').read(); cnt = struct.unpack_from('<I', dd, 0)[0]; o = 4; recs = []; done = 0
+for _ in range(cnt):
+    nv, flags, wall, roof, h, base = struct.unpack_from('<BBBBHh', dd, o); rec = dd[o:o + 8 + nv * 4]; o += 8 + nv * 4
+    q = np.frombuffer(rec, '<u2', nv * 2, 8).reshape(-1, 2).astype(float); x, z = ox + q[:, 0] * 0.04, oz + q[:, 1] * 0.04
+    if h > 1000 and nv > 6 and abs(x.mean() - 1115) < 25 and abs(z.mean() + 1845) < 25:
+        area = ((x * np.roll(z, -1) - np.roll(x, -1) * z).sum()) / 2; d = np.array([0.628, -0.778]); n = np.array([0.778, 0.628]); c = np.array([1108.0, -1846.0])
+        R = [c - d * 29 - n * 15, c + d * 29 - n * 15, c + d * 29 + n * 15, c - d * 29 + n * 15]
+        ra = sum(R[i][0] * R[(i + 1) % 4][1] - R[(i + 1) % 4][0] * R[i][1] for i in range(4)) / 2
+        if ra * area < 0: R = R[::-1]
+        recs.append(struct.pack('<BBBBHh', nv, flags, wall, roof, 220, base) + rec[8:])
+        recs.append(struct.pack('<BBBBHh', 4, flags, wall, roof, h, base) + b''.join(struct.pack('<HH', int(round((p[0] - ox) / 0.04)), int(round((p[1] - oz) / 0.04))) for p in R)); done = 1
+    else: recs.append(rec)
+if done: open(fn, 'wb').write(struct.pack('<I', len(recs)) + b''.join(recs))
+print('Süzer Plaza: bölünen', done)
