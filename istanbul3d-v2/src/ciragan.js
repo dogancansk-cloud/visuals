@@ -2,7 +2,7 @@
 // aralarında iki kanat. İki kat yüksek pencere sırası, pencereler arasında beyaz sütunlar, kat silmeleri, korkuluklu saçak,
 // korkuluğun arkasında alçak kurşun çatılar, önde mermer rıhtım ve iki deniz kapısı.
 // Yerel eksen: u = kıyı boyunca (doğu-kuzeydoğu), v = denize doğru, y = zemin kat döşemesinden yukarı. Yer ve yön eski modelden.
-import { makeKit } from './kit.js?v=20261218g';
+import { makeKit } from './kit.js?v=20261219a';
 export const CIR = { ox: 3050.0, oz: -2206.3, ux: 0.9171, uz: -0.3987, y0: 2.6 };
 export function buildCiragan(THREE) {
   const T = makeKit(CIR), { K, quad, box, hip, wq, band, winWall, faces } = T;

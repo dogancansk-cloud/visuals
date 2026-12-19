@@ -1,24 +1,24 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261218g';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261218g';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261218g';
-import { buildStadyum, STAD } from './stadyum.js?v=20261218g';
-import { buildCiragan, CIR } from './ciragan.js?v=20261218g';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261218g';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261218g';
-import { buildSurlar } from './surlar.js?v=20261218g';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261218g';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261218g';
-import { buildAKM, AKM } from './taksim.js?v=20261218g';
-import { buildIskele, ISK } from './besiktas.js?v=20261218g';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261219a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261219a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261219a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261219a';
+import { buildCiragan, CIR } from './ciragan.js?v=20261219a';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261219a';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261219a';
+import { buildSurlar } from './surlar.js?v=20261219a';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261219a';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261219a';
+import { buildAKM, AKM } from './taksim.js?v=20261219a';
+import { buildIskele, ISK } from './besiktas.js?v=20261219a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261218g';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261219a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -122,7 +122,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261218g', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261219a', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.

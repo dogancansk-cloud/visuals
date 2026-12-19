@@ -120,3 +120,12 @@ Sarayı deniz surları eski modelde duruyor.
 - Harita artık her zaman Sultanahmet – Ayasofya görünümüyle açılır (`?cam=` verilmezse). Dar ekranlı telefonlarda kamera biraz geri çekilir, iki yapı da sığsın diye.
 - Açılışta önce yalnız bu görünümün 1400 m çevresi yüklenir (binalar + simge yapılar). "Şehir yükleniyor" yazısı bu bölge bitince kalkar (`M.__first`); öteki simge yapılar arkadan, kameraya yakın olan önce gelir. `M.__ready` yine bütün binalar bitince doğrulanır.
 - Ölçüm (20 Mbit/sn telefon hattı benzetimi): açılış görünümü 7,4 sn / 8,7 MB (5,7 MB'ı Topkapı + Ayasofya çevresindeki modeller); haritanın tamamı ≈ 22 MB ve 40–55 sn arkadan iner.
+
+## 19 Aralık: Topkapı'da arazi (not: "saray havada duruyor, binaların altında ağaç ve boşluk var")
+
+Saray modeli kendi teraslarında (36–48 m) dururken 25 m'lik DEM sur içinde 29–51 m arasında tepe gibi kabarıyordu: 10 m'lik ızgarada
+yapı tabanlarının 249 hücresi zeminden 1 m'den fazla yüksekte (havada), 324 hücresi 3 m'den fazla gömülüydü; sur dışında duvar doğu ve
+kuzeyde 15–24 m çıplak kalıyordu. `tools/topkapi_terrain_patch.py` (yinelenebilir; özgün arazi `topkapi_terrain0.json`, eklenen etekler `topkapi_skirt.json`):
+- sur içi arazi düğümleri çevredeki yapıların taban kotuna oturtuldu (36,5–44,5 m); gömülü hücre 324 → 3
+- sur dışında duvar dibi, duvar üstünün 7 m altına kadar dolduruldu, 1:2,5 eğimle doğala iner (duvarın görünen yüksekliği ortanca 12,9 → 8,4 m, en çok 23,6 → 13,4 m)
+- hâlâ havada kalan duvar altlarına zemine kadar etek eklendi (164 dörtgen); yapıların altında kalan 26 ağaç çıkarıldı, 239 ağaç yeni zemine oturtuldu; 14 sıradan bina yeniden oturtuldu
