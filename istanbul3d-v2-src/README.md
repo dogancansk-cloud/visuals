@@ -129,3 +129,22 @@ kuzeyde 15–24 m çıplak kalıyordu. `tools/topkapi_terrain_patch.py` (yinelen
 - sur içi arazi düğümleri çevredeki yapıların taban kotuna oturtuldu (36,5–44,5 m); gömülü hücre 324 → 3
 - sur dışında duvar dibi, duvar üstünün 7 m altına kadar dolduruldu, 1:2,5 eğimle doğala iner (duvarın görünen yüksekliği ortanca 12,9 → 8,4 m, en çok 23,6 → 13,4 m)
 - hâlâ havada kalan duvar altlarına zemine kadar etek eklendi (164 dörtgen); yapıların altında kalan 26 ağaç çıkarıldı, 239 ağaç yeni zemine oturtuldu; 14 sıradan bina yeniden oturtuldu
+
+## 19 Aralık (devam): 8 yeni not — Sultanahmet kapıları ve müzeler, Beyoğlu
+
+- **Sultanahmet – Topkapı (`src/sultanahmet.js`, veri: `tools/notes3_patch.py`):** Bab-ı Hümayun eski modelde açıklığı olmayan 44 x 18 m'lik dolu bir kütleydi;
+  kemerli geçidi, kitabe kuşağı ve nişleriyle yeniden kuruldu. Surda üstü açık kalan boşluğa Soğukçeşme Kapısı, Ayasofya'nın kuzeydoğusuna Hünkâr Kasrı
+  ve sokak kapısı eklendi. Aya İrini (eski: iki kubbeli düz kutu) bazilika olarak kuruldu (yan nefler, kasnaklı ana kubbe, apsis, atrium).
+  İstanbul Arkeoloji Müzeleri: ana bina (iki alınlıklı sütunlu giriş), Çinili Köşk (14 sütunlu revak), Eski Şark Eserleri Müzesi.
+  Hünkâr Kasrı'nın yeri ve cephe yönleri tahmine dayanır; taban ölçüleri veriden.
+- **Beyoğlu dokusu (`tools/beyoglu_patch.py` + `worker.js`):** Karaköy–Galata–İstiklal–Taksim–Cihangir çokgenindeki 4522 binada yükseklik x1,2 + 1,5 m
+  (ortanca 13 → 17 m; İstiklal boyunca en az 18,5 m), çatılar %62 düz / %38 çekme, kiremit turuncusu yerine gri ve koyu kiremit, cephelere Pera tonları
+  (palete duvar 9–17, çatı 11–18 eklendi). İstiklal Caddesi 4,5 m'lik yaya yolundan 13 m'lik caddeye çevrildi. `worker.js`: bütün düz çatılar yakında
+  korkuluk + içeri çekilmiş çatı alır, yaklaşık yarısında merdiven kulesi olur. İşlenen binanın `flags` 7. biti işaretlidir.
+- **Beyoğlu simge yapıları (`src/beyoglu.js`, veri: `tools/beyoglu_lm_patch.py`):** Galatasaray Lisesi (U planlı ana bina, alınlıklı giriş, İstiklal kapısı,
+  ağaçlı ön bahçe), Odakule, Pera Palas, Osmanlı Bankası / SALT Galata, İngiliz Konsolosluğu (Pera House), Alman Konsolosluğu, Galata Mevlevihanesi
+  (semahane + bahçe ağaçları), Taksim Maksemi ve su haznesi (veride 21 m'lik binaydı).
+- `src/kit.js`: `archFill`, `archPane`, `cyl`, `dome`, `pediment`, `block` yardımcıları ve `mergeKits` eklendi.
+- Telefon ölçümü (kare başına üçgen): açılış +%0,6, İstiklal +%3, Galata +%3,7, Taksim +%2,3.
+- **Yapılamayan — haritayı Levent'e kadar büyütme:** yeni bölgenin ham verisi (Overture binalar / yollar, Copernicus DEM) bu ortamdan indirilemiyor
+  (ağ izinleri). Ya izinli alan adlarına `overturemaps.org` ve `amazonaws.com` eklenmeli ya da veri Mac'ten sağlanmalı.

@@ -1,24 +1,26 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261219a';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261219a';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261219a';
-import { buildStadyum, STAD } from './stadyum.js?v=20261219a';
-import { buildCiragan, CIR } from './ciragan.js?v=20261219a';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261219a';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261219a';
-import { buildSurlar } from './surlar.js?v=20261219a';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261219a';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261219a';
-import { buildAKM, AKM } from './taksim.js?v=20261219a';
-import { buildIskele, ISK } from './besiktas.js?v=20261219a';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261219b';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261219b';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261219b';
+import { buildStadyum, STAD } from './stadyum.js?v=20261219b';
+import { buildCiragan, CIR } from './ciragan.js?v=20261219b';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261219b';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261219b';
+import { buildSurlar } from './surlar.js?v=20261219b';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261219b';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261219b';
+import { buildAKM, AKM } from './taksim.js?v=20261219b';
+import { buildIskele, ISK } from './besiktas.js?v=20261219b';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261219b';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261219b';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261219a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261219b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
@@ -122,7 +124,7 @@ fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
 });
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261219a', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261219b', import.meta.url));
 worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -268,6 +270,12 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildIskele(THREE), lmMat); m.name = 'iskele'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: ISK.ox, z: ISK.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__isk = m;
+}
+// ---------- Sultanahmet: Bab-ı Hümayun, Hünkâr Kasrı, Soğukçeşme Kapısı, Aya İrini; Arkeoloji Müzeleri (src/sultanahmet.js) ----------
+// Beyoğlu: Galatasaray Lisesi, Odakule, Pera House; Pera Palas, Osmanlı Bankası, Mevlevihane; Alman Konsolosluğu, Taksim Maksemi (src/beyoglu.js)
+for (const [build, c, name] of [[buildSultanahmet, SULT, 'sultanahmet'], [buildMuzeler, MUZE, 'muzeler'], [buildBeyoglu1, BEY1, 'beyoglu1'], [buildBeyoglu2, BEY2, 'beyoglu2'], [buildBeyoglu3, BEY3, 'beyoglu3']]) {
+  const m = new THREE.Mesh(build(THREE), lmMat); m.name = name; m.castShadow = m.receiveShadow = true;
+  scene.add(m); lmTiles.push({ mesh: m, x: c.ox, z: c.oz }); stats.tris += m.geometry.attributes.position.count / 3;
 }
 // ---------- Kara ve deniz surları: veriden işlemsel kurulur (src/surlar.js); dendanlar yalnız yakından çizilir ----------
 fetch('./data/walls.json' + DV).then((r) => r.json()).then((W) => {

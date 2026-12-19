@@ -62,7 +62,7 @@ function buildChunk(key, lite) {
     const p = b.p, n = p.length / 2, y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
     let A = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n; A += p[2 * i] * p[2 * k + 1] - p[2 * k] * p[2 * i + 1]; }
     // büyük düz çatılı yapılar (iş merkezi, okul, hastane, otel...): kum rengi blok gibi durmasın diye ayrı duvar ve çatı renkleri, yakında korkuluk + çatı kutusu
-    const big = (b.flags & 7) === 0 && (Math.abs(A) / 2 >= 1100 || b.h >= 34), par = big && !lite ? 0.9 : 0, yw = y1 + par;
+    const flat = (b.flags & 7) === 0, big = flat && (Math.abs(A) / 2 >= 1100 || b.h >= 34), par = !lite && flat && Math.abs(A) / 2 >= 40 ? (big ? 0.9 : 0.6) : 0, yw = y1 + par;      // düz çatı: yakında korkuluk + içeri çekilmiş çatı
     const wc = big ? BIGW[b.wall % BIGW.length] : WALL[b.wall % WALL.length], rc = big ? BIGR[b.roof % BIGR.length] : ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
     const s0 = pos.length / 3;
     if (lite) {
@@ -120,10 +120,10 @@ function buildChunk(key, lite) {
       // çatı kutuları: en büyük bir-iki üçgenin ortasına
       const T3 = []; for (let i = 0; i < e.length; i += 3) { const x1 = ip[2 * e[i]], z1 = ip[2 * e[i] + 1], x2 = ip[2 * e[i + 1]], z2 = ip[2 * e[i + 1] + 1], x3 = ip[2 * e[i + 2]], z3 = ip[2 * e[i + 2] + 1]; T3.push([Math.abs((x2 - x1) * (z3 - z1) - (x3 - x1) * (z2 - z1)) / 2, (x1 + x2 + x3) / 3, (z1 + z2 + z3) / 3]); }
       T3.sort((u, v) => v[0] - u[0]);
-      const ex = p[2] - p[0], ez = p[3] - p[1], el = Math.hypot(ex, ez) || 1, ux = ex / el, uz = ez / el, nb = Math.abs(A) / 2 > 4000 ? 2 : 1;
+      const ex = p[2] - p[0], ez = p[3] - p[1], el = Math.hypot(ex, ez) || 1, ux = ex / el, uz = ez / el, nb = Math.abs(A) / 2 > 4000 ? 2 : big || j > 0.35 ? 1 : 0;      // küçük düz çatıların yaklaşık yarısında merdiven / asansör kulesi
       for (let q = 0; q < nb && q < T3.length; q++) {
-        if (T3[q][0] < 60) break;
-        const hw = Math.min(3.4, Math.sqrt(T3[q][0]) * 0.22) * (1 + j * 0.5), hd = hw * 0.62, bh = 2.2 + j * 1.6, gx = T3[q][1], gz = T3[q][2], sb = pos.length / 3, kc = BOXC;
+        if (T3[q][0] < (big ? 60 : 28)) break;
+        const hw = Math.min(3.4, Math.sqrt(T3[q][0]) * 0.22) * (1 + j * 0.5), hd = hw * 0.62, bh = (big ? 2.2 : 1.7) + j * 1.6, gx = T3[q][1], gz = T3[q][2], sb = pos.length / 3, kc = BOXC;
         const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [gx + ux * u - uz * v, gz + uz * u + ux * v]);
         for (const c of cs) { V(c[0], yr, c[1], kc, 0.82); V(c[0], yr + bh, c[1], kc, 1); }
         for (let i = 0; i < 4; i++) { const k2 = (i + 1) % 4, a = sb + 2 * i, c = sb + 2 * k2; idx.push(a, c, a + 1, c, c + 1, a + 1); }
