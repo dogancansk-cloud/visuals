@@ -629,6 +629,8 @@ function buildKizBeam(){const g=new THREE.ConeGeometry(14,120,16,1,true);g.trans
   m.position.set(KIZ.x+2,26,KIZ.z);m.visible=false;m.layers.set(1);scene.add(m);return m}
 
 /*@include v3_boats.js*/
+/*@include v3_boatkit.js*/
+/*@include v3_boattypes.js*/
 /*@include v3_fx.js*/
 /*@include v3_extra.js*/
 
