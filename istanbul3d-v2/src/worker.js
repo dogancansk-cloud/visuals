@@ -6,8 +6,8 @@ const CH = 500;
 const lin = (v) => Math.round(255 * Math.pow(v / 255, 2.2));
 const hex = (h) => [lin(parseInt(h.slice(1, 3), 16)), lin(parseInt(h.slice(3, 5), 16)), lin(parseInt(h.slice(5, 7), 16))];
 function ground(x, z) {
-  const fx = (x - M.x0) / M.step, fz = (z - M.z0) / M.step;
-  const i = Math.max(0, Math.min(M.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(M.nz - 2, Math.floor(fz)));
+  const fx = (x - M.x0) / M.step, fz = (z - M.tz0) / M.step;          // arazi ızgarasının kökeni tz0 (kuzey şeridi dahil); bölge kökeni z0 ayrı
+  const i = Math.max(0, Math.min(M.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(M.tnz - 2, Math.floor(fz)));
   const u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j));
   const a = T[j * M.nx + i] / 10, b = T[j * M.nx + i + 1] / 10, c = T[(j + 1) * M.nx + i] / 10, d = T[(j + 1) * M.nx + i + 1] / 10;
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
@@ -142,11 +142,14 @@ const BRC = [150, 144, 136].map(lin);
 // elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez
 const HANDBR = [[-600, 587, -376, 178, 34], [-948.5, -210, -1381.5, 55.5, 20]];   // Galata, Atatürk (Unkapanı)
 const onHand = (x, z) => HANDBR.some(([x1, z1, x2, z2, hw]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x1 - dx * t, z - z1 - dz * t) < hw; });
-function buildRoads(key, buf) {
+// minor: false → ana yollar (otoyol, bulvar, cadde: sınıf 0 ya da yarı genişliği 3,7 m ve üstü), true → sokaklar ve yaya yolları.
+// İkisi ayrı ağdır: sokaklar uzaktan görünmediği için belli bir uzaklıktan sonra çizilmez (main.js).
+function buildRoads(key, buf, minor) {
   const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
   const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];
   for (let k = 0; k < n; k++) {
     const cls = dv.getUint8(o), w = dv.getUint8(o + 1) / 20, np = dv.getUint8(o + 2); o += 3;
+    if ((cls === 0 || w >= 3.7) === minor) { o += np * 4; continue; }
     const pts = []; for (let i = 0; i < np; i++) { pts.push([ox + dv.getUint16(o, true) * 0.08, oz + dv.getUint16(o + 2, true) * 0.08]); o += 4; }
     const d = [pts[0]];     // ~9 m'de bir örnekle ki araziye otursun
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 9)); for (let q = 1; q <= m; q++) d.push([a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m]); }
@@ -186,5 +189,5 @@ onmessage = (e) => {
   if (m.t === 'init') { M = m.meta; T = new Int16Array(m.terrain); WALL = M.palette.walls.map(hex); ROOF = M.palette.roofs.map(hex); }
   else if (m.t === 'region') postMessage({ t: 'region', key: m.key, chunks: parseRegion(m.key, m.buf) });
   else if (m.t === 'build') { const g = buildChunk(m.key, m.lite); postMessage({ t: 'chunk', key: m.key, lite: m.lite, ...g }, g.wd ? [g.pos.buffer, g.col.buffer, g.idx.buffer, g.wd.buffer] : [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
-  else if (m.t === 'roads') { const g = buildRoads(m.key, m.buf); postMessage({ t: 'roads', key: m.key, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
+  else if (m.t === 'roads') for (const minor of [false, true]) { const g = buildRoads(m.key, m.buf, minor); postMessage({ t: 'roads', key: m.key, minor, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
 };

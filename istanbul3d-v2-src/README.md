@@ -148,3 +148,53 @@ kuzeyde 15–24 m çıplak kalıyordu. `tools/topkapi_terrain_patch.py` (yinelen
 - Telefon ölçümü (kare başına üçgen): açılış +%0,6, İstiklal +%3, Galata +%3,7, Taksim +%2,3.
 - **Yapılamayan — haritayı Levent'e kadar büyütme:** yeni bölgenin ham verisi (Overture binalar / yollar, Copernicus DEM) bu ortamdan indirilemiyor
   (ağ izinleri). Ya izinli alan adlarına `overturemaps.org` ve `amazonaws.com` eklenmeli ya da veri Mac'ten sağlanmalı.
+
+## 20 Aralık: harita kuzeye büyütüldü — Mecidiyeköy, Levent, Kağıthane, Bebek
+
+Harita 12,8 × 9,7 km'den **12,8 × 13,7 km**'ye çıktı: kuzey kenarı z = −3900'den **z = −7900**'e (41,0588° → 41,0949° K) taşındı.
+Yeni şerit: Gaziosmanpaşa – Alibeyköy – Kağıthane – Şişli – Mecidiyeköy – Gayrettepe – Zincirlikuyu – Levent – Etiler – Bebek – Arnavutköy – Kuruçeşme,
+Haliç'in kuzey ucu, Asya yakasında Kuleli – Vaniköy. Bina sayısı 101 933 → 162 537.
+
+**Eski alanın dosyaları yeniden üretilmedi** (üzerlerinde çok yama var). Yeni şerit ayrı bir blok olarak eklendi:
+
+- `meta.north = {z0: -7900, d: 4000, nz: 160, tex, trees, buildings, sea0}`; `terrain_n.bin` 160 satır (dikiş satırı eski arazinin 0. satırıdır, fark 0 dm),
+  `ground_n.jpg` / `ground_n_s.jpg` (4096 × 1280), `trees_n.bin` (15 507 ağaç).
+- Bölge kökeni hâlâ `meta.z0 = -3900`: kuzey bölgelerinin **satır numarası eksidir** (`b_3_-1.bin`, `r_3_-2.bin`). Eski araçların hiçbiri değişmedi;
+  hepsi yeniden çalıştırıldı, hiçbir dosya değişmedi.
+- Eski kuzey kenarındaki 85 m'lik boş bant (eski indirme 41,058°'de bitiyordu) dolduruldu: 1059 bina `b_X_0.bin` dosyalarının sonuna eklendi.
+
+**Veri hattı (iki adım):**
+
+1. `tools/north_prepare.py` — ham verinin durduğu bilgisayarda (Mac, `~/Developer/ist3d_osm/north/`) çalışır. Overture 2026-11-18.0
+   (`overturemaps download --bbox=28.9035,41.0570,29.0570,41.0965`, türler: building, building_part, segment, land, land_use, division),
+   Copernicus DEM (eski `dem30.npz` ile aynı ızgara, piksel piksel aynı) ve GlobalBuildingAtlas yüksekliklerini (OSM kimliğiyle, 39 230 bina)
+   yerel koordinatlı iki küçük dosyaya çevirir. Çıktıları depoda: `raw-north/north_raw.json.xz`, `raw-north/dem_north.npz`.
+2. `tools/north_build.py raw-north` — şeridi üretir. Yeniden çalıştırılabilir (ikinci çalıştırmada hiçbir dosya değişmez);
+   kuzey bölge dosyalarını baştan yazar, bu yüzden kuzeye sonradan yapılacak elle yamalar ayrı araçla ve bu araçtan sonra uygulanmalı.
+
+**Kurallar (`north_build.py`):**
+
+- Yükseklik sırası: OSM yüksekliği → kat sayısı (alçakta 3,1 m/kat, 20+ katta 3,6 m/kat) → GBA × 1,3 + 1 m (OSM yüksekliği olan 805 binayla
+  karşılaştırıldı: ortanca oran 1,3) → çevredeki 900 m'nin ortancası. 6000 m²'den geniş yapılarda GBA en çok 32 m (AVM'lerde kule ortalamaya karışıyor).
+- Çok parçalı yapılar (`building_part`, 64 yapı / 234 parça: İş Kuleleri, Zorlu Center, Sabancı Center, Trump Towers, TAT Towers, ÖzdilekPark,
+  Torun Tower, Astoria…): taban + kuleler ayrı ayrı, parçanın `min_floor` değeri kadar yukarıdan başlar; altında taşıyan parça yoksa yere indirilir.
+- Bilinen yükseklikler elle: Sapphire 238 m (çatı), Çiftçi Towers 194 m, Trump 155 / 145 m, TAT 146 m, River Plaza 156 m, Sabancı 136 / 118 m,
+  Ferko Signature 120 m. Sapphire'in veride adı ve yüksekliği yok; konumundan bulundu (Vikipedi koordinatına 56 m). Levent 199'un yanındaki kule
+  (170 m verildi) Kristal Kule ya da Tower 205 olabilir — doğrulanmadı.
+- Yükseklik modeli yüzey modeli olduğu için kulelerin ve geniş yapıların altında tepe oluşuyordu: 575 yapının altı çevreden dolduruldu (en çok 14 m indi).
+- Çatılar: Şişli – Mecidiyeköy – Levent iş aksında %85 düz; başka yerde 19 m'den yüksek apartmanlarda %60, 13–19 m arasında %25 düz, gerisi kiremit.
+- Yollar: tünel diye işaretli kesimler çizilmez; eski haritada çizili olanlar (776) atlanır.
+- Rumeli Hisarı veride sur çevresi tek "bina" (16 400 m²) olarak geçiyor; blok gibi durmasın diye alınmadı. **Hisarın modeli yok**; doğu ucu (yaklaşık 40 m)
+  harita kenarının dışında kalıyor.
+
+**Harita kodu (`main.js`, `worker.js`):**
+
+- Arazi ızgarası birleşik (513 × 549), kökeni `TZ0`; işçiye `tz0`, `tnz` gider. Arazi ağı 1,6 km'lik **karolara** bölündü (80 karo), ağaçlar 2 km'lik
+  **gruplara**: ekranda olmayan çizilmez. Önceden arazi (397 000 üçgen) ve bütün ağaçlar her karede çiziliyordu.
+- Yollar iki ağ: ana yollar (sınıf 0 ya da yarı genişlik ≥ 3,7 m) hep çizilir; sokaklar kameraya 7 km'den (bilgisayarda 11 km) uzaksa çizilmez.
+- Aynı 500 m'lik parçaya iki bölge dosyasından bina gelirse parça silinmeden yeniden kurulur (eski veride bir parçada vardı: `7_10`).
+- En uzak görünüm 17 → 22 km (uzayan harita ekrana sığsın).
+
+**Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni):** açılış 1 248 000 → 641 000 (−%49), Sultanahmet'ten kuzeye yatık bakış 1 483 000 → 1 320 000,
+Taksim'den kuzeye 963 000 → 717 000, haritanın tamamı 16 km'den 2 159 000 → 2 159 000 (aynı). İlk görünüm (20 Mbit, yerel): 5,9 sn / 9,3 MB
+(önce 7,4 sn / 8,7 MB); tamamı 24,9 MB (önce ≈ 22 MB).

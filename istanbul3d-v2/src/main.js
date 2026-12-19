@@ -1,33 +1,37 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261219b';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261219b';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261219b';
-import { buildStadyum, STAD } from './stadyum.js?v=20261219b';
-import { buildCiragan, CIR } from './ciragan.js?v=20261219b';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261219b';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261219b';
-import { buildSurlar } from './surlar.js?v=20261219b';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261219b';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261219b';
-import { buildAKM, AKM } from './taksim.js?v=20261219b';
-import { buildIskele, ISK } from './besiktas.js?v=20261219b';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261219b';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261219b';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261220a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261220a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261220a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261220a';
+import { buildCiragan, CIR } from './ciragan.js?v=20261220a';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261220a';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261220a';
+import { buildSurlar } from './surlar.js?v=20261220a';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261220a';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261220a';
+import { buildAKM, AKM } from './taksim.js?v=20261220a';
+import { buildIskele, ISK } from './besiktas.js?v=20261220a';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261220a';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261220a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261219b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261220a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
-const terrainBuf = await (await fetch('./data/terrain.bin' + DV)).arrayBuffer();
-const T = new Int16Array(terrainBuf);
+// Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
+// kuzey bölgelerinin satır numarası eksidir (b_3_-1.bin). Arazi ızgarasının kendi kökeni TZ0, satır sayısı TNZ'dir.
+const NORTH = meta.north || null;
+const [terrainOld, terrainN] = await Promise.all([fetch('./data/terrain.bin' + DV).then((r) => r.arrayBuffer()), NORTH ? fetch('./data/terrain_n.bin' + DV).then((r) => r.arrayBuffer()) : null]);
+const NN = NORTH ? NORTH.nz : 0, TZ0 = NORTH ? NORTH.z0 : meta.z0, TNZ = meta.nz + NN;
+const T = new Int16Array(meta.nx * TNZ); if (NORTH) T.set(new Int16Array(terrainN), 0); T.set(new Int16Array(terrainOld), meta.nx * NN);
 function ground(x, z) {
-  const fx = (x - meta.x0) / meta.step, fz = (z - meta.z0) / meta.step;
-  const i = Math.max(0, Math.min(meta.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(meta.nz - 2, Math.floor(fz)));
+  const fx = (x - meta.x0) / meta.step, fz = (z - TZ0) / meta.step;
+  const i = Math.max(0, Math.min(meta.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(TNZ - 2, Math.floor(fz)));
   const u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j));
   const a = T[j * meta.nx + i] / 10, b = T[j * meta.nx + i + 1] / 10, c = T[(j + 1) * meta.nx + i] / 10, d = T[(j + 1) * meta.nx + i + 1] / 10;
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
@@ -42,7 +46,7 @@ $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#f1dcc4');
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 20, 40000);
 const controls = new OrbitControls(camera, renderer.domElement);
-Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.3, minDistance: 120, maxDistance: 17000, screenSpacePanning: false, zoomToCursor: true });
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.3, minDistance: 120, maxDistance: 22000, screenSpacePanning: false, zoomToCursor: true });
 // harita gibi: tek parmak / sol tuş gezdirir, iki parmak / sağ tuş açıyı ve yakınlığı değiştirir
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
@@ -78,19 +82,31 @@ const shadowSoon = (ms = 180) => { if (SHADOW) shT = performance.now() + ms; };
 M.__shadowFit = shadowFit; M.__sun = sun;
 
 // ---------- arazi ----------
+// Arazi 1,6 km'lik karolara bölünür: ekranda olmayan karolar çizilmez (tek parça ağ, bir ucu görününce tamamı çiziliyordu).
+// Işık yönleri bütün ızgaradan bir kez hesaplanır, karo kenarında iz kalmaz. Kuzey şeridinin zemin dokusu ayrıdır (ground_n).
 {
-  const { nx, nz, step, x0, z0, w, d } = meta, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { pos[3 * k] = x0 + i * step; pos[3 * k + 1] = T[k] / 10; pos[3 * k + 2] = z0 + j * step; uv[2 * k] = (i * step) / w; uv[2 * k + 1] = 1 - (j * step) / (d * (3104 / 3104)); }
+  const { nx, step, x0, w, d } = meta, nz = TNZ, pos = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { pos[3 * k] = x0 + i * step; pos[3 * k + 1] = T[k] / 10; pos[3 * k + 2] = TZ0 + j * step; }
   for (let j = 0, q = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = e; idx[q++] = b; idx[q++] = c; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-  const tex = new THREE.TextureLoader().load(PHONE ? './data/ground_s.jpg' : './data/ground.jpg', () => { M.__dirty = true; });
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = PHONE ? 2 : 8;
-  // doku z ekseninde alanın tamamını kaplar (TH/TW oranı d/w'ye eşit seçildi)
-  const mesh = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ map: tex }))); mesh.name = 'terrain'; mesh.receiveShadow = true; scene.add(mesh);
+  const all = new THREE.BufferGeometry(); all.setAttribute('position', new THREE.BufferAttribute(pos, 3)); all.setIndex(new THREE.BufferAttribute(idx, 1)); all.computeVertexNormals();
+  const nor = all.attributes.normal.array, load = (f) => { const t = new THREE.TextureLoader().load(f, () => { M.__dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 2 : 8; return t; };
+  const matOld = vivid(new THREE.MeshLambertMaterial({ map: load(PHONE ? './data/ground_s.jpg' : './data/ground.jpg') })), matN = NORTH ? vivid(new THREE.MeshLambertMaterial({ map: load((PHONE ? './data/ground_n_s.jpg' : './data/ground_n.jpg') + DV) })) : null;
+  const TS = 64; let nt = 0;
+  // blok: [ilk satır, son satır, malzeme, dokunun v'si]; dikiş satırı (j = NN) iki blokta da vardır, dokuları ayrı olduğu için
+  for (const [ja, jb, mat, vOf] of [[0, NN, matN, (j) => 1 - (j * step) / (NORTH ? NORTH.d : 1)], [NN, nz - 1, matOld, (j) => 1 - ((j - NN) * step) / d]]) {
+    for (let j0 = ja; j0 < jb; j0 += TS) for (let i0 = 0; i0 < nx - 1; i0 += TS) {
+      const cw = Math.min(TS, nx - 1 - i0), chh = Math.min(TS, jb - j0), n = (cw + 1) * (chh + 1), p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = new Uint16Array(cw * chh * 6);
+      for (let j = 0, k = 0; j <= chh; j++) for (let i = 0; i <= cw; i++, k++) { const s = (j0 + j) * nx + i0 + i; p.set(pos.subarray(3 * s, 3 * s + 3), 3 * k); nn.set(nor.subarray(3 * s, 3 * s + 3), 3 * k); uv[2 * k] = ((i0 + i) * step) / w; uv[2 * k + 1] = vOf(j0 + j); }
+      for (let j = 0, q = 0; j < chh; j++) for (let i = 0; i < cw; i++) { const a = j * (cw + 1) + i, b = a + 1, c = a + cw + 1, e = c + 1; ix[q++] = a; ix[q++] = c; ix[q++] = b; ix[q++] = e; ix[q++] = b; ix[q++] = c; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere();
+      const mesh = new THREE.Mesh(g, mat); mesh.name = 'terrain'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; scene.add(mesh); nt++;
+    }
+  }
+  all.dispose(); M.__terrainTiles = nt;
 }
 // ---------- kenar eteği: harita boşlukta bitmesin, maket tabanı gibi dursun ----------
 {
-  const { nx, nz, step, x0, z0 } = meta, pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2), BASE = -70;
+  const { nx, step, x0 } = meta, nz = TNZ, z0 = TZ0, pos = [], col = [], lin = (v) => Math.pow(v / 255, 2.2), BASE = -70;
   const ring = [];
   for (let i = 0; i < nx; i++) ring.push([i, 0]); for (let j = 1; j < nz; j++) ring.push([nx - 1, j]); for (let i = nx - 2; i >= 0; i--) ring.push([i, nz - 1]); for (let j = nz - 2; j > 0; j--) ring.push([0, j]);
   const P = ring.map(([i, j]) => { const h = T[j * nx + i] / 10; return [x0 + i * step, h < 0.25 ? 0.25 : h, z0 + j * step, h < 0.25]; });
@@ -114,18 +130,28 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#86cfe2', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
 }
 // ---------- ağaçlar ----------
-fetch('./data/trees.bin' + DV).then((r) => r.arrayBuffer()).then((buf) => {
-  const a = new Float32Array(buf), stepN = PHONE ? 2 : 1, n = Math.floor(a.length / 4 / stepN);
+{
   const geo = new THREE.IcosahedronGeometry(3.2, 0); geo.scale(1, 1.25, 1); geo.translate(0, 4.2, 0);
-  const im = new THREE.InstancedMesh(geo, vivid(new THREE.MeshLambertMaterial({ flatShading: true })), n), m4 = new THREE.Matrix4(), c = new THREE.Color();
+  const tmat = vivid(new THREE.MeshLambertMaterial({ flatShading: true })), m4 = new THREE.Matrix4(), c = new THREE.Color(), stepN = PHONE ? 2 : 1;
   const pal = ['#5f8f2a', '#4d7f24', '#6f9c2e', '#3f7022', '#7aa836', '#5a8a28', '#86a833', '#d79a1c', '#dc7a14', '#b8431a', '#4f8426', '#679a2c', '#e3b12a', '#3a6a20', '#a83a1e', '#5f8f2a'];
-  for (let i = 0; i < n; i++) { const k = i * stepN * 4, s = a[k + 3]; m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[(i * 7 + ((i * 2654435761) >>> 28)) % pal.length])); }
-  im.name = 'trees'; im.frustumCulled = false; im.castShadow = true; scene.add(im); M.__trees = im; M.__dirty = true;
-});
+  // a: [x, y, z, ölçek] dörtlüleri. Ağaçlar 2 km'lik gruplara ayrılır, her grup tek örnekli ağdır: ekranda olmayan grup çizilmez
+  // (önceden bütün ağaçlar tek ağdı ve her karede hepsi çiziliyordu). Telefonda iki ağaçtan biri alınır; renk, ağacın dosyadaki sırasına bağlıdır.
+  const groves = (a) => {
+    const B = new Map(), N = Math.floor(a.length / 4);
+    for (let t = 0; t < N; t += stepN) { const k = Math.floor((a[4 * t] - meta.x0) / 2000) + '_' + Math.floor((a[4 * t + 2] - TZ0) / 2000); let L = B.get(k); if (!L) B.set(k, (L = [])); L.push(t); }
+    return [...B.values()].map((L) => {
+      const im = new THREE.InstancedMesh(geo, tmat, L.length);
+      L.forEach((t, i) => { const k = t * 4, s = a[k + 3], ci = Math.floor(t / stepN); m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[(ci * 7 + ((ci * 2654435761) >>> 28)) % pal.length])); });
+      im.name = 'trees'; im.castShadow = true; im.computeBoundingSphere(); scene.add(im); return im;
+    });
+  };
+  const loadTrees = (f, slot) => fetch(f + DV).then((r) => r.arrayBuffer()).then((buf) => { M[slot] = groves(new Float32Array(buf)); M.__dirty = true; shadowSoon(400); });
+  loadTrees('./data/trees.bin', '__trees'); if (NORTH) loadTrees('./data/trees_n.bin', '__treesN');
+}
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261219b', import.meta.url));
-worker.postMessage({ t: 'init', meta, terrain: terrainBuf.slice(0) });
+const worker = new Worker(new URL('./worker.js?v=20261220a', import.meta.url));
+worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
 // Kat ≈ 3,1 m, aks ≈ 2,8 m; pencere bir pikselden küçük kalınca (uzakta) kendiliğinden kaybolur.
@@ -142,17 +168,21 @@ const windowed = (m) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s
 const bmatW = windowed(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 const rmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 const chunks = new Map();   // key -> {x,z,top,mesh,lod,want,pending}
+const roads2 = [], ROAD_FAR = PHONE ? 7000 : 11000;     // sokak ağları (bölge başına bir tane): kameraya bundan uzak olan çizilmez; ana yollar hep çizilir
 let busy = 0, regionsLeft = meta.regions.length; const stats = (M.__stats = { chunks: 0, tris: 0, builds: 0 });
 const mk = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.col, 3, true)); if (m.wd) g.setAttribute('wd', new THREE.BufferAttribute(m.wd, 4)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); return g; };
 worker.onmessage = (e) => {
   const m = e.data;
-  if (m.t === 'region') { for (const c of m.chunks) chunks.set(c.key, { ...c, mesh: null, lod: -1, pending: false }); regionsLeft--; firstRegions.delete(m.key); progress(); schedule(); }
+  if (m.t === 'region') { for (const c of m.chunks) { const o = chunks.get(c.key); if (o) { o.top = Math.max(o.top, c.top); o.lod = -1; } else chunks.set(c.key, { ...c, mesh: null, lod: -1, pending: false }); } regionsLeft--; firstRegions.delete(m.key); progress(); schedule(); }
   else if (m.t === 'chunk') {
     busy--; const c = chunks.get(m.key); if (!c) return; c.pending = false;
     if (c.mesh) { stats.tris -= c.mesh.geometry.index.count / 3; scene.remove(c.mesh); c.mesh.geometry.dispose(); }
     c.mesh = new THREE.Mesh(mk(m), m.wd ? bmatW : bmat); c.mesh.name = 'b'; c.lod = m.lite ? 0 : 1; c.mesh.castShadow = c.mesh.receiveShadow = true; scene.add(c.mesh); shadowSoon(400);
     stats.tris += m.idx.length / 3; stats.builds++; M.__dirty = true; progress(); schedule();
-  } else if (m.t === 'roads') { const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; r.receiveShadow = true; scene.add(r); M.__dirty = true; }
+  } else if (m.t === 'roads' && m.idx.length) {
+    const r = new THREE.Mesh(mk(m), rmat); r.name = 'roads'; r.receiveShadow = true; scene.add(r); M.__dirty = true;
+    if (m.minor) { const [a, b] = m.key.split('_').map(Number); r.name = 'roads2'; roads2.push({ mesh: r, x: meta.x0 + (a + 0.5) * meta.reg, z: meta.z0 + (b + 0.5) * meta.reg }); }
+  }
 };
 const byDist = (keys, f) => keys.map((k) => { const [a, b] = k.split('_').map(Number); return [k, Math.hypot(meta.x0 + (a + 0.5) * f - controls.target.x, meta.z0 + (b + 0.5) * f - controls.target.z)]; }).sort((p, q) => p[1] - q[1]).map((p) => p[0]);
 (async () => { for (const k of byDist(meta.regions, meta.reg)) { const buf = await (await fetch(`./data/b_${k}.bin${DV}`)).arrayBuffer(); worker.postMessage({ t: 'region', key: k, buf }, [buf]); } })();
@@ -454,7 +484,7 @@ function loop(now) {
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
   if (shT && now > shT) { shT = 0; shadowFit(); }
-  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } if (M.__trees) { const v = camera.position.distanceTo(t) < 4200; if (M.__trees.visible !== v) { M.__trees.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } { const v = camera.position.distanceTo(t) < 4200; for (const G of [M.__trees, M.__treesN]) if (G) for (const im of G) if (im.visible !== v) { im.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
