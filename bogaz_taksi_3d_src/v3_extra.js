@@ -38,10 +38,10 @@ function keVisStep(dt){const Z=KE.zone,M=KE.marks;
   KEVIS.buoys.forEach((g,i)=>{g.visible=!!Z;if(!Z)return;const a=i/14*TAU,x=Z.x+Math.cos(a)*Z.r,z=Z.y+Math.sin(a)*Z.r;g.position.set(x,wave(x,z,time)-.35,z);g.rotation.z=Math.sin(time*1.7+i)*.12;g.userData.l.visible=Math.sin(time*5+i*.9)>0});
   KEVIS.marks.forEach((g,i)=>{g.visible=!!M;if(!M)return;const x=M[i][0],z=M[i][1];g.position.set(x,wave(x,z,time)-.3,z);g.rotation.z=Math.sin(time*1.3+i)*.08})}
 function keHud(){const E=KE.cur;if(!E||rp)return;const V=KEV[E.k],age=time-E.t0,nm=V.ic+' '+L2(V.n),f1='800 '+(FS.stun+5)+'px '+FD,f2='600 '+FS.stun+'px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';
-  if(age<5.5){const a=clamp(age/.35,0,1)*clamp((5.5-age)/.5,0,1),y=140-(1-clamp(age/.35,0,1))*14,ds=L2(V.d);ctx.font=f1;const w1=ctx.measureText(nm).width;ctx.font=f2;const w=Math.min(cw-20,Math.max(w1,ctx.measureText(ds).width)+36);
+  if(age<5.5){const a=clamp(age/.35,0,1)*clamp((5.5-age)/.5,0,1),y=140+SAT-(1-clamp(age/.35,0,1))*14,ds=L2(V.d);ctx.font=f1;const w1=ctx.measureText(nm).width;ctx.font=f2;const w=Math.min(cw-20,Math.max(w1,ctx.measureText(ds).width)+36);
     ctx.globalAlpha=a;ctx.fillStyle='rgba(176,24,30,.95)';ctx.beginPath();ctx.roundRect(cw/2-w/2,y-28,w,56,14);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#fff';ctx.font=f1;ctx.fillText(nm,cw/2,y-10);ctx.font=f2;ctx.fillText(ds,cw/2,y+13,w-18);ctx.globalAlpha=1}
-  else{const s=Math.max(0,Math.ceil(E.t)),tx=nm+' · '+(s/60|0)+':'+String(s%60).padStart(2,'0');ctx.font='700 '+FS.stun+'px '+FD;const w=ctx.measureText(tx).width+22,y=80;
+  else{const s=Math.max(0,Math.ceil(E.t)),tx=nm+' · '+(s/60|0)+':'+String(s%60).padStart(2,'0');ctx.font='700 '+FS.stun+'px '+FD;const w=ctx.measureText(tx).width+22,y=80+SAT;
     ctx.fillStyle='rgba(176,24,30,.92)';ctx.beginPath();ctx.roundRect(cw/2-w/2,y-12,w,24,12);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(tx,cw/2,y+.5)}}
 
 /* köprülerde gece ışık gösterisi: ana halat, tabliye kenarı ve kuleler boyunca renkleri akan ışıklar */
