@@ -171,7 +171,7 @@ function buildBoat3(){
   if(XMAS){const br=std('#7a4a22',.8),ax=C?C.front-.7:hl*.2,ay=C?C.top-.15:yT(.2)+.6,aw=C?Math.min(W*.3,.9):W*.2,S=1.7;
     for(const sg of[-1,1]){const rod=(len,dx,dy,dz,rx,rz)=>{const a=add(new THREE.CylinderGeometry(.045*S,.07*S,len*S,5),br,ax+dx*S,ay+dy*S,sg*(aw+dz*S));a.rotation.set(sg*rx,0,rz)};
       rod(1.1,0,.5,.18,.35,0);rod(.55,.22,.85,.38,.2,-.75);rod(.5,-.2,1,.45,.25,.8);rod(.4,.18,1.25,.52,.5,-.5)}
-    add(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color:'#ef4444'}),hl+.15,(H.yTop?H.yTop(1):deckY)-.1,0);
+    {const nz=TX&&TX.nose||[hl+.15,(H.yTop?H.yTop(1):deckY)-.1,0];add(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color:'#ef4444'}),nz[0],nz[1],nz[2])}
     // bordada yanıp sönen renkli ampuller
     if(!has('lights')){const N=18,p=[],c=new Float32Array(N*3),LC=['#ef4444','#facc15','#22c55e','#38bdf8'].map(q=>new THREE.Color(q));
       for(let k=0;k<N;k++){const u=Math.cos((k+.5)/N*TAU)*.9,sg=Math.sin((k+.5)/N*TAU)>=0?1:-1;p.push(u*hl,TX?TX.railY(u):yT(u)+.16,sg*(TX?TX.railZ(u):wA(u)+.04))}
