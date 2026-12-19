@@ -68,3 +68,6 @@ html.xmas #start.start.ns::before{display:block;content:"";position:absolute;lef
   background:radial-gradient(circle,#fff 0 1.7px,transparent 2.2px) 0 0/96px 96px,radial-gradient(circle,#fff 0 1.2px,transparent 1.7px) 34px 22px/64px 64px;animation:m3snow 11s linear infinite}
 @keyframes m3snow{to{background-position:0 96px,34px 150px}}
 @media (prefers-reduced-motion:reduce){html.xmas #start.start.ns::before{animation:none}}
+/* çentikli telefonlarda bildirimler de üst çubukla birlikte aşağı iner (düzen web'dekiyle aynı kalır) */
+#app .ui .toasts{top:calc(124px + env(safe-area-inset-top,0px))}
+html[data-theme="acik"] #app .ui .toasts{top:calc(118px + env(safe-area-inset-top,0px))}
