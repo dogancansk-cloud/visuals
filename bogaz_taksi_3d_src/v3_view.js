@@ -770,7 +770,13 @@ function gpsStep(dt){const G=GPSS;G.show=false;G.rows.length=0;for(const m of GP
     G.rows.push({col:j.color,len,cam:T.cam,t:j.t,fuel:j.fuel})});
   G.top=9.6+jobs.length*2.5+1;G.show=true}
 /* tekneyi neyin sürüklediği görünsün: teknenin yanında sürüklenme yönünü gösteren oklar, solda rüzgâr ve akıntı göstergesi */
-let SAT=0; // ekranın üst güvenli boşluğu (çentik / Dynamic Island), resize3 ölçer: üst çubuk bu kadar aşağı iner, tuvale çizilen göstergeler de onunla insin
+/* ekranın güvenli boşlukları (çentik / Dynamic Island, alttaki çizgi): üst çubuk SAT kadar aşağı iner, tuvale çizilen göstergeler de onunla insin.
+   Uygulamada bu boşluklar sayfa açıldıktan biraz sonra belli olur ve "resize" olayı gelmez; bu yüzden iki gizli ölçü kutusu izlenir, açılışta bir kez ölçmek yetmez. */
+let SAT=0;
+const SAFP=['top','bottom'].map(k=>{const p=document.createElement('div');p.style.cssText='position:fixed;left:0;width:1px;'+k+':0;height:env(safe-area-inset-'+k+',0px);visibility:hidden;pointer-events:none';document.body.appendChild(p);return p});
+function safeRead(){SAT=SAFP[0].getBoundingClientRect().height||0;SAB=SAFP[1].getBoundingClientRect().height||0}
+try{const ro=new ResizeObserver(safeRead);ro.observe(SAFP[0]);ro.observe(SAFP[1])}catch(_){}
+for(const ms of[400,1500,4000])setTimeout(safeRead,ms);
 function scrDir(vx,vz){const a=scr(boat.x,1,boat.y),b=scr(boat.x+vx,1,boat.y+vz);return a.bh||b.bh?null:{a:Math.atan2(b.sy-a.sy,b.sx-a.sx),x:a.sx,y:a.sy}}
 function driftHud(){if(moored>=0||rp||paused)return;const c=curAt(boat.x,boat.y),cu=Math.hypot(c[0],c[1]),wi=Math.hypot(WX.wx,WX.wy),tx=c[0]+WX.wx,tz=c[1]+WX.wy,tm=Math.hypot(tx,tz);
   if(tm>2.5){const d=scrDir(tx/tm*10,tz/tm*10);if(d){const al=clamp((tm-2.5)/8,.25,.85),ph=(time*1.3)%1;ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.a);ctx.lineWidth=3.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=wi>cu?'#ffffff':'#bfe9ff';
@@ -823,7 +829,7 @@ const PERF={acc:0,n:0,lvl:0,cool:4};
 function perfStep(dt){if(ECO||moored>=0||paused||rp||document.hidden||window.__noAdapt||PERF.lvl>=3){PERF.acc=0;PERF.n=0;return}
   if((PERF.cool-=dt)>0)return;PERF.acc+=dt;if(++PERF.n<80)return;const avg=PERF.acc/PERF.n;PERF.acc=0;PERF.n=0;if(avg<(PERF.lvl?1/27:1/43))return; // ilk kademe 43 karenin, sonrakiler 27 karenin altında (pil tasarrufunda 30'a sabitlenen telefonlar boşuna düşmesin)
   PERF.lvl++;PERF.cool=2.5;if(PERF.lvl===1)MIR.scale=.34;resize3()}
-function resize3(){const w=cw||innerWidth,h=ch||innerHeight;try{const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.appendChild(pr);SAT=pr.getBoundingClientRect().height||0;pr.remove()}catch(_){SAT=0}renderer.setPixelRatio(Math.min(devicePixelRatio||1,ECO?1.25:PERF.lvl>=3?1.2:(TOUCH?1.6:2)));MIR.on=!ECO&&PERF.lvl<2;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=(CAMP[CAMD]||CAMP[2])[2]-(w<h?0:12);camera.updateProjectionMatrix();
+function resize3(){const w=cw||innerWidth,h=ch||innerHeight;safeRead();renderer.setPixelRatio(Math.min(devicePixelRatio||1,ECO?1.25:PERF.lvl>=3?1.2:(TOUCH?1.6:2)));MIR.on=!ECO&&PERF.lvl<2;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=(CAMP[CAMD]||CAMP[2])[2]-(w<h?0:12);camera.updateProjectionMatrix();
   SPRAY.mat.uniforms.uScale.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360))}
 resize3();camStep(0,true);
 function draw3(){const now=performance.now(),dt=window.__dt||Math.min(.05,(now-(lastT||now))/1000);lastT=now;perfStep(dt);
