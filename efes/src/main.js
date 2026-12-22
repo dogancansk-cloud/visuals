@@ -5,8 +5,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { makeKit, mergeKits } from './kit.js?v=1';
 import { KUR, RENK } from './yapi.js?v=4';
-import { yapilar, BOLGE, TEKNE, MEYDAN } from './yapilar.js?v=4';
-import { DONEM, GRUP, KAYNAK, ALAN } from './veri.js?v=4';
+import { yapilar, BOLGE, TEKNE, MEYDAN } from './yapilar.js?v=5';
+import { DONEM, GRUP, KAYNAK, ALAN } from './veri.js?v=5';
 import { installNotes } from './notes.js?v=1';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -181,19 +181,78 @@ const engel = DEFS.filter((d) => !d.dunya && d.kur !== 'koy').map((d) => ({ d, k
 const hatUzak = (h, x, z) => { let m = 1e9; for (let i = 0; i + 1 < h.length; i++) { const a = h[i], b = h[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; };
 const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d, o}]}
 { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
-  BOLGE.forEach((b, bi) => { const tip = EVTIP[b.tip], R = rnd(bi * 13 + 5), a = rad(b.a), ca = Math.cos(a), sa = Math.sin(a), L = (evler[b.tip] ||= { list: [] }).list;
-    const uv = b.poly.map(([x, z]) => [x * ca + z * sa, -x * sa + z * ca]), u0 = Math.min(...uv.map((p) => p[0])), u1 = Math.max(...uv.map((p) => p[0])), v0 = Math.min(...uv.map((p) => p[1])), v1 = Math.max(...uv.map((p) => p[1])), rmax = Math.max(...b.poly.map((p) => Math.hypot(p[0] - b.oz[0], p[1] - b.oz[1])));
-    for (let u = u0 + tip.cu / 2; u < u1; u += tip.cu) for (let v = v0 + tip.cv / 2; v < v1; v += tip.cv) {
-      const r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R(); if (r1 > b.sik) continue;
-      const uu = u + (r2 - 0.5) * 2.4, vv = v + (r3 - 0.5) * 2.4, x = uu * ca - vv * sa, z = uu * sa + vv * ca; if (!icinde(b.poly, x, z)) continue;
-      const k = (clamp(((z - Z0) / ST) | 0, 0, NZ - 1)) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Sl[k] > 0.5) continue; if (sdYil(b.t[0], x, z) < 14 || sdYil(b.t[2], x, z) < 14) continue;
-      let ok = true; for (const e of engel) { if (durumAralik(e.d, b.t[0], b.t[3]) === false) continue; const dx = x - e.d.x, dz = z - e.d.z, eu = dx * e.d.ux + dz * e.d.uz, ev = -dx * e.d.uz + dz * e.d.ux; if (Math.abs(eu) < e.k[0] + tip.cu * 0.5 + 3 && Math.abs(ev) < e.k[1] + tip.cv * 0.5 + 3) { ok = false; break; } }
-      if (ok && MEYDAN.some((m) => icinde(m, x, z))) ok = false;
-      if (ok) for (const e of engelHat) if (hatUzak(e.h, x, z) < e.w) { ok = false; break; }
-      if (!ok) continue;
-      const w = lerp(tip.w[0], tip.w[1], r4), dd = w * (0.72 + r5 * 0.3), h = lerp(tip.h[0], tip.h[1], R()), y = Yb(x, z), uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (R() - 0.5) * 0.3, 0, 1);
-      q.setFromAxisAngle(up, -a + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.12); m4.compose(v3.set(x, y - 1.2, z), q, sc.set(w, h + 1.2, dd));
-      L.push({ m: m4.clone(), d: b.t[0] + (b.t[1] - b.t[0]) * Math.pow(uz, 0.8), o: b.t[3] - (b.t[3] - b.t[2]) * uz, c: 0.86 + R() * 0.24 }); } });
+  // İki ayrı doku var:
+  //  · Planlı kent (tip 'roma'): Groh 2006'nın ölçtüğü sokak ızgarası. Yapı adası 43,8 × 104,7 m (liman ovasında 136 m), kuzey-güney sokaklar 3 m,
+  //    doğu-batı sokaklar 5 m, ızgara kuzeyden 14-15° doğuya dönük. Her ada 2 sıra × 5-6 parsel (≈ 21 m); parsellerde bitişik, avlulu evler.
+  //  · Öteki bütün yerleşimler: plansız. Dolambaçlı sokaklar boyunca, her biri ayrı yöne bakan, yer yer bitişik evler.
+  const IZG = { u0: 1604, v0: 293.5, bu: 43.8, bv: 104.7, su: 3, sv: 5 };
+  const vnoise = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, v = z / s - b, f = (t) => t * t * (3 - 2 * t); return lerp(lerp(hash2(a, b), hash2(a + 1, b), f(u)), lerp(hash2(a, b + 1), hash2(a + 1, b + 1), f(u)), f(v)); };
+  const KOSE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  // Bir ev kanadı: a yönünde w uzunluğunda (mahya bu yönde), dd derinliğinde; yamaçta alt köşeye kadar iner.
+  const kanat = (L, x, z, a, w, dd, h, d, o, c) => { const ca = Math.cos(a), sa = Math.sin(a), yc = Yb(x, z); let y0 = yc, y1 = yc;
+    for (const [p, r] of KOSE) { const yy = Yb(x + p * w * ca - r * dd * sa, z + p * w * sa + r * dd * ca); if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    const alt = y0 - 0.7, ust = Math.min(Math.max(yc + h, y1 + 2.3), y0 + h + 6.5);
+    q.setFromAxisAngle(up, -a); m4.compose(v3.set(x, alt, z), q, sc.set(w, ust - alt, dd)); L.push({ m: m4.clone(), d, o, c }); };
+  const uygun = (b, x, z, r, onceki) => { const k = clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Sl[k] > 0.5) return false;
+    if (sdYil(b.t[0], x, z) < 8 + r || sdYil(b.t[2], x, z) < 8 + r) return false;
+    for (const e of engel) { if (durumAralik(e.d, b.t[0], b.t[3]) === false) continue; const dx = x - e.d.x, dz = z - e.d.z, eu = dx * e.d.ux + dz * e.d.uz, ev = -dx * e.d.uz + dz * e.d.ux; if (Math.abs(eu) < e.k[0] + r + 3 && Math.abs(ev) < e.k[1] + r + 3) return false; }
+    if (MEYDAN.some((m) => icinde(m, x, z))) return false;
+    for (const e of engelHat) if (hatUzak(e.h, x, z) < e.w - 6 + r) return false;
+    if (onceki) for (const o of onceki) if (icinde(o, x, z)) return false;
+    return true; };
+  const omurYil = (b, uz) => [b.t[0] + (b.t[1] - b.t[0]) * Math.pow(uz, 0.8), b.t[3] - (b.t[3] - b.t[2]) * uz];
+
+  // ---- planlı kent: yapı adaları ve avlulu evler ----
+  const planli = (b, bi, L, onceki) => { const g = { ...IZG, ...(b.izg || {}) }, tip = EVTIP[b.tip], a = rad(b.a), ca = Math.cos(a), sa = Math.sin(a);
+    const uv = b.poly.map(([x, z]) => [x * ca + z * sa, -x * sa + z * ca]), U0 = Math.min(...uv.map((p) => p[0])), U1 = Math.max(...uv.map((p) => p[0])), V0 = Math.min(...uv.map((p) => p[1])), V1 = Math.max(...uv.map((p) => p[1])), rmax = Math.max(...b.poly.map((p) => Math.hypot(p[0] - b.oz[0], p[1] - b.oz[1])));
+    const pu = g.bu + g.su, pv = g.bv + g.sv, nr = Math.round(g.bv / 21);
+    for (let i = Math.floor((U0 - g.u0) / pu); g.u0 + i * pu < U1; i++) for (let j = Math.floor((V0 - g.v0) / pv); g.v0 + j * pv < V1; j++) {
+      const R = rnd(((i + 700) * 1013 + (j + 700) * 7919 + Math.round(g.bv) * 31) % 99991 + 1); R(); R();
+      const ub = g.u0 + g.su / 2 + i * pu, vb = g.v0 + g.sv / 2 + j * pv, bol = g.bu * (0.45 + 0.1 * R()), ag = []; let top = 0; for (let k = 0; k < nr; k++) { ag.push(0.8 + 0.4 * R()); top += ag[k]; }
+      const adaK = 0.72 + 0.42 * R(); let v = vb;
+      for (let k = 0; k < nr; k++) { const dv = (g.bv * ag[k]) / top, v0 = v, birles = R() < 0.14; v += dv;
+        for (let c = 0; c < 2; c++) { const r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R(), r6 = R(), r7 = R(), r8 = R(), r9 = R(), r10 = R(); if (birles && c === 1) continue;
+          const pu0 = birles || c === 0 ? ub : ub + bol, pu1 = birles || c === 1 ? ub + g.bu : ub + bol, cu = (pu0 + pu1) / 2, cv = v0 + dv / 2, hu = (pu1 - pu0) / 2 - 0.3, hv = dv / 2 - 0.3, x = cu * ca - cv * sa, z = cu * sa + cv * ca;
+          if (!icinde(b.poly, x, z) || onceki.some((o) => icinde(o, x, z))) continue;
+          const uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r1 - 0.5) * 0.3, 0, 1); if (r2 > clamp((b.sik + 0.32 - 0.45 * uz) * adaK, 0.08, 0.97)) continue;
+          const [d, o] = omurYil(b, uz), renk = 0.86 + r3 * 0.24, t = Math.min(lerp(5.6, 7.4, r4), hu * 0.62, hv * 0.62), h0 = lerp(tip.h[0], tip.h[1], r5); let hs = 0;
+          const hh = () => h0 + (hash2(i * 31 + k * 7 + c, j * 17 + hs++) - 0.5) * 1.7 + (hash2(i + k * 13 + c * 5, j * 3 + hs) < 0.18 ? 2.6 : 0);
+          const W = (uc, vc, lu, lv) => { const wx = uc * ca - vc * sa, wz = uc * sa + vc * ca, uzun = lu >= lv, w = uzun ? lu : lv, dd = uzun ? lv : lu; if (w < 3 || dd < 3 || !uygun(b, wx, wz, Math.min(w / 2, dd / 2 + 3))) return; kanat(L, wx, wz, uzun ? a : a + Math.PI / 2, w, dd, hh(), d, o, renk * (0.96 + 0.08 * hash2(hs, i + j))); };
+          const K = () => W(cu, cv - hv + t / 2, 2 * hu, t), G = () => W(cu, cv + hv - t / 2, 2 * hu, t), Bt = (v0k = t, v1k = t) => W(cu - hu + t / 2, cv + (v0k - v1k) / 2, t, 2 * hv - v0k - v1k), Dg = (v0k = t, v1k = t) => W(cu + hu - t / 2, cv + (v0k - v1k) / 2, t, 2 * hv - v0k - v1k);
+          if (birles || r6 < 0.42) { K(); G(); Bt(); Dg(); }                                         // dört kanatlı avlulu ev (peristil)
+          else if (r6 < 0.62) { const yok = (r7 * 4) | 0; if (yok !== 0) K(); if (yok !== 1) G(); if (yok !== 2) Bt(yok === 0 ? 0 : t, yok === 1 ? 0 : t); if (yok !== 3) Dg(yok === 0 ? 0 : t, yok === 1 ? 0 : t); }   // U biçimli
+          else if (r6 < 0.78) { const kz = r7 < 0.5, bt = r8 < 0.5; if (kz) K(); else G(); (bt ? Bt : Dg)(kz ? t : 0, kz ? 0 : t); }                                 // L biçimli
+          else if (r6 < 0.9) { for (let p = 0; p < 4; p++) { if (hash2(i * 5 + k + p * 3, j * 11 + c) > 0.82) continue; const su2 = p % 2 ? 1 : -1, sv2 = p < 2 ? -1 : 1, f = 0.72 + 0.26 * hash2(i + p, j * 7 + k + c); W(cu + (su2 * hu) / 2, cv + sv2 * (hv - (hv * f) / 2), hu - 0.5, hv * f); } }   // dört küçük ev
+          else { const t2 = Math.min(lerp(6.5, 8.5, r7), hv * 0.6), ust = r8 < 0.5 ? -1 : 1; W(cu, cv + ust * (hv - t2 / 2), 2 * hu, t2); W(cu + (r9 < 0.5 ? -1 : 1) * hu * 0.3, cv + ust * (hv - t2 * 1.5), 2 * hu * 0.7, t2); }    // çift sıra + bahçe
+        } } } };
+
+  // ---- plansız yerleşim: dolambaçlı sokaklar boyunca düzensiz evler ----
+  const organik = (b, bi, L, onceki) => { const tip = EVTIP[b.tip], R = rnd(bi * 13 + 5); R();
+    const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]), xa = Math.min(...xs), xb = Math.max(...xs), za = Math.min(...zs), zb = Math.max(...zs), rmax = Math.max(...b.poly.map((p) => Math.hypot(p[0] - b.oz[0], p[1] - b.oz[1])));
+    let alan = 0; for (let i = 0, j = b.poly.length - 1; i < b.poly.length; j = i++) alan += b.poly[j][0] * b.poly[i][1] - b.poly[i][0] * b.poly[j][1]; alan = Math.abs(alan) / 2;
+    // sokaklar: merkezden dışa kıvrılarak giden kollar ve yan dallar
+    const sokak = [], kol = (x, z, yon, n, dal) => { const h = [[x, z]]; for (let s = 0; s < n; s++) { yon += (R() - 0.5) * 0.75; x += Math.cos(yon) * 20; z += Math.sin(yon) * 20; if (s > 0 && !icinde(b.poly, x, z)) break; h.push([x, z]); if (dal && s > 0 && R() < 0.34) kol(x, z, yon + (R() < 0.5 ? 1 : -1) * (1.0 + R() * 0.8), 2 + ((R() * 6) | 0), false); } if (h.length > 1) sokak.push(h); };
+    const nk = 4 + ((R() * 3) | 0), y0 = R() * 6.283; for (let i = 0; i < nk; i++) kol(b.oz[0], b.oz[1], y0 + ((i + (R() - 0.5) * 0.6) * 6.283) / nk, Math.ceil(rmax / 20) + 2, true);
+    const yakin = (x, z) => { let m = 1e9, yon = 0; for (const h of sokak) for (let i = 0; i + 1 < h.length; i++) { const p = h[i], r = h[i + 1], dx = r[0] - p[0], dz = r[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (u < m) { m = u; yon = Math.atan2(dz, dx); } } return [m, yon]; };
+    const HC = 16, H = new Map(), koy = (e) => { const k = Math.floor(e.x / HC) * 100003 + Math.floor(e.z / HC); (H.get(k) || H.set(k, []).get(k)).push(e); };
+    const cakis = (x, z, r, haric) => { const i0 = Math.floor(x / HC), j0 = Math.floor(z / HC); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const l = H.get(i * 100003 + j); if (l) for (const e of l) if (e !== haric && Math.hypot(e.x - x, e.z - z) < e.r + r) return true; } return false; };
+    const hedef = Math.round((alan / (tip.cu * tip.cv)) * b.sik * 0.8); let n = 0;
+    for (let dene = 0; dene < hedef * 60 && n < hedef; dene++) { const x = lerp(xa, xb, R()), z = lerp(za, zb, R()), r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R(), r6 = R(), r7 = R(), r8 = R(), r9 = R(), r10 = R(), r11 = R();
+      if (!icinde(b.poly, x, z)) continue; const [ds, ys] = yakin(x, z), kume = vnoise(x + bi * 517, z - bi * 211, 70);
+      if (ds < 3.4 || r1 > (ds < 24 ? 0.5 + 0.5 * kume : 0.03 + 0.3 * kume * kume)) continue;                 // sokak boş kalır; evler sokağa yakın kümelenir
+      const w = lerp(tip.w[0], tip.w[1], r2) * 1.06, dd = w * (0.58 + r3 * 0.36), h = lerp(tip.h[0], tip.h[1], r4), r = 0.4 * Math.hypot(w, dd) + 0.6;
+      if (cakis(x, z, r) || !uygun(b, x, z, r * 0.75, onceki)) continue;
+      const gx = Yb(x + 6, z) - Yb(x - 6, z), gz = Yb(x, z + 6) - Yb(x, z - 6);
+      let yon = (ds < 26 ? ys : Math.hypot(gx, gz) > 1.1 ? Math.atan2(gz, gx) + Math.PI / 2 : vnoise(x - bi * 97, z + bi * 311, 110) * 6.283) + (r5 - 0.5) * 0.5 + (r6 < 0.22 ? Math.PI / 2 : 0);
+      const cy = Math.cos(yon), sy = Math.sin(yon), uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r7 - 0.5) * 0.3, 0, 1), [d, o] = omurYil(b, uz), renk = 0.86 + r8 * 0.24, ev = { x, z, r };
+      kanat(L, x, z, yon, w, dd, h, d, o, renk); koy(ev); n++;
+      if (r9 < 0.4) { const aw = w * (0.42 + r10 * 0.2), ad = dd * (0.6 + r11 * 0.35), lu = ((r10 < 0.5 ? -1 : 1) * (w - aw)) / 2, lv = ((r11 < 0.5 ? -1 : 1) * (dd + ad) * 0.48), ax = x + lu * cy - lv * sy, az = z + lu * sy + lv * cy, ar = 0.4 * Math.hypot(aw, ad);       // ek kanat (L biçimi)
+        if (!cakis(ax, az, ar, ev) && uygun(b, ax, az, ar * 0.75, onceki)) { const uzun = aw >= ad; kanat(L, ax, az, uzun ? yon : yon + Math.PI / 2, uzun ? aw : ad, uzun ? ad : aw, h * (0.7 + 0.2 * r5), d, o, renk * 0.97); koy({ x: ax, z: az, r: ar }); } }
+      if (R() < 0.32) { const w2 = w * (0.75 + R() * 0.4), d2 = dd * (0.8 + R() * 0.3), yn = (R() < 0.5 ? -1 : 1), kay = (R() - 0.5) * 2.4, bx = x + yn * ((w + w2) / 2) * cy - kay * sy, bz = z + yn * ((w + w2) / 2) * sy + kay * cy, br = 0.4 * Math.hypot(w2, d2) + 0.4;   // bitişik komşu
+        if (icinde(b.poly, bx, bz) && !cakis(bx, bz, br * 0.9, ev) && uygun(b, bx, bz, br * 0.75, onceki)) { kanat(L, bx, bz, yon + (R() - 0.5) * 0.14, w2, d2, lerp(tip.h[0], tip.h[1], R()), d, o, 0.86 + R() * 0.24); koy({ x: bx, z: bz, r: br }); n++; } } } };
+
+  BOLGE.forEach((b, bi) => { const L = (evler[b.tip] ||= { list: [] }).list, onceki = BOLGE.slice(0, bi).filter((o) => Math.min(o.t[3], b.t[3]) - Math.max(o.t[0], b.t[0]) > 50).map((o) => o.poly);
+    (b.tip === 'roma' ? planli : organik)(b, bi, L, onceki); });
   for (const [tn, E] of Object.entries(evler)) { const t = EVTIP[tn], k = makeKit(F0), cW = k.K(...t.duvar), cR = k.K(...t.cati);
     k.box(-0.5, 0.5, 0, 1, -0.5, 0.5, cW, 'bt'); if (t.duz) { k.box(-0.54, 0.54, 1, 1.07, -0.54, 0.54, cR, 'b'); } else { k.quad([-0.56, 1, -0.56], [0.56, 1, -0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, -1]); k.quad([-0.56, 1, 0.56], [0.56, 1, 0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, 1]); k.tri([-0.5, 1, -0.5], [-0.5, 1, 0.5], [-0.5, 1.3, 0], cW, [-1, 0, 0]); k.tri([0.5, 1, -0.5], [0.5, 1, 0.5], [0.5, 1.3, 0], cW, [1, 0, 0]); }
     E.mesh = new THREE.InstancedMesh(k.geometry(THREE), vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), E.list.length); E.mesh.castShadow = E.mesh.receiveShadow = true; E.mesh.frustumCulled = false; for (let i = 0; i < E.list.length; i++) E.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); E.mesh.count = 0; scene.add(E.mesh); E.list.sort((p, q2) => p.d - q2.d); } }
@@ -305,11 +364,11 @@ function bilgiYaz() { const g = GRUP[S.sec]; if (!g) return; const ys = grupYapi
   ${g.olay.length ? `<ul class="olay">${g.olay.map((o) => `<li><b>${DIL === 'tr' ? o[0] : trYil(o[0])}</b> ${DIL === 'tr' ? o[1] : o[2]}</li>`).join('')}</ul>` : ''}
   <div class="kes k-${g.kes}">${T_(KES[g.kes])}</div><div class="kay">${DIL === 'tr' ? 'Kaynak' : 'Sources'}: ${g.kay.map((k) => (KAYNAK[k].url ? `<a href="${KAYNAK[k].url}" target="_blank" rel="noopener">${kisaKaynak(k)}</a>` : kisaKaynak(k))).join(' · ')}</div>`;
   ui.bilgi.hidden = false; $('bl-kapat').onclick = () => sec(null); }
-const kisaKaynak = (k) => ({ oeai: 'ÖAI', scherrer: 'Scherrer 2007', kraft07: 'Kraft vd. 2007', kraft11: 'Kraft vd. 2011', stock13: 'Stock vd. 2013', tdv: 'TDV İslâm Ans.', wiki: 'Wikipedia', genel: DIL === 'tr' ? 'genel yayınlar' : 'general literature', osm: 'OpenStreetMap', dem: 'Copernicus DEM' }[k]);
+const kisaKaynak = (k) => ({ oeai: 'ÖAI', scherrer: 'Scherrer 2007', groh: 'Groh 2006', kraft07: 'Kraft vd. 2007', kraft11: 'Kraft vd. 2011', stock13: 'Stock vd. 2013', tdv: 'TDV İslâm Ans.', wiki: 'Wikipedia', genel: DIL === 'tr' ? 'genel yayınlar' : 'general literature', osm: 'OpenStreetMap', dem: 'Copernicus DEM' }[k]);
 function sec(g, uc = false) { S.sec = g; if (!g) { ui.bilgi.hidden = true; } else { bilgiYaz(); if (uc) { const l = labels.find((q) => q.g === g); if (l) ucGit(l.p, PHONE ? 520 : 420); } } yapilariGuncelle(); M.__dirty = true; }
 // kaynaklar
 $('b-kaynak').onclick = () => { const k = $('kaynak'); k.hidden = false; $('ky-ic').innerHTML = `<button class="kapat" id="ky-kapat">✕</button><h2>${DIL === 'tr' ? 'Kaynaklar ve yöntem' : 'Sources and method'}</h2>
-  <p>${DIL === 'tr' ? 'Bu harita bir yeniden canlandırmadır. Yapıların yerleri ve taban ölçüleri bugünkü kalıntılardan alındı; yükseklikler, cephe düzenleri ve sıradan evler şematiktir. Kıyı çizgisi on bir ayrı yıl için yayımlanmış jeoarkeoloji haritalarına göre çizildi, aradaki yıllar bunların arasında yumuşak geçişle hesaplanır; delta önünün tam biçimi tahmindir. Her yapının kartında tarihin ne kadar güvenilir olduğu yazar.' : 'This map is a reconstruction. Building positions and footprints come from the surviving remains; heights, façade layouts and ordinary houses are schematic. The coastline was drawn for eleven separate years from published geoarchaeological maps and is interpolated smoothly in between; the exact shape of the delta front is conjectural. Each building card states how reliable its dating is.'}</p>
+  <p>${DIL === 'tr' ? 'Bu harita bir yeniden canlandırmadır. Yapıların yerleri ve taban ölçüleri bugünkü kalıntılardan alındı; yükseklikler, cephe düzenleri ve sıradan evler şematiktir. Helenistik ve Roma kentinde evler, kazı ve jeofizikle saptanan sokak ızgarasına (43,8 × 104,7 m’lik yapı adaları) göre dizildi; tek tek evlerin planı temsilîdir. Öteki dönemlerin yerleşimleri plansız köy ve kasaba dokusu olarak canlandırıldı. Kıyı çizgisi on bir ayrı yıl için yayımlanmış jeoarkeoloji haritalarına göre çizildi, aradaki yıllar bunların arasında yumuşak geçişle hesaplanır; delta önünün tam biçimi tahmindir. Her yapının kartında tarihin ne kadar güvenilir olduğu yazar.' : 'This map is a reconstruction. Building positions and footprints come from the surviving remains; heights, façade layouts and ordinary houses are schematic. In the Hellenistic and Roman city the houses follow the street grid established by excavation and geophysics (blocks of 43.8 × 104.7 m); individual house plans are representative. Settlements of other periods are shown as unplanned village and town fabric. The coastline was drawn for eleven separate years from published geoarchaeological maps and is interpolated smoothly in between; the exact shape of the delta front is conjectural. Each building card states how reliable its dating is.'}</p>
   <ul>${Object.values(KAYNAK).map((s) => `<li>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${s.ad}</a>` : s.ad}</li>`).join('')}</ul>`; $('ky-kapat').onclick = () => { k.hidden = true; }; };
 
 // ---------- kamera: uçuş, seçim, yürüyüş ----------

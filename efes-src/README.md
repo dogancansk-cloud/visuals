@@ -23,6 +23,17 @@ Adres: dogancansk.com/visuals/efes/
 `g` toprak altında, `y` yok. Örnek: `[[-323,'i'],[-250,'t'],[262,'h'],[401,'r']]`.
 Bir yapının tarihi yanlışsa yalnız bu satır değişir. Karttaki durum yazısı, grubun listede ilk sırada duran ve o yıl var olan yapısından alınır.
 
+## Sıradan evler (`main.js`, "yerleşim dokusu" bölümü)
+Mahalleler `yapilar.js` içindeki `BOLGE` listesinde; iki ayrı doku var:
+- **Planlı kent** (`tip: 'roma'`, Helenistik ve Roma Efes'i): Groh 2006'nın kazı ve jeofizikle saptadığı sokak ızgarası. Yapı adası
+  43,8 × 104,7 m (liman ovasında 136 m; `izg: { bv: 136, v0: 8 }`), kuzey-güney sokaklar 3 m, doğu-batı sokaklar 5 m, ızgara kuzeyden
+  14-15° doğuya dönük. Her ada 2 sıra × 5-6 parsel (≈ 21 m); parsellerde bitişik avlulu evler (dört kanatlı, U, L, küçük evler).
+  Izgaranın yeri `IZG` sabitinde; Yamaç Ev 1 ile 2 arasındaki merdivenli sokağa oturtuldu. Tek tek evlerin planı temsilî.
+- **Plansız yerleşimler** (öteki bütün `tip`ler: İon köyleri, Bizans ve Aydınoğulları Ayasuluk'u, Osmanlı köyü): merkezden dışa
+  kıvrılan sokaklar üretilir; evler bu sokaklara yakın kümelenir, her biri sokağın ya da yamacın yönüne göre ayrı açıda durur,
+  yer yer ek kanatlı (L) ya da bitişiktir.
+- 22 Aralık sürümünde bütün evler aynı açıda, eşit aralıklı bir kareli düzende duruyordu; Doğancan'ın uyarısıyla 23 Aralık'ta değişti.
+
 ## Koordinatlar
 x doğu, z güney, metre. Başlangıç noktası 37.9450° K, 27.3250° D (`KX` = 87787.106, `KZ` = 110950 m/derece).
 Harita x −7000…6600, z −5200…5008; arazi ızgarası 426 × 320, 32 m adım.

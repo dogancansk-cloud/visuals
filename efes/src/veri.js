@@ -4,6 +4,7 @@
 export const KAYNAK = {
   oeai: { ad: 'Avusturya Arkeoloji Enstitüsü (ÖAI) – Ephesos: tarihçe', url: 'https://www.oeaw.ac.at/en/oeai/institute/branches/ephesos/history' },
   scherrer: { ad: 'P. Scherrer, “Von Apaša nach Hagios Theologos”, ÖJh 76 (2007) 321–351 – yerleşim tarihi, sur ve arkaik kıyı haritası (Şek. 2), yapı planı (Şek. 11)', url: 'https://ancientportsantiques.com/wp-content/uploads/Documents/PLACES/Turkey/Ephese-Scherrer2008.pdf' },
+  groh: { ad: 'S. Groh, “Neue Forschungen zur Stadtplanung in Ephesos”, ÖJh 75 (2006) 47–116 – sokak ızgarası ve yapı adalarının ölçüleri', url: 'https://www.ancientportsantiques.com/wp-content/uploads/Documents/PLACES/Turkey/Ephese-Groh2006.pdf' },
   kraft07: { ad: 'J. C. Kraft, H. Brückner, İ. Kayan, H. Engelmann, “The geographies of ancient Ephesus and the Artemision in Anatolia”, Geoarchaeology 22 (2007) 121–149 – kıyı çizgileri', url: 'https://www.ancientportsantiques.com/wp-content/uploads/Documents/PLACES/Turkey/Ephese-Kraft2007.pdf' },
   kraft11: { ad: 'J. C. Kraft vd., Geological Society London Special Publications 352 (2011) 27–36 – limanların yer değiştirmesi (Şek. 5, 7)', url: 'https://ancientportsantiques.com/wp-content/uploads/Documents/PLACES/Turkey/Ephese-Kraft2011.pdf' },
   stock13: { ad: 'F. Stock, A. Pint, B. Horejs, S. Ladstätter, H. Brückner, “In search of the harbours”, Quaternary International 312 (2013) 57–69 – delta ilerleyişi (Şek. 1)', url: 'https://www.ancientportsantiques.com/wp-content/uploads/Documents/PLACES/Turkey/Ephese-Stock2013.pdf' },
