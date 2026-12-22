@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İstanbul 1786</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<meta name="description" content="Kauffer'in 1786 haritasından kurulan 3B İstanbul: sur içi, Haliç, Galata, Üsküdar, Kadıköy ve Boğaz.">
+<style>
+:root{--ink:#2a2118;--paper:#fbf4e6;--line:#2a211826;--a:#2f6f9f;--b:#c9962b;--c:#cf6a3c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe6e2;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+#app,#app canvas{position:fixed;inset:0;display:block;touch-action:none}
+#bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:12;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+.x-btn{border:0;border-radius:10px;background:#fbf4e6f5;box-shadow:0 1px 5px #0003;padding:8px 12px;min-height:36px;font:600 14px/1.4 system-ui,-apple-system,sans-serif;color:var(--ink);cursor:pointer;text-decoration:none}
+.x-btn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.x-btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:11;background:var(--ink);color:var(--paper);border-radius:999px;padding:9px 18px;font-weight:600;font-variant-numeric:tabular-nums}
+#labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;display:none;white-space:nowrap;font:600 11.5px/1.2 system-ui,-apple-system,sans-serif;color:var(--ink);background:#fbf4e6ee;border:1px solid var(--line);border-radius:9px;padding:3px 7px;box-shadow:0 1px 3px #0003;pointer-events:auto;cursor:pointer}
+.lab::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:9px;background:#2a2118aa}
+.lab.area{background:none;border:0;box-shadow:none;font:700 13px/1 Georgia,"Times New Roman",serif;letter-spacing:.12em;text-transform:uppercase;color:#33271a;text-shadow:0 0 4px #fff8,0 0 5px #fffa;pointer-events:none}
+.lab.sea{color:#1d4557;font-style:italic;text-transform:none;letter-spacing:.06em;font-size:15px}
+.lab.area::after{display:none}
+#card,#sheet{position:fixed;z-index:14;background:var(--paper);box-shadow:0 6px 26px #0004;border-radius:14px}
+#card{left:8px;bottom:calc(34px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 16px));padding:14px 44px 14px 16px}
+#card h2{margin:0 0 3px;font:700 17px/1.25 Georgia,"Times New Roman",serif;text-wrap:balance}
+#card p{margin:6px 0 0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.tag::before,.lg i{content:'';width:10px;height:10px;border-radius:3px;background:var(--k);display:inline-block}
+.close{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;background:none;font-size:20px;color:var(--ink);cursor:pointer}
+#legend{position:fixed;right:8px;bottom:calc(34px + env(safe-area-inset-bottom));z-index:12;background:#fbf4e6f5;border-radius:12px;box-shadow:0 1px 5px #0003;padding:10px 13px;max-width:270px;font-size:13px}
+#legend div{display:flex;gap:8px;align-items:baseline;margin:3px 0}.lg i{flex:none;transform:translateY(1px)}
+#sheet{inset:auto 8px calc(34px + env(safe-area-inset-bottom)) 8px;max-width:560px;max-height:min(70vh,620px);overflow:auto;padding:18px 20px;margin:0 auto}
+#sheet h2{margin:0 36px 8px 0;font:700 20px/1.2 Georgia,"Times New Roman",serif}#sheet h3{margin:14px 0 4px;font-size:14px}#sheet p,#sheet ul{margin:4px 0}#sheet ul{padding-left:18px}
+#places{display:grid;gap:2px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#places button{text-align:left;border:0;background:none;padding:8px 6px;border-radius:8px;font:inherit;color:inherit;cursor:pointer}#places button:hover{background:#2a211812}
+#credit{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fbf4e6d9;padding:4px 10px calc(4px + env(safe-area-inset-bottom));font-size:11px;color:#4a3d2e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[hidden]{display:none!important}
+@media (max-width:520px){.x-btn{padding:7px 10px;font-size:13px}#legend{max-width:calc(100vw - 16px)}}
+</style>
+<link rel="stylesheet" href="./src/notes.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="bar"><a class="x-btn" href="../" id="vback">← Projeler</a><button class="x-btn" id="bPlaces" type="button">Yerler</button><button class="x-btn" id="bSrc" type="button" aria-pressed="false">Kaynak</button><button class="x-btn" id="bInfo" type="button">Nasıl yapıldı?</button></div>
+<div id="load">Şehir yükleniyor…</div>
+<div id="legend" class="lg" hidden><div><i style="--k:var(--a);background:var(--a)"></i><span><b>Belgeli</b>: 1786 haritasında çizili ya da bugün ayakta</span></div><div><i style="background:var(--b)"></i><span><b>Kısmen</b>: adası haritadan, evin biçimi tahmini</span></div><div><i style="background:var(--c)"></i><span><b>Tahmini</b>: boşluk dolgusu</span></div></div>
+<div id="card" hidden><button class="close" type="button" aria-label="Kapat">×</button><h2></h2><span class="tag"></span><p></p></div>
+<div id="sheet" hidden><button class="close" type="button" aria-label="Kapat">×</button><div id="sheetBody"></div></div>
+<div id="credit">Harita: F. Kauffer ve J.-B. Lechevalier, 1786 (BnF / IFEA, kamu malı) · Arazi: Copernicus DEM GLO-30 (© DLR, Airbus DS) · © OpenStreetMap katkıcıları (ODbL) · © Doğancan Işık</div>
+<script type="module" src="./src/main.js?v=20261222a"></script>
+</body>
+</html>
