@@ -1,10 +1,10 @@
 // İstanbul 1786 — Kauffer–Lechevalier haritasından kurulan 3B şehir. Veri: data/ (istanbul1786-src/tools üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildSurlar } from './surlar.js?v=20261222a';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261222a';
-import { PLACES, AREAS, INFO } from './places.js?v=20261222a';
-const DV = '?v=20261222a';   // veri sürümü: data/ değişince artır
+import { buildSurlar } from './surlar.js?v=20261223a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223a';
+import { PLACES, AREAS, INFO } from './places.js?v=20261223a';
+const DV = '?v=20261223a';   // veri sürümü: data/ değişince artır
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const M = (window.__map = { __labels: [], __dirty: true, __mobile: PHONE }), NEAR = PHONE ? 620 : 1100, MID = PHONE ? 2300 : 4200;
@@ -89,7 +89,7 @@ function tileStep() {
   const m = new THREE.Mesh(g, mat(new THREE.MeshLambertMaterial({ color: '#6fa9b8' }), 't')); m.name = 'sea'; m.receiveShadow = true; scene.add(m);
 }
 // ---------- evler ----------
-const worker = new Worker(new URL('./worker.js?v=20261222a', import.meta.url)); worker.postMessage({ t: 'init', meta: { x0: meta.x0, z0: meta.z0, reg: meta.reg } });
+const worker = new Worker(new URL('./worker.js?v=20261223a', import.meta.url)); worker.postMessage({ t: 'init', meta: { x0: meta.x0, z0: meta.z0, reg: meta.reg } });
 const hm = mat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'v'), hmW = mat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'v');
 { const prev = hmW.onBeforeCompile; hmW.onBeforeCompile = (sh) => { prev(sh);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wd;\nvarying vec4 vWd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWd = wd * 0.02;');
@@ -175,4 +175,4 @@ function loop(now) {
   if (!M.__dirty) return; M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
 Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __renderer: renderer, __ground: ground, __meta: meta, __chunks: chunks, __go: go }); requestAnimationFrame(loop);
-import('./notes.js?v=20261222a').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
+import('./notes.js?v=20261223a').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));

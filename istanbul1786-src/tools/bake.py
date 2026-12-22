@@ -21,10 +21,12 @@ def curtain(g,P,H,t,col=FORT):
             for s in(-1,1):
                 for k in range(max(1,int(L/n/4))): uu=-h+(k+.5)*4;f=(uu+h)/(2*h);yy=y0+(y1-y0)*f+H;g.box(uu-1,uu+1,yy-.2,yy+1.3,s*t/2-.35,s*t/2+.35,col)
 n_=0
+MOS=json.load(open('gen/v2mos.json'));MN={m[0] for m in MOS}
 for (nm,x,z,ty,d,mn,dt,a) in Cx['newmon']:
     G.src=0 if dt or ty not in 'MB' else 2
     w,l=d.get('w',20),d.get('l',d.get('w',20))
-    if ty in('S','D','X','X1','X2','X6','M'): G.frame(x,z,base(x,z,w,l,a)+.2,a);mosque(G,ty,d,mn)
+    if nm in MN: pass
+    elif ty in('S','D','X','X1','X2','X6','M'): G.frame(x,z,base(x,z,w,l,a)+.2,a);mosque(G,ty,d,mn)
     elif ty=='B':
         h=d['h'];G.frame(x,z,base(x,z,w,l,a)+.1,a);G.box(-l/2,l/2,-3,h,-w/2,w/2,(214,198,168));G.bands(-l/2,l/2,-w/2,w/2,[(h*.45,h*.72)],WIN,3.6,1.0);G.gable(-l/2,l/2,-w/2,w/2,h,w*.27,TILE,(214,198,168));G.ring(l/2,0,[(w*.17,-3),(w*.17,h*.7),(0,h*.7+w*.12)],6,(214,198,168),-math.pi/2,math.pi/2)
         if 'İmrahor' in nm: minaret(G,-l/2+1,w/2+1.8,30,1.2)
@@ -68,12 +70,23 @@ V=np.vstack(G.V);I=np.vstack(G.I);C=np.vstack(G.C).astype(np.uint8);print('yeni 
 D=np.load('gen/mon_old.npz');v=D['v'].astype(float).copy();i=D['i']
 _a,_b,_c=v[i[:,0]],v[i[:,1]],v[i[:,2]];_n=np.cross(_b-_a,_c-_a);_ar=np.linalg.norm(_n,axis=1)/2;_m=(_a+_b+_c)/3;_big=(np.abs(_n[:,1])>1.6*_ar)&(_ar>60)&(_m[:,0]>470)&(_m[:,2]>700)&(_m[:,2]<1960)
 _L=np.stack([np.linalg.norm(_a-_b,axis=1),np.linalg.norm(_c-_b,axis=1),np.linalg.norm(_a-_c,axis=1)]);_h=2*_ar/_L.max(0);_big&=_h>7;print('atilan genis kapak',_big.sum(),_ar[_big].sum().round(),_m[_big][:6].round());i=i[~_big]
+# büyük camiler ana haritadaki (istanbul3d-v2) ayrıntılı modellerle değişir: eski modelin kümesini çıkar
+_cc=v[i].mean(1);_drop=np.zeros(len(i),bool)
+for m_ in MOS:
+    n_i=np.nonzero(np.hypot(_cc[:,0]-m_[1],_cc[:,2]-m_[2])<110)[0]
+    if not len(n_i): continue
+    o_=np.array([m_[1]-120,m_[2]-120]);w_=np.zeros((480,480),np.uint8);px_=((v[i[n_i]][:,:,[0,2]]-o_)*2).round().astype(np.int32)
+    for t_ in px_: cv2.fillPoly(w_,[t_],1)
+    nl_,lb_=cv2.connectedComponents(w_,connectivity=8);cc_=np.bincount(lb_[190:290,190:290].ravel(),minlength=nl_);cc_[0]=0
+    if cc_.max()<200: continue
+    j_=cc_.argmax();q_=((_cc[n_i][:,[0,2]]-o_)*2).astype(int).clip(0,479);h_=cv2.dilate((lb_==j_).astype(np.uint8),np.ones((7,7)))[q_[:,1],q_[:,0]]>0;_drop[n_i[h_]]=1;print('degisti',m_[0],int(h_.sum()),'ucgen; taban',round((lb_==j_).sum()/4),'m2')
+i=i[~_drop]
 c=np.c_[D['c'],np.zeros(len(D['c']),np.uint8)]
 k=json.load(open('k.json'));t=k['terrain'];a_=np.frombuffer(base64.b64decode(t['b64']),'<i2').reshape(t['ny'],t['nx']).astype(np.float32)/100+33.2
 E=(v[:,0]/84034+28.979-28.978)*84013;N=(-v[:,2]/110574+41.0235-41.0075)*111050;Told=ndi.map_coordinates(a_,[np.clip((N-t['n0'])/5,0,t['ny']-1),np.clip((E-t['e0'])/5,0,t['nx']-1)],order=1)
 cl=np.zeros((MH,MW),bool);cl[((v[:,2]-Z0)/PX).astype(int),((v[:,0]-X0)/PX).astype(int)]=1;lb,n=ndi.label(cl,np.ones((3,3)));q=lb[((v[:,2]-Z0)/PX).astype(int),((v[:,0]-X0)/PX).astype(int)]
 dif=ground(v[:,0],v[:,2])-Told;off=np.array([0]+[float(np.median(dif[q==j])) if (q==j).any() else 0 for j in range(1,n+1)]);v[:,1]+=off[q];print('eski anit kume',n,'kayma',np.percentile(off[1:],[5,50,95]).round(2))
-V=np.vstack([V,v]);I=np.vstack([I,i+len(C)]);C=np.vstack([C,c])
+V=np.vstack([V,v]);I=np.vstack([I,i+len(C)]);C=np.vstack([C,c]);_m2=np.load('gen/v2mos.npz');V=np.vstack([V,_m2['v']]);I=np.vstack([I,_m2['i']+len(C)]);C=np.vstack([C,np.c_[_m2['c'],np.zeros(len(_m2['c']),np.uint8)]])
 cen=V[I].mean(1);tx=((cen[:,0]-X0)//1000).astype(int);tz=((cen[:,2]-Z0)//1000).astype(int);idx=[]
 [os.remove(f) for f in glob.glob(OUT+'lm/*')]
 for key in sorted(set(zip(tx,tz))):

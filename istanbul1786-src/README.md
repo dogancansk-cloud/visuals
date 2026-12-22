@@ -17,6 +17,8 @@ Betikler tek bir çalışma klasöründe çalışır (`dom.py` içindeki `S` yol
 8. `bake.py` (anıt karoları, ev kayıtları, surlar, ağaçlar), `tex.py` (zemin), `places.py` (yer adları, bilgi metinleri).
 `mkdump.py`, `dump.py`, `mon.py`: eski sayfadaki modelleri dışa aktarıp sadeleştirir → `mon_old.npz`.
 
+9. `v2load.py`, `mosk.py` (`bake.py`'den önce): 13 büyük caminin modeli `../istanbul3d-v2/data/lm` karolarından ayıklanır → `gen/v2mos.npz`; `bake.py` eski sayfadaki karşılıklarını çıkarıp bunları koyar. Listeyi değiştirmek için `mosk.py` içindeki `CORE` / `SEC`.
+
 ## Kaynak sınıfı
 Her ev ve anıtta 0 belgeli / 1 kısmen / 2 tahmini. Köşe renginin alfa kanalında taşınır; "Kaynak" düğmesi buna göre boyar.
 
@@ -26,4 +28,5 @@ Kod ya da veri değişince `?v=` (index.html, main.js'teki import'lar ve `DV`) a
 ## Açık kalanlar
 - Kara surlarının kapıları, deniz suru kapıları ve iskeleler ayrı modellenmedi.
 - 1786'da olmayan ya da başka biçimde olan küçük camiler ayıklanmadı (hepsi "tahmini" sınıfında).
+- Süleymaniye ve Fatih medreseleri eski sayfadan, penceresiz yalın kütle.
 - Rumeli Hisarı, Yedikule, saraylar ve elçilikler yalın kütle.
