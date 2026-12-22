@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Efes · 5000 yılın haritası / Ephesus through 5000 years</title>
+<meta name="description" content="Efes’in MÖ 3000’den bugüne evreleri: çekilen deniz, yer değiştiren kent, eklenen ve yıkılan yapılar. Zaman içinde gezilebilir 3B harita.">
+<meta property="og:title" content="Efes · 5000 yılın haritası">
+<meta property="og:description" content="Efes’in MÖ 3000’den bugüne evreleri: çekilen deniz, yer değiştiren kent, eklenen ve yıkılan yapılar.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://dogancansk.com/visuals/efes/">
+<meta property="og:image" content="https://dogancansk.com/visuals/efes_thumb.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://dogancansk.com/visuals/efes/">
+<style>
+:root{--k:#2b2118;--z:#fffaf0;--v:#b5532c}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9dcc8;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--k);-webkit-tap-highlight-color:transparent}
+#app,#app canvas{position:fixed;inset:0;display:block;touch-action:none}
+button{font:inherit;color:inherit}
+.x-btn{border:0;border-radius:10px;background:#fffffff2;box-shadow:0 1px 5px #0003;padding:8px 11px;font:600 14px system-ui,sans-serif;color:#222;cursor:pointer;text-decoration:none;white-space:nowrap}
+.x-btn.on{background:var(--k);color:#fff}
+#bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:12;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}#bar .bos{flex:1}
+#load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:30;background:#141c30;color:#fff;border-radius:999px;padding:9px 18px;font-weight:600}
+#labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;display:none;white-space:nowrap;font:600 11.5px/1.2 system-ui,-apple-system,sans-serif;color:#2b2118;background:#fffaf0ea;border:1px solid #00000022;border-radius:9px;padding:2px 7px;box-shadow:0 1px 3px #0003;pointer-events:auto;cursor:pointer}
+.lab::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:9px;background:#2b2118aa}
+.lab.on1{font-size:12.5px}.lab.sec{background:#2f6fd0;color:#fff}
+.lab.area{background:none;border:0;box-shadow:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3a2c1ecc;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
+.lab.area::after{display:none}
+/* dönem kartı */
+#kart{position:fixed;left:8px;top:calc(54px + env(safe-area-inset-top));z-index:11;width:min(370px,calc(100vw - 16px));max-height:calc(100vh - 230px);display:flex;flex-direction:column;background:#fffaf0f4;border-radius:14px;box-shadow:0 2px 14px #0003;overflow:hidden}
+#k-bas{display:flex;align-items:baseline;gap:8px;padding:10px 12px 6px;cursor:pointer}
+#k-no{font:600 11px ui-monospace,Menlo,monospace;color:#8a7a68}#k-yil{font:800 22px/1 system-ui,sans-serif;color:var(--v)}#k-ad{font-weight:700;font-size:15px;flex:1;min-width:0}
+#k-kat{border:0;background:none;font-size:15px;cursor:pointer;padding:2px 4px;transition:transform .15s}#kart.kapali #k-kat{transform:rotate(180deg)}
+#k-govde{padding:0 12px 12px;overflow:auto}#kart.kapali #k-govde{display:none}#kart.kapali #k-ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#k-alt{font-size:12px;color:#8a7a68;margin-bottom:6px}#k-metin{margin:0 0 8px}
+#k-olay,.olay{list-style:none;margin:0 0 8px;padding:0;font-size:13px}#k-olay li,.olay li{padding:3px 0;border-top:1px solid #0000000f}#k-olay b,.olay b{color:var(--v);margin-right:4px;white-space:nowrap}
+.dg{margin-top:6px;font-size:12px}.dg span{display:block;font-weight:700;margin-bottom:3px}.dg.yeni span{color:#2f7a35}.dg.yitik span{color:#b03a2e}
+.yb{border:0;border-radius:999px;padding:3px 9px;margin:0 4px 4px 0;font-size:12px;cursor:pointer}.dg.yeni .yb{background:#dff0dc}.dg.yitik .yb{background:#f6dcd8}
+/* alt şerit */
+#dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:11;background:#fffaf0f4;border-radius:14px;box-shadow:0 2px 14px #0003;padding:8px 10px 6px}
+#cips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}#cips::-webkit-scrollbar{display:none}
+.cip{flex:0 0 auto;border:1.5px solid #0000001f;background:#fff;border-radius:10px;padding:4px 9px;text-align:left;cursor:pointer;line-height:1.15}
+.cip b{display:block;font-size:12.5px;color:var(--v)}.cip span{font-size:11px;color:#6b5d4e}
+.cip.on{border-color:var(--k)}.cip.tam{background:var(--k)}.cip.tam b,.cip.tam span{color:#fff}
+#zaman{display:flex;align-items:center;gap:8px}
+#zaman button{border:0;background:#fff;border-radius:9px;min-width:38px;height:34px;box-shadow:0 1px 3px #0002;font-size:15px;cursor:pointer}
+#hour{flex:1;min-width:0;accent-color:var(--v);height:30px}
+#hourtxt{font:800 15px/1 system-ui,sans-serif;color:var(--v);min-width:74px;text-align:right}
+#lejant{display:flex;gap:10px;font-size:11px;color:#6b5d4e;padding-top:3px;flex-wrap:wrap}#lejant i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+/* bilgi kartı */
+#bilgi{position:fixed;right:8px;top:calc(54px + env(safe-area-inset-top));z-index:13;width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 230px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 22px #0004;padding:14px 14px 12px;box-sizing:border-box}
+#bilgi h2{margin:2px 26px 6px 0;font-size:18px;line-height:1.2}#bilgi .tur{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a7a68}
+#bilgi .durum{display:inline-block;background:#f3ece0;border-radius:8px;padding:3px 8px;font-size:12.5px;margin-bottom:6px}#bilgi p{margin:0 0 8px}
+.kapat{position:absolute;right:8px;top:8px;border:0;background:#f0e8da;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.kes{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;margin:2px 0 6px}.k-k{background:#dff0dc;color:#235c29}.k-y{background:#fdf0cf;color:#7a5a00}.k-t{background:#f6dcd8;color:#8e2c22}
+.kay{font-size:11.5px;color:#6b5d4e}.kay a,#ky-ic a{color:#2f6fd0}
+#kaynak{position:fixed;inset:0;z-index:40;background:#0007;display:flex;align-items:center;justify-content:center;padding:14px}
+#ky-ic{position:relative;background:#fff;border-radius:14px;max-width:640px;max-height:90vh;overflow:auto;padding:18px}#ky-ic h2{margin:0 30px 8px 0}#ky-ic li{margin-bottom:6px;font-size:13px}
+[hidden]{display:none!important}
+/* yürüyüş */
+#joy,#b-cik{display:none}
+body.yuru #kart,body.yuru #dock,body.yuru #b-yuru,body.yuru #b-ev{display:none}
+body.yuru #joy{display:block;position:fixed;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));z-index:20;width:112px;height:112px;border-radius:50%;background:#ffffff66;border:2px solid #fff;touch-action:none}
+#joy-k{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fffffff0;box-shadow:0 1px 6px #0005}
+body.yuru #b-cik{display:block;position:fixed;right:12px;bottom:calc(26px + env(safe-area-inset-bottom));z-index:20}
+#ipucu{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:#141c30cc;color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;pointer-events:none;text-align:center;max-width:90vw}
+body.yuru #ipucu{bottom:calc(150px + env(safe-area-inset-bottom))}
+#credit{position:fixed;right:8px;bottom:calc(2px + env(safe-area-inset-bottom));z-index:10;font-size:9.5px;color:#5b4d3e99;pointer-events:none;display:none}
+@media (max-width:760px){#bar{gap:4px;flex-wrap:nowrap}.x-btn{padding:8px 8px!important;font-size:12.5px!important}.x-note-t{display:none}#kart{max-height:46vh;top:calc(50px + env(safe-area-inset-top))}#k-yil{font-size:19px}#bilgi{top:auto;bottom:calc(132px + env(safe-area-inset-bottom));right:8px;left:8px;width:auto;max-height:46vh}.x-btn{padding:8px 9px;font-size:13px}#bar .baslik{display:none}#lejant{display:none}}
+</style>
+<link rel="stylesheet" href="./src/notes.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div id="bar">
+  <a class="x-btn" href="../" data-goatcounter-click="efes-geri">←</a>
+  <span class="x-btn baslik" style="cursor:default" data-tr="Efes · 5000 yıl" data-en="Ephesus · 5000 years">Efes · 5000 yıl</span>
+  <span class="bos"></span>
+  <button class="x-btn" id="b-ev" title="Açılış görünümü" aria-label="Açılış görünümü">⌂</button>
+  <button class="x-btn" id="b-yuru" data-tr="Yürü" data-en="Walk">Yürü</button>
+  <button class="x-btn on" id="b-vurgu" data-tr="Değişim" data-en="Changes">Değişim</button>
+  <button class="x-btn" id="b-kaynak" data-tr="Kaynak" data-en="Sources">Kaynak</button>
+  <button class="x-btn" id="b-dil">EN</button>
+</div>
+<div id="kart">
+  <div id="k-bas" onclick="document.getElementById('k-kat').click()"><span id="k-no"></span><span id="k-yil"></span><span id="k-ad"></span><button id="k-kat" aria-expanded="true" onclick="event.stopPropagation()">▴</button></div>
+  <div id="k-govde"><div id="k-alt"></div><p id="k-metin"></p><ul id="k-olay"></ul><div id="k-deg"></div></div>
+</div>
+<div id="bilgi" class="x-info" hidden></div>
+<div id="dock">
+  <div id="cips"></div>
+  <div id="zaman"><button id="b-once" aria-label="önceki dönem">◀</button><button id="b-oyna" aria-label="oynat">▶</button><button id="b-sonra" aria-label="sonraki dönem">▶▏</button><input id="hour" type="range" min="0" max="15" step="0.002" value="7"><span id="hourtxt"></span></div>
+  <div id="lejant"><span><i style="background:#3f9a48"></i><span data-tr="bu dönemde eklendi" data-en="added in this period">bu dönemde eklendi</span></span><span><i style="background:#c0392b"></i><span data-tr="yıkıldı / terk edildi" data-en="destroyed / abandoned">yıkıldı / terk edildi</span></span><span><i style="background:#c9a227"></i><span data-tr="yapım hâlinde / hasar gördü" data-en="under construction / damaged">yapım hâlinde / hasar gördü</span></span></div>
+</div>
+<div id="joy"><div id="joy-k"></div></div>
+<button class="x-btn" id="b-cik" data-tr="Kuş bakışına dön" data-en="Back to bird’s eye">Kuş bakışına dön</button>
+<div id="kaynak" hidden><div id="ky-ic"></div></div>
+<div id="load">Efes yükleniyor…</div>
+<script type="module" src="./src/main.js?v=20261222a"></script>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

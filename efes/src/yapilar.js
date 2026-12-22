@@ -1,0 +1,154 @@
+// Efes haritasındaki yapılar, yerleşim dokusu bölgeleri, caddeler ve tekneler. Konumlar harita koordinatında (metre; x doğu, z güney),
+// çoğu OpenStreetMap'teki kalıntı izlerinden (efes-src/ham/obb.json); açılar derece (u ekseninin x ile açısı).
+// Ömür satırı: [yıl, durum, ayar]. Durum: 'i' inşa ediliyor (bir sonraki satıra kadar yükselir), 't' tam, 'h' hasarlı, 'r' harabe,
+// 'z' yalnız temel izi, 'g' toprak altında, 'y' yok. ayar.l: ayakta kalan oran; ayar.p: parça parça oran (cephe, govde, cavea, sahne …).
+import { RENK as R } from './yapi.js';
+
+// Roma kentindeki bir yapının sık görülen ömrü: yapım → 262 depremi/Got baskını → onarım → 7. yy'da terk → gömülme → kazı
+const omur = (y0, y1, o = {}) => {
+  const L = [[y0, 'i'], [y1, 't']];
+  if (o.d262 !== false && y1 < 262) L.push([262, 'h', { l: o.h262 ?? 0.85 }], [o.onarim ?? 320, 't']);
+  if (o.ara) L.push(...o.ara);
+  L.push([o.terk ?? 620, 'r', { l: o.rl ?? 0.32 }]);
+  if (o.gorunur) L.push([o.iz ?? 1300, 'r', { l: o.bl ?? 0.18, p: o.bp }]);            // hep yer üstünde kalmış büyük kalıntılar
+  else L.push([o.iz ?? 1150, 'z'], [o.gomu ?? 1400, 'g'], [o.kazi ?? 1905, 'r', { l: o.bl ?? 0.16, p: o.bp }]);
+  if (o.son) L.push(...o.son);
+  return L;
+};
+const BIZ = [[874, 320], [1000, 350], [1160, 400], [1260, 430], [1300, 356], [1380, 380], [1480, 420], [1545, 480], [1640, 600], [1760, 640], [1850, 670], [1980, 656], [2050, 610], [2040, 516], [1996, 430], [2000, 320], [2080, 240], [2110, 140], [2110, 90], [2060, 60], [1970, -90], [1970, -280], [1880, -320], [1740, -360], [1600, -360], [1520, -340], [1360, -370], [1244, -310], [1200, -30], [1080, 0], [930, -14]];
+
+// YAPILAR: {id, g (grup: bilgi kartı), x, z, a, kur, p, yas, dy, duz (araziyi düzle: [L, W]), dunya (koordinatlar doğrudan dünya), H (harabe hesabı için yükseklik)}
+export const yapilar = (D) => [
+  // ---- Tarih öncesi ve Tunç Çağı ----
+  { id: 'cukurici', g: 'cukurici', x: 3021, z: 1758, a: 0, kur: 'koy', p: { r: 42, n: 16, tohum: 3 }, yas: [[-6700, 't'], [-2750, 'r'], [-2400, 'y']], H: 4 },
+  { id: 'apasa_ev', g: 'apasa', x: 3770, z: -1010, a: 12, kur: 'koy', p: { r: 75, n: 34, tohum: 5, tip: 'kerpic' }, yas: [[-2900, 'i'], [-2500, 't'], [-1180, 'r'], [-1040, 'y']], H: 4 },
+  { id: 'apasa_sur', g: 'apasa', dunya: 1, kur: 'sur', p: { hat: [[[3722, -1100], [3745, -1215], [3800, -1262], [3850, -1215], [3860, -1120], [3835, -1070], [3760, -1065]]], kapali: true, h: 5.5, w: 3.2, kuleAra: 0, tas: R.tasK, dendan: false }, yas: [[-1700, 'i'], [-1500, 't'], [-1180, 'r', { l: 0.5 }], [-560, 'y']], H: 6 },
+  // ---- Artemision ----
+  { id: 'art_a', g: 'artemision', x: 3392, z: -532, a: 15.8, kur: 'tapinak', p: { L: 14, W: 8, nL: 8, nW: 4, colH: 4.6, pod: 0.6, bas: 2, ahsap: true, tas: R.kirec }, yas: [[-740, 'i'], [-700, 't'], [-620, 'h', { l: 0.6 }], [-570, 'y']], H: 7 },
+  { id: 'art_b', g: 'artemision', x: 3392, z: -532, a: 15.8, kur: 'tapinak', p: { L: 115, W: 55, nL: 21, nW: 8, colH: 18, r: 0.95, pod: 1.2, bas: 2, dip: true, cati: R.kiremit2 }, yas: [[-570, 'i'], [-460, 't'], [-356, 'r', { l: 0.5 }], [-323, 'y']], duz: [150, 80], H: 26 },
+  { id: 'art_c', g: 'artemision', x: 3392, z: -532, a: 15.8, kur: 'tapinak', p: { L: 125, W: 62, nL: 21, nW: 8, colH: 18.4, r: 0.95, pod: 2.8, bas: 7, dip: true, cati: R.kiremit2 }, yas: [[-323, 'i'], [-250, 't'], [262, 'h', { l: 0.82 }], [401, 'r', { l: 0.3 }], [560, 'z'], [1150, 'g'], [1869, 'z']], H: 29 },
+  { id: 'art_sunak', g: 'artemision', x: 3312, z: -555, a: 15.8, kur: 'avlu', p: { L: 22, W: 32, d: 3.5, h: 6, yan: 'nsw' }, yas: [[-550, 't'], [-356, 'h'], [-320, 't'], [401, 'r'], [560, 'z'], [1150, 'g'], [1965, 'z']], H: 8 },
+  { id: 'art_sutun', g: 'artemision', x: 3376, z: -520, a: 0, kur: 'anit', p: { tip: 'sutun', H: 14 }, yas: [[1973, 't']], H: 15 },
+  // ---- Hellenistik kuruluş ----
+  { id: 'sur_hel', g: 'sur_hel', dunya: 1, kur: 'sur', p: { hat: D.surHel, h: 6.5, w: 2.8, kuleAra: 95, kuleH: 9.5, kuleW: 8, tas: R.tas }, yas: [[-292, 'i'], [-281, 't'], [300, 'h', { l: 0.8 }], [700, 'r', { l: 0.45 }], [1500, 'r', { l: 0.3 }]], H: 8 },
+  { id: 'pavlus_kule', g: 'sur_hel', x: -700, z: -190, a: 20, kur: 'anit', p: { tip: 'kule', r: 7.5, H: 13 }, yas: [[-292, 'i'], [-281, 't'], [700, 'h', { l: 0.85 }], [1500, 'h', { l: 0.7 }]], H: 14 },
+  { id: 'tiyatro_h', g: 'tiyatro', x: 1523.5, z: 437.3, a: 195.6, kur: 'tiyatro', p: { r0: 12, r1: 52, H: 19, sira: 10, kat: 2, aci: 108, sahneW: 30, sahneD: 7, sahneH: 8 }, yas: [[-250, 'i'], [-190, 't'], [40, 'y']], H: 20 },
+  { id: 'tiyatro', g: 'tiyatro', x: 1523.5, z: 437.3, a: 195.6, kur: 'tiyatro', p: { r0: 12, r1: 72, H: 30, sira: 15, kat: 3, aci: 110, sahneW: 42, sahneD: 9, sahneH: 18 }, yas: [[40, 'i'], [112, 't'], [262, 'h', { l: 1, p: { sahne: 0.75 } }], [370, 't'], [620, 'h', { l: 1, p: { sahne: 0.6 } }], [1100, 'r', { l: 0.92, p: { sahne: 0.3 } }], [1500, 'r', { l: 0.8, p: { sahne: 0.2 } }], [1905, 'r', { l: 0.9, p: { sahne: 0.28 } }]], H: 32, kes: 'tiyatro' },
+  { id: 'tetragonos', g: 'tetragonos', x: 1374, z: 554, a: 14, kur: 'avlu', p: { L: 134, W: 134, d: 11, h: 5.6, kat: 2, dukkan: 5 }, yas: omur(-285, -255, { ara: [[395, 't']], terk: 640, kazi: 1903, bl: 0.14 }), duz: [150, 150], H: 13 },
+  { id: 'magnesia', g: 'magnesia', x: 2233, z: 1153, a: 20, kur: 'kapi', p: { W: 22, H: 9, D: 5, n: 3, tas: R.kirec }, yas: [[-290, 'i'], [-280, 't'], [620, 'h'], [1100, 'r', { l: 0.25 }], [1400, 'z']], H: 11 },
+  { id: 'heroon', g: 'heroon', x: 1436, z: 692, a: 129.7, kur: 'anit', p: { tip: 'heroon', r: 5, H: 10 }, yas: omur(-150, -120, { d262: false, kazi: 1904, bl: 0.3 }), H: 10 },
+  // ---- Geç Hellenistik – Augustus ----
+  { id: 'oktogon', g: 'oktogon', x: 1446, z: 700, a: 129.7, kur: 'anit', p: { tip: 'oktogon', r: 4.6, H: 13 }, yas: omur(-40, -25, { d262: false, kazi: 1904, bl: 0.22 }), H: 13 },
+  { id: 'memmius', g: 'memmius', x: 1609, z: 859, a: 15, kur: 'anit', p: { tip: 'memmius', r: 6, H: 18 }, yas: omur(-50, -30, { d262: false, kazi: 1958, bl: 0.4 }), H: 20 },
+  { id: 'devlet_agora', g: 'devlet_agora', x: 1690, z: 968, a: 15, kur: 'avlu', p: { L: 160, W: 58, d: 7, h: 5.4, yan: 'sew' }, yas: omur(-60, -20, { kazi: 1958, bl: 0.1 }), duz: [185, 95], H: 8 },
+  { id: 'bazilika_stoa', g: 'devlet_agora', x: 1697.5, z: 929, a: 15, kur: 'basit', p: { tip: 'depo', L: 164, W: 17, h: 11, tas: R.mermer, cati: R.kiremit }, yas: omur(5, 13, { kazi: 1958, bl: 0.12 }), H: 15 },
+  { id: 'agora_tapinak', g: 'devlet_agora', x: 1650, z: 958, a: 15, kur: 'tapinak', p: { L: 22, W: 15, nL: 10, nW: 6, colH: 8.5, pod: 2, bas: 4 }, yas: omur(-40, -25, { terk: 400, rl: 0.1, kazi: 1958, bl: 0.06 }), H: 14 },
+  { id: 'prytaneion', g: 'prytaneion', x: 1712, z: 880, a: 105, kur: 'tapinak', p: { L: 30, W: 22, nL: 2, nW: 6, colH: 9, r: 0.6, pod: 1, bas: 3, prostil: true, tas: R.kirec }, yas: omur(-25, 5, { terk: 400, rl: 0.2, kazi: 1956, bl: 0.2, bp: { govde: 0.2 } }), H: 13 },
+  { id: 'temenos_roma', g: 'prytaneion', x: 1687, z: 872, a: 15, kur: 'avlu', p: { L: 44, W: 22, d: 3.5, h: 4.4, yan: 'nwe' }, yas: omur(-29, -20, { terk: 400, rl: 0.15, kazi: 1958, bl: 0.1 }), H: 6 },
+  { id: 'mazeus', g: 'mazeus', x: 1408, z: 634, a: -75, kur: 'kapi', p: { W: 16.5, H: 9.5, D: 3.2, n: 3, ust: 3.2 }, yas: [[-5, 'i'], [-3, 't'], [1000, 'r', { l: 0.25 }], [1300, 'g'], [1903, 'r', { l: 0.2 }], [1988, 't']], H: 13 },
+  { id: 'pollio_kemer', g: 'pollio_kemer', dunya: 1, kur: 'kemer', p: { hat: [[[3776, 4985], [3866, 4969]]], h: 16, aralik: 9, kalin: 3 }, yas: [[4, 'i'], [14, 't'], [700, 'h', { l: 0.9 }], [1500, 'h', { l: 0.8 }]], H: 16 },
+  // ---- Roma İmparatorluk ----
+  { id: 'domitian_teras', g: 'domitian', x: 1548, z: 942, a: 12.7, kur: 'basit', p: { tip: 'teras', L: 96, W: 50, h: 6, tas: R.kirec, cati: R.mermer2 }, yas: omur(82, 89, { d262: false, terk: 620, gorunur: 1, bl: 0.75 }), dy: -4, H: 6 },
+  { id: 'domitian', g: 'domitian', x: 1548, z: 942, a: 192.7, kur: 'tapinak', p: { L: 34, W: 24, nL: 13, nW: 8, colH: 11, pod: 1.6, bas: 4 }, yas: omur(82, 90, { d262: false, terk: 400, rl: 0.12, kazi: 1930, bl: 0.05 }), dy: 2, H: 18 },
+  { id: 'hydrekdocheion', g: 'pollio', x: 1611, z: 983, a: 195, kur: 'cesme', p: { W: 14, D: 9, H: 9, kat: 2 }, yas: omur(78, 80, { d262: false, kazi: 1958, bl: 0.25 }), H: 9 },
+  { id: 'pollio', g: 'pollio', x: 1618, z: 918, a: 195, kur: 'cesme', p: { W: 16, D: 8, H: 8.5, kat: 1, apsis: true }, yas: omur(93, 97, { d262: false, kazi: 1958, bl: 0.45 }), H: 9 },
+  { id: 'liman_hamami', g: 'liman_hamami', x: 1106, z: 138, a: -74, kur: 'hamam', p: { L: 160, W: 80, pal: 0, h: 22, salon: 3 }, yas: omur(84, 96, { ara: [[355, 't']], terk: 640, gorunur: 1, bl: 0.3 }), duz: [170, 95], H: 22 },
+  { id: 'liman_gym', g: 'liman_hamami', x: 1193, z: 164, a: 16, kur: 'avlu', p: { L: 92, W: 130, d: 9, h: 6 }, yas: omur(84, 96, { terk: 640, kazi: 1898, bl: 0.12 }), duz: [100, 140], H: 9 },
+  { id: 'verulanus', g: 'liman_hamami', x: 1347, z: 195, a: 15.3, kur: 'avlu', p: { L: 200, W: 240, d: 15, h: 7.2, ara: 4.2 }, yas: omur(120, 131, { terk: 640, kazi: 1930, bl: 0.07 }), duz: [215, 255], H: 10 },
+  { id: 'traian', g: 'traian', x: 1534, z: 767, a: -50, kur: 'cesme', p: { W: 17, D: 9, H: 12, kat: 2 }, yas: omur(102, 114, { h262: 0.9, kazi: 1957, bl: 0.5 }), H: 12 },
+  { id: 'celsus', g: 'celsus', x: 1394.8, z: 643.3, a: 195, kur: 'celsus', p: {}, yas: [[110, 'i'], [120, 't'], [262, 'h', { l: 0.55, p: { cephe: 1 } }], [1000, 'r', { l: 0.12 }], [1300, 'g'], [1904, 'r', { l: 0.14 }], [1978, 'h', { l: 0.42, p: { cephe: 1 } }]], H: 17 },
+  { id: 'hadrian_kapi', g: 'hadrian_kapi', x: 1424, z: 677, a: -50.2, kur: 'kapi', p: { W: 11.4, H: 6.6, D: 1.8, n: 3, ust: 1, kat: 3 }, yas: omur(113, 120, { d262: false, kazi: 1904, bl: 0.55 }), H: 17 },
+  { id: 'hadrian', g: 'hadrian', x: 1487, z: 720, a: -50, kur: 'hadrian', p: {}, yas: [[117, 'i'], [119, 't'], [620, 'r', { l: 0.3 }], [1150, 'z'], [1400, 'g'], [1956, 'r', { l: 0.2 }], [1958, 'h', { l: 0.35, p: { cephe: 1 } }]], H: 9 },
+  { id: 'varius', g: 'varius', x: 1502, z: 702, a: -75.9, kur: 'hamam', p: { L: 80, W: 36, pal: 0, h: 13, salon: 2 }, yas: omur(95, 110, { ara: [[400, 't']], kazi: 1926, gorunur: 1, bl: 0.35 }), dy: 2, H: 13 },
+  { id: 'latrina', g: 'varius', x: 1466, z: 690, a: 15, kur: 'avlu', p: { L: 16, W: 15, d: 3.2, h: 3.4 }, yas: omur(95, 110, { d262: false, kazi: 1956, bl: 0.3 }), H: 5 },
+  { id: 'yamac2', g: 'yamac', x: 1434, z: 745, a: 196.5, kur: 'evblok', p: { L: 54, W: 92, kat: 3, sira: 2, egim: 8 }, yas: [[-100, 'i'], [20, 't'], [270, 'r', { l: 0.5 }], [620, 'r', { l: 0.3 }], [1100, 'g'], [1975, 'r', { l: 0.35 }]], dy: -9, H: 14 },
+  { id: 'yamac1', g: 'yamac', x: 1481, z: 773, a: 196.5, kur: 'evblok', p: { L: 48, W: 66, kat: 2, sira: 2, egim: 8 }, yas: [[-100, 'i'], [20, 't'], [270, 'r', { l: 0.5 }], [620, 'r', { l: 0.3 }], [1100, 'g'], [1962, 'r', { l: 0.25 }]], dy: -5, H: 14 },
+  { id: 'yamac_cati', g: 'yamac', x: 1434, z: 745, a: 196.5, kur: 'basit', p: { tip: 'golgelik', L: 56, W: 94, h: 7, dus: 24 }, yas: [[1999, 'i'], [2000, 't']], dy: -12, H: 40 },
+  { id: 'serapeion', g: 'serapeion', x: 1247, z: 604, a: 107.6, kur: 'tapinak', p: { L: 37, W: 29, nL: 2, nW: 8, colH: 14, r: 0.75, pod: 3, bas: 6, prostil: true }, yas: omur(140, 170, { kazi: 1913, bl: 0.2 }), H: 22 },
+  { id: 'serapeion_avlu', g: 'serapeion', x: 1262, z: 552, a: 17.6, kur: 'avlu', p: { L: 74, W: 62, d: 6, h: 5.4, yan: 'nwe' }, yas: omur(140, 170, { kazi: 1913, bl: 0.08 }), H: 8 },
+  { id: 'tiyatro_gym', g: 'tiyatro_gym', x: 1474, z: 300, a: -73.9, kur: 'hamam', p: { L: 128, W: 72, pal: 0.42, h: 16, salon: 3 }, yas: omur(125, 150, { terk: 640, gorunur: 1, bl: 0.22 }), duz: [135, 80], H: 16 },
+  { id: 'olympieion_temenos', g: 'olympieion', x: 1340, z: -122, a: 14.5, kur: 'avlu', p: { L: 340, W: 214, d: 10, h: 7, ara: 4.4, yan: 'nwe' }, yas: [[125, 'i'], [138, 't'], [262, 'h'], [320, 't'], [400, 'r', { l: 0.25 }], [620, 'z'], [1100, 'g'], [1990, 'z']], duz: [350, 230], H: 10 },
+  { id: 'olympieion_stoa', g: 'olympieion', x: 1267, z: -7, a: 14.3, kur: 'basit', p: { tip: 'depo', L: 262, W: 30, h: 11, tas: R.mermer, cati: R.kiremit }, yas: [[125, 'i'], [138, 't'], [262, 'h', { l: 0.8 }], [425, 'y']], H: 14 },
+  { id: 'olympieion', g: 'olympieion', x: 1344, z: -168, a: -74.8, kur: 'tapinak', p: { L: 85, W: 57, nL: 20, nW: 10, colH: 17, r: 0.9, pod: 2.4, bas: 6, dip: true }, yas: [[125, 'i'], [138, 't'], [262, 'h', { l: 0.85 }], [320, 't'], [400, 'r', { l: 0.1 }], [600, 'z'], [1100, 'g'], [1990, 'z']], H: 27 },
+  { id: 'stadyum', g: 'stadyum', x: 1837, z: -134, a: 15.1, kur: 'stadyum', p: { L: 258, W: 30, d: 21, H: 10, sira: 6 }, yas: [[54, 'i'], [68, 't'], [262, 'h', { l: 0.9 }], [320, 't'], [420, 'r', { l: 0.5 }], [700, 'r', { l: 0.3 }], [1500, 'r', { l: 0.22 }]], duz: [262, 34], H: 11 },
+  { id: 'vedius', g: 'vedius', x: 1802, z: -277, a: 191.1, kur: 'hamam', p: { L: 124, W: 74, pal: 0.4, h: 17, salon: 3 }, yas: omur(146, 149, { h262: 0.9, terk: 500, gorunur: 1, bl: 0.24 }), duz: [130, 80], H: 17 },
+  { id: 'macellum', g: 'macellum', x: 1640, z: -203, a: 15.8, kur: 'avlu', p: { L: 56, W: 52, d: 5, h: 5 }, yas: omur(200, 215, { d262: false, terk: 500, kazi: 1985, bl: 0.08 }), H: 7 },
+  { id: 'odeon', g: 'odeon', x: 1746.7, z: 908.4, a: 105, kur: 'tiyatro', p: { r0: 4.5, r1: 23, H: 10, sira: 8, kat: 2, aci: 90, sahneW: 30, sahneD: 4, sahneH: 9, odeon: true }, yas: omur(140, 150, { d262: false, terk: 620, gorunur: 1, bl: 0.8, bp: { sahne: 0.2, cati: 0 }, rl: 0.6 }), H: 18, kes: 'tiyatro' },
+  { id: 'agora_hamam', g: 'agora_hamam', x: 1825, z: 962, a: 13.6, kur: 'hamam', p: { L: 70, W: 42, pal: 0, h: 13, salon: 2 }, yas: omur(60, 100, { kazi: 1930, gorunur: 1, bl: 0.25 }), H: 13 },
+  { id: 'dogu_gym', g: 'dogu_gym', x: 2220, z: 1065, a: 100.7, kur: 'hamam', p: { L: 142, W: 108, pal: 0.4, h: 17, salon: 3 }, yas: omur(150, 180, { h262: 0.9, gorunur: 1, bl: 0.2 }), duz: [150, 115], H: 17 },
+  { id: 'luka', g: 'luka', x: 1876, z: 1144, a: 0, kur: 'anit', p: { tip: 'yuvarlak', r: 8, H: 11 }, yas: omur(100, 140, { d262: false, kazi: 1908, bl: 0.2 }), H: 12 },
+  { id: 'liman_kapi_g', g: 'liman', x: 962, z: 253, a: 15, kur: 'kapi', p: { W: 20, H: 9, D: 3, n: 3 }, yas: omur(190, 210, { d262: false, terk: 900, kazi: 1898, bl: 0.2 }), H: 12 },
+  { id: 'liman_kapi_o', g: 'liman', x: 947, z: 120, a: 15, kur: 'kapi', p: { W: 18, H: 9, D: 3, n: 3 }, yas: omur(120, 135, { d262: false, terk: 900, kazi: 1898, bl: 0.2 }), H: 12 },
+  { id: 'liman_kapi_k', g: 'liman', x: 920, z: -5, a: 15, kur: 'kapi', p: { W: 16, H: 8, D: 3, n: 3 }, yas: omur(130, 160, { d262: false, terk: 900, kazi: 1898, bl: 0.15 }), H: 11 },
+  { id: 'rihtim', g: 'liman', dunya: 1, kur: 'rihtim', p: { hat: [[968, 338], [950, 190], [938, 60], [905, -30], [770, -118], [560, -158]], w: 10 }, yas: [[-20, 'i'], [10, 't'], [900, 'r', { l: 0.6 }], [1400, 'g']], H: 3 },
+  { id: 'liman_depo', g: 'liman', x: 990, z: 60, a: -78, kur: 'basit', p: { tip: 'depo', L: 110, W: 16, h: 7, tas: R.kirec }, yas: omur(100, 140, { terk: 800, kazi: 1898, bl: 0.1 }), H: 10 },
+  { id: 'damianus', g: 'damianus', dunya: 1, kur: 'cadde', p: { hat: [[2250, 1140], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3110, -470], [3290, -530]], w: 6, colH: 4.4, ara: 6, cati: true, zemin: R.kirec }, yas: [[190, 'i'], [210, 't'], [262, 'h', { l: 0.7 }], [401, 'r', { l: 0.3 }], [700, 'g']], H: 6 },
+  // ---- Caddeler ----
+  { id: 'arkadiane', g: 'arkadiane', dunya: 1, kur: 'cadde', p: { hat: [[1470, 415], [1215, 335], [965, 255]], w: 11, colH: 5.6, ara: 5, cati: true }, yas: [[-90, 'i'], [-30, 't'], [262, 'h', { l: 0.8 }], [405, 't'], [900, 'r', { l: 0.4, p: { zemin: 1 } }], [1300, 'g'], [1898, 'r', { l: 0.25, p: { zemin: 1 } }]], H: 7 },
+  { id: 'dort_sutun', g: 'arkadiane', x: 1215, z: 335, a: 17.5, kur: 'anit', p: { tip: 'dortSutun', r: 6.5, H: 15 }, yas: [[540, 'i'], [560, 't'], [1000, 'r', { l: 0.3 }], [1300, 'g'], [1899, 'r', { l: 0.25 }]], H: 16 },
+  { id: 'mermer_cad', g: 'mermer_cad', dunya: 1, kur: 'cadde', p: { hat: [[1487, 432], [1457, 540], [1428, 648]], w: 8, colH: 5, ara: 5, cati: false }, yas: [[-280, 't', { p: { sutun: 0 } }], [60, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1200, 'g'], [1905, 'r', { l: 0.25, p: { zemin: 1 } }]], H: 6 },
+  { id: 'kuretler', g: 'kuretler', dunya: 1, kur: 'cadde', p: { hat: [[1426, 662], [1476, 716], [1536, 782], [1598, 846]], w: 7.5, colH: 4.6, ara: 5, cati: false }, yas: [[-285, 't', { p: { sutun: 0 } }], [100, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1200, 'g'], [1957, 'r', { l: 0.4, p: { zemin: 1 } }]], H: 6 },
+  { id: 'herkul', g: 'kuretler', x: 1587, z: 836, a: -50, kur: 'kapi', p: { W: 9, H: 6, D: 1.6, n: 1, ust: 1.2 }, yas: [[400, 'i'], [420, 't'], [700, 'r', { l: 0.45 }], [1200, 'g'], [1957, 'r', { l: 0.5 }]], H: 8 },
+  { id: 'stadyum_cad', g: 'stadyum', dunya: 1, kur: 'cadde', p: { hat: [[1494, 402], [1560, 130], [1640, -60], [1705, -205]], w: 9, colH: 5, ara: 6 }, yas: [[-280, 't', { p: { sutun: 0 } }], [100, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1100, 'g'], [1930, 'z', { p: { zemin: 1 } }]], H: 6 },
+  { id: 'guney_cad', g: 'devlet_agora', dunya: 1, kur: 'cadde', p: { hat: [[1600, 848], [1622, 902], [1640, 1010], [1790, 1050], [1900, 1075], [2222, 1150]], w: 7, sutun: 0, zemin: R.kirec }, yas: [[-285, 't'], [650, 'r', { l: 1 }], [1200, 'g'], [1960, 't']], H: 1 },
+  // ---- Geç Antik Çağ ----
+  { id: 'meryem', g: 'meryem', x: 1290, z: -1.2, a: 14.3, kur: 'bazilika', p: { L: 96, W: 30, h: 15, atrium: 40, narteks: 5 }, yas: [[425, 'i'], [431, 't'], [500, 't'], [640, 'h', { l: 0.85 }], [900, 'r', { l: 0.5 }], [1300, 'r', { l: 0.3 }], [1500, 'z'], [1904, 'r', { l: 0.3 }]], duz: [160, 40], H: 19 },
+  { id: 'vaftizhane', g: 'meryem', x: 1235, z: -38, a: 14.3, kur: 'kubbeli', p: { W: 12, L: 12, kubbe: 1, h: 7, tas: R.tugla }, yas: [[431, 'i'], [450, 't'], [900, 'r'], [1500, 'z'], [1904, 'r', { l: 0.4 }]], H: 11 },
+  { id: 'bizans_saray', g: 'bizans_saray', x: 1533, z: 16, a: -78.3, kur: 'kubbeli', p: { L: 60, W: 32, kubbe: 3, h: 9, tas: R.tugla }, yas: [[420, 'i'], [460, 't'], [640, 'h'], [900, 'r', { l: 0.4 }], [1500, 'r', { l: 0.25 }]], H: 14 },
+  { id: 'yedi_uyurlar', g: 'yedi_uyurlar', x: 2520, z: 139, a: -76, kur: 'bazilika', p: { L: 32, W: 16, h: 9, narteks: 3, kubbe: 0 }, yas: [[430, 'i'], [460, 't'], [1304, 'h'], [1500, 'r', { l: 0.4 }]], H: 12 },
+  { id: 'luka_kilise', g: 'luka', x: 1876, z: 1144, a: 0, kur: 'kubbeli', p: { L: 13, W: 13, kubbe: 1, h: 7, tas: R.kirec }, yas: [[440, 'i'], [470, 't'], [650, 'r'], [1200, 'g'], [1908, 'z']], H: 10 },
+  { id: 'stjean_1', g: 'stjean', x: 3766, z: -840, a: -6.5, kur: 'kubbeli', p: { L: 18, W: 18, kubbe: 1, h: 8, tas: R.kirec, tugla: true }, yas: [[300, 'i'], [330, 't'], [400, 'y']], H: 12 },
+  { id: 'stjean_2', g: 'stjean', x: 3752, z: -839, a: -6.5, kur: 'bazilika', p: { L: 70, W: 30, h: 13, narteks: 4, tas: R.kirec }, yas: [[400, 'i'], [450, 't'], [535, 'y']], H: 17 },
+  { id: 'stjean_3', g: 'stjean', x: 3775, z: -842, a: -6.5, kur: 'stjean', p: {}, yas: [[535, 'i'], [565, 't'], [1368, 'r', { l: 0.3 }], [1700, 'r', { l: 0.15 }], [1930, 'r', { l: 0.18 }], [1975, 'r', { l: 0.3 }]], duz: [140, 80], H: 26 },
+  { id: 'bizans_kemer', g: 'bizans_kemer', dunya: 1, kur: 'kemer', p: { hat: [[[4310, -295], [3962, -640], [3850, -742]]], h: 12, aralik: 8.5, kalin: 2.6, tas: R.kirec }, yas: [[540, 'i'], [565, 't'], [1500, 'h', { l: 0.8 }], [1700, 'r', { l: 0.55 }], [1900, 'r', { l: 0.5 }]], H: 13 },
+  // ---- Bizans Orta Çağı ----
+  { id: 'sur_biz', g: 'sur_biz', dunya: 1, kur: 'sur', p: { hat: [BIZ], h: 7.5, w: 2.6, kuleAra: 60, kuleH: 10.5, kuleW: 7, tas: R.kirec }, yas: [[612, 'i'], [630, 't'], [1100, 'h', { l: 0.75 }], [1350, 'r', { l: 0.4 }], [1700, 'r', { l: 0.25 }]], H: 9 },
+  { id: 'kale_dis', g: 'kale', dunya: 1, kur: 'sur', p: { hat: [...D.kaleDis, [[3800, -735], [3812, -800], [3800, -900], [3806, -1000], [3832, -1088]], [[3745, -728], [3692, -768]], [[3790, -728], [3800, -735]]], h: 8, w: 2.6, kuleAra: 48, kuleH: 11.5, kuleW: 7, tas: R.kirec }, yas: [[650, 'i'], [700, 't'], [1500, 'h', { l: 0.85 }], [1750, 'r', { l: 0.5 }], [1960, 'h', { l: 0.75 }]], H: 10 },
+  { id: 'takip_kapi', g: 'takip_kapi', x: 3778, z: -729, a: 84.3, kur: 'kapi', p: { W: 10, H: 10, D: 5, n: 1, ust: 2.5, tas: R.mermer2 }, yas: [[650, 'i'], [700, 't'], [1750, 'h', { l: 0.85 }], [1960, 't']], H: 13 },
+  { id: 'takip_kule1', g: 'takip_kapi', x: 3767, z: -727, a: -5.7, kur: 'anit', p: { tip: 'kule', r: 4.6, H: 13.5 }, yas: [[650, 'i'], [700, 't'], [1750, 'h', { l: 0.8 }], [1960, 't']], H: 14 },
+  { id: 'takip_kule2', g: 'takip_kapi', x: 3789, z: -729, a: -5.7, kur: 'anit', p: { tip: 'kule', r: 4.6, H: 13.5 }, yas: [[650, 'i'], [700, 't'], [1750, 'h', { l: 0.8 }], [1960, 't']], H: 14 },
+  { id: 'kale_ic', g: 'kale', dunya: 1, kur: 'sur', p: { hat: [D.kaleIc], kapali: true, h: 10, w: 3, kuleAra: 34, kuleH: 14, kuleW: 8, tas: R.kirec }, yas: [[660, 'i'], [720, 't'], [1340, 't'], [1750, 'h', { l: 0.8 }], [2015, 't']], H: 12 },
+  // ---- Aydınoğulları ve Osmanlı ----
+  { id: 'kale_cami', g: 'kale', x: 3779, z: -1140, a: -38, kur: 'kubbeli', p: { L: 9, W: 9, kubbe: 1, h: 6, minare: 15 }, yas: [[1330, 'i'], [1345, 't'], [1750, 'r', { l: 0.5, p: { minare: 0.4 } }]], H: 10 },
+  { id: 'isabey', g: 'isabey', x: 3589.8, z: -797.8, a: 11.8, kur: 'isabey', p: {}, yas: [[1373, 'i'], [1375, 't'], [1668, 'h', { l: 0.8, p: { minare: 0.72, minare2: 0.35, avlu: 0.7 } }], [1900, 'h', { l: 0.65, p: { minare: 0.72, minare2: 0.3, avlu: 0.6 } }], [1975, 'h', { l: 1, p: { minare: 0.72, minare2: 0.3, avlu: 1 } }]], duz: [64, 56], H: 30 },
+  { id: 'isabey_hamam', g: 'isabey_hamam', x: 3550, z: -677, a: 78, kur: 'kubbeli', p: { L: 30, W: 20, kubbe: 6, h: 6, tas: R.moloz, tugla: true }, yas: [[1360, 'i'], [1364, 't'], [1700, 'h', { l: 0.8 }], [1850, 'r', { l: 0.55 }]], H: 10 },
+  ...[['alpaslan', 3768, -681, -6, 8], ['akincilar', 3952, -619, 0, 7], ['kilicaslan', 3604, -582, 0, 11], ['ishakbey', 3840, -488, 73, 9], ['aydinoglu', 3816, -263, 62, 9], ['karakolyani', 3680, -560, 10, 8], ['hamam2', 3905, -520, 20, 13], ['hamam3', 3720, -420, 5, 12], ['turbe1', 3460, -500, 15, 6], ['turbe2', 3498, -470, 30, 6]].map(([id, x, z, a, w], i) =>
+    ({ id, g: 'aydinoglu_yapi', x, z, a, kur: 'kubbeli', p: { L: w, W: w * (id.startsWith('hamam') ? 0.7 : 1), kubbe: id.startsWith('hamam') ? 4 : 1, h: 5.5, minare: i < 5 && i !== 0 ? 13 : 0, tas: R.moloz, tugla: id.startsWith('hamam') }, yas: [[1340 + i * 6, 'i'], [1350 + i * 6, 't'], [1700, 'h', { l: 0.8, p: { minare: 0.5 } }], [1850, 'r', { l: 0.5, p: { minare: 0.3 } }]], H: 9 })),
+  { id: 'meryemana', g: 'meryemana', x: 791, z: 3713, a: 0, kur: 'basit', p: { tip: 'sapel', L: 9, W: 7.5, h: 4.6, tas: R.moloz }, yas: [[550, 'i'], [600, 't'], [1300, 'r', { l: 0.45 }], [1951, 't']], H: 7 },
+  // ---- 19. yüzyıl ve bugün ----
+  { id: 'istasyon', g: 'demiryolu', x: 4168, z: -560, a: 85, kur: 'basit', p: { tip: 'istasyon', L: 34, W: 10, h: 6.5, tas: R.siva }, yas: [[1860, 'i'], [1862, 't']], H: 9 },
+  { id: 'muze', g: 'muze', x: 3745, z: -388, a: 8, kur: 'avlu', p: { L: 62, W: 44, d: 12, h: 4.6, zemin: R.cim }, yas: [[1962, 'i'], [1964, 't']], H: 7 },
+];
+
+// Yerleşim dokusu: bölge çokgeni içinde sıradan evler. t: [ilk ev, doluluk, boşalma başı, son ev]; tip: kerpic | ege | roma | bizans | turk
+export const BOLGE = [
+  { id: 'koressos', poly: [[1740, -330], [2040, -330], [2080, -150], [1900, -70], [1750, -120]], a: 15, tip: 'ege', sik: 0.3, t: [-1040, -750, -300, -270], oz: [1880, -200] },
+  { id: 'smyrna', poly: [[1330, 515], [1490, 560], [1480, 690], [1385, 705], [1320, 620]], a: 14, tip: 'ege', sik: 0.6, t: [-760, -700, -570, -540], oz: [1400, 610] },
+  { id: 'ayasuluk_demir', poly: [[3690, -1000], [3850, -1000], [3880, -780], [3810, -720], [3680, -760]], a: 5, tip: 'kerpic', sik: 0.4, t: [-1050, -900, -600, -540], oz: [3770, -850] },
+  { id: 'kroisos', poly: [[3180, -430], [3560, -560], [3640, -250], [3480, -60], [3200, -130]], a: 15.8, tip: 'ege', sik: 0.45, t: [-560, -520, -300, -270], oz: [3420, -330] },
+  { id: 'hel_cekirdek', poly: [[1300, 440], [1500, 470], [1600, 560], [1700, 800], [1800, 1010], [1620, 1060], [1450, 900], [1300, 700]], a: 15, tip: 'roma', sik: 0.7, t: [-290, -240, 600, 640], oz: [1480, 640] },
+  { id: 'ust_kent', poly: [[1620, 1060], [1800, 1010], [2000, 1000], [2260, 1110], [2230, 1290], [1950, 1330], [1680, 1250], [1500, 1100], [1450, 900]], a: 15, tip: 'roma', sik: 0.62, t: [-260, 60, 400, 640], oz: [1700, 1000] },
+  { id: 'pion_yamac', poly: [[1600, 540], [1760, 520], [1880, 280], [1960, 0], [1950, -90], [1760, -70], [1640, 120], [1570, 380]], a: 15, tip: 'roma', sik: 0.6, t: [-250, 80, 500, 1150], oz: [1640, 300] },
+  { id: 'bulbul_yamac', poly: [[760, 420], [1000, 480], [1230, 660], [1300, 700], [1450, 900], [1500, 1100], [1380, 1130], [1100, 880], [860, 640], [700, 520]], a: 22, tip: 'roma', sik: 0.6, t: [-200, 100, 450, 640], oz: [1250, 760] },
+  { id: 'asagi_kent', poly: [[960, 340], [1460, 440], [1530, 160], [1660, -190], [1700, -370], [1250, -380], [1150, -120], [1000, -40], [930, 120]], a: 15, tip: 'roma', sik: 0.55, t: [-150, 120, 900, 1320], oz: [1300, 200] },
+  { id: 'koressos_roma', poly: [[1700, -380], [2080, -340], [2200, -200], [2060, -60], [1980, -90], [1990, -300], [1720, -380]], a: 15, tip: 'roma', sik: 0.45, t: [-100, 150, 420, 640], oz: [1950, -300] },
+  { id: 'ayasuluk_biz', poly: [[3650, -1040], [3690, -1090], [3830, -1080], [3900, -780], [3830, -690], [3700, -700], [3640, -820]], a: 0, tip: 'bizans', sik: 0.55, t: [450, 800, 1450, 1680], oz: [3770, -880] },
+  { id: 'ayasuluk_turk', poly: [[3350, -900], [3600, -960], [3640, -680], [3960, -620], [4040, -250], [3720, -140], [3420, -280], [3300, -600]], a: 8, tip: 'turk', sik: 0.5, t: [1305, 1380, 1480, 1690], oz: [3650, -620] },
+  { id: 'koy', poly: [[3690, -700], [3960, -660], [3990, -420], [3730, -440]], a: 5, tip: 'turk', sik: 0.3, t: [1690, 1720, 1925, 1965], oz: [3820, -560] },
+];
+
+// Meydanlar: sıradan ev konmayan açıklıklar
+export const MEYDAN = [[[1392, 628], [1446, 640], [1456, 700], [1408, 712]], [[1452, 372], [1516, 392], [1506, 462], [1446, 448]], [[1566, 872], [1646, 896], [1636, 1006], [1556, 994]], [[1560, 820], [1625, 835], [1620, 880], [1560, 870]], [[930, 200], [1010, 215], [1000, 300], [925, 290]]];
+
+// Tekneler: [x, z, yön°, ilk yıl, son yıl, boy]
+export const TEKNE = [
+  [3560, -1560, 20, -1500, -1180, 11], [3480, -1380, 110, -1500, -1180, 9],
+  [3260, -640, 60, -1000, -330, 12], [3180, -560, 100, -700, -330, 14], [3050, -470, 30, -650, -330, 11], [2700, -420, 200, -600, -320, 12],
+  [1840, -480, 80, -1000, -300, 12], [1700, -470, 130, -800, -290, 10],
+  [1210, 380, 100, -700, -200, 11], [1080, 470, 60, -290, -120, 14], [1160, 200, 350, -290, -150, 16], [980, 380, 200, -290, -60, 13],
+  [860, 250, 15, -100, 640, 20], [820, 150, 80, -50, 640, 17], [700, 60, 200, 0, 800, 22], [560, 140, 300, 20, 640, 18], [640, 230, 120, 50, 500, 16], [470, -20, 60, 80, 640, 19], [380, 80, 250, 100, 450, 15], [760, -40, 160, 60, 640, 14],
+  [-150, -260, 115, 150, 640, 16], [-620, -470, 115, 180, 640, 14], [-1500, -600, 95, 450, 900, 15],
+  [-1100, -900, 40, 120, 300, 24], [-1400, -1300, 200, 150, 330, 22], [-2300, -700, 60, 500, 800, 20], [-2500, -1200, 250, 550, 900, 18],
+  [-3350, -500, 30, 900, 1200, 18], [-3500, -1000, 190, 950, 1250, 16], [-4000, -300, 20, 1310, 1480, 22], [-4150, -700, 200, 1320, 1480, 20], [-4050, 200, 300, 1340, 1450, 18],
+  [-4750, 300, 15, 1600, 1900, 12],
+];
