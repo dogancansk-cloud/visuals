@@ -66,10 +66,8 @@ function xmBuild(){XM.built=true;const col=new THREE.Color();
     const m=S.mesh();m.scale.setScalar(.8);m.visible=false;scene.add(m);XM.santa=m;
     XM.gifts=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,2.6,2.6),new THREE.MeshLambertMaterial({color:'#ffffff'}),40);XM.gifts.count=0;XM.gifts.frustumCulled=false;scene.add(XM.gifts);for(let i=0;i<40;i++)XM.gifts.setColorAt(i,col.set('#ffffff'))}
 }
-// karlı görünüm: arazi, çatılar ve ağaçlar beyaza çalar
-function xmSnowLand(on){const W=new THREE.Color('#f4f7f8'),c=new THREE.Color();
-  if(TERR.g){const a=TERR.g.attributes.color,b=TERR.base;for(let i=0;i<a.count;i++){const k=on?TERR.land[i]*.62:0;a.array[i*3]=b[i*3]+(W.r-b[i*3])*k;a.array[i*3+1]=b[i*3+1]+(W.g-b[i*3+1])*k;a.array[i*3+2]=b[i*3+2]+(W.b-b[i*3+2])*k}a.needsUpdate=true}
-  for(const[m,b,k]of[[TOWN.roofs,TOWN.roofBase,.72],[TOWN.trees,TOWN.treeBase,.4]]){if(!m)continue;const a=m.instanceColor.array;for(let i=0;i<a.length;i+=3){const f=on?k:0;a[i]=b[i]+(W.r-b[i])*f;a[i+1]=b[i+1]+(W.g-b[i+1])*f;a[i+2]=b[i+2]+(W.b-b[i+2])*f}m.instanceColor.needsUpdate=true}}
+// karlı görünüm: yılbaşında yukarı bakan her yüzey karla kaplanır (v3_env.js: uSnow; değeri hava durumu doldurur)
+function xmSnowLand(on){XM.land=on?.78:0}
 function xmShipDeco(n,o){ // gemi süsleri: küpeşte ışıkları, direkten direğe sarkan ampuller, köprü üstünde geyik boynuzu, bacada Noel şapkası, pruvada çelenk ve kırmızı burun
   const g=new THREE.Group(),P=[],C=[],PH=[],SZ=[],col=new THREE.Color(),L=n.len,W=n.wid,hl=L/2,K=Kit(),t=n.type,BR='#7a4a22';
   const bulb=(x,y,z,k,sz)=>{P.push(x,y,z);col.set(XLC[k%5]);C.push(col.r,col.g,col.b);PH.push((k%3)/3);SZ.push(sz||1)};

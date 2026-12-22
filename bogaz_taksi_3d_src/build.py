@@ -41,7 +41,7 @@ rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);turn=clamp(d*3,-1,1);","if
 rep("boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));","boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-dt*5.5,dt*5.5);boat.a=wrap(boat.a+boat.rud*1.65*dt*(.5+.5*Math.min(1,Math.abs(boat.v)/30)));")
 # AKINTI: Boğaz'da hep güneye. Kolay'da tekneyi itmez, zorluk arttıkça itme artar (2B'de Kolay 4, Zor ters yöndeydi). Görüntüsü v3_water.js'te.
 rep("const inB=boat.x>800&&boat.y<2650,cf=DF().cur,cx=inB?(st.diff==='kaos'?cf*.6*Math.cos(time*.21):-1):0,cy=inB?(st.diff==='kaos'?cf*Math.sin(time*.3):cf):0;","const CU=curAt(boat.x,boat.y),cx=CU[0],cy=CU[1];")
-rep("weather:'Poyraz 6 kn · Hafif Akıntı',weathere:'Poyraz 6 kn · Light Current'","weather:'Poyraz 6 kn · Akıntı itmez',weathere:'Poyraz 6 kn · No drift'")
+rep("weather:'Poyraz 6 kn · Hafif Akıntı',weathere:'Poyraz 6 kn · Light Current'","weather:'Hafif rüzgâr, ara sıra yağmur',weathere:'Light breeze, some rain'")
 rep("weather:'Lodos 20 kn · Ters Akıntı',weathere:'Lodos 20 kn · Counter-Current'","weather:'Lodos 20 kn · Güçlü Akıntı',weathere:'Lodos 20 kn · Strong Current'")
 # yakıt %25'in altına inince gösterge kırmızı yanıp söner
 rep("$('fuelWrap').classList.toggle('low',f/cap('tank')<.2);","{const lw=!CH&&f/cap('tank')<.25;$('fuelWrap').classList.toggle('low',lw);$('fuelWrap').parentNode.classList.toggle('fuel-low',lw)}")
@@ -62,8 +62,25 @@ rep("function ferryCrowd(n,pi){","function ferryCrowd(n,pi){return ferryCrowd3(n
 rep("n.wait=n.type==='cruise'?n.ws:5;","n.wait=n.type==='cruise'?n.ws:7;")
 rep("n.wait=n.type==='cruise'?n.wb:5;","n.wait=n.type==='cruise'?n.wb:7;")
 # KAOS OLAYLARI: olay gemileri (yelkenli, sahil güvenlik) 2B'nin gemi düzenine eklenir
-rep("updateNpcs(dt);wxStep(dt);","updateNpcs(dt);keStep(dt);wxStep(dt);")
-rep("function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;","function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;keReset();")
+rep("updateNpcs(dt);wxStep(dt);","updateNpcs(dt);keStep(dt);wxStep3(dt);seaStep(dt);")
+# HAVA (3B'ye özel): kurallar v3_view.js'te (wxStep3). Kolay'da yalnız yağmur ve hafif rüzgâr
+rep("function wxReset(){","function wxReset(){return wxReset3();")
+rep("const fogOn=()=>(WX.kind==='fog'||WX.kind==='storm')?WX.k:0;","const fogOn=()=>(WX.kind==='fog'||WX.kind==='storm')?WX.k:0;")
+# gök gürültüsü, gövdeye vuran dalga, yağmur sesi
+rep("    ach(){if(!ok())return;const n=ac.currentTime;[523","    thunder(v){if(!ok()||!nb)return;const n=ac.currentTime+.02;[[95,.5,3.6,.32],[230,.24,1.5,.55]].forEach(q=>{const s=ac.createBufferSource(),f=lp(q[0]*3),g=ac.createGain();s.buffer=nb;s.loop=true;s.playbackRate.value=q[3];f.frequency.setValueAtTime(q[0]*4,n);f.frequency.exponentialRampToValueAtTime(q[0],n+q[2]);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(q[1]*v*1.5,n+.07);g.gain.exponentialRampToValueAtTime(q[1]*v*.5,n+q[2]*.35);g.gain.exponentialRampToValueAtTime(.0001,n+q[2]);s.connect(g);g.connect(f);s.start(n);s.stop(n+q[2]+.05)})},\n    slap(k){if(!ok()||!nb)return;const n=ac.currentTime,s=ac.createBufferSource(),f=lp(900),g=ac.createGain();s.buffer=nb;s.playbackRate.value=.8;env(g,n,.012,.12+.3*k,.32);s.connect(g);g.connect(f);s.start(n);s.stop(n+.36);tone('sine',120,n,.2,.1+.14*k,55)},\n    ach(){if(!ok())return;const n=ac.currentTime;[523")
+rep("let ac=null,bus=null,timer=null,wind=null,","let ac=null,bus=null,timer=null,wind=null,rainL=null,rainH=null,")
+rep("wind=loop(noise(4,false),'bandpass',500,.8,.004);","wind=loop(noise(4,false),'bandpass',500,.8,.004);rainL=loop(noise(4,false),'bandpass',1500,.35,0);rainH=loop(noise(3,false),'highpass',4200,.5,0);")
+rep("wind.f.frequency.setTargetAtTime(500+k*500,n,2)}}","wind.f.frequency.setTargetAtTime(500+k*500,n,2)}if(rainL){const r=typeof isRain==='function'&&isRain()?WX.k*(WX.kind==='storm'?1.5:1):0;rainL.g.gain.setTargetAtTime(r*.035,n,1.2);rainH.g.gain.setTargetAtTime(r*.016,n,1.2)}}")
+# DALGA FİZİĞİ: büyük gemilerin dalgası tekneyi zıplatır ve yavaşlatır (waveRide)
+rep("    const px0=boat.x,py0=boat.y;","    waveRide(dt);const px0=boat.x,py0=boat.y;")
+# DENİZDE SÜRPRİZ GÖREVLER: iskeleye varınca tamamlanır; tekne çekerken hız düşer (v3_sea_rules.js)
+rep("function moor(i,silent){moored=i;","function moor(i,silent){moored=i;if(!silent)try{seaMoor(i)}catch(_){}")
+rep("const tv=thr*cap('motor')*(CH?1:hpK()),","const tv=thr*cap('motor')*(CH?1:hpK())*seaDrag(),")
+# YAĞMUR TARİFESİ: yağmurda yolcu işleri artar ve %15 fazla öder (rainJob)
+rep("  const pax=Math.random()<.6;let n,label,pay,lb;","  const pax=Math.random()<(!CH&&isRain()?.8:.6);let n,label,pay,lb;")
+rep("  pay=r5(pay*DF().pay);\n  const J=","  if(pax&&!CH&&isRain()){pay=r5(pay*1.15);label+=' · yağmur tarifesi';lb[4]=1}\n  pay=r5(pay*DF().pay);\n  const J=")
+rep("return s+(night?' · night fare':'')}","return s+(night?' · night fare':'')+(j.lb[4]?' · rain fare':'')}")
+rep("function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;","function buildNpcs(){const d=DF(),up=TPATH.slice().reverse();NPCS.length=0;keReset();seaReset();")
 rep("const PRIO={tanker:3,cruise:2,ferry:1};","const PRIO={tanker:3,cruise:2,ferry:1,guard:0,sail:0};")
 rep("if(n.type==='tanker'){if(n.s>n.r.len)n.s=0}","if(n.type==='tanker'||n.loop){if(n.s>n.r.len)n.s=n.loop?n.s-n.r.len:0}")
 rep("if(k===i)continue;const o=NPCS[k];if(o.x==null)continue;","if(k===i)continue;const o=NPCS[k];if(o.x==null||(n.type==='sail'&&o.type==='sail'))continue;")

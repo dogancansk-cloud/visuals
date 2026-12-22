@@ -63,19 +63,15 @@ function ledStep(day){if(!LED)return;const v=clamp((day-.58)/.15,0,1);LED.visibl
 
 /* tekneyi izleyen martılar: yol alırken kıçın arkasında süzülür, durunca yükselip uzaklaşır */
 const FG={l:[],k:0,snd:12};
-function buildFollowGulls(){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,-1,0,-4,.6,0,-.4, 0,0,0,.6,0,.4,-1,0,4],3));geo.computeVertexNormals();
-  const m=new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide}),bm=new THREE.MeshBasicMaterial({color:'#e9edf0'});
-  for(let i=0;i<4;i++){const o=new THREE.Group(),L=new THREE.Mesh(geo,m),R=new THREE.Mesh(geo,m),b=new THREE.Mesh(new THREE.ConeGeometry(.28,1.9,5),bm);R.scale.set(1,1,-1);b.rotation.z=-Math.PI/2;o.add(L,R,b);o.scale.setScalar(.42+i*.04);o.visible=false;scene.add(o);
-    FG.l.push({o,L,R,x:0,y:30,z:0,ph:i*1.9,h:0,init:false})}}
+function buildFollowGulls(){for(let i=0;i<5;i++)FG.l.push({x:0,y:30,z:0,ph:i*1.9,h:0,init:false})}
 function followGulls(dt,day){const want=moored<0&&!rp&&!PH.on&&Math.abs(boat.v)>12&&day<.8&&WFX.storm<.3&&!ECO?1:0;FG.k+=clamp(want-FG.k,-dt*.35,dt*.5);
   const k=FG.k;if(k>.85&&(FG.snd-=dt)<=0){FG.snd=11+Math.random()*14;try{SFX.gull()}catch(_){}}
-  FG.l.forEach((g,i)=>{const o=g.o;o.visible=k>.02;if(!o.visible){g.init=false;return}
+  FG.l.forEach((g,i)=>{if(k<=.02){g.init=false;return}
     if(!g.init){g.init=true;g.h=boat.a}
     // tekneye göre konum: dönüşlerde biraz geriden gelir, tekne yavaşlayınca yükselip yana açılır
     const da=((boat.a-g.h+Math.PI)%TAU+TAU)%TAU-Math.PI;g.h+=da*(1-Math.exp(-dt*(1.7-i*.25)));const ca=Math.cos(g.h),sa=Math.sin(g.h),out=1-k;
     const bk=6.5+i*3+Math.sin(time*.4+g.ph)*1.5,sw=Math.sin(time*.55+g.ph),sd=(sw*(3+i*1.2)+(i%2?2.2:-2.2))*(1+out*3),x=boat.x-ca*bk-sa*sd,z=boat.y-sa*bk+ca*sd,y=6.4+i*1.2+Math.sin(time*1.1+g.ph)*1+out*24;
-    o.position.set(x,y,z);o.rotation.set(sw*.25,-(g.h+Math.cos(time*.55+g.ph)*.22),0);o.scale.setScalar((.42+i*.04)*clamp(k*2.5,0,1));
-    const f=Math.sin(time*7.5+g.ph)*.5*(.55+.45*Math.sin(time*.8+g.ph*2));g.L.rotation.x=f;g.R.rotation.x=-f})}
+    gullPut(x,y+2.2,z,-(g.h+Math.cos(time*.55+g.ph)*.22),sw*.25,(.62+i*.04)*clamp(k*2.5,0,1),g.ph,.35)})}
 
 /* fotoğraf modu: oyun durur, arayüz gizlenir, kamera teknenin çevresinde serbestçe döner; kare kaydedilir ya da paylaşılır */
 const PH={on:false,yaw:0,pit:.3,dist:40,el:null,ptr:new Map(),pd:0};
