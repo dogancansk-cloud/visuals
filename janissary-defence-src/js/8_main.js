@@ -18,7 +18,7 @@ function renderTitle(tm){const c=CX;c.setTransform(1,0,0,1,0,0);c.drawImage(titl
  const L=m-lerp(330,440,wd),R=m+lerp(330,440,wd),I=k=>({i:(tm*.55+k)%1});
  at(c,L-92*s,596,0,c=>human(c,LOOK.yen2,I(.3)),2.1*s);at(c,L+100*s,602,0,c=>human(c,LOOK.yen,I(.6)),2.1*s);shd(c,L,628,80*s);at(c,L-4,630,0,c=>human(c,LOOK.aga,I(0)),4.1*s);
  c.save();c.translate(R+6,612);c.scale(-1,1);shd(c,0,4,110*s);c.scale(2.12*s,2.12*s);tepegoz(c,I(.2));c.restore();
- c.save();c.translate(R-128*s,624);c.scale(-2*s,2*s);karakon(c,I(.5));c.restore();
+ for(const[k,x,y,z,j]of[['zir',122,600,2.1,.7],['esk',-150,614,2.15,.4]]){c.save();c.translate(R+x*s,y);c.scale(-z*s,z*s);human(c,LOOK[k],I(j));c.restore()}
  // yazı
  const b=1+Math.sin(tm*1.6)*.006;c.save();c.translate(m,118);c.scale(b*s,b*s);
  at(c,0,86,0,c=>{for(const e of[-1,1])pth(c,`M${e*150} -20 L${e*252} -8 L${e*226} 14 L${e*250} 38 L${e*150} 28Z`,'#8f161d',5);pth(c,'M-190 -30 Q0 -46 190 -30 L190 30 Q0 14 -190 30Z','#d8262c',5);pth(c,'M-182 -22 Q0 -38 182 -22 M-182 21 Q0 5 182 21','',2.4,'#f3c23c');c.font='54px Lilita,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.letterSpacing='5px';c.lineWidth=11;c.strokeStyle=INK;c.strokeText('DEFENCE',2,-6);c.fillStyle='#fffaf0';c.fillText('DEFENCE',2,-6);c.letterSpacing='0px'});

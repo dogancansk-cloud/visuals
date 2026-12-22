@@ -29,10 +29,10 @@ const TX={
  t_can:['Şahi Topu','Great Bombard'],d_can:['Yavaş atar, topluluğa birden vurur.','Slow shots that hit whole groups.'],
  t_meh:['Mehter Kulesi','Mehter Tower'],d_meh:['Davul düşmanı yavaşlatır, zırhı aşar, yakındaki kuleleri güçlendirir.','Drums slow enemies, pierce armour and boost nearby towers.'],
  hero:['Basat Ağa','Basat Agha'],a1:['Kılıç Fırtınası','Sabre Storm'],a2:['Ok Yağmuru','Arrow Rain'],
- e_esk:['Eşkıya','Bandit'],i_esk:['Derbentte pusu kuran haydut.','A robber who haunts the pass.'],
- e_kurt:['Kurt','Wolf'],i_kurt:['Çok hızlı koşar. Yolunu kes.','Runs very fast. Block its way.'],
- e_zir:['Zırhlı Haydut','Armoured Raider'],i_zir:['Oklar zırhında seker. Mehter işe yarar.','Arrows glance off. Mehter drums work well.'],
- e_kar:['Karakoncolos','Karakoncolos'],i_kar:['Kara kışın yaratığı. Rahat bırakırsan yarası kapanır.','A beast of deep winter. Left alone, it heals.'],
- e_gul:['Gulyabani','Gulyabani'],i_gul:['Yavaş ama çok dayanıklı. Geçerse 3 can götürür.','Slow but very tough. Costs 3 lives if it gets through.'],
- e_tep:['Tepegöz','Tepegöz'],i_tep:['Derisine ok az işler. Yeri dövünce kuleler durur.','Arrows barely hurt it. Its slam stops towers.']};
+ e_esk:['Kara Eşkıya','Black Bandit'],i_esk:['Derbentte pusu kuran haydut.','A robber who haunts the pass.'],
+ e_atl:['Kara Atlı','Black Rider'],i_atl:['Dörtnala gelir. Yolunu kes.','Comes at full gallop. Block the road.'],
+ e_zir:['Kara Zırhlı','Black Armour'],i_zir:['Oklar zırhında seker. Mehter işe yarar.','Arrows glance off. Mehter drums work well.'],
+ e_ota:['Kara Otacı','Black Healer'],i_ota:['Yanındakileri iyileştirir. Önce onu indir.','Heals those around him. Take him down first.'],
+ e_peh:['Kara Pehlivan','Black Champion'],i_peh:['Yavaş ama çok dayanıklı. Geçerse 3 can götürür.','Slow but very tough. Costs 3 lives if he gets through.'],
+ e_tep:['Tepegöz','Tepegöz'],i_tep:['Çetenin devi. Yeri dövünce en yakın kule durur.','The gang\'s giant. His slam stops the nearest tower.']};
 const T=(k,v)=>{let s=(TX[k]||[k,k])[LANG==='tr'?0:1];if(v)for(const i in v)s=s.replace('{'+i+'}',v[i]);return s};

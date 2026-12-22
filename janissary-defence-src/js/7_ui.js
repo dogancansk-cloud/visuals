@@ -11,7 +11,7 @@ const SVG={
  ok:'<svg viewBox="0 0 32 32"><path d="M6 17l7 7L27 8" fill="none" stroke="#2b1710" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 17l7 7L27 8" fill="none" stroke="#6fdc5c" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',SVG[e.dataset.i]));
 function icon(cv,w,h,ox,oy,s,fn){const r=Math.min(3,Math.max(2,devicePixelRatio||1));cv.width=w*r;cv.height=h*r;const c=cv.getContext('2d');c.setTransform(r*s,0,0,r*s,ox*r,oy*r);fn(c)}
-const headOf={esk:[0,-50,1.12],zir:[1,-52,1.05],kar:[4,-57,.8],gul:[6,-86,.74],tep:[6,-126,.52],kurt:[18,-34,.95]};
+const headOf={esk:[0,-50,1.12],zir:[-2,-53,.98],ota:[0,-50,1.05],peh:[3,-96,.86],tep:[6,-126,.52],atl:[8,-58,.62]};
 function headIcon(cv,k,d){const a=headOf[k];icon(cv,d,d,d/2-a[0]*a[2]*d/36,d/2-a[1]*a[2]*d/36,a[2]*d/36,c=>FN[k](c,{i:0}))}
 function icons(){icon($('hp'),64,64,31,86,1.12,c=>human(c,LOOK.aga,{i:0}));
  icon($('i1'),56,56,28,28,1,c=>{for(let i=0;i<3;i++){c.lineWidth=7;c.lineCap='round';c.strokeStyle=INK;c.beginPath();c.arc(0,0,20,i*2.09,i*2.09+1.35);c.stroke();c.lineWidth=3.6;c.strokeStyle='#fffaf0';c.stroke()}at(c,-9,13,.55,c=>WP.kilic(c),.86)});

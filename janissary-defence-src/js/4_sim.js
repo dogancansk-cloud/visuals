@@ -1,10 +1,10 @@
 // ---- oyun kuralları (çizimden bağımsız, sabit adım) ----
 const EN={
  esk:{hp:48,v:46,ar:0,d:[3,5],cd:1.1,g:7,l:1,r:11,h:58},
- kurt:{hp:34,v:94,ar:0,d:[2,4],cd:.8,g:5,l:1,r:12,h:40},
+ atl:{hp:38,v:92,ar:0,d:[3,5],cd:.85,g:5,l:1,r:16,h:80},
  zir:{hp:115,v:37,ar:.55,d:[6,10],cd:1.3,g:13,l:1,r:13,h:64},
- kar:{hp:170,v:44,ar:0,d:[8,13],cd:1.2,g:17,l:1,r:16,h:78,regen:9},
- gul:{hp:560,v:27,ar:.15,d:[18,28],cd:1.9,g:40,l:3,r:20,h:112},
+ ota:{hp:130,v:42,ar:0,d:[5,8],cd:1.3,g:17,l:1,r:13,h:66,heal:10},
+ peh:{hp:560,v:27,ar:.15,d:[18,28],cd:1.9,g:40,l:3,r:20,h:116},
  tep:{hp:2150,v:20,ar:.4,d:[42,60],cd:2.4,g:0,l:20,r:38,h:172,boss:1}};
 const TOW={
  arch:{cost:[70,110,170],rng:[172,190,212],dmg:[[5,8],[8,12],[13,19]],cd:[.85,.72,.58]},
@@ -16,14 +16,14 @@ const AB={a1:{cd:16,r:92,d:[55,80]},a2:{cd:34,r:84,n:26,d:[10,15]}};
 const WAVES=[
  [['esk',8,1.4]],
  [['esk',13,.95]],
- [['kurt',9,.8],['esk',10,1,5]],
+ [['atl',9,.8],['esk',10,1,5]],
  [['esk',13,.85],['zir',5,2.2,3]],
- [['kurt',18,.5],['zir',7,1.8,3]],
- [['kar',7,2.4],['esk',17,.7,2]],
- [['zir',14,1.2],['kurt',15,.5,7]],
- [['gul',2,8,1],['kar',9,1.7,3],['esk',17,.65,6]],
- [['gul',3,7],['zir',13,1.2,2],['kurt',22,.42,12]],
- [['esk',16,.7],['kar',8,1.7,3],['tep',1,1,9],['zir',9,1.6,15],['gul',2,6,22],['kurt',14,.5,34]]];
+ [['atl',18,.5],['zir',7,1.8,3]],
+ [['ota',7,2.4],['esk',17,.7,2]],
+ [['zir',14,1.2],['atl',15,.5,7]],
+ [['peh',2,8,1],['ota',9,1.7,3],['esk',17,.65,6]],
+ [['peh',3,7],['zir',13,1.2,2],['atl',22,.42,12]],
+ [['esk',16,.7],['ota',8,1.7,3],['tep',1,1,9],['zir',9,1.6,15],['peh',2,6,22],['atl',14,.5,34]]];
 const NEXT=28,YR=.72;
 const inR=(dx,dy,r)=>dx*dx+(dy*dy)/(YR*YR)<r*r;
 let G=null;
@@ -68,12 +68,12 @@ function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
  if(g.next===-2&&!g.sp.length)g.next=NEXT;else if(g.next>0){g.next-=dt;if(g.next<=0)callWave(false);else if(!g.en.length&&g.next>12)g.next-=dt*2}
  for(const k in g.cd)if(g.cd[k]>0)g.cd[k]=Math.max(0,g.cd[k]-dt);
  // düşmanlar
- for(const e of g.en){if(e.dead)continue;e.hit-=dt;e.calm+=dt;if(e.slow>0)e.slow-=dt;else e.sf=0;if(e.b.regen&&e.calm>2.2&&e.hp<e.mx){e.hp=Math.min(e.mx,e.hp+e.b.regen*dt);if(Math.random()<dt*2.5)fx('heal',e.x+rnd(-10,10),e.y-40,.8,{})}
-  if(e.at>=0){e.at+=dt/(e.b.boss?1.1:.55);const hitAt=e.b.boss?.62:.55;if(e.at>=hitAt&&!e.done){e.done=1;if(e.slamming)slam(e);else{const s=e.bl.find(s=>s.lock);if(s){hitMan(s,rnd(...e.b.d),s.hero?.1:TOW.barr.ar[s.tw.l-1]);fx('hit',s.x,s.y-26,.2,{});ev(e.k==='kurt'||e.k==='kar'?'bite':'thud');if(e.b.boss)for(const o of e.bl.slice())if(o!==s&&o.lock)hitMan(o,rnd(...e.b.d)*.5)}}}if(e.at>=1){e.at=-1;e.slamming=0}continue}
+ for(const e of g.en){if(e.dead)continue;e.hit-=dt;e.calm+=dt;if(e.slow>0)e.slow-=dt;else e.sf=0;if(e.b.heal&&(e.ht=(e.ht==null?2:e.ht)-dt)<=0){let n=0;for(const o of g.en)if(!o.dead&&!o.b.boss&&o.hp<o.mx&&!(o.hl>g.t)&&inR(o.x-e.x,o.y-e.y,80)){o.hl=g.t+3.5;o.hp=Math.min(o.mx,o.hp+e.b.heal);fx('heal',o.x+rnd(-6,6),o.y-o.b.h*.6,.8,{});n++}e.ht=n?3.8:.5;if(n)fx('hring',e.x,e.y,.5,{r:80})}
+  if(e.at>=0){e.at+=dt/(e.b.boss?1.1:.55);const hitAt=e.b.boss?.62:.55;if(e.at>=hitAt&&!e.done){e.done=1;if(e.slamming)slam(e);else{const s=e.bl.find(s=>s.lock);if(s){hitMan(s,rnd(...e.b.d),s.hero?.1:TOW.barr.ar[s.tw.l-1]);fx('hit',s.x,s.y-26,.2,{});ev(e.k==='esk'||e.k==='atl'?'clang':'thud');if(e.b.boss)for(const o of e.bl.slice())if(o!==s&&o.lock)hitMan(o,rnd(...e.b.d)*.5)}}}if(e.at>=1){e.at=-1;e.slamming=0}continue}
   e.cd-=dt;if(e.b.boss&&e.d>D0+90){e.slam-=dt;if(e.slam<=0){e.slam=8.5;e.at=0;e.done=0;e.slamming=1;continue}}
   const f=e.bl.find(s=>s.lock);if(f){e.face=f.x>=e.x?1:-1;if(e.cd<=0){e.at=0;e.done=0;e.cd=e.b.cd*rnd(.9,1.1)}continue}
   if(e.bl.some(s=>hyp(s.x-e.x,s.y-e.y)<46)&&!e.b.boss)continue;
-  const v=e.v*(1-e.sf);e.d+=v*dt;const ox=e.x;pathAt(e.d,e.off*(e.d>PLEN-90?Math.max(0,(PLEN-e.d)/90):1),e);if(Math.abs(e.tx)>.15)e.face=e.tx>0?1:-1;e.ph=(e.ph+v*dt/(e.k==='kurt'?62:e.b.boss?74:e.k==='gul'?48:42))%1;
+  const v=e.v*(1-e.sf);e.d+=v*dt;const ox=e.x;pathAt(e.d,e.off*(e.d>PLEN-90?Math.max(0,(PLEN-e.d)/90):1),e);if(Math.abs(e.tx)>.15)e.face=e.tx>0?1:-1;e.ph=(e.ph+v*dt/(e.k==='atl'?66:e.b.boss?74:e.k==='peh'?50:42))%1;
   if(e.d>=PLEN-3){e.dead=e.gone=1;for(const s of e.bl)s.tg=null;e.bl=[];g.lives=Math.max(0,g.lives-e.b.l);g.shake=.35;fx('leak',e.x,e.y-60,1,{s:'-'+e.b.l});ev('leak');if(g.lives<=0){g.over='lose';ev('lose');return}}}
  g.en=g.en.filter(e=>!e.dead);
  // kahraman
