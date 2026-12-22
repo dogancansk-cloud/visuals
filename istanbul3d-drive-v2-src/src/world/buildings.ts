@@ -7,7 +7,7 @@ import BWorker from './buildings.worker.ts?worker';
 
 export interface ChunkInfo { ci: number; cx: number; cz: number }
 const blank = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1); blank.needsUpdate = true;
-const HUE = [0.0, 0.55, 0.0, 0.45, 0.4, 0.55, 0.3, 0.15, 0.35, 0.1, 0.45]; // katman başına dokunun kendi renginin payı (0 = yalnız bina rengi)
+const HUE = [0.0, 0.2, 0.0, 0.32, 0.32, 0.4, 0.1, 0.12, 0.35, 0.1, 0.45]; // katman başına dokunun kendi renginin payı (0 = yalnız bina rengi)
 export const facadeUniforms = {
   uNight: { value: 0 }, uWet: { value: 0 }, uTex: { value: 0 }, uSignDir: { value: 1 },
   tSign: { value: null as THREE.Texture | null },
@@ -49,6 +49,7 @@ vec3 facade(vec3 tint){
     if (kind < 0.5 && li >= 6 && li <= 7) {                              // kiremit çatılar: sıra çizgileri uzaktan da okunur
       float pr = length(fwidth(vUv2));
       col = mix(tint * max(0.0, mix(1.0, lumi(tx) / ml, 1.3)), tx * (lumi(tint) / ml), uHue[li] * 0.6);
+      col = mix(vec3(lumi(col)), col, 0.74);                              // akşam ışığında turuncuya patlamasın: mat kiremit
       float rows = fract(vUv2.y / 0.36);
       col *= 1.0 - 0.22 * smoothstep(0.72, 0.98, rows) * (1.0 - smoothstep(0.06, 0.25, pr));
     }
@@ -59,7 +60,7 @@ vec3 facade(vec3 tint){
   }
   // ---- pencereler: ~3,2 m katlar, ~3 m gözler, her duvar kenarına ortalanmış ----
   float seed = floor(vWf.y * 10.0 + 0.5) / 10.0, u = vUv2.x, v = vUv2.y, wh = vWb.x, el = vWb.y, st = vWb.w;
-  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = mod(floor(st / 8.0), 2.0) >= 1.0, wood = st >= 16.0;
+  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = mod(floor(st / 8.0), 2.0) >= 1.0, wood = mod(floor(st / 16.0), 2.0) >= 1.0, tower = st >= 32.0;
   float fh = 3.2 * (0.95 + 0.1 * h1(seed * 17.0));
   float bw0 = (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29.0));
   float nb = max(1.0, floor(el / bw0 + 0.3)), bw = el / nb;
@@ -76,6 +77,14 @@ vec3 facade(vec3 tint){
   if (v < 0.0) return col * (0.74 + 0.07 * step(0.5, fract(v / 0.9)) * nearF);  // yokuşta zemin kat çizgisinin altı: taş kaide
   if (wood) col *= 1.0 - 0.13 * mix(0.45, step(fract(v / 0.17), 0.14), nearF);    // ahşap ev: yatay kaplama tahtaları
   if (wh < 4.0 || bw < 1.6) return col;
+  if (tower) {                                                           // ofis kulesi: kat boyu cam, ince kayıtlar, kat döşemesi bantları
+    float mw = el / max(1.0, floor(el / 1.5 + 0.5)), mx = fract(u / mw) * mw, my = fy * fh, k = h1(floor(u / mw) * 3.1 + f * 7.7 + seed);
+    vec3 gl = mix(vec3(0.05, 0.075, 0.10), vec3(0.22, 0.29, 0.37), 0.25 + 0.5 * fract(k * 7.0) * nearF + 0.25 * clamp(v / wh, 0.0, 1.0));
+    float pane = boxm(my, 0.62, fh - 0.06, pe) * boxm(mx, 0.05, mw - 0.05, pe); if (v > wh - 1.2) pane = 0.0;
+    vec3 tc = mix(col * 0.9, gl, pane), ta = mix(col * 0.9, vec3(0.15, 0.20, 0.26), 0.74);
+    if (uNight > 0.01) gEmis += vec3(1.0, 0.86, 0.66) * 0.55 * step(k, 0.34) * pane * uNight * (1.0 - fade * 0.6);
+    return mix(tc, ta, smoothstep(0.3, 0.9, px));
+  }
   vec3 c = col;
   float style = h1(seed * 61.0);                                         // duvar başına cephe tarzı
   if (h1(seed * 91.0) < 0.3 && el > 5.0) c *= 1.0 - 0.38 * boxm(u, 0.24, 0.33, pe) * nearF; // yağmur borusu

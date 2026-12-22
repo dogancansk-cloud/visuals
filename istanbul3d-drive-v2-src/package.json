@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && rm -rf ../istanbul3d-drive-v2/assets ../istanbul3d-drive-v2/index.html && vite build"
   },
   "devDependencies": {
+    "polygon-clipping": "^0.15.7",
     "typescript": "^5.6.0",
     "vite": "^7.0.0",
     "@types/three": "^0.170.0"

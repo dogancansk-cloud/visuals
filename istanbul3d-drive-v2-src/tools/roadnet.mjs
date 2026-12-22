@@ -336,5 +336,5 @@ export function buildRoadNetwork({ world, V2M, file, bbox, log, oldPts = [], fra
   // OSM'de de çıkmaz olan (ya da harita kenarında kesilen) yol uçları: denetimde "kopuk" sayılmaz
   const deadEnds = []; { const deg = new Map(), k = (p) => `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`; for (const r of P) for (const p of r.pts) deg.set(k(p), (deg.get(k(p)) || 0) + 1);
     for (const r of P) { if (!r.deadXZ) continue; [r.pts[0], r.pts[r.pts.length - 1]].forEach((p, e) => { const q = r.deadXZ[e]; if (q && deg.get(k(p)) === 1 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05) deadEnds.push([p[0], p[1]]); }); } }
-  return { side, isSea, bridge, base: 0, deadEnds };
+  return { side, isSea, bridge, base: 0, deadEnds, fx };
 }

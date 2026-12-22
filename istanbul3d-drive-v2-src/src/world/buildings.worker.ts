@@ -143,6 +143,32 @@ function fittedRoof(b: B, polys: Poly[], hp: number[], kind: number, top: number
     }
   }
 }
+/** saçak taşması: çatı düzlemleri dış duvardan d kadar dışarı uzar (altı ve alın tahtası dahil) */
+function overhang(b: B, polys: Poly[], hp: number[], kind: number, top: number, color: number[], wall: number[], d: number, fascia: boolean) {
+  const [cx, cz, ang, L, W, rh] = hp, ux = Math.cos(ang), uz = Math.sin(ang), vx = -uz, vz = ux, P = roofPlanes(kind, L, W, rh);
+  const toW = (s: number, t: number, y: number) => [cx + ux * s + vx * t, y, cz + uz * s + vz * t], hr = (q: number[]) => { let m = 1e9; for (const pl of P) m = Math.min(m, pv(pl, q[0], q[1])); return m; };
+  const soff = mix(wall, WHITE, 0.25), fc = mul(color, 0.62);
+  for (const poly of polys) {
+    let r: number[][] = []; for (let i = 0; i < poly[0].length; i += 2) { const x = poly[0][i] - cx, z = poly[0][i + 1] - cz; r.push([x * ux + z * uz, x * vx + z * vz]); }
+    r = r.filter((q, i) => { const p = r[(i + r.length - 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.08; }); const n = r.length; if (n < 3) continue;
+    const sg = area2(r) > 0 ? 1 : -1, N = r.map((q, i) => { const c = r[(i + 1) % n], l = Math.hypot(c[0] - q[0], c[1] - q[1]); return [(sg * (c[1] - q[1])) / l, (-sg * (c[0] - q[0])) / l]; });
+    const out = r.map((q, i) => { const a = N[(i + n - 1) % n], c = N[i], k = 1 + a[0] * c[0] + a[1] * c[1]; if (k < 0.35) return [q[0] + c[0] * d, q[1] + c[1] * d]; return [q[0] + ((a[0] + c[0]) / k) * d, q[1] + ((a[1] + c[1]) / k) * d]; });
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = r[i], c = r[j], A = out[i], C = out[j], el = Math.hypot(c[0] - a[0], c[1] - a[1]); if (el < 0.6) continue;
+      const ts = [0, 1]; for (let p = 0; p < P.length; p++) for (let q = p + 1; q < P.length; q++) { const f0 = pv(P[p], a[0], a[1]) - pv(P[q], a[0], a[1]), f1 = pv(P[p], c[0], c[1]) - pv(P[q], c[0], c[1]); if (f0 * f1 < 0) { const t = f0 / (f0 - f1), q0 = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]; if (Math.abs(pv(P[p], q0[0], q0[1]) - hr(q0)) < 0.02) ts.push(t); } }
+      ts.sort((x, y) => x - y);
+      const li = (p: number[], q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      for (let k = 0; k + 1 < ts.length; k++) {
+        if (ts[k + 1] - ts[k] < 1e-3) continue; const p0 = li(a, c, ts[k]), p1 = li(a, c, ts[k + 1]), q0 = li(A, C, ts[k]), q1 = li(A, C, ts[k + 1]);
+        const h0 = Math.max(0, hr(p0)), h1 = Math.max(0, hr(p1)), g0 = Math.max(h0 - 0.4, Math.min(h0 + 0.05, hr(q0))), g1 = Math.max(h1 - 0.4, Math.min(h1 + 0.05, hr(q1)));
+        const I0 = toW(p0[0], p0[1], top + h0 + 0.03), I1 = toW(p1[0], p1[1], top + h1 + 0.03), O0 = toW(q0[0], q0[1], top + g0 + 0.03), O1 = toW(q1[0], q1[1], top + g1 + 0.03), u0 = ts[k] * el, u1 = ts[k + 1] * el;
+        face(b, I0, I1, O1, O0, [0, 1, 0], color, 0, [[u0, 0], [u1, 0], [u1, -d], [u0, -d]]);
+        const dn = (q: number[]) => [q[0], q[1] - 0.13, q[2]]; face(b, dn(I0), dn(I1), dn(O1), dn(O0), [0, -1, 0], soff);
+        if (fascia) { const m = N[i]; face(b, dn(O0), dn(O1), O1, O0, [ux * m[0] + vx * m[1], 0, uz * m[0] + vz * m[1]], fc); }
+      }
+    }
+  }
+}
 function bandRoof(b: B, outer: Poly[], inset: Poly[], top: number, rh: number, color: number[], flat: number[]) {
   // bant: dış çizgiden içteki halkaya eğim, üstü düz (avlulu / L biçimli bloklar)
   const key = (x: number, z: number) => `${Math.round(x * 10)},${Math.round(z * 10)}`;
@@ -167,17 +193,21 @@ function simplify(r: Ring, tol: number): Ring {
 }
 
 // ---------- renkler (eski haritanın "Varşova ışığı" paleti) ----------
-const WALLC = ['#f0d9a0', '#e6bf74', '#f2e4c4', '#dcbc8a', '#ebc4a8', '#e8b48e', '#efd690', '#f3dcb4', '#e2c7a6', '#e9a98c'];
-const ROOFC = ['#b85a3c', '#a94a34', '#c8683e', '#9a4a36', '#c47458', '#cf8a6c', '#b9705a', '#8e4c3a'];
-const FLATC = ['#e4e0d8', '#d2cfca', '#d8ccb6', '#c8c3ba'];
-const RESC = ['#f0e2c4', '#ddd6cc', '#f3ede0', '#e8d3a4', '#ecd8bc', '#d6cfc4', '#efcfb4', '#d4dccc', '#f0d890', '#b8553a', '#a84c36'];
-const RESP = [0.11, 0.11, 0.11, 0.1, 0.1, 0.08, 0.06, 0.05, 0.04, 0.12, 0.12];
+const WALLC = ['#e8dcc2', '#ddceb0', '#efe8d9', '#d6c7ab', '#e2d1bf', '#d9c4ad', '#e7dcbc', '#ebe1ce', '#d8cbb7', '#d8bfaa'];
+const ROOFC = ['#a0674f', '#935c47', '#aa7257', '#885847', '#a3765f', '#ae8169', '#98705d', '#7c5546'];
+const FLATC = ['#b8b4ab', '#a8a59e', '#b2a997', '#9d9991'];
+const RESC = ['#ebe1cc', '#dbd6cc', '#efebe1', '#e4d8b8', '#e7d9c3', '#d2cdc3', '#e4ccb9', '#d1d7ca', '#e6d9aa', '#c98f74', '#b57b64'];
+const RESP = [0.15, 0.14, 0.15, 0.11, 0.12, 0.1, 0.08, 0.05, 0.05, 0.03, 0.02];
 // semt paletleri: Balat'ın renkli evleri, eski ahşap evler, Beyoğlu apartmanları
-const BALATC = ['#e59aa6', '#6fbab2', '#f0c95a', '#6f9fd0', '#9cc487', '#e89a62', '#b9a0d8', '#cf6a5a', '#f2e6c8', '#7fb0c8', '#d98c8c', '#a8c66a'];
+const BALATC = ['#dca6a8', '#8fbdb4', '#e6ce8a', '#94b2cc', '#adc4a0', '#dfae88', '#c0b0cc', '#c48476', '#efe4ca', '#9fbcc8', '#d3a19c', '#b8c594'];
 const WOODC = ['#6b4a35', '#8a7560', '#a8875a', '#7d4a3a', '#5a4a40', '#93826c', '#b89a6a', '#4f5a52'];
 const BEYC = ['#e8dcc6', '#d9cdb8', '#cfc8bc', '#e6cfc0', '#c9cdd2', '#e9e2d0', '#d8c0a8', '#bfc4b8', '#e2b9a6'];
 const GALC = ['#8c7c6a', '#a3907a', '#7a6e62', '#c4aa82', '#d6bd94', '#b59b7a', '#c86a40', '#9a8672'];
 const METALC = ['#7d828c', '#6f7a80', '#8a8a90', '#5f6b70'];
+// okul, hastane, resmî yapı; sanayi; ofis kuleleri
+const CIVIC = ['#e6dcc4', '#e3d3a8', '#ded6c8', '#e9e2d2', '#d9c9a9', '#e2cdb6'];
+const INDUS = ['#cfccc4', '#bfc3c4', '#d6cfbf', '#b8b4ab'];
+const TOWER = ['#c9ccd0', '#b9bfc6', '#d6d3cc', '#a9b0b6', '#c4beb4'];
 const AWNING = ['#b8402f', '#2f6a4a', '#2f5f8f', '#d0752b', '#7d3a5e', '#c9a32a', '#3a7d7d', '#9c4f2e'].map(hex);
 const mul = (c: number[], k: number) => c.map((v) => Math.min(1, v * k));
 const mix = (a: number[], c: number[], t: number) => a.map((v, i) => v * (1 - t) + c[i] * t);
@@ -311,11 +341,13 @@ function buildChunk(ci: number, lod: number) {
     const old = lz > LOOK.oldZ, core = Math.hypot(lx - LOOK.sa[0], lz - LOOK.sa[1]) < 900, gal = Math.hypot(lx - LOOK.gk[0], lz - LOOK.gk[1]) < 750;
     let kind = o.k || (o.hip ? 1 : 0);
     const modern = kind === 4 || h >= 19 || (kind === 0 && h >= 12), r = hs(bi * 2.3);
-    let wl = modern ? 2 : old ? (r < 0.06 && h < 12 ? 1 : r < 0.12 ? 4 : r < 0.17 ? 5 : 0) : (r < 0.45 ? 3 : r < 0.6 ? 5 : 0);
+    let wl = modern ? 2 : old ? (r < 0.06 && h < 12 ? 1 : r < 0.11 ? 4 : r < 0.14 ? 5 : 0) : (r < 0.2 ? 3 : r < 0.26 ? 5 : 0);
+    const use = (o.fl >> 4) & 7; // 0 bilinmiyor · 1 apartman · 2 iş yeri, otel, ofis · 3 okul, hastane, resmî · 4 sanayi · 5 tarihî sivil
+    const noShop = (o.fl & 4) !== 0; // yanında işlek sokak yok
     let rl = g ? 7 : 6, metalRoof = g;
-    const resi = !core && h >= 11 && wl !== 4 && wl !== 5;
+    const resi = use === 1 || (use === 0 && !core && h >= 11 && wl !== 4 && wl !== 5);
     const st = (resi ? 8 : 0) + (resi && hs(bi * 4.1) < 0.55 ? 1 : 0) + (resi && hs(bi * 5.9) < 0.3 ? 2 : 0) + (h >= 6 && hs(bi * 6.7) < (resi ? 0.6 : old ? 0.3 : 0.5) ? 4 : 0);
-    let wall = jitter(WALLC[(o.w + bi) % WALLC.length], bi, 0.7);
+    let wall = jitter(WALLC[(o.w + bi) % WALLC.length], bi, 0.7); const stp = modern && !old && !gal && h >= 28 && !(ZONES.length && zoneOf(lx, lz)) && (use === 2 || (h >= 46 && hs(bi * 31.7) < 0.55)); // cam cepheli ofis kulesi
     if (resi) {
       let q = hs(bi * 8.3), k = 0; while (k < RESC.length - 1 && q > RESP[k]) { q -= RESP[k]; k++; }
       wall = jitter(RESC[k], bi, 0.5);
@@ -332,11 +364,15 @@ function buildChunk(ci: number, lod: number) {
     else if ((zn === 'suleymaniye' || zn === 'zeyrek' || zn === 'kumkapi') && h < 14 && kind !== 4 && hs(bi * 15.1) < 0.7) { wood = true; wall = jitter(WOODC[Math.floor(hs(bi * 14.3) * WOODC.length)], bi, 0.7); wl = 0; stZ = 8 + 16 + (hs(bi * 5.9) < 0.7 ? 2 : 0) + (hs(bi * 6.7) < 0.15 ? 4 : 0); }
     else if (zn === 'han' && !modern) { wl = [3, 4, 5, 3][Math.floor(hs(bi * 13.1) * 4)]; wall = jitter(GALC[Math.floor(hs(bi * 11.3) * GALC.length)], bi, 0.5); stZ = hs(bi * 6.7) < 0.78 && h >= 6 ? 4 : 0; }
     else if ((zn === 'beyoglu' || zn === 'cihangir') && !modern && h >= 9) { wall = jitter(BEYC[Math.floor(hs(bi * 14.3) * BEYC.length)], bi, 0.5); if (wl === 3 || wl === 5) wl = 0; stZ = 8 + (hs(bi * 4.1) < 0.72 ? 1 : 0) + (hs(bi * 5.9) < 0.45 ? 2 : 0) + (hs(bi * 6.7) < 0.62 ? 4 : 0); }
-    let roof = metalRoof ? jitter(METALC[bi % METALC.length], bi + 11, 0.6) : jitter(ROOFC[(o.r + bi) % ROOFC.length], bi + 7, 1.4);
+    if (use === 3) { wall = jitter(CIVIC[Math.floor(hs(bi * 14.3) * CIVIC.length)], bi, 0.5); wl = modern ? 2 : 0; stZ = 0; if (o.hip && h < 19 && kind === 4 && hs(bi * 3.1) < 0.7) { kind = 1; rl = 6; metalRoof = false; } }
+    else if (use === 4) { wall = jitter(INDUS[Math.floor(hs(bi * 14.3) * INDUS.length)], bi, 0.4); wl = 2; stZ = 0; if (kind >= 1 && kind <= 3) { kind = 2; metalRoof = true; rl = 7; } }
+    else if (use === 5) { wall = jitter(GALC[4 + Math.floor(hs(bi * 11.3) * 2)], bi, 0.5); wl = hs(bi * 13.1) < 0.5 ? 4 : 3; stZ = 0; }
+    if (stp) { wall = jitter(TOWER[Math.floor(hs(bi * 14.3) * TOWER.length)], bi, 0.4); wl = 2; stZ = 32; kind = 4; rl = 2; }
+    let roof = metalRoof ? jitter(METALC[bi % METALC.length], bi + 11, 0.6) : jitter(ROOFC[(o.r + bi) % ROOFC.length], bi + 7, 1.0);
     if (!metalRoof && hs(bi * 12.7) < 0.14) roof = mix(roof, hex('#9a8a80'), 0.3);
     const fc = jitter(FLATC[o.r % FLATC.length], bi + 3, 0.6);
     // gölgelendiriciye giden tarz: cumba her zaman geometri; balkon yakında (lod 0) geometri, uzakta koyu bant
-    const full = stZ >= 0 ? stZ : st, shaderSt = lod === 0 ? full & ~3 : full & ~2;
+    const full = (stZ >= 0 ? stZ : st) & (noShop ? ~4 : ~0), shaderSt = lod === 0 ? full & ~3 : full & ~2;
     // yokuş: zemin kat çizgisi binanın en yüksek zemin noktasına oturur; aşağıda kalan kısım taş kaide olur (dükkânlar toprağa gömülmez)
     let gmax = -1e9; for (let i = 0; i < ext.length; i += 2) gmax = Math.max(gmax, gh(ext[i], ext[i + 1]));
     let shift = GH ? Math.max(0, Math.min(gmax - o.base, h - 3.4, 6)) : 0; if (shift < 0.3) shift = 0;
@@ -350,7 +386,7 @@ function buildChunk(ci: number, lod: number) {
     }
     for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall));
     if (o.hip && (kind === 1 || kind === 2 || kind === 3)) {
-      fittedRoof(b, o.p, o.hip, kind, o.eave, roof, mul(roof, 0.8), wall);
+      fittedRoof(b, o.p, o.hip, kind, o.eave, roof, mul(roof, 0.8), wall); overhang(b, o.p, o.hip, kind, o.eave, roof, wall, h < 5 ? 0.28 : 0.45, lod === 0);
       { // bacalar: çatı yüzeyine oturur
         const [hcx, hcz, ang, L, W, rh] = o.hip, P = roofPlanes(kind, L, W, rh), ux = Math.cos(ang), uz = Math.sin(ang), n = L * W > 60 ? (hs(bi * 3.3) < 0.45 ? 2 : 1) : hs(bi * 3.3) < 0.6 ? 1 : 0;
         for (let q = 0; q < n; q++) {

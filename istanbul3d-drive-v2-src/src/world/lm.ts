@@ -12,12 +12,43 @@ function floodlit(k: number) {
   return mat;
 }
 
+/** Bizans suru: kesme taş sıraları, her ~2,7 m'de kırmızı tuğla kuşak, taş taş renk farkı, tabanda yosun/kir. Gündüz ışık alır, gece projektörle ışır. */
+function masonry() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = nightU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMw = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uNight; varying vec3 vMw;
+float mh(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float mn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mh(i), mh(i + vec2(1.0, 0.0)), f.x), mix(mh(i + vec2(0.0, 1.0)), mh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 wn = normalize(cross(dFdx(vMw), dFdy(vMw))); float px = max(length(fwidth(vMw)), 1e-4), nearK = 1.0 - smoothstep(0.10, 0.34, px), midK = 1.0 - smoothstep(0.35, 1.3, px);
+  if (abs(wn.y) < 0.6) {
+    vec2 t = normalize(vec2(-wn.z, wn.x)); if (abs(t.x) > abs(t.y) ? t.x < 0.0 : t.y < 0.0) t = -t; float s = dot(vMw.xz, t), y = vMw.y;
+    float per = 2.7, band = fract(y / per) * per, isB = step(per - 0.62, band) * step(0.6, vColor.r); // tuğla kuşak (koyu işaretli duvarlarda yok: Topkapı)
+    float rowH = isB > 0.5 ? 0.124 : 0.416, row = floor(y / rowH), w = isB > 0.5 ? 0.42 : 0.74, off = fract(row * 0.5) * w + mh(vec2(row, 3.0)) * 0.12; vec2 cell = vec2(floor((s + off) / w), row);
+    float r = mh(cell); vec3 st = mix(vec3(0.80, 0.74, 0.62), vec3(0.62, 0.57, 0.49), r); if (r > 0.93 && vColor.r > 0.6) st = vec3(0.60, 0.40, 0.31); // yer yer tuğla yama
+    vec3 br = mix(vec3(0.62, 0.36, 0.27), vec3(0.50, 0.29, 0.22), r);
+    vec2 g = vec2(fract((s + off) / w) * w, fract(y / rowH) * rowH); float jw = isB > 0.5 ? 0.022 : 0.032, jt = max(step(g.x, jw), step(g.y, jw));
+    vec3 far = mix(vec3(0.71, 0.655, 0.555), vec3(0.56, 0.35, 0.27), isB), c = mix(far, isB > 0.5 ? br : st, midK); c = mix(c, vec3(0.70, 0.65, 0.56), jt * 0.55 * nearK);
+    c = mix(mix(vec3(0.68, 0.60, 0.50), c, 0.35), c, 1.0 - smoothstep(0.9, 2.6, px)); // uzakta kuşaklar titremesin
+    float big = mn(vec2(s * 0.16, y * 0.22)), sm = mn(vec2(s * 0.9, y * 0.35)); c *= 0.80 + 0.30 * big + 0.10 * sm; c = mix(c, c * vec3(0.74, 0.80, 0.62), smoothstep(0.62, 0.9, big) * 0.55);
+    diffuseColor.rgb = c * c * (0.55 + 0.45 * dot(diffuseColor.rgb, vec3(0.333)) / 0.42);
+  } else { float n = mn(vMw.xz * 0.35); diffuseColor.rgb = mix(vec3(0.36, 0.32, 0.24), vec3(0.22, 0.25, 0.13), smoothstep(0.45, 0.8, n)); } }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float up = abs(dot(normal, viewMatrix[1].xyz)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.68, 0.36) * (0.26 * (1.0 - 0.6 * up)) * uNight; }`);
+  };
+  mat.customProgramCacheKey = () => 'lmmason1';
+  return mat;
+}
+
 interface Tile { i: number; j: number; x: number; z: number; mesh: THREE.Mesh | null; state: 0 | 1 | 2 }
 interface Index { tile: number; tiles: number[][]; wallChunk: number; walls: string[] }
 
 export class LandmarkTiles {
   readonly group = new THREE.Group();
-  private tiles: Tile[] = []; private mat = floodlit(0.2) /* eski haritanın hazır modelleri, surlar, köprü */; private matLit = floodlit(0.82) /* yeniden kurulan camiler, kiliseler, su kemeri */;
+  private tiles: Tile[] = []; private mat = floodlit(0.2) /* eski haritanın hazır modelleri, surlar, köprü */; private matHist = floodlit(0.46) /* saraylar, kışlalar, medreseler (tools/historic.mjs) */; private matStone = masonry() /* surlar, Yedikule */; private matLit = floodlit(0.82) /* yeniden kurulan camiler, kiliseler, su kemeri */;
   private wallKeys = new Set<string>(); private wallData = new Map<string, Float32Array | null>(); private CS = 500; private near: Float32Array[] = []; private nearKey = '';
   private busy = 0; private ready = false;
   /** yakındaki çarpışma kenarları değişince çağrılır */
@@ -39,7 +70,7 @@ export class LandmarkTiles {
       let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
-      const m = new THREE.Mesh(g, t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, t.i >= 910 ? this.matStone : t.i > 780 && t.i < 820 ? this.matHist : t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
       m.castShadow = m.receiveShadow = true; this.group.add(m); t.mesh = m; t.state = 2;
     } catch (e) { console.warn('lm', t.i, t.j, e); t.state = 0; }
     this.busy--;
