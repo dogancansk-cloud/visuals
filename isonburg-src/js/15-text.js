@@ -45,6 +45,11 @@ tr:{house:'Ev',house2:'Büyük Ev',well:'Kuyu',wood:'Oduncu',field:'Tarla',quarr
   v_star:'Düşen Yıldız',tv_star:'Gökten bir yıldız düştü! Düştüğü yeri bul.',jv_star:'Taşı hâlâ ılıktı. Demirci ondan ne yapsa kırılmadı.',a_star:'Yıldız taşını al',
   v_boat:'Hayalet Tekne',tv_boat:'Suyun üstünde ışıklar içinde bir tekne geçiyor. Kaptanı el sallıyor.',jv_boat:'Yan tarafında “Taksi” yazıyordu. Bu çağda bunun ne demek olduğunu kimse bilmiyor.',a_boat:'El salla',
   deal:'Takas et',nodeal:'Kaynağın yetmiyor',show:'Göster',
+  up:'Geliştir',lvl:'Seviye',maxed:'En üst seviye',tradeB:'Al · Sat',tradeT:'Pazar',buy:'Al',sell:'Sat',tradeS:'Köyde fazla olanı sat, eksik olanı al.',
+  u_wood:'Bir oduncu daha çalışır.',u_field:'Bir çiftçi daha çalışır.',u_quarry:'Bir taşçı daha çalışır.',u_fisher:'Bir balıkçı daha çalışır.',u_well:'Daha uzaktaki evlere yetişir.',u_market:'Her satış bir altın fazla kazandırır.',u_store:'Depo sınırını yeniden artırır.',u_tower:'Oklar daha sert, menzil daha uzun.',u_barracks:'Bir asker daha.',
+  upped:'Geliştirildi!',morn:'Günaydın',m_tax:'Vergi',m_eat:'Yemek',m_pay:'Asker maaşı',m_short:'Altın yetmedi, bazı askerler bugün yok',
+  stock:'Depo',st_day:'Dün',st_now:'Bugün',st_work:'Çalışan',st_idle:'Boşta',st_in:'giren',st_out:'çıkan',st_eat:'Günlük yemek ihtiyacı',st_tax:'Beklenen vergi',st_pay:'Asker maaşı',ayar:'Ayar paneli',
+  g_trade1:'Pazarda alım satım yap',g_up1:'Bir binayı geliştir',
   g_house1:'İlk evini kur',g_wood:'Bir oduncu kur',g_house3:'3 ev kur',g_field:'Bir tarla kur',g_well:'Bir kuyu kur',g_poi1:'Sisin içinde bir gizem bul',g_market:'Bir pazar kur',g_tower:'Bir kule kur',g_pop10:'10 köylüye ulaş',g_wave3:'3 dalgaya dayan',g_grow:'Bir evi büyüt',g_store:'Bir depo kur',g_poi5:'5 gizem bul',g_pop25:'25 köylüye ulaş',g_wave10:'10 dalgaya dayan',g_ev5:'5 garip olay yaşa',g_pop40:'40 köylüye ulaş',g_poi14:'Bütün gizemleri bul',g_wave20:'20 dalgaya dayan',g_end:'Bütün hedefler tamam'},
 en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Field',quarry:'Quarry',fisher:'Fisher',market:'Market',store:'Storehouse',tower:'Tower',wall:'Wall',gate:'Gate',barracks:'Barracks',
   home:'Homes',prod:'Production',trade:'Trade',def:'Defence',demolish:'Demolish',close:'Close',day:'Day',
@@ -91,6 +96,11 @@ en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Fiel
   v_star:'Fallen Star',tv_star:'A star fell from the sky! Find where it landed.',jv_star:'The stone was still warm. Nothing the smith made of it ever broke.',a_star:'Take the star stone',
   v_boat:'Ghost Boat',tv_boat:'A boat full of lights glides across the water. Its captain is waving.',jv_boat:'It said “Taksi” on the side. Nobody in this age knows what that means.',a_boat:'Wave back',
   deal:'Trade',nodeal:'Not enough resources',show:'Show',
+  up:'Upgrade',lvl:'Level',maxed:'Top level',tradeB:'Buy · Sell',tradeT:'Market',buy:'Buy',sell:'Sell',tradeS:'Sell what you have too much of, buy what you lack.',
+  u_wood:'One more woodcutter works here.',u_field:'One more farmer works here.',u_quarry:'One more quarryman works here.',u_fisher:'One more fisher works here.',u_well:'Reaches homes farther away.',u_market:'Every sale earns one more gold.',u_store:'Raises the storage limit again.',u_tower:'Harder arrows, longer range.',u_barracks:'One more soldier.',
+  upped:'Upgraded!',morn:'Good morning',m_tax:'Taxes',m_eat:'Food',m_pay:'Soldier pay',m_short:'Not enough gold, some soldiers are away today',
+  stock:'Storage',st_day:'Yesterday',st_now:'Today',st_work:'Working',st_idle:'Idle',st_in:'in',st_out:'out',st_eat:'Food needed per day',st_tax:'Expected taxes',st_pay:'Soldier pay',ayar:'Tuning panel',
+  g_trade1:'Trade at the market',g_up1:'Upgrade a building',
   g_house1:'Build your first house',g_wood:'Build a woodcutter',g_house3:'Build 3 houses',g_field:'Build a field',g_well:'Build a well',g_poi1:'Find a mystery in the fog',g_market:'Build a market',g_tower:'Build a tower',g_pop10:'Reach 10 villagers',g_wave3:'Survive 3 waves',g_grow:'Grow a house',g_store:'Build a storehouse',g_poi5:'Find 5 mysteries',g_pop25:'Reach 25 villagers',g_wave10:'Survive 10 waves',g_ev5:'Witness 5 strange events',g_pop40:'Reach 40 villagers',g_poi14:'Find every mystery',g_wave20:'Survive 20 waves',g_end:'All goals complete'}
 };
 var lang='tr';

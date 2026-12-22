@@ -31,10 +31,11 @@ function lit(wx,wy,r,k,a){ lights.push(wx,wy,r,k,a===undefined?1:a); }
 
 /* ---------- çizim ---------- */
 var atlasH=null, far=false;   // uzaktan bakarken yarım boy görsel takımı: hem hızlı hem pürüzsüz
-function S(n,wx,wy){ var m=AT[n]; if(!m) return; if(far) ctx.drawImage(atlasH,m[0]/2,m[1]/2,m[2]/2,m[3]/2,wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); else ctx.drawImage(atlas,m[0],m[1],m[2],m[3],wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); }
-function SF(n,wx,wy,face){ var m=AT[n]; if(!m) return; if(face>=0){ ctx.drawImage(atlas,m[0],m[1],m[2],m[3],wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); return; }
-  ctx.save(); ctx.translate(wx,0); ctx.scale(-1,1); ctx.drawImage(atlas,m[0],m[1],m[2],m[3],-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); ctx.restore(); }
-function SQ(n,wx,wy){ var m=AT[n], w=m[2]*0.8, h=m[3]*0.8; ctx.drawImage(atlas,m[0],m[1],m[2],m[3],wx-w/2,wy,w,h); }
+// m[6], m[7]: yüksek ayrıntılı (dışarıdan gelen) çizimin gerçek boyu
+function S(n,wx,wy){ var m=AT[n]; if(!m) return; if(m[6]&&!far&&!ctx.imageSmoothingEnabled){ ctx.imageSmoothingEnabled=true; ctx.drawImage(atlas,m[0],m[1],m[6],m[7],wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); ctx.imageSmoothingEnabled=false; return; } if(far) ctx.drawImage(atlasH,m[0]/2,m[1]/2,(m[6]||m[2])/2,(m[7]||m[3])/2,wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); else ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); }
+function SF(n,wx,wy,face){ var m=AT[n]; if(!m) return; if(face>=0){ ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],wx-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); return; }
+  ctx.save(); ctx.translate(wx,0); ctx.scale(-1,1); ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],-m[4]/AD,wy-m[5]/AD,m[2]/AD,m[3]/AD); ctx.restore(); }
+function SQ(n,wx,wy){ var m=AT[n], w=m[2]*0.8, h=m[3]*0.8; ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],wx-w/2,wy,w,h); }
 function tilePath(x,y,s){
   ctx.beginPath();
   ctx.moveTo((x-y)*HW,(x+y)*HH); ctx.lineTo((x+s-y)*HW,(x+s+y)*HH);
@@ -47,11 +48,12 @@ function bounce(b,now){
 }
 function drawB(b,n,wx,wy,now,night){
   var k=night>0.35&&AT[n+'~l']?n+'~l':n, sc=bounce(b,now), jx=(b.hit&&now-b.hit<160)?(((now/30)|0)&1?1:-1):0;
-  if(sc!==1){ var m=AT[k], h=m[3]/AD, bt=wy-m[5]/AD+h; ctx.drawImage(atlas,m[0],m[1],m[2],m[3],wx-m[4]/AD,bt-h*sc,m[2]/AD,h*sc); } else S(k,wx+jx,wy);
+  if(sc!==1){ var m=AT[k], h=m[3]/AD, bt=wy-m[5]/AD+h; ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],wx-m[4]/AD,bt-h*sc,m[2]/AD,h*sc); } else S(k,wx+jx,wy);
 }
 var ents=[], FRW=[1,0,2,0];
 function pushE(v,look,L,Tp,Rr,B){
   if(v.hidden) return; var tx0=Math.floor(v.x), ty0=Math.floor(v.y); if(tx0<0||ty0<0||tx0>=N||ty0>=N||!explored[ty0*N+tx0]) return;
+  if(v.thru&&occ[ty0*N+tx0]&&!DEF[buildings[occ[ty0*N+tx0]-1].t].flat) return;   // binanın içinden geçerken görünmez
   var wx=(v.x-v.y)*HW, wy=(v.x+v.y)*HH; if(wx<L-16||wx>Rr+16||wy<Tp-4||wy>B+26) return;
   v.k2=v.x+v.y-1; v.lk=look; ents.push(v);
 }
@@ -122,7 +124,7 @@ function draw(now){
 
   // seçili bina / nokta
   if(cardSel){ var cb=cardSel.b||cardSel.p; if(cb) mark(cb.x,cb.y,cardSel.b?DEF[cb.t].s:1,'rgba(255,217,90,0.28)','rgba(255,235,160,0.95)');
-    if(cardSel.b){ if(cb.t==='tower') ring(cb.x+0.5,cb.y+0.5,RULES.towerRange); if(cb.t==='well') ring(cb.x+0.5,cb.y+0.5,RULES.wellR); if(cb.t==='market') ring(cb.x+1,cb.y+1,RULES.marketR); } }
+    if(cardSel.b){ if(cb.t==='tower') ring(cb.x+0.5,cb.y+0.5,RULES.towerRange+(cb.lv-1)*RULES.upRange); if(cb.t==='well') ring(cb.x+0.5,cb.y+0.5,RULES.wellR+(cb.lv-1)*3); if(cb.t==='market') ring(cb.x+1,cb.y+1,RULES.marketR); } }
 
   // ayakta duranlar (arkadan öne)
   ents.length=0;
@@ -179,6 +181,8 @@ function draw(now){
 
   // işaretler: ışıktan etkilenmez
   for(i=0;i<buildings.length;i++){ b=buildings[i]; if(!b.issue&&!b.crop) continue; var sp=DEF[b.t].s; wx=(b.x-b.y)*HW; wy=(b.x+b.y)*HH; if(wx<L-20||wx>Rr+20||wy<Tp-20||wy>B+60) continue; n=AT[sprOf(b)]; if(b.crop) SQ('qmark',wx,wy+HH*sp-20+bob); else SQ('emark',wx,wy-n[5]/AD-12+bob); }
+  if(s>1.6) for(i=0;i<buildings.length;i++){ b=buildings[i]; if(b.lv<2||b.t==='house') continue; sp=DEF[b.t].s; wx=(b.x-b.y)*HW; wy=(b.x+b.y+2*sp)*HH-4; if(wx<L-20||wx>Rr+20||wy<Tp-20||wy>B+20||!explored[b.y*N+b.x]) continue;   // geliştirme yıldızları
+    for(k=0;k<b.lv-1;k++){ var px=wx+(k-(b.lv-2)/2)*6; ctx.fillStyle='#2a1a10'; ctx.fillRect(px-2.5,wy-1,5,3); ctx.fillRect(px-1.5,wy-2,3,5); ctx.fillStyle='#ffd75e'; ctx.fillRect(px-1.5,wy-0.5,3,2); ctx.fillRect(px-0.5,wy-1.5,1,4); } }
   if(G.mode==='build'||G.mode==='defend'||G.mode==='sand') specials.forEach(function(e){ if(e.k==='merchant'&&e.st==='stay') SQ('qmark',(e.x-e.y)*HW,(e.x+e.y)*HH-30+bob); });
   marks.forEach(function(b){ var q=b.hp/DEF[b.t].hp, sp=DEF[b.t].s; wx=(b.x-b.y)*HW; wy=(b.x+b.y)*HH-AT[sprOf(b)][5]/AD-5; ctx.fillStyle='#22160f'; ctx.fillRect(wx-10.5,wy-0.5,21,3); ctx.fillStyle=q>0.5?'#76c25c':(q>0.25?'#e8c04a':'#d1564a'); ctx.fillRect(wx-10,wy,20*q,2); });
   drawFloats(now);
@@ -212,7 +216,7 @@ function drawFloats(now){
     var f=floats[i], a=(now-f.t0)/1400; if(a>=1){ floats.splice(i,1); continue; } if(a<0) continue;
     var wx=(f.fx-f.fy)*HW, wy=(f.fx+f.fy)*HH-30-a*12, ic=f.icon?AT['c_'+f.icon]:null, iw=ic?ic[2]/AD:0, tw=ctx.measureText(f.txt).width, off=ic?(iw+1)/2:0;
     ctx.globalAlpha=a<0.7?1:(1-a)/0.3; ctx.lineWidth=2; ctx.strokeStyle='rgba(30,18,10,0.9)'; ctx.strokeText(f.txt,wx+off,wy); ctx.fillStyle=f.bad?'#ffb3a6':'#fff4c2'; ctx.fillText(f.txt,wx+off,wy);
-    if(ic) ctx.drawImage(atlas,ic[0],ic[1],ic[2],ic[3],wx+off-tw/2-iw-1,wy-ic[3]/AD,iw,ic[3]/AD);
+    if(ic) ctx.drawImage(atlas,ic[0],ic[1],ic[6]||ic[2],ic[7]||ic[3],wx+off-tw/2-iw-1,wy-ic[3]/AD,iw,ic[3]/AD);
   }
   ctx.globalAlpha=1;
 }

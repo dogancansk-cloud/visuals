@@ -77,7 +77,7 @@ function shadowsInto(g,x0,y0,w,h,k){ // ağaç ve kaya gölgeleri zemine işleni
     var o=statics[i], m=AT[o.n+'~s']; if(!m||o.deco) continue;
     var X=((o.x-o.y)*HW+N*HW+o.jx)*AD-m[4], Y=((o.x+o.y)*HH+o.jy)*AD-m[5];
     if(X>x0+w||Y>y0+h||X+m[2]<x0||Y+m[3]<y0) continue;
-    g.drawImage(atlas,m[0],m[1],m[2],m[3],(X-x0)*k,(Y-y0)*k,m[2]*k,m[3]*k);
+    g.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],(X-x0)*k,(Y-y0)*k,m[2]*k,m[3]*k);
   }
 }
 function lowStart(){ low=mk(N*HW*2,GH); lowG=low.getContext('2d'); lowRow=0; lowReady=false; }

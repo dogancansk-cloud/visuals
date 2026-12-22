@@ -26,7 +26,7 @@ function startWave(){
 }
 function dirPhrase(a){ return dirName(a); }
 function addFoe(k,x,y){
-  var d=FOE[k], m=1+G.plan.n*0.035;
+  var d=FOE[k], m=1+G.plan.n*RULES.waveHp;
   foes.push({k:k,x:x+0.5+(Math.random()-0.5)*0.8,y:y+0.5+(Math.random()-0.5)*0.8,hp:d.hp*m,max:d.hp*m,dmg:d.dmg*m,cd:0,state:'think',path:null,pi:0,face:1,back:false,ph:Math.random()*4,rt:0,ox:(Math.random()-0.5)*0.5,oy:(Math.random()-0.5)*0.5});
 }
 function isTarget(b){ return b.t!=='field'&&b.t!=='wall'&&b.t!=='gate'; }
@@ -48,7 +48,7 @@ function hurt(b,d){
 }
 function ruin(b){
   var i=buildings.indexOf(b); if(i<0) return; var s=DEF[b.t].s;
-  buildings.splice(i,1); b.dead=true; if(cardSel&&cardSel.b===b) cardSel=null; if(b.worker){ b.worker.job=null; b.worker=null; }
+  buildings.splice(i,1); b.dead=true; if(cardSel&&cardSel.b===b) cardSel=null; fireAll(b);
   removeResidents(b); puff(b.x+s/2,b.y+s/2,26,'#8c8274',4); puff(b.x+s/2,b.y+s/2,10,'#e2813a',6); rebuild();
   addSpecial('rubble',b.x+(s>1?1:0),b.y+(s>1?1:0)); shake=performance.now();
   if(b.t!=='wall') toast('lostb'); refreshUI();
@@ -68,7 +68,7 @@ function simWar(dt){
   for(i=spawnQ.length-1;i>=0;i--){ spawnQ[i].t-=dt; if(spawnQ[i].t<=0){ addFoe(spawnQ[i].k,G.plan.x,G.plan.y); spawnQ.splice(i,1); } }
   if(G.waveOn&&p>=RULES.waveEnd){ spawnQ.length=0; foes.forEach(function(q){ if(q.state!=='flee') foeFlee(q); }); }
   if(G.waveOn&&!spawnQ.length&&!foes.length){
-    G.waveOn=false; G.cleared=G.plan.n; G.plan=null; var g=5+G.cleared*2; give('gold',g); banner('waveclear','+'+g,'i_gold'); save();
+    G.waveOn=false; G.cleared=G.plan.n; G.plan=null; var g=Math.round(RULES.waveGold+G.cleared*2); give('gold',g); banner('waveclear','+'+g,'i_gold'); save();
     if(G.cleared>=RULES.waves&&!G.won){ G.won=true; showEnd('win'); }
     refreshUI();
   }
@@ -88,10 +88,10 @@ function simWar(dt){
   // kuleler
   for(i=0;i<buildings.length;i++){
     var t=buildings[i]; if(t.t!=='tower') continue; t.cd=(t.cd||0)-dt; if(t.cd>0||!foes.length) continue;
-    var best=null,bd=RULES.towerRange; for(j=0;j<foes.length;j++){ f=foes[j]; var q=Math.hypot(f.x-t.x-0.5,f.y-t.y-0.5); if(q<bd&&explored[Math.floor(f.y)*N+Math.floor(f.x)]){ bd=q; best=f; } }
-    if(best){ t.cd=RULES.towerCd; arrows.push({x:t.x+0.5,y:t.y+0.5,z:36,f:best,t:0,m:0.18+bd*0.07}); }
+    var best=null,bd=RULES.towerRange+(t.lv-1)*RULES.upRange; for(j=0;j<foes.length;j++){ f=foes[j]; var q=Math.hypot(f.x-t.x-0.5,f.y-t.y-0.5); if(q<bd&&explored[Math.floor(f.y)*N+Math.floor(f.x)]){ bd=q; best=f; } }
+    if(best){ t.cd=RULES.towerCd; arrows.push({d:RULES.towerDmg*(1+(t.lv-1)*RULES.upTower),x:t.x+0.5,y:t.y+0.5,z:36,f:best,t:0,m:0.18+bd*0.07}); }
   }
-  for(i=arrows.length-1;i>=0;i--){ var a=arrows[i]; a.t+=dt; if(a.t>=a.m){ if(!a.f.dead){ a.f.hp-=RULES.towerDmg; a.f.hit=performance.now(); } arrows.splice(i,1); } }
+  for(i=arrows.length-1;i>=0;i--){ var a=arrows[i]; a.t+=dt; if(a.t>=a.m){ if(!a.f.dead){ a.f.hp-=a.d; a.f.hit=performance.now(); } arrows.splice(i,1); } }
   // askerler
   for(i=0;i<soldiers.length;i++){
     s=soldiers[i]; s.cd-=dt; s.rt-=dt;

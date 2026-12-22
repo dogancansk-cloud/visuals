@@ -18,7 +18,7 @@ var EV={
     var r=bfs(s%N,(s/N)|0,adjPred(t),1); if(!r.length){ dropSpecial(e); return false; } e.path=pathTo(r[0]); e.pi=1;
     banner('v_merchant',tx('tv_merchant'),'p_merchant_f0',e); return true; }},
   lost:{when:'day',can:function(){ return villagers.length>=4&&!lostV; },run:function(){
-    var v=villagers[(Math.random()*villagers.length)|0]; if(v.job){ v.job.worker=null; v.job=null; } v.hidden=true; v.carry=null; v.path=null; lostV=v; v.lostT=70; banner('v_lost',tx('tv_lost'),'i_people',null); witness('lost'); return true; }},
+    var v=villagers[(Math.random()*villagers.length)|0]; quit(v); v.hidden=true; v.carry=null; v.path=null; lostV=v; v.lostT=70; banner('v_lost',tx('tv_lost'),'i_people',null); witness('lost'); return true; }},
   crop:{when:'day',can:function(){ return buildings.some(function(b){ return b.t==='field'; }); },run:function(){
     var l=buildings.filter(function(b){ return b.t==='field'; }), b=l[(Math.random()*l.length)|0]; b.crop=1; banner('v_crop',tx('tv_crop'),'field_circle',{x:b.x+1,y:b.y+1}); return true; }},
   drought:{when:'day',can:function(){ return buildings.filter(function(b){ return b.t==='field'; }).length>=2; },run:function(){ G.drought=true; banner('v_drought',tx('tv_drought'),'field_dry',null,true); witness('drought'); return true; }},
@@ -40,7 +40,7 @@ function boatPath(){
   return null;
 }
 function makeDeals(){
-  var val={wood:1,stone:1.5,wheat:1,fish:1,gold:2}, out=[], used={}, q=0;
+  var P=RULES.price, val={wood:P.wood,stone:P.stone,wheat:P.wheat,fish:P.fish,gold:1}, out=[], used={}, q=0;
   while(out.length<3&&q++<50){
     var a=RES[(Math.random()*5)|0], b=RES[(Math.random()*5)|0], k=a+b; if(a===b||used[k]) continue; used[k]=1;
     var n=a==='gold'?4+((Math.random()*4)|0):8+((Math.random()*8)|0), m=Math.max(1,Math.round(n*val[a]/val[b]*(0.85+Math.random()*0.5))), g={}, r={}; g[a]=n; r[b]=m; out.push({give:g,get:r,left:2});
@@ -96,14 +96,13 @@ function poiAction(k){ // karttaki düğme: null ise düğme yok
 }
 
 /* ---------- hedefler ---------- */
-function cntB(t){ var n=0; for(var i=0;i<buildings.length;i++) if(buildings[i].t===t) n++; return n; }
 var GOALS=[
   ['house1',function(){return [cntB('house'),1];}],['wood',function(){return [cntB('wood'),1];}],['house3',function(){return [cntB('house'),3];}],['field',function(){return [cntB('field'),1];}],
-  ['tower',function(){return [cntB('tower'),1];},'defend'],['well',function(){return [cntB('well'),1];}],['poi1',function(){return [Object.keys(found).length,1];}],['market',function(){return [cntB('market'),1];}],
-  ['pop10',function(){return [villagers.length,10];}],['wave3',function(){return [G.cleared,3];},'defend'],['grow',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>1;}).length,1];}],['store',function(){return [cntB('store'),1];}],
+  ['tower',function(){return [cntB('tower'),1];},'defend'],['well',function(){return [cntB('well'),1];}],['poi1',function(){return [Object.keys(found).length,1];}],['market',function(){return [cntB('market'),1];}],['trade1',function(){return [G.traded?1:0,1];}],
+  ['pop10',function(){return [villagers.length,10];}],['wave3',function(){return [G.cleared,3];},'defend'],['grow',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>1;}).length,1];}],['up1',function(){return [buildings.some(function(b){return b.t!=='house'&&b.lv>1;})?1:0,1];}],['store',function(){return [cntB('store'),1];}],
   ['poi5',function(){return [Object.keys(found).length,5];}],['pop25',function(){return [villagers.length,25];}],['wave10',function(){return [G.cleared,10];},'defend'],['ev5',function(){return [Object.keys(G.seen).length,5];}],
   ['pop40',function(){return [villagers.length,40];}],['poi14',function(){return [Object.keys(found).length,POIK.length];}],['wave20',function(){return [G.cleared,20];},'defend']];
 function curGoal(){ while(G.goal<GOALS.length&&GOALS[G.goal][2]&&GOALS[G.goal][2]!==G.mode) G.goal++; return G.goal<GOALS.length?GOALS[G.goal]:null; }
 function goalTick(){
-  if(G.mode==='demo') return; var g=curGoal(); if(!g) return; var q=g[1](); if(q[0]>=q[1]){ G.goal++; give('gold',3); toast('done',true); save(); } goalUI();
+  if(G.mode==='demo') return; var g=curGoal(); if(!g) return; var q=g[1](); if(q[0]>=q[1]){ G.goal++; give('gold',RULES.goalGold); toast('done',true); save(); } goalUI();
 }

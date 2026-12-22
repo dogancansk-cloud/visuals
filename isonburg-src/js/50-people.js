@@ -1,5 +1,5 @@
 /* ---------- yol bulma ---------- */
-var villagers=[], walk=new Uint8Array(N*N), walkB=new Uint8Array(N*N), walkW=new Uint8Array(N*N), walkDirty=false, jobT=0, needsT=0;
+var villagers=[], walk=new Uint8Array(N*N), walkB=new Uint8Array(N*N), walkW=new Uint8Array(N*N), walkT=new Uint8Array(N*N), walkDirty=false, jobT=0, needsT=0;
 var bfsPrev=new Int32Array(N*N), bfsStamp=new Uint32Array(N*N), bfsQ=new Int32Array(N*N), bfsGen=0;
 var DIRS=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
 function recalcWalk(){ // walk: köylü, walkB: haydut, walkW: haydut (surları yıkarak)
@@ -7,6 +7,7 @@ function recalcWalk(){ // walk: köylü, walkB: haydut, walkW: haydut (surları 
   for(var i=0;i<N*N;i++){
     var t=map[i], ok=(t===T.GRASS||t===T.SAND||t===T.FOREST)&&!poiMap[i], b=occ[i]?buildings[occ[i]-1]:null, flat=b&&DEF[b.t].flat;
     walk[i]=(ok&&explored[i]&&(!b||flat||b.t==='gate'))?1:0;
+    walkT[i]=(ok&&explored[i]&&!(b&&b.t==='wall'))?1:0;   // sıkışık köyde binaların arasından (içinden) geçilir, surdan geçilmez
     walkB[i]=(ok&&(!b||flat))?1:0;
     walkW[i]=(ok&&(!b||flat||b.t==='wall'||b.t==='gate'))?1:0;
   }
@@ -55,10 +56,10 @@ function moveOn(v,rem,wm){
 }
 
 /* ---------- köylüler ---------- */
-function gatherPred(b){
+function gatherPred(b,far2){
   var cx=b.x, cy=b.y;
   if(b.t==='field') return function(x,y){ return x>=cx&&x<cx+2&&y>=cy&&y<cy+2; };
-  if(b.t==='wood') return function(x,y,i){ return map[i]===T.FOREST&&Math.abs(x-cx)<=7&&Math.abs(y-cy)<=7; };
+  if(b.t==='wood'){ var R=far2?15:7; return function(x,y,i){ return map[i]===T.FOREST&&!cutD[i]&&Math.abs(x-cx)<=R&&Math.abs(y-cy)<=R; }; }
   var need=(b.t==='quarry')?T.ROCK:T.WATER;
   return function(x,y){ return Math.abs(x-cx)<=3&&Math.abs(y-cy)<=3&&(tileAt(x-1,y)===need||tileAt(x+1,y)===need||tileAt(x,y-1)===need||tileAt(x,y+1)===need); };
 }
@@ -70,20 +71,22 @@ function addVillager(b,t){
 function spawnFor(b,loaded){
   var n=popOf(b), i;
   for(i=0;i<n;i++) addVillager(b,loaded?Math.random()*3:0.7+i*1.3);
-  if(DEF[b.t].soldiers) for(i=0;i<DEF[b.t].soldiers;i++) addSoldier(b,i,loaded?0:2+i*2);
+  if(DEF[b.t].soldiers) for(i=0;i<DEF[b.t].soldiers+b.lv-1;i++) addSoldier(b,i,loaded?0:2+i*2);
   if(n) updateBar();
 }
+function quit(v){ var j=v.job; v.job=null; if(j&&j.ws){ var i=j.ws.indexOf(v); if(i>=0) j.ws.splice(i,1); } }
+function fireAll(b){ (b.ws||[]).slice().forEach(quit); }
 function removeResidents(b){
   for(var i=villagers.length-1;i>=0;i--){
     var v=villagers[i]; if(v.home!==b) continue;
-    v.dead=true; if(v.job&&v.job.worker===v) v.job.worker=null; if(lostV===v) lostV=null;
+    v.dead=true; quit(v); if(lostV===v) lostV=null;
     villagers.splice(i,1);
   }
   for(i=soldiers.length-1;i>=0;i--) if(soldiers[i].b===b) soldiers.splice(i,1);
 }
 function go(v,pred,arr,want){
-  var f=bfs(Math.floor(v.x),Math.floor(v.y),pred,want||1);
-  if(!f.length) return false;
+  var f=bfs(Math.floor(v.x),Math.floor(v.y),pred,want||1); v.thru=false;
+  if(!f.length){ f=bfs(Math.floor(v.x),Math.floor(v.y),pred,want||1,walkT); v.thru=true; if(!f.length) return false; }
   v.path=pathTo(f[(Math.random()*f.length)|0]); v.pi=1; v.pred=pred; v.arr=arr; v.state='walk';
   return true;
 }
@@ -97,6 +100,7 @@ function nearestB(type,x,y,r){
 function startGather(v){
   var j=v.job;
   if(go(v,gatherPred(j),'gather',j.t==='field'?4:5)){ j.nores=false; return true; }
+  if(j.t==='wood'&&go(v,gatherPred(j,true),'gather',5)){ j.nores=false; return true; }   // yakında ağaç kalmadıysa daha uzağa yürür
   j.nores=true; return false;
 }
 function errand(v){
@@ -110,14 +114,14 @@ function errand(v){
   fail(v);
 }
 function decide(v){
-  if(v.job&&v.job.dead) v.job=null;
+  if(v.job&&v.job.dead) quit(v);
   if(v.job&&!v.breakNow&&startGather(v)) return;
   v.breakNow=false;
   errand(v);
 }
 function arrive(v){
   var a=v.arr; v.path=null;
-  if(a==='gather'){ v.state='work'; v.t=RULES.workTime*(0.8+Math.random()*0.4)*((v.job&&v.job.t==='field'&&G.drought)?2:1);
+  if(a==='gather'){ v.state='work'; v.t=RULES.work[v.job?DEF[v.job.t].job:'wood']*(0.8+Math.random()*0.4)*((v.job&&v.job.t==='field'&&G.drought)?2:1);
     if(v.job&&v.job.t!=='field'){ var need=v.job.t==='wood'?T.FOREST:(v.job.t==='quarry'?T.ROCK:T.WATER), x=Math.floor(v.x), y=Math.floor(v.y); // işine dönük dursun
       [[1,0,1,false],[0,1,-1,false],[-1,0,-1,true],[0,-1,1,true]].some(function(q){ if(tileAt(x+q[0],y+q[1])===need){ v.face=q[2]; v.back=q[3]; return true; } }); } }
   else if(a==='deliver'){
@@ -133,9 +137,9 @@ function arrive(v){
 }
 function afterWork(v){
   var j=v.job;
-  if(!j||j.dead){ v.job=null; decide(v); return; }
+  if(!j||j.dead){ quit(v); decide(v); return; }
   if(j.t==='field'){ j.st=((j.st||0)+1)%4; if(j.st===1&&!G.drought) puff(v.x,v.y,3,'#d8c27a'); }
-  else if(j.t==='wood') puff(v.x,v.y,4,'#7fb05a',8); else if(j.t==='quarry') puff(v.x,v.y,4,'#c8c4b4',3); else puff(v.x,v.y,3,'#bfe3f0',1);
+  else if(j.t==='wood'){ puff(v.x,v.y,4,'#7fb05a',8); chop(Math.floor(v.y)*N+Math.floor(v.x),1); } else if(j.t==='quarry') puff(v.x,v.y,4,'#c8c4b4',3); else puff(v.x,v.y,3,'#bfe3f0',1);
   v.carry=DEF[j.t].job;
   if(!go(v,adjPred(j),'deliver')) fail(v);
 }
@@ -143,20 +147,20 @@ function afterWait(v){
   var b=v.target;
   if(v.waitFor==='market'&&b&&!b.dead){
     var f=(res.wheat>=res.fish)?'wheat':'fish';
-    if(res.wheat+res.fish>villagers.length*RULES.food+4&&res[f]>0){ res[f]--; gain('gold',RULES.marketGold,b); b.sold=(b.sold||0)+1; v.carry='sack'; }
+    if(v.shop!==dayNo()&&(free()||res.wheat+res.fish>villagers.length*RULES.food+4)&&(free()||res[f]>0)){ v.shop=dayNo(); if(!free()){ res[f]--; flow(f,-1); } gain('gold',RULES.marketGold*b.lv,b); b.sold=(b.sold||0)+1; v.carry='sack'; }
   }else if(v.waitFor==='well'&&b&&!b.dead){ b.visits=(b.visits||0)+1; v.carry='bucket'; }
   v.target=null; goHome(v);
 }
 function assignJobs(){
   for(var i=0;i<buildings.length;i++){
     var b=buildings[i]; if(!DEF[b.t].job) continue;
-    if(b.worker&&(b.worker.dead||b.worker.job!==b)) b.worker=null;
-    if(!b.worker){
+    if(!b.ws) b.ws=[];
+    if(b.ws.length<b.lv){   // her seviye bir işçi daha
       var best=null, bd=1e9;
       for(var k=0;k<villagers.length;k++){ var v=villagers[k]; if(v.job||v===lostV) continue; var d=Math.hypot(v.home.x-b.x,v.home.y-b.y); if(d<bd){ bd=d; best=v; } }
-      if(best){ best.job=b; b.worker=best; if(best.state==='rest') best.t=Math.min(best.t,0.4); }
+      if(best){ best.job=b; b.ws.push(best); if(best.state==='rest') best.t=Math.min(best.t,0.4); }
     }
-    b.issue=!b.worker?'i_nowork':(b.nores?'i_nores':null);
+    b.issue=!b.ws.length?'i_nowork':(b.nores?'i_nores':null);
   }
 }
 function foeNear(x,y,r){ for(var i=0;i<foes.length;i++) if(Math.abs(foes[i].x-x)<r&&Math.abs(foes[i].y-y)<r&&!foes[i].dead) return foes[i]; return null; }
@@ -172,20 +176,27 @@ function simPeople(dt){
     if(v.state==='rest'){
       v.flee=false; v.t-=dt;
       if(v.t<=0){ if(foes.length&&foeNear(v.home.x,v.home.y,8)){ v.t=2; continue; }
-        var a=doorTile(v.home); if(a<0) v.t=3; else { v.x=(a%N)+0.5; v.y=((a/N)|0)+0.5; v.hidden=false; decide(v); } }
+        var a=doorTile(v.home); if(a<0){ v.x=v.home.x+0.5; v.y=v.home.y+0.5; } else { v.x=(a%N)+0.5; v.y=((a/N)|0)+0.5; } v.hidden=false; decide(v); }
     }
-    else if(v.state==='walk'){ var m=moveOn(v,sp*dt,walk); if(m==='blok'){ if(!go(v,v.pred,v.arr)) fail(v); } else if(m) arrive(v); }
+    else if(v.state==='walk'){ var m=moveOn(v,sp*dt,v.thru?walkT:walk); if(m==='blok'){ if(!go(v,v.pred,v.arr)) fail(v); } else if(m) arrive(v); }
     else if(v.state==='work'){ v.t-=dt*(v.home.sick?0.5:1); if(v.t<=0) afterWork(v); }
     else if(v.state==='wait'){ v.t-=dt; if(v.t<=0) afterWait(v); }
   }
 }
+
+/* ---------- orman: kesilen ağaç kütük olur, birkaç günde yeniden büyür ---------- */
+var treeN=new Uint8Array(N*N), cutD=new Uint16Array(N*N);
+function treesLook(){ for(var i=0;i<statics.length;i++){ var o=statics[i], k=o.y*N+o.x; if(map[k]!==T.FOREST) continue; if(!o.n0) o.n0=o.n; o.n=!cutD[k]?o.n0:(dayNo()-cutD[k]>=RULES.regrow-1&&RULES.regrow>1?'bush':'stump'); } dirty=true; }
+function chop(k,n){ if(map[k]!==T.FOREST||cutD[k]) return; treeN[k]=Math.min(250,treeN[k]+n); if(treeN[k]>=RULES.treeWood){ treeN[k]=0; cutD[k]=dayNo(); puff((k%N)+0.5,((k/N)|0)+0.5,12,'#5f9a4a',12); treesLook(); } }
+function regrow(){ for(var i=0;i<N*N;i++) if(cutD[i]&&dayNo()-cutD[i]>=RULES.regrow) cutD[i]=0; treesLook(); }
+function wellNear(x,y){ for(var i=0;i<buildings.length;i++){ var b=buildings[i]; if(b.t==='well'&&Math.hypot(b.x-x,b.y-y)<=RULES.wellR+(b.lv-1)*3) return true; } return false; }
 
 /* ---------- ihtiyaçlar ---------- */
 function updateNeeds(){
   var sum=0,n=0;
   for(var i=0;i<buildings.length;i++){
     var b=buildings[i]; if(b.t!=='house') continue;
-    var q={water:!!nearestB('well',b.x,b.y,RULES.wellR),food:!!G.foodOk&&(free()||res.wheat+res.fish>0||dayNo()<2),market:!!nearestB('market',b.x,b.y,RULES.marketR)};
+    var q={water:wellNear(b.x,b.y),food:!!G.foodOk&&(free()||res.wheat+res.fish>0||dayNo()<2),market:!!nearestB('market',b.x,b.y,RULES.marketR)};
     if(G.mode==='defend') q.safe=!!nearestB('tower',b.x,b.y,RULES.towerR);
     var ok=0,tot=0; for(var k in q){ tot++; if(q[k]) ok++; }
     b.need=q; b.happy=ok/tot; b.sick=!!G.plague&&!q.water; sum+=b.happy; n++;
@@ -194,10 +205,13 @@ function updateNeeds(){
 }
 function dailyTurn(){ // her sabah
   if(!free()&&!cntB('house')) res.wood=Math.max(res.wood,20);
-  var need=Math.ceil(villagers.length*RULES.food), had=res.wheat+res.fish;
+  var need=Math.ceil(villagers.length*RULES.food), had=res.wheat+res.fish, tax=Math.round(villagers.length*RULES.tax*G.happy), pay=0;
+  if(villagers.length&&tax) give('gold',tax);
+  if(!free()) soldiers.forEach(function(s){ if(res.gold>=RULES.soldierPay){ res.gold-=RULES.soldierPay; pay+=RULES.soldierPay; } else { s.hidden=true; s.wait=RULES.day; } }); if(pay) flow('gold',-pay);
+  G.morn={tax:tax,eat:free()?0:Math.min(need,had),need:need,pay:pay,short:!free()&&soldiers.some(function(s){ return s.hidden&&s.wait>=RULES.day; })};
   if(!free()&&villagers.length){
-    var a=Math.min(res.wheat,Math.ceil(need/2)), f=Math.min(res.fish,need-a); a=Math.min(res.wheat,need-f); res.wheat-=a; res.fish-=f;
-    G.foodOk=had>=need; if(!G.foodOk&&dayNo()>2) toast('nofood');
+    var a=Math.min(res.wheat,Math.ceil(need/2)), f=Math.min(res.fish,need-a); a=Math.min(res.wheat,need-f); res.wheat-=a; res.fish-=f; flow('wheat',-a); flow('fish',-f);
+    G.foodOk=had>=need; 
   }else G.foodOk=true;
   G.drought=false; G.plague=false;
   updateNeeds(); var grew=false;
@@ -205,7 +219,7 @@ function dailyTurn(){ // her sabah
     b.crop=0; b.hp=DEF[b.t].hp;
     if(b.t==='house'&&b.lv===1){ if(b.happy>=1){ b.ok=(b.ok||0)+1; if(b.ok>=RULES.upgradeDays){ b.lv=2; b.born=performance.now(); addVillager(b,1); puff(b.x+0.5,b.y+0.5,14,'#e8d8a8',6); grew=true; } } else b.ok=0; }
   });
-  if(grew){ toast('grew',true); }
+  regrow(); G.fy=G.fl||{i:{},o:{}}; G.fl={i:{},o:{}}; morning(grew);
   for(var i=0;i<N*N;i++) if(wear[i]>0) wear[i]*=0.9;
   updateNeeds(); updateBar();
 }

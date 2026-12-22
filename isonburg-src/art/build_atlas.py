@@ -40,8 +40,14 @@ _s=items['i_sad'][0].copy(); _a=_np.array(_s).astype(int); _k=(_a[...,3]>0)&(_a[
 h=C(18,18); 
 for i in range(9): h.r(7+i,7+i,2,2,'#8a5f3a'); h.r(8+i,7+i,1,1,'#a97c52')
 h.r(2,3,10,6,'#aab2ba'); h.r(2,3,10,2,'#e4e9ec'); h.r(2,8,10,1,'#6c7680'); h.r(5,1,3,2,'#8a939c'); h.outline(); put('hammer',h.im,0,0)
+# dışarıdan gelen (Nano Banana) çizimler: art/gelen/*.png; aynı addaki çizimin yerine geçer (al.py hazırlar)
+GEL=os.path.join(HERE,'gelen'); hd={}
+if os.path.exists(os.path.join(GEL,'gelen.json')):
+    for n,(ox,oy,k) in json.load(open(os.path.join(GEL,'gelen.json'))).items(): items[n]=(Image.open(os.path.join(GEL,n.replace('~','_gece_')+'.png')).convert('RGBA'),ox,oy); hd[n]=k
+    for n in list(hd):
+        if '~' not in n and n+'~l' in items and n+'~l' not in hd: del items[n+'~l']      # gece hâli gelmediyse gündüzü kullanılır
 # yerleştirme (raf yöntemi)
-names=sorted(items,key=lambda n:(-items[n][0].height,-items[n][0].width)); W=1024; x=y=rh=0; pos={}
+names=sorted(items,key=lambda n:(-items[n][0].height,-items[n][0].width)); W=2048 if hd else 1024; x=y=rh=0; pos={}
 for n in names:
     im=items[n][0]
     if x+im.width+1>W: x=0; y+=rh+1; rh=0
@@ -49,5 +55,7 @@ for n in names:
 at=Image.new('RGBA',(W,y+rh)); meta={}
 for n in names:
     im,ox,oy=items[n]; at.paste(im,pos[n]); meta[n]=[pos[n][0],pos[n][1],im.width,im.height,round(ox,1),round(oy,1)]
+    if n in hd: k=hd[n]; meta[n]=[pos[n][0],pos[n][1],round(im.width/k,2),round(im.height/k,2),round(ox/k,2),round(oy/k,2),im.width,im.height]
+if not hd: json.dump(meta,open(os.path.join(OUT,'atlas0.json'),'w'),separators=(',',':'))   # kodla çizilen takımın ölçüleri: gelenler buna oturur
 at.save(os.path.join(OUT,'atlas.png'),optimize=True); json.dump(meta,open(os.path.join(OUT,'atlas.json'),'w'),separators=(',',':'))
 print(len(meta),'görsel',at.size,os.path.getsize(os.path.join(OUT,'atlas.png'))//1024,'KB')

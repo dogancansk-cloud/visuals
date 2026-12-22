@@ -2,14 +2,14 @@
 function demolish(b){
   var i=buildings.indexOf(b); if(i<0) return;
   buildings.splice(i,1); if(cardSel&&cardSel.b===b) cardSel=null;
-  b.dead=true; if(b.worker){ b.worker.job=null; b.worker=null; }
+  b.dead=true; fireAll(b);
   removeResidents(b); refund(b.t); puff(b.x+DEF[b.t].s/2,b.y+DEF[b.t].s/2,12,'#a89a80',3);
   rebuild(); updateNeeds(); save(); refreshUI();
 }
 function build(t,fp,quiet){
   var now=performance.now(), bad=check(fp,t); if(!bad&&!afford(t)) bad='e_poor';
   if(bad){ if(!quiet){ if(bad!=='e_out') flash={x:fp.x,y:fp.y,s:fp.s,t0:now}; toast(bad); } return bad; }
-  payC(DEF[t].cost);
+  payC(costOf(t));
   if(t==='gate'){ var w=bAt(fp.x,fp.y); if(w){ buildings.splice(buildings.indexOf(w),1); w.dead=true; } }
   var b=addB(t,fp.x,fp.y,{born:now}); rebuild(); puff(fp.x+fp.s/2,fp.y+fp.s/2,6+fp.s*4,'#c9b48a',1);
   reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[t].rev); spawnFor(b,false); return null;

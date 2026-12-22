@@ -21,11 +21,17 @@ var res={wood:0,stone:0,wheat:0,fish:0,gold:0}, cap=50, floats=[], puffs=[];
 function free(){ return !!G.free; }
 function resetRes(){ RES.forEach(function(k){ res[k]=RULES.start[k]; }); }
 function canPay(c,n){ if(free()) return true; for(var k in c) if(res[k]<c[k]*(n||1)) return false; return true; }
-function afford(t){ return canPay(DEF[t].cost); }
-function payC(c){ if(free()) return; for(var k in c) res[k]=Math.max(0,res[k]-c[k]); updateBar(); }
-function refund(t){ if(free()) return; var c=DEF[t].cost; for(var k in c) res[k]+=Math.floor(c[k]*RULES.refund); updateBar(); }
+function cntB(t){ var n=0; for(var i=0;i<buildings.length;i++) if(buildings[i].t===t) n++; return n; }
+function costOf(t,less){ // güncel fiyat: aynı binadan çok oldukça pahalanır (sur ve kapı hariç)
+  var c=DEF[t].cost, o={}, f=DEF[t].line||t==='gate'?1:1+RULES.costUp*Math.max(0,cntB(t)-(less||0)); for(var k in c) if(c[k]>0) o[k]=Math.round(c[k]*f); return o;
+}
+function upCost(b){ if(UPG.indexOf(b.t)<0||b.lv>=RULES.maxLv) return null; var c=DEF[b.t].cost, o={gold:Math.round(RULES.upGold[b.lv-1])}; for(var k in c) if(c[k]>0) o[k]=Math.round(c[k]*RULES.upRes*b.lv); return o; }
+function afford(t){ return canPay(costOf(t)); }
+function flow(k,n){ if(G.mode==='demo'||!n) return; var f=G.fl||(G.fl={i:{},o:{}}), s=n>0?f.i:f.o; s[k]=(s[k]||0)+Math.abs(n); }   // günlük giren/çıkan
+function payC(c){ if(free()) return; for(var k in c){ flow(k,-Math.min(res[k],c[k])); res[k]=Math.max(0,res[k]-c[k]); } updateBar(); }
+function refund(t){ if(free()) return; var c=costOf(t); for(var k in c) res[k]+=Math.floor(c[k]*RULES.refund); updateBar(); }
 function addFloat(fx,fy,txt,icon,bad){ if(G.mode==='demo') return; floats.push({fx:fx,fy:fy,txt:txt,icon:icon,bad:bad,t0:performance.now()}); if(floats.length>40) floats.shift(); }
-function give(k,n,fx,fy){ res[k]=(k==='gold')?res[k]+n:Math.max(res[k],Math.min(cap,res[k]+n)); if(fx!==undefined) addFloat(fx,fy,'+'+n,k,false); updateBar(); }
+function give(k,n,fx,fy){ var was=res[k]; res[k]=(k==='gold')?res[k]+n:Math.max(res[k],Math.min(cap,res[k]+n)); flow(k,res[k]-was); if(fx!==undefined) addFloat(fx,fy,'+'+n,k,false); updateBar(); }
 function giveAll(o,fx,fy){ var i=0; for(var k in o){ (function(k,i){ give(k,o[k]); setTimeout(function(){ addFloat(fx,fy,'+'+o[k],k,false); },i*350); })(k,i++); } }
 function gain(k,n,b){
   var s=DEF[b.t].s, fx=b.x+s/2, fy=b.y+s/2;
@@ -64,7 +70,7 @@ function rebuild(){
   }
   specials.forEach(function(e){ if(e.ground) objs.push({x:e.x,y:e.y,d:e.x+e.y+0.5,n:e.n,jx:0,jy:0,ev:e}); });
   objs.sort(function(a,b){ return a.d-b.d||a.x-b.x; });
-  var st=0; for(i=0;i<buildings.length;i++) if(DEF[buildings[i].t].cap) st++;
+  var st=0; for(i=0;i<buildings.length;i++) if(DEF[buildings[i].t].cap) st+=buildings[i].lv;
   cap=RULES.baseCap+st*RULES.storeCap;
   recalcWalk(); updateBar(); dirty=true;
 }
@@ -140,14 +146,14 @@ function unpackEx(s){
   }
   return true;
 }
-var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan'];
+var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan','fl','fy','traded'];
 function snapshot(){
   var g={}; GK.forEach(function(k){ if(G[k]!==undefined) g[k]=G[k]; });
-  var w=[]; for(var i=0;i<N*N;i++) if(wear[i]>0.1) w.push(i,Math.round(wear[i]*100));
-  return {v:3,mode:G.mode,g:g,
+  var w=[], tr=[]; for(var i=0;i<N*N;i++){ if(wear[i]>0.1) w.push(i,Math.round(wear[i]*100)); if(treeN[i]||cutD[i]) tr.push(i,treeN[i],cutD[i]); }
+  return {v:3,mode:G.mode,g:g,day:RULES.day,
     b:buildings.map(function(b){ return [b.t,b.x,b.y,Math.round(b.hp),b.lv,b.ok||0,b.rally||0,b.crop?1:0]; }),
     cam:[Math.round(cam.x),Math.round(cam.y),Math.round(cam.z*100)/100],
-    ex:packEx(), f:Object.keys(found), r:res, p:pois.map(function(p){ return [p.k,p.x,p.y]; }), w:w,
+    ex:packEx(), f:Object.keys(found), r:res, p:pois.map(function(p){ return [p.k,p.x,p.y]; }), w:w,tr:tr,
     sp:specials.filter(function(e){ return e.keep; }).map(function(e){ return [e.k,e.x,e.y]; })};
 }
 function save(){
@@ -169,7 +175,7 @@ function migrate(){ // 0.2 / 0.3 kaydı: sınırsız kaynak açıksa Serbest'e, 
 function clearWorld(mode){
   buildings.length=0; villagers.length=0; foes.length=0; soldiers.length=0; arrows.length=0; specials.length=0; floats.length=0; puffs.length=0; spawnQ.length=0;
   for(var k in found) delete found[k];
-  occ.fill(0); wear.fill(0); explored.fill(0); sel=null; openCat=null; cardSel=null; hover=null; line=null; rallyB=null; flash=null; lostV=null;
+  occ.fill(0); wear.fill(0); explored.fill(0); treeN.fill(0); cutD.fill(0); sel=null; openCat=null; cardSel=null; hover=null; line=null; rallyB=null; flash=null; lostV=null;
   G=freshG(mode); resetRes();
 }
 function openWorld(mode,d){
@@ -183,22 +189,24 @@ function openWorld(mode,d){
   if(d){
     if(d.g) GK.forEach(function(k){ if(d.g[k]!==undefined&&d.g[k]!==null) G[k]=d.g[k]; });
     if(mode==='sand') G.free=true;
+    if(d.day>0&&d.day!==RULES.day) G.t*=RULES.day/d.day;
     if(!isFinite(G.t)||G.t<0) G.t=RULES.day*RULES.dayStart;
     d.b.forEach(function(e){
       if(!Array.isArray(e)||!DEF.hasOwnProperty(e[0])) return;
       var fp={x:e[1]|0,y:e[2]|0,s:DEF[e[0]].s};
       if(!had&&tileAt(fp.x,fp.y)!==-1) reveal(fp.x,fp.y,DEF[e[0]].rev);
       if(check(fp,e[0],true)) return;
-      var b=addB(e[0],fp.x,fp.y); if(e[3]>0) b.hp=Math.min(b.hp,e[3]); if(e[4]===2&&b.t==='house') b.lv=2; b.ok=e[5]||0; if(Array.isArray(e[6])) b.rally=e[6]; if(e[7]) b.crop=1;
+      var b=addB(e[0],fp.x,fp.y); if(e[3]>0) b.hp=Math.min(b.hp,e[3]); if(e[4]>1&&(b.t==='house'||UPG.indexOf(b.t)>=0)) b.lv=b.t==='house'?2:Math.min(3,e[4]|0); b.ok=e[5]||0; if(Array.isArray(e[6])) b.rally=e[6]; if(e[7]) b.crop=1;
       for(var a=0;a<fp.s;a++)for(var c=0;c<fp.s;c++) occ[(fp.y+a)*N+fp.x+c]=buildings.length;
       reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[e[0]].rev);
     });
     if(d.r&&typeof d.r==='object') RES.forEach(function(k){ var n=Number(d.r[k]); if(isFinite(n)&&n>=0) res[k]=Math.floor(n); });
     if(Array.isArray(d.f)) d.f.forEach(function(k){ if(poiOf(k)) found[k]=1; });
     if(Array.isArray(d.w)) for(var i=0;i+1<d.w.length;i+=2) if(d.w[i]>=0&&d.w[i]<N*N) wear[d.w[i]]=Math.min(1,d.w[i+1]/100);
+    if(Array.isArray(d.tr)) for(i=0;i+2<d.tr.length;i+=3) if(map[d.tr[i]]===T.FOREST){ treeN[d.tr[i]]=d.tr[i+1]|0; cutD[d.tr[i]]=d.tr[i+2]|0; }
     if(Array.isArray(d.sp)) d.sp.forEach(function(e){ if(e[0]==='star'&&tileAt(e[1],e[2])!==-1) addSpecial('star',e[1],e[2]); });
   }
-  rebuild(); buildings.forEach(function(b){ spawnFor(b,true); });
+  treesLook(); rebuild(); buildings.forEach(function(b){ spawnFor(b,true); });
   if(d&&Array.isArray(d.cam)&&isFinite(d.cam[0])&&isFinite(d.cam[1])&&d.cam[2]>0){ cam.x=d.cam[0]; cam.y=d.cam[1]; cam.z=d.cam[2]; }
   else { cam.x=0; cam.y=N*HH; cam.z=Math.max(2,Math.min(3.2,Math.min(W,H)/170)); }
   clampCam(); fogNow(); needsT=0; updateNeeds();
