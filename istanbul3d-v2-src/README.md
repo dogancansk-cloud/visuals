@@ -179,12 +179,12 @@ Haliç'in kuzey ucu, Asya yakasında Kuleli – Vaniköy. Bina sayısı 101 933 
 - Çok parçalı yapılar (`building_part`, 64 yapı / 234 parça: İş Kuleleri, Zorlu Center, Sabancı Center, Trump Towers, TAT Towers, ÖzdilekPark,
   Torun Tower, Astoria…): taban + kuleler ayrı ayrı, parçanın `min_floor` değeri kadar yukarıdan başlar; altında taşıyan parça yoksa yere indirilir.
 - Bilinen yükseklikler elle: Sapphire 238 m (çatı), Çiftçi Towers 194 m, Trump 155 / 145 m, TAT 146 m, River Plaza 156 m, Sabancı 136 / 118 m,
-  Ferko Signature 120 m. Sapphire'in veride adı ve yüksekliği yok; konumundan bulundu (Vikipedi koordinatına 56 m). Levent 199'un yanındaki kule
-  (170 m verildi) Kristal Kule ya da Tower 205 olabilir — doğrulanmadı.
+  Ferko Signature 120 m. **Düzeltme (22 Aralık):** Sapphire önce yanlış binaya (2260; −6856, Şekerbank) verilmişti; artık elle modelle (2265; −6797) yerinde.
+  Levent 199'un yanındaki kule Tower 205'tir (225 m).
 - Yükseklik modeli yüzey modeli olduğu için kulelerin ve geniş yapıların altında tepe oluşuyordu: 575 yapının altı çevreden dolduruldu (en çok 14 m indi).
 - Çatılar: Şişli – Mecidiyeköy – Levent iş aksında %85 düz; başka yerde 19 m'den yüksek apartmanlarda %60, 13–19 m arasında %25 düz, gerisi kiremit.
 - Yollar: tünel diye işaretli kesimler çizilmez; eski haritada çizili olanlar (776) atlanır.
-- Rumeli Hisarı veride sur çevresi tek "bina" (16 400 m²) olarak geçiyor; blok gibi durmasın diye alınmadı. **Hisarın modeli yok**; doğu ucu (yaklaşık 40 m)
+- Rumeli Hisarı veride sur çevresi tek "bina" (16 400 m²) olarak geçiyor; blok gibi durmasın diye alınmadı. Hisar 22 Aralık'ta elle modellendi (`src/kuzey.js`); doğu ucu (yaklaşık 40 m)
   harita kenarının dışında kalıyor.
 
 **Harita kodu (`main.js`, `worker.js`):**
@@ -198,3 +198,31 @@ Haliç'in kuzey ucu, Asya yakasında Kuleli – Vaniköy. Bina sayısı 101 933 
 **Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni):** açılış 1 248 000 → 641 000 (−%49), Sultanahmet'ten kuzeye yatık bakış 1 483 000 → 1 320 000,
 Taksim'den kuzeye 963 000 → 717 000, haritanın tamamı 16 km'den 2 159 000 → 2 159 000 (aynı). İlk görünüm (20 Mbit, yerel): 5,9 sn / 9,3 MB
 (önce 7,4 sn / 8,7 MB); tamamı 24,9 MB (önce ≈ 22 MB).
+
+## 22 Aralık: eksik simge yapılar tamamlandı
+
+Sıradan kutu gibi duran yaklaşık 170 tarihî / simge yapı elle ya da kurallı olarak modellendi (toplam ≈ 321 000 üçgen, 54 parça).
+
+**Çalışma biçimi:** `src/yapilar.js` listesi açılıştan sonra yüklenir; modeller kameraya en yakından başlayarak 250 ms'de bir kurulur (`main.js: yapiStart / yapiPump`),
+ilk açılışa yük binmez. Taban çizgileri ve çatı ağları `data/yapi.json`'da. Yeni yapı eklemek: `tools/yapi_liste.json`'a taban noktası (`pick`), gerekiyorsa çatı (`roof`),
+kubbeli Osmanlı yapısıysa `kubbe` satırı eklenir, `python3 tools/yapi_patch.py` çalıştırılır (yinelenebilir: ikinci çalıştırmada dosyalar değişmez),
+sonra `yapilar.js`'e satır eklenir. `north_build.py` yeniden çalıştırılırsa ardından `yapi_patch.py` de çalıştırılmalı.
+
+| Dosya | Yapılar |
+|---|---|
+| `kuzey.js` | Rumeli Hisarı + kıyı evleri + Perili Köşk, Kuleli, Cevahir, Akmerkez, Çağlayan Adliyesi, Sapphire, Kristal Kule, Tower 205, Levent 199 |
+| `pera2.js` | Çiçek / Suriye Pasajı, Mısır Apartmanı, Narmanlı, Metro Han, konsolosluk sarayları, Tophane-i Amire, çeşme, saat kulesi, Kamondo Merdivenleri |
+| `taksim2.js` | Taşkışla, Gümüşsuyu, Askerî Müze, Maçka Silahhanesi, Hilton, Hyatt, Orduevi, Lütfi Kırdar, CRR, Atatürk Kitaplığı, Resim Müzesi, Feriye, Galatasaray Ü., Ortaköy sultan sarayları |
+| `tarihi2.js` | Haydarpaşa Garı, İstanbul Ü. kapısı, Dolmabahçe kapıları + bahçe duvarı, 20'yi aşkın türbe, Mevlanakapı, Silivrikapı, Belgradkapı, Deniz Müzesi salonu |
+| `tarihi3.js` | Beylerbeyi Sarayı, Fener Rum Lisesi, Büyük Postane, Divanhane, İbrahim Paşa Sarayı, Çemberlitaş, Alman Çeşmesi (yeri düzeltildi), Tekfur Sarayı (bozuk eski model atıldı), Mekteb-i Tıbbiye |
+| `osmanli.js` | 47 medrese / imaret / han, 25 hamam (Haseki Hürrem ayrıca), Kanuni ve Hürrem türbeleri, küçük türbe ve mescitler: avlu ve kubbe yerleri taban çizgisinden hesaplanır |
+| `kosk.js` | Şale Kasrı, Büyük Mabeyn, Mısır ve Almanya başkonsoloslukları, Süreyya Operası, Sepetçiler, Cumhuriyet Müzesi, Sanasaryan Han, Adile Sultan Kasrı, Çırağan oteli |
+
+**Etiketler:** üçüncü tür eklendi (`2` = ayrıntı): yalnız 1,3 km'den yakında ve öbür adlardan sonra yazılır.
+
+**Yaklaşık olanlar:** cepheler ve kat yükseklikleri sadeleştirilmiş; medrese / hamam kubbeleri tabana göre dağıtıldı (gerçek plandaki yerleri değil); avlu boyutları yaklaşık;
+Sapphire'in tabanı, Saltanat Kapısı'nın yeri, Orduevi kulesi yaklaşık; Eyüp'teki iki küçük sekizgen türbenin adı bilinmiyor.
+**Hâlâ sıradan:** Edirnekapı (yeri kesinleşmedi), Eğrikapı, Beşiktaş çarşı blokları, Conrad, Swissôtel, Galataport blokları, Feshane, Koç Müzesi, Yıldız'ın küçük köşkleri, Rami Kışlası.
+
+**Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni, yerel):** açılış 603 000 → 655 000, Sultanahmet'ten kuzeye 1 336 000 → 1 406 000, Süleymaniye 1 025 000 → 1 099 000,
+Taksim'den kuzeye 719 000 → 757 000, bütün harita 1 365 000 → 1 458 000. İlk görünüm (20 Mbit) 6,4 → 6,8 sn, 9,2 MB (aynı).

@@ -46,7 +46,7 @@ def geom(r):
 parts_of = collections.defaultdict(list)
 for p in RP: parts_of[p[5]].append(p)
 SMALL = ('shed', 'garage', 'garages', 'hut', 'kiosk', 'carport', 'roof', 'toilets', 'service', 'bicycle_parking', 'guardhouse')
-MANUAL = [(2260, -6856, 238.0), (2571, -6373, 170.0)]      # veride yüksekliği olmayan iki kule: İstanbul Sapphire (çatı yüksekliği 238 m) ve Levent 199'un yanındaki kule (yaklaşık)
+MANUAL = [(2571, -6373, 225.0)]      # veride yüksekliği olmayan kule: Tower 205 (225 m). Sapphire elle modellendi (src/kuzey.js); bu aracın ardından yapi_patch.py çalıştırılır
 NAMED = {'Çiftçi Towers': 194.0, 'Assembly Ferko Signature': 120.0}       # adıyla bilinen yükseklikler (Vikipedi: İstanbul'un en yüksek binaları listesi)
 PARTH = {'Trump Alışveriş Merkezi': {39: 155.0, 37: 145.0}, 'TAT Towers': {32: 146.0}, 'ÖzdilekPark İstanbul': {35: 156.0}, '@2635,-6802': {39: 136.0, 34: 118.0}}   # parçalı yapılarda kule yüksekliği (kat sayısına göre); son satır Sabancı Center
 DROP = [(6479, -6774)]                                     # Rumeli Hisarı: veride sur çevresi tek "bina" (16 400 m²); blok gibi durmasın diye alınmaz
@@ -308,7 +308,7 @@ print('ağaçlar', len(ta), 'grup', len(tgroups))
 LAB = [['Şişli', 600, -4300, 1], ['Mecidiyeköy', 1420, -4900, 1], ['Gayrettepe', 2285, -4282, 1], ['Zincirlikuyu', 2760, -4900, 1], ['Levent', 2950, -6250, 1], ['Etiler', 4500, -6500, 1], ['Bebek', 5459, -6139, 1],
        ['Arnavutköy', 5399, -4836, 1], ['Kuruçeşme', 4667, -4298, 1], ['Ulus', 4040, -4552, 1], ['Kağıthane', -503, -6381, 1], ['Çağlayan', 83, -5653, 1], ['Gültepe', 1337, -6358, 1], ['Alibeyköy', -2697, -5946, 1],
        ['Gaziosmanpaşa', -5500, -4300, 1], ['Okmeydanı', -763, -4299, 1], ['Rumelihisarı', 6250, -7150, 1],
-       ['Zorlu Center', 3183, -4764, 0], ['İstanbul Sapphire', 2260, -6856, 0], ['İş Kuleleri', 2788, -6534, 0], ['Cevahir AVM', 1175, -4343, 0], ['Akmerkez', 4024, -5908, 0], ['İstanbul Adalet Sarayı', 115, -5027, 0],
+       ['Zorlu Center', 3183, -4764, 0], ['İstanbul Sapphire', 2265, -6797, 0], ['İş Kuleleri', 2788, -6534, 0], ['Cevahir AVM', 1175, -4343, 0], ['Akmerkez', 4024, -5908, 0], ['İstanbul Adalet Sarayı', 115, -5027, 0],
        ['Trump Towers', 1125, -4936, 0], ['Perpa', -755, -4100, 0], ['santralistanbul', -2760, -4900, 0], ['Boğaziçi Üniversitesi', 5950, -6850, 0], ['Sabancı Center', 2635, -6802, 0], ['Kuleli Askerî Lisesi', 6349, -3860, 0]]
 labs = json.load(open(D + '/labels.json')); have = {l[0] for l in labs}; nl = 0
 for l in LAB:

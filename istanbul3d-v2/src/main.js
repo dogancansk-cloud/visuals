@@ -1,26 +1,26 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261220a';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261220a';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261220a';
-import { buildStadyum, STAD } from './stadyum.js?v=20261220a';
-import { buildCiragan, CIR } from './ciragan.js?v=20261220a';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261220a';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261220a';
-import { buildSurlar } from './surlar.js?v=20261220a';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261220a';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261220a';
-import { buildAKM, AKM } from './taksim.js?v=20261220a';
-import { buildIskele, ISK } from './besiktas.js?v=20261220a';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261220a';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261220a';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261222a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261222a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261222a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261222a';
+import { buildCiragan, CIR } from './ciragan.js?v=20261222a';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261222a';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261222a';
+import { buildSurlar } from './surlar.js?v=20261222a';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261222a';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261222a';
+import { buildAKM, AKM } from './taksim.js?v=20261222a';
+import { buildIskele, ISK } from './besiktas.js?v=20261222a';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261222a';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261222a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261220a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261222a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -150,7 +150,7 @@ M.__shadowFit = shadowFit; M.__sun = sun;
 }
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261220a', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261222a', import.meta.url));
 worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -159,12 +159,13 @@ const windowed = (m) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wd;\nvarying vec4 vWd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWd = wd * 0.02;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vWd;').replace('#include <color_fragment>', `#include <color_fragment>
   if (vWd.w > 0.5 && vWd.z > 1.9) {
-    float nf = max(1.0, floor(vWd.w / 3.1 + 0.4)), nb = max(1.0, floor(vWd.z / 2.8 + 0.3));
+    float cw = step(58.0, vWd.w) * step(diffuseColor.r * 1.35, diffuseColor.b);      // cam giydirme cepheli kule: geniş camlar, ince kayıtlar
+    float nf = max(1.0, floor(vWd.w / mix(3.1, 3.9, cw) + 0.4)), nb = max(1.0, floor(vWd.z / mix(2.8, 4.0, cw) + 0.3));
     vec2 wg = vec2(vWd.x * nb / vWd.z, vWd.y * nf / vWd.w), ww = max(fwidth(wg), vec2(1e-4));
-    vec2 wq = (abs(fract(wg) - vec2(0.5, 0.56)) - vec2(0.2, 0.23)) / ww;
-    float wm = mix(0.184, clamp(0.5 - max(wq.x, wq.y), 0.0, 1.0), 1.0 - smoothstep(0.1, 0.3, max(ww.x, ww.y))) * step(0.0, vWd.y);   // uzakta tek tek pencere yerine ortalama koyuluk
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.055, 0.09), wm * 0.85);
-  }`); }; m.customProgramCacheKey = () => 'bwin2'; return m; };
+    vec2 wq = (abs(fract(wg) - vec2(0.5, 0.56)) - mix(vec2(0.2, 0.23), vec2(0.44, 0.35), cw)) / ww;
+    float wm = mix(mix(0.184, 0.616, cw), clamp(0.5 - max(wq.x, wq.y), 0.0, 1.0), 1.0 - smoothstep(0.1, 0.3, max(ww.x, ww.y))) * step(0.0, vWd.y);   // uzakta tek tek pencere yerine ortalama koyuluk
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.055, 0.09), diffuseColor.rgb * vec3(0.3, 0.42, 0.5), cw), wm * 0.85);
+  }`); }; m.customProgramCacheKey = () => 'bwin3'; return m; };
 const bmatW = windowed(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 const rmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 const chunks = new Map();   // key -> {x,z,top,mesh,lod,want,pending}
@@ -208,7 +209,7 @@ function progress() {
   const el = $('load'); if (!el) return;
   let need = 0, have = 0; for (const c of chunks.values()) if (nearFirst(c.x, c.z)) { need++; if (c.mesh) have++; }
   const lmNeed = M.__lmIndex ? lmQueue.filter((t) => nearFirst(t[2], t[3])).length + lmBusy : 9;
-  if (!firstRegions.size && have >= need && lmNeed === 0) { el.remove(); M.__first = true; M.__firstMs = Math.round(performance.now()); lmPump(); }
+  if (!firstRegions.size && have >= need && lmNeed === 0) { el.remove(); M.__first = true; M.__firstMs = Math.round(performance.now()); lmPump(); yapiStart(); }
   else el.textContent = `Şehir yükleniyor… ${Math.min(99, Math.round(((have + (M.__lmIndex ? 6 - Math.min(6, lmNeed) : 0)) / Math.max(1, need + firstRegions.size * 20 + 6)) * 100))}%`;
 }
 
@@ -241,6 +242,18 @@ function lmPump() {
     lmLoad(lmQueue.splice(bi, 1)[0]);
   }
   M.__lmReady = lmBusy === 0;
+}
+// Sonradan eklenen elle modeller (src/yapilar.js): kod ve taban çizgileri açılıştan sonra gelir; kameraya en yakın olan önce, her seferinde bir tane kurulur (takılma olmasın)
+let yapiQ = null, yapiD = null;
+function yapiStart() {
+  if (yapiQ) return; yapiQ = [];
+  Promise.all([import('./yapilar.js?v=20261222a'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+}
+function yapiPump() {
+  if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
+  yapiQ.forEach((e, i) => { const d = Math.hypot(e.x - camera.position.x, e.z - camera.position.z); if (d < bd) { bd = d; bi = i; } });
+  M.__yapiIdle = bi < 0; if (bi < 0) return; const e = yapiQ.splice(bi, 1)[0]; M.__yapiLeft = yapiQ.length;
+  try { const m = new THREE.Mesh(e.build(THREE, yapiD, ground), lmMat); m.name = 'y-' + e.ad; m.castShadow = m.receiveShadow = true; scene.add(m); lmTiles.push({ mesh: m, x: e.x, z: e.z, far: e.far ? (PHONE ? e.far * 0.6 : e.far) : undefined }); stats.tris += m.geometry.attributes.position.count / 3; M.__yapi++; M.__dirty = true; shadowSoon(400); } catch (x) { console.warn('yapi', e.ad, x); }
 }
 fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.push(...ix.tiles, ...(ix.extra || [])); M.__lmIndex = true; lmPump(); }).catch((e) => console.warn('lm index', e));
 
@@ -451,10 +464,10 @@ fetch('./data/walls.json' + DV).then((r) => r.json()).then((W) => {
   stats.tris += pos.length / 9;
 }
 
-// ---------- yer adları ----------
+// ---------- yer adları (tür: 0 yapı, 1 semt, 2 ayrıntı: yalnız yakından ve öbürlerinden sonra) ----------
 const labels = [], labBox = document.createElement('div'); labBox.id = 'labels'; document.body.appendChild(labBox);
 fetch('./data/labels.json' + DV).then((r) => r.json()).then((L) => {
-  for (const [name, x, z, area] of L) { const el = document.createElement('div'); el.className = 'lab' + (area ? ' area' : ''); el.textContent = name; labBox.appendChild(el); labels.push({ el, area, p: new THREE.Vector3(x, Math.max(0, ground(x, z)) + (area ? 20 : 48), z), w: name.length * 6.6 + 14, on: false }); }
+  for (const [name, x, z, tip] of L) { const area = tip === 1, el = document.createElement('div'); el.className = 'lab' + (area ? ' area' : ''); el.textContent = name; labBox.appendChild(el); labels.push({ el, area, yakin: tip === 2, p: new THREE.Vector3(x, Math.max(0, ground(x, z)) + (area ? 20 : 48), z), w: name.length * 6.6 + 14, on: false }); }
   M.__labels = labels; M.__dirty = true;
 }).catch(() => {});
 const lv = new THREE.Vector3();
@@ -462,8 +475,8 @@ const drawLabels = () => {
   const W = innerWidth, H = innerHeight, placed = [], cand = [];
   for (const l of labels) {
     lv.copy(l.p).project(camera); const d = camera.position.distanceTo(l.p);
-    const ok = lv.z < 1 && lv.z > -1 && Math.abs(lv.x) < 1.05 && Math.abs(lv.y) < 1.05 && (l.area ? d > 1500 && d < 14000 : d < (PHONE ? 4200 : 6500));
-    if (ok) cand.push([d * (l.area ? 0.5 : 1), l, (lv.x * 0.5 + 0.5) * W, (-lv.y * 0.5 + 0.5) * H]); else if (l.on) { l.on = false; l.el.style.display = 'none'; }
+    const ok = lv.z < 1 && lv.z > -1 && Math.abs(lv.x) < 1.05 && Math.abs(lv.y) < 1.05 && (l.area ? d > 1500 && d < 14000 : d < (l.yakin ? 1300 : PHONE ? 4200 : 6500));
+    if (ok) cand.push([d * (l.area ? 0.5 : l.yakin ? 1.5 : 1), l, (lv.x * 0.5 + 0.5) * W, (-lv.y * 0.5 + 0.5) * H]); else if (l.on) { l.on = false; l.el.style.display = 'none'; }
   }
   cand.sort((a, b) => a[0] - b[0]);
   for (const [, l, x, y] of cand) {
@@ -484,7 +497,7 @@ function loop(now) {
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
   if (shT && now > shT) { shT = 0; shadowFit(); }
-  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } { const v = camera.position.distanceTo(t) < 4200; for (const G of [M.__trees, M.__treesN]) if (G) for (const im of G) if (im.visible !== v) { im.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); yapiPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } { const v = camera.position.distanceTo(t) < 4200; for (const G of [M.__trees, M.__treesN]) if (G) for (const im of G) if (im.visible !== v) { im.visible = v; M.__dirty = true; } } }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }

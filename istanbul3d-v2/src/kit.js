@@ -100,8 +100,77 @@ export function makeKit(F) {
   };
   // dikdörtgenin dört dış yüzü (winWall / wq / band için)
   const faces = (u0, u1, v0, v1) => [{ o: [u0, v1], d: [1, 0], n: [0, 1], L: u1 - u0 }, { o: [u1, v0], d: [-1, 0], n: [0, -1], L: u1 - u0 }, { o: [u1, v1], d: [0, -1], n: [1, 0], L: v1 - v0 }, { o: [u0, v0], d: [0, 1], n: [-1, 0], L: v1 - v0 }];
+  // ---- çokgen tabanlı yapılar: verideki taban çizgisinden cephe + çatı ----
+  const area2 = (P) => { let A = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; A += p[0] * q[1] - q[0] * p[1]; } return A; };
+  const ccw = (P) => (area2(P) > 0 ? P : [...P].reverse());
+  // kenarları d kadar içeri (d < 0: dışarı) kaydırılmış çokgen
+  const offset = (P0, d) => {
+    const P = ccw(P0), n = P.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n]; let e1 = [b[0] - a[0], b[1] - a[1]], e2 = [c[0] - b[0], c[1] - b[1]]; const l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1; e1 = [e1[0] / l1, e1[1] / l1]; e2 = [e2[0] / l2, e2[1] / l2];
+      const n1 = [-e1[1], e1[0]], n2 = [-e2[1], e2[0]], k = Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1]); out.push([b[0] + ((n1[0] + n2[0]) / k) * d, b[1] + ((n1[1] + n2[1]) / k) * d]);
+    }
+    return out;
+  };
+  // çatı için sağlam içeri kaydırma: genişliği 2d'den az olan çıkmalar kaybolur (offset onlarda ters döner)
+  const inset2 = (P0, d) => {
+    const P = ccw(P0); let E = P.map((a, i) => { const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9, e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-e[1], e[0]]; return { a, e, n, c: n[0] * a[0] + n[1] * a[1] + d, L }; }).filter((x) => x.L > 0.05);
+    const pj = (q, x) => { const t = x.c - (x.n[0] * q[0] + x.n[1] * q[1]); return [q[0] + x.n[0] * t, q[1] + x.n[1] * t]; };
+    for (let g = 0; g < 200 && E.length > 2; g++) {
+      const m = E.length, J = []; let bad = -1;                                            // J[i]: E[i-1] ile E[i] birleşimi: [önceki kenarın sonu, bu kenarın başı]
+      for (let i = 0; i < m; i++) { const x = E[(i + m - 1) % m], y = E[i], cr = x.e[0] * y.e[1] - x.e[1] * y.e[0], dt = x.e[0] * y.e[0] + x.e[1] * y.e[1]; if (Math.abs(cr) < 0.06) { if (dt < 0) { bad = i; break; } J.push([pj(y.a, x), pj(y.a, y)]); } else { const q = [(x.c * y.n[1] - y.c * x.n[1]) / cr, (x.n[0] * y.c - y.n[0] * x.c) / cr]; J.push([q, q]); } }
+      if (bad >= 0) { const i = bad, h = (i + m - 1) % m; E = E.filter((_, k) => k !== i && k !== h); continue; }
+      let w = -1e-3, wi = -1; for (let i = 0; i < m; i++) { const q = J[i][1], r = J[(i + 1) % m][0], t = (r[0] - q[0]) * E[i].e[0] + (r[1] - q[1]) * E[i].e[1]; if (t < w) { w = t; wi = i; } }
+      if (wi < 0) { const out = []; for (const [q, r] of J) { out.push(q); if (Math.hypot(q[0] - r[0], q[1] - r[1]) > 0.05) out.push(r); } return out; }
+      E.splice(wi, 1);
+    }
+    return null;
+  };
+  // kulak kesme; H: delikler (avlular) en yakın köşeden dış çizgiye bağlanır
+  const triang = (P0, H = []) => {
+    let P = ccw(P0).slice();
+    for (const h0 of H) { const h = ccw(h0).slice().reverse(); let best = 1e18, bi = 0, bj = 0; P.forEach((p, i) => h.forEach((q, j) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < best) { best = d; bi = i; bj = j; } })); P = [...P.slice(0, bi + 1), ...h.slice(bj), ...h.slice(0, bj + 1), ...P.slice(bi)]; }
+    const V = P.map((_, i) => i), out = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); let guard = 0;
+    while (V.length > 3 && guard++ < 2000) {
+      let cut = false;
+      for (let i = 0; i < V.length; i++) {
+        const A = P[V[(i + V.length - 1) % V.length]], B = P[V[i]], C = P[V[(i + 1) % V.length]], x = cr(A, B, C); if (x < -1e-9) continue;
+        let ok = true; if (x > 1e-9) for (const q of V) { const p = P[q]; if (p === A || p === B || p === C || (p[0] === A[0] && p[1] === A[1]) || (p[0] === B[0] && p[1] === B[1]) || (p[0] === C[0] && p[1] === C[1])) continue; if (cr(A, B, p) >= 0 && cr(B, C, p) >= 0 && cr(C, A, p) >= 0) { ok = false; break; } }
+        if (!ok) continue; if (x > 1e-9) out.push([A, B, C]); V.splice(i, 1); cut = true; break;
+      }
+      if (!cut) break;
+    }
+    if (V.length === 3) out.push(V.map((i) => P[i])); return out;
+  };
+  const cap = (P, y, k, H = [], up = 1) => { for (const [a, b, c] of triang(P, H)) tri([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], k, [0, up, 0]); };
+  // çokgenin dış duvar yüzleri (inner: avluya bakan yüzler)
+  const edges = (P0, inner = false) => { const P = ccw(P0), n = P.length, out = []; for (let i = 0; i < n; i++) { let a = P[i], b = P[(i + 1) % n]; if (inner) [a, b] = [b, a]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.02) continue; const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; out.push({ o: a, d, n: [d[1], -d[0]], L }); } return out; };
+  const slab = (P, y0, y1, k, H = [], kt = k) => { for (const f of edges(P)) wq(f, 0, f.L, y0, y1, 0, k); for (const h of H) for (const f of edges(h, true)) wq(f, 0, f.L, y0, y1, 0, k); cap(P, y1, kt, H); cap(P, y0, k, H, -1); };
+  // P tabanlı yapı. o: holes (avlular), rows/sp/ww (pencereler), base, sk (zeminin altına uzama), roof 'flat' | 'hip' (kenardan eğimli, tepesi düz) | 'none',
+  // rise, inset (eğimin yatay payı), par (korkuluk), cor (saçak çıkması), ch (saçak kalınlığı), belts [[y0, y1, çıkma]], pil (köşe plastırı), minW (bundan kısa kenara pencere konmaz), each(f, i) ek ayrıntı
+  const poly = (P, H, C, o = {}) => {
+    const { holes = [], rows = [[1.9, 5.6]], sp = 4.2, ww = 1.9, base = 0.8, sk = -6, roof = 'flat', rise = 3, inset = 4.5, par = 0.9, cor = 0.5, ch = 0.7, belts = [], pil = 0, minW = 2.6, each = null, R = null } = o;
+    const F = edges(P), G = holes.flatMap((h) => edges(h, true));
+    [...F, ...G].forEach((f, i) => {
+      wq(f, 0, f.L, sk, base, 0, C.BASE); if (f.L >= minW && rows.length) winWall(f, 0, f.L, base, H, rows, sp, ww, C.WALL, C.GLASS); else wq(f, 0, f.L, base, H, 0, C.WALL);
+      for (const [a, b, t] of belts) band(f, 0, f.L, a, b, t, C.TRIM); if (pil && f.L > 6) { band(f, 0, pil, base, H, 0.16, C.TRIM); band(f, f.L - pil, f.L, base, H, 0.16, C.TRIM); }
+      if (each) each(f, i, i >= F.length);
+    });
+    const Q = offset(P, -cor), QH = holes.map((h) => offset(h, cor)), y = H + ch; slab(Q, H, y, C.TRIM, QH, roof === 'hip' ? C.ROOF : C.TRIM);
+    if (roof === 'flat') {
+      const P1 = offset(P, 0.45), H1 = holes.map((h) => offset(h, -0.45)), y1 = y + par;
+      for (const f of F) wq(f, 0, f.L, y, y1, 0, C.WALL); for (const f of G) wq(f, 0, f.L, y, y1, 0, C.WALL);
+      const A = ccw(P); P1.forEach((p, i) => { const j = (i + 1) % P1.length; quad([A[i][0], y1, A[i][1]], [A[j][0], y1, A[j][1]], [P1[j][0], y1, P1[j][1]], [p[0], y1, p[1]], C.TRIM, [0, 1, 0]); }); for (const f of edges(P1, true)) wq(f, 0, f.L, y + 0.1, y1, 0, C.WALL);
+      cap(P1, y + 0.1, C.ROOF, H1);
+    } else if (roof === 'hip') {
+      // eğim: saçak çizgisi ile içeri kaydırılmış çizgi arasındaki kuşak üçgenlenir (dış köşeler y, iç köşeler y + rise); tepesi düz
+      const P1 = R ? null : inset2(P, inset), H1 = holes.map((h) => offset(h, -inset)), slope = (A, B, top) => { const up = new Set(top), h = (p) => (up.has(p) ? y + rise : y); for (const [a, b, c] of triang(A, [B])) tri([a[0], h(a), a[1]], [b[0], h(b), b[1]], [c[0], h(c), c[1]], C.ROOF, [0, 1, 0]); };
+      if (R) { const q = (i) => [R.V[3 * i], y + rise * R.V[3 * i + 2], R.V[3 * i + 1]]; for (let i = 0; i < R.I.length; i += 3) tri(q(R.I[i]), q(R.I[i + 1]), q(R.I[i + 2]), C.ROOF, [0, 1, 0]); }      // hazır çatı ağı (yapi_patch.py)
+      else if (!P1) cap(P, y + 0.05, C.ROOF, holes); else { slope(P, P1, P1); H1.forEach((b, i) => slope(b, holes[i], b)); cap(P1, y + rise, C.ROOF2 || C.ROOF, H1); }
+    }
+  };
   const geometry = (THREE) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeBoundingSphere(); return g; };
-  return { pos, col, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, geometry };
+  return { pos, col, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
 }
 // birden çok çerçevede kurulan parçaları tek geometride birleştirir
 export function mergeKits(THREE, kits) {

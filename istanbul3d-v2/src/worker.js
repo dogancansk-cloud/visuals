@@ -59,19 +59,20 @@ function buildChunk(key, lite) {
   const Q = (v) => Math.max(-32000, Math.min(32000, Math.round(v * 50)));
   for (const b of L) {
     if (lite && (b.flags & 8)) continue;
-    const p = b.p, n = p.length / 2, y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
+    const p = b.p, n = p.length / 2; const y0 = b.base - 1.5, y1 = b.base + b.h, j = ((b.flags >> 4) & 7) / 7;
     let A = 0; for (let i = 0; i < n; i++) { const k = (i + 1) % n; A += p[2 * i] * p[2 * k + 1] - p[2 * k] * p[2 * i + 1]; }
     // büyük düz çatılı yapılar (iş merkezi, okul, hastane, otel...): kum rengi blok gibi durmasın diye ayrı duvar ve çatı renkleri, yakında korkuluk + çatı kutusu
     const flat = (b.flags & 7) === 0, big = flat && (Math.abs(A) / 2 >= 1100 || b.h >= 34), par = !lite && flat && Math.abs(A) / 2 >= 40 ? (big ? 0.9 : 0.6) : 0, yw = y1 + par;      // düz çatı: yakında korkuluk + içeri çekilmiş çatı
-    const wc = big ? BIGW[b.wall % BIGW.length] : WALL[b.wall % WALL.length], rc = big ? BIGR[b.roof % BIGR.length] : ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
+    const lift = big ? Math.max(0, b.base - ground(b.cx, b.cz)) : 0, off = lift > 12 ? lift : 0, tow = big && b.h + off >= 58, cw = tow && b.wall % TOWW.length < 5;      // kuleler: yarısından çoğu cam giydirme (main.js gölgelendiricisi duvar renginden anlar)
+    const wc = tow ? TOWW[b.wall % TOWW.length] : big ? BIGW[b.wall % BIGW.length] : WALL[b.wall % WALL.length], rc = big ? BIGR[b.roof % BIGR.length] : ROOF[b.roof % ROOF.length], wf = 0.94 + j * 0.1, rf = 0.9 + ((b.flags >> 5) & 3) * 0.06;
     const s0 = pos.length / 3;
     if (lite) {
-      const wl = [wc[0] * 0.844 + 1.4, wc[1] * 0.844 + 2.2, wc[2] * 0.844 + 3.6];      // uzak parça: pencerelerin ortalama koyuluğu duvar rengine katılır (yakındaki pencereli görünümle aynı ton)
+      const wl = cw ? [wc[0] * 0.634, wc[1] * 0.696, wc[2] * 0.738] : [wc[0] * 0.844 + 1.4, wc[1] * 0.844 + 2.2, wc[2] * 0.844 + 3.6];      // uzak parça: pencerelerin ortalama koyuluğu duvar rengine katılır (yakındaki pencereli görünümle aynı ton)
       for (let i = 0; i < n; i++) { V(p[2 * i], y0, p[2 * i + 1], wl, wf * 0.74); V(p[2 * i], y1, p[2 * i + 1], wl, wf); }
       for (let i = 0; i < n; i++) { const k = (i + 1) % n, a = s0 + 2 * i, c = s0 + 2 * k; if (A > 0) idx.push(a, a + 1, c, c, a + 1, c + 1); else idx.push(a, c, a + 1, c, c + 1, a + 1); }
     } else {
       // yakın parça: her duvarın kendi dört köşesi var; pencereler duvar başına ortalanır
-      const hq = Q(b.h), bq = Q(y0 - b.base);
+      const hq = Q(b.h + off), bq = off ? Q(off) : Q(y0 - b.base);       // off: kule parçası yukarıdan başlıyorsa pencere düzeni alttaki parçayla aynı hizada sürer
       for (let i = 0; i < n; i++) {
         const k = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * k], bz = p[2 * k + 1], lq = Q(Math.hypot(bx - ax, bz - az));
         const a = V(ax, y0, az, wc, wf * 0.74), a1 = V(ax, yw, az, wc, wf), c = V(bx, y0, bz, wc, wf * 0.74), c1 = V(bx, yw, bz, wc, wf), o = a * 4;
@@ -136,6 +137,7 @@ function buildChunk(key, lite) {
   }
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx), wd: wd ? new Int16Array(wd) : null };
 }
+const TOWW = ['#a8c2d6', '#b4c8d4', '#93b4cc', '#a2c4cc', '#9db2ca', '#e6ded0', '#dcdfe2', '#efe9de', '#d3c6b4'].map(hex);
 const BIGW = ['#e8e5de', '#d8dde2', '#efede8', '#cdd5dc', '#e4ddd0', '#dad6ce', '#c6d0d8', '#f1ece2', '#d2d6d6'].map(hex), BIGR = ['#8d959d', '#99958f', '#848d96', '#a19b93', '#7d8791'].map(hex), BOXC = hex('#c9c9c4');
 const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
@@ -160,6 +162,9 @@ function buildRoads(key, buf, minor) {
       if (!(gcs[i] < 0.3)) continue;
       let j = i; while (j + 1 < d.length && gcs[j + 1] < 0.3) j++;
       const n = j - i + 1, len = n * 9, top = len > 60 ? Math.min(6.5, 2.2 + len * 0.012) : 1.4;
+      // kıyı boyunca giden yol (yanında kara var): köprü değil rıhtım; alçak ve düz kalır
+      let near = 0; for (let k = i; k <= j; k++) { const a = d[Math.max(0, k - 1)], b = d[Math.min(d.length - 1, k + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; if ([-26, -14, 14, 26].some((q) => ground(d[k][0] + nx * q, d[k][1] + nz * q) >= 0.3)) near++; }
+      if (near > n * 0.6) { by.fill(1.1, i, j + 1); i = j; continue; }
       for (let k = i; k <= j; k++) { const t = (k - i + 0.5) / n, e = i === 0 || j === d.length - 1 ? 1 : Math.pow(Math.sin(Math.PI * t), 0.55); by[k] = 1.4 + (top - 1.4) * e; }
       i = j;
     }
@@ -167,6 +172,11 @@ function buildRoads(key, buf, minor) {
       const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
       for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = gcs[i]; pos.push(x, (gc < 0.3 ? by[i] : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
       if (i && !hand[i] && !hand[i - 1]) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+    }
+    // rıhtım ve alçak geçişler: yolun iki yanında suya inen taş duvar
+    for (let i = 1; i < d.length; i++) {
+      if (!(gcs[i] < 0.3 || gcs[i - 1] < 0.3) || by[i] >= 2 || by[i - 1] >= 2 || hand[i] || hand[i - 1]) continue; const q = s + 2 * i;
+      for (const k of [0, 1]) { const e = pos.length / 3; for (const v of [q - 2 + k, q + k]) { pos.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], pos[v * 3], -3, pos[v * 3 + 2]); for (let r = 0; r < 2; r++) col.push(BRC[0], BRC[1], BRC[2]); } idx.push(e, e + 1, e + 2, e + 2, e + 1, e + 3); }
     }
     // köprü gövdesi: su üstündeki parçalara kalınlık ve ayaklar
     for (let i = 0; i < d.length; i++) {

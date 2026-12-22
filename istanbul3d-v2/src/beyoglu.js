@@ -1,7 +1,7 @@
 // Beyoğlu'nda elle modellenen yapılar (19 Aralık notları): Galatasaray Lisesi + İstiklal kapısı, Odakule, Pera Palas,
 // Osmanlı Bankası (SALT Galata), İngiliz Konsolosluğu (Pera House), Alman Konsolosluğu, Galata Mevlevihanesi, Taksim Maksemi ve su haznesi.
 // Yer, yön ve ölçüler verideki bina taban alanlarından (en küçük çevreleyen dikdörtgen); cepheler sadeleştirilmiş. Veri düzeltmesi: tools/beyoglu_lm_patch.py
-import { makeKit, mergeKits } from './kit.js?v=20261220a';
+import { makeKit, mergeKits } from './kit.js?v=20261222a';
 export const BEY1 = { ox: -150, oz: -1000 }, BEY2 = { ox: -440, oz: -450 }, BEY3 = { ox: 700, oz: -1510 };
 const GLASS = [54, 66, 86];
 
