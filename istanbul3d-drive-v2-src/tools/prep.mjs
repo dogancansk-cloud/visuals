@@ -13,7 +13,10 @@ import { buildWorship, lmClusters, dropFloating, dropRoadBodies, listBoxes, MINA
 import { buildGrand, MINARETS as MIN_G } from './grand.mjs';
 import { buildOrtakoy, ORTAKOY } from './ortakoy.mjs';
 import { buildSokullu, buildAzapkapi, buildDolmabahceCami, CUSTOM_MOSQUES } from './three.mjs';
-import { extendWorld, buildBosphorusBridge } from './asia.mjs';
+import { buildBosphorusBridge } from './asia.mjs';
+import { buildRoadNetwork } from './roadnet.mjs';
+import { solveHeights } from './roadheights.mjs';
+import { execSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAP = path.resolve(HERE, '../../istanbul3d/data');
@@ -21,7 +24,7 @@ const DRV = path.resolve(HERE, '../../istanbul3d-drive/data');
 const OUT = path.resolve(HERE, '../../istanbul3d-drive-v2/data');
 fs.mkdirSync(OUT, { recursive: true });
 const J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
-const t0 = Date.now(); const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
+const t0 = Date.now(); const log = (...a) => { const m = process.memoryUsage(); console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s${process.env.MEMLOG ? ` rss ${(m.rss / 1e9).toFixed(2)} heap ${(m.heapUsed / 1e9).toFixed(2)} ext ${((m.external + m.arrayBuffers) / 1e9).toFixed(2)}` : ""}]`, ...a); };
 
 const scene = J(`${MAP}/scene.json`);
 const bjk = J(`${MAP}/wm14_besiktas.json`);
@@ -39,7 +42,19 @@ function gridH(T, x, z) {
 }
 const inT = (T, x, z, m = 0) => x >= T.x0 + m && z >= T.z0 + m && x <= T.x0 + T.step * (T.nx - 1) - m && z <= T.z0 + T.step * (T.nz - 1) - m;
 // İstanbul 3D v2 haritası (istanbul3d-v2/): arazi, binalar ve simge yapılar oradan alınır
-const V2 = path.resolve(HERE, '../../istanbul3d-v2/data'), V2M = J(`${V2}/meta.json`);
+// Oyun haritanın 10 Aralık 2026'daki kopyasıyla kalır (Doğancan'ın 20 Aralık kararı: "şimdilik böyle kalsın").
+// Harita projesi sonradan değişti (elle yapılan yapılar, kuzey eklentisi, oyunun camileri haritaya aktarıldı); onları almamak için
+// v2 verisi git'ten sabit sürümden (V2_PIN) okunur. Yeni haritaya geçmek için V2_PIN değiştirilir ya da V2DATA verilir.
+const V2_PIN = '2be1435';
+const V2 = process.env.V2DATA || (() => {
+  const dir = path.resolve(HERE, `../.cache/v2-${V2_PIN}`), repo = path.resolve(HERE, '../..');
+  if (!fs.existsSync(`${dir}/istanbul3d-v2/data/meta.json`)) {
+    fs.mkdirSync(dir, { recursive: true });
+    try { execSync(`git -C "${repo}" cat-file -e ${V2_PIN}^{commit}`, { stdio: 'ignore' }); } catch { execSync(`git -C "${repo}" fetch -q --depth=1 origin ${V2_PIN}`); }
+    execSync(`git -C "${repo}" archive ${V2_PIN} istanbul3d-v2/data | tar -x -C "${dir}"`, { maxBuffer: 1 << 30 });
+  }
+  return `${dir}/istanbul3d-v2/data`;
+})(), V2M = J(`${V2}/meta.json`);
 const V2T = (() => { const b = fs.readFileSync(`${V2}/terrain.bin`); return new Int16Array(b.buffer, b.byteOffset, b.length / 2); })();
 const v2H = (x, z) => {
   const fx = Math.min(Math.max((x - V2M.x0) / V2M.step, 0), V2M.nx - 1.001), fz = Math.min(Math.max((z - V2M.z0) / V2M.step, 0), V2M.nz - 1.001);
@@ -48,7 +63,21 @@ const v2H = (x, z) => {
 };
 // harita büyütme (tools/asia.mjs): Anadolu yakası ve Ortaköy–köprü yolları v2 haritasından eklenir; ızgara onlara göre büyür
 const asia = J(`${MAP}/wm17_asia.json`), hpasa = J(`${MAP}/wm13_haydarpasa.json`);
-const EXT = extendWorld({ world, V2, V2M, v2H, log });
+// yol ağı: bütün harita OpenStreetMap'ten (tools/roadnet.mjs; eski drive_world yolları yalnız şerit/genişlik aktarımı için okunur)
+const oldPts = [...scene.buildings, ...bjk.buildings].map((b) => b.p?.[0]?.[0]).filter((e) => e && e.length >= 6).map((e) => [e[0], e[1]]);
+// oyundaki binaların çerçevesi: v2 binası eski haritada eşi varsa eski biçimle (eski çerçeve), yoksa kendi biçimiyle (gerçek çerçeve) gelir.
+// Yollar her yerde o yerdeki binaların çerçevesine kaydırılır (aşağıdaki bina kaynağıyla aynı eşleme, yaklaşık).
+const frameSamples = (() => { const cen = (e) => { let x = 0, z = 0; for (let i = 0; i < e.length; i += 2) { x += e[i]; z += e[i + 1]; } return [x / (e.length / 2), z / (e.length / 2)]; };
+  const OG = new Map(); for (const b of [...scene.buildings, ...bjk.buildings]) { const e = b.p?.[0]?.[0]; if (!e || e.length < 6) continue; const [x, z] = cen(e); const k = `${Math.floor(x / 8)},${Math.floor(z / 8)}`; (OG.get(k) || OG.set(k, []).get(k)).push(x, z); }
+  const out = [];
+  for (const key of V2M.regions) { const [rx, rz] = key.split('_').map(Number), ox = V2M.x0 + rx * V2M.reg - 200, oz = V2M.z0 + rz * V2M.reg - 200;
+    const buf = fs.readFileSync(`${V2}/b_${key}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length), n = dv.getUint32(0, true); let o = 4;
+    for (let k = 0; k < n; k++) { const nv = dv.getUint8(o); o += 8; let x = 0, z = 0; for (let i = 0; i < nv; i++) { x += ox + dv.getUint16(o, true) * 0.04; z += oz + dv.getUint16(o + 2, true) * 0.04; o += 4; } if (nv < 3) continue; x /= nv; z /= nv;
+      let old = 0; for (let a = -1; a <= 1 && !old; a++) for (let c = -1; c <= 1 && !old; c++) { const l = OG.get(`${Math.floor(x / 8) + a},${Math.floor(z / 8) + c}`); if (l) for (let q = 0; q < l.length; q += 2) if (Math.hypot(l[q] - x, l[q + 1] - z) < 3.5) { old = 1; break; } }
+      out.push([x, z, old]); } }
+  return out; })();
+const EXT = buildRoadNetwork({ world, V2M, file: path.join(HERE, 'data/osm_roads.json.gz'), bbox: [-6710, V2M.z0, V2M.x0 + V2M.w - 150, V2M.z0 + V2M.d - 150], log, oldPts, frameSamples });
+fs.mkdirSync(path.join(HERE, '../.cache'), { recursive: true }); fs.writeFileSync(path.join(HERE, '../.cache/deadends.json'), JSON.stringify(EXT.deadEnds)); // yalnız yol denetimi için
 const inV2 = (x, z) => x >= V2M.x0 && z >= V2M.z0 && x <= V2M.x0 + V2M.w && z <= V2M.z0 + V2M.d;
 function Hraw(x, z) {
   // v2 haritasının kapsadığı yerde onun arazisi (abartısız); dışında eski arazi, 300 m'de karışır
@@ -236,7 +265,7 @@ const sampleG = (x, z) => { // ham ızgara (düzleştirme öncesi), su üstünde
 };
 const isWater = (x, z) => { const i = Math.round((x - GX0) / STEP), j = Math.round((z - GZ0) / STEP); return i >= 0 && j >= 0 && i < NX && j < NZ && KIND[j * NX + i] === 1; };
 // her yol: 5 m aralıkla nokta, ham yükseklik, boyuna yumuşatma
-const R = ways.map((w) => {
+const mkR = (w) => {
   const c = w[5], pts = [], on = [], ok = []; // on/ok: kaynak (OSM) düğümlerinin nokta sırası ve anahtarı — kavşakları bulmak için
   for (let i = 0; i + 2 < c.length; i += 2) {
     const L = Math.hypot(c[i + 2] - c[i], c[i + 3] - c[i + 1]), n = Math.max(1, Math.ceil(L / 5));
@@ -249,7 +278,8 @@ const R = ways.map((w) => {
   // güverte profili hazır gelen köprü (otoyol viyadükleri, Boğaz köprüsü): kaynak noktalarındaki yükseklik 5 m noktalara yayılır
   if (w.ys) { r.fixed = []; for (let q = 0; q + 1 < on.length; q++) { const n = on[q + 1] - on[q]; for (let k = 0; k < n; k++) r.fixed.push(w.ys[q] + (w.ys[q + 1] - w.ys[q]) * k / n); } r.fixed.push(w.ys[w.ys.length - 1]); }
   return r;
-});
+};
+const R = ways.map(mkR);
 const key = (x, z) => `${Math.round(x * 2)},${Math.round(z * 2)}`;
 function smooth(r, sig) {
   const n = r.h.length, out = new Array(n), s = [0];
@@ -262,27 +292,36 @@ function smooth(r, sig) {
   }
   return out;
 }
-for (let it = 0; it < 3; it++) {
-  for (const r of R) if (!r.bridge) r.h = smooth(r, 12);
-  // kavşaklarda uç yükseklikleri ortak
-  const J = new Map();
-  for (const r of R) for (const e of [0, r.pts.length - 1]) { const k = key(...r.pts[e]); (J.get(k) || J.set(k, []).get(k)).push([r, e]); }
-  for (const list of J.values()) {
-    if (list.length < 2) continue;
-    const nb = list.filter(([r]) => !r.bridge); const src = nb.length ? nb : list;
-    const m = src.reduce((s, [r, e]) => s + r.h[e], 0) / src.length;
-    for (const [r, e] of list) {
-      const d = m - r.h[e], n = r.h.length;
-      for (let i = 0; i < n; i++) { const k = e === 0 ? i : n - 1 - i, f = Math.max(0, 1 - i / 8); if (f <= 0) break; r.h[k] += d * f; }
-    }
-  }
-}
-// köprüler: uçlar arası düz/kemerli güverte, su üstünde en az 3.5 m
-for (const r of R) if (r.bridge) {
-  if (r.fixed) { r.h = r.fixed.slice(); continue; }
-  const n = r.h.length, a = r.h[0], b = r.h[n - 1];
-  for (let i = 0; i < n; i++) { const t = i / (n - 1); r.h[i] = Math.max(a + (b - a) * t, isWater(...r.pts[i]) ? 3.5 + 1.5 * Math.sin(Math.PI * t) : 0); }
-}
+// yükseklikler: bütün ağ tek çizge olarak (kavşaklar ortak), eğim sınırı, köprü güvertesi ve rampalar (tools/roadheights.mjs)
+solveHeights({ R, sampleG, isWater, bosphorus: EXT.bridge, log });
+// köprüye çıkan rampa, yanından ya da altından geçen daha alçak bir yola çok yakınsa 10 m'lik zemin ızgarası ikisini birden
+// taşıyamaz: rampa çöker (köprü ucunda basamak, güverte alttaki yola iner) ya da alttaki yol tümsek olur. Böyle rampalar
+// köprü ucundan dolgunun bittiği yere kadar güverteye (köprüye) çevrilir, yükseklikler yeniden çözülür.
+{ let nElev = 0, elevM = 0;
+  const HS = 20, HH = new Map();
+  R.forEach((r, ri) => { if (r.bridge) return; r.pts.forEach(([x, z], i) => { const k = Math.floor(x / HS) * 100003 + Math.floor(z / HS); (HH.get(k) || HH.set(k, []).get(k)).push(ri, i); }); });
+  const conflict = (r, ri, i) => { const [x, z] = r.pts[i], hp = r.h[i], n0 = r.nid[i];
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const l = HH.get((Math.floor(x / HS) + a) * 100003 + Math.floor(z / HS) + b); if (!l) continue;
+      for (let q = 0; q < l.length; q += 2) { const oj = l[q]; if (oj === ri) continue; const o = R[oj], k = l[q + 1]; if (o.nid[k] === n0) continue; const dh = hp - o.h[k]; if (dh < 1.5) continue;
+        if (Math.hypot(o.pts[k][0] - x, o.pts[k][1] - z) - (r.w[1] + o.w[1]) / 2 < Math.max(10, 2 * dh)) return true; } } return false; };
+  const use = new Map(), bridgeNode = new Set(); R.forEach((r) => { r.nid.forEach((n) => use.set(n, (use.get(n) || 0) + 1)); if (r.bridge) r.nid.forEach((n) => bridgeNode.add(n)); });
+  const runs = new Map();
+  R.forEach((r, ri) => { if (r.bridge || !r.raise) return; const n = r.pts.length;
+    for (const end of [0, 1]) { const e = end ? n - 1 : 0, st = end ? -1 : 1; if (!bridgeNode.has(r.nid[e])) continue;
+      let k = e, hit = false; while (k + st >= 0 && k + st < n && r.raise[k + st] > 1.0) { const nn = r.nid[k + st]; if (use.get(nn) > 1 && !bridgeNode.has(nn) && k + st !== n - 1 - e) break; k += st; if (!hit && r.raise[k] > 1.5 && conflict(r, ri, k)) hit = true; }
+      if (hit && k !== e) (runs.get(ri) || runs.set(ri, []).get(ri)).push(end ? [k, e] : [e, k]); } });
+  const r1 = (p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  for (const [ri, list] of runs) { const r = R[ri], w = r.w, idx = world.ways.indexOf(w), last = r.pts.length - 1;
+    list.sort((a, b) => a[0] - b[0]); const m = []; for (const q of list) { if (m.length && q[0] <= m[m.length - 1][1]) m[m.length - 1][1] = Math.max(m[m.length - 1][1], q[1]); else m.push(q.slice()); }
+    const cuts = [...new Set([0, last, ...m.flat()])].sort((a, b) => a - b), pieces = [];
+    for (let c = 0; c + 1 < cuts.length; c++) { const a = cuts[c], b = cuts[c + 1], elev = m.some(([x, y]) => a >= x && b <= y); const pts = [r1(r.pts[a])];
+      for (const o of r.on) if (o > a && o < b) { const p = r1(r.pts[o]), q = pts[pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.3) pts.push(p); }
+      const pb = r1(r.pts[b]), q = pts[pts.length - 1]; if (Math.hypot(pb[0] - q[0], pb[1] - q[1]) > 0.3 || pts.length < 2) pts.push(pb); else pts[pts.length - 1] = pb;
+      if (pts.length >= 2) pieces.push({ pts, elev }); if (elev) { nElev++; for (let i = a; i < b; i++) elevM += Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]); } }
+    pieces.forEach((pc, k) => { let nw = w; if (k > 0) { nw = [w[0], w[1], w[2], w[3], 0, [], []]; for (const key of ['level', 'osm', 'grade', 'cls']) nw[key] = w[key]; if (world.names[String(idx)]) world.names[String(world.ways.length)] = world.names[String(idx)]; world.ways.push(nw); }
+      nw[4] = pc.elev ? 1 : 0; nw[5] = pc.pts.flat(); if (pc.elev) { nw.elevated = true; nw.level = Math.max(1, nw.level ?? 0); } }); }
+  log(`köprüye çıkan rampa güverteye çevrildi: ${nElev} parça, ${(elevM / 1000).toFixed(2)} km (yanındaki alçak yola çok yakın dolgu)`);
+  if (nElev) { ways.length = 0; ways.push(...world.ways.filter((w) => DRIVE_CODES.has(w[0]))); R.length = 0; R.push(...ways.map(mkR)); solveHeights({ R, sampleG, isWater, bosphorus: EXT.bridge, log }); } }
 log(`yollar: ${R.length}, profil hazır`);
 
 // ---------- zemin düzleştirme: yol yüzeyi zeminin parçası ----------
@@ -328,12 +367,15 @@ fs.writeFileSync(`${OUT}/shore.json`, JSON.stringify(shoreOut));
 // köprüler (son zemine göre yeniden): karadaki uçlar zemine tam oturur; su üstünde güverte 4.5 m'de düz gider,
 // kıyıdan 40 m'lik yumuşak rampayla çıkar (eskiden kıyıda basamak, parçalı köprülerde dalga yapıyordu)
 const DECK = 4.5;
+const groundNode = new Set(), bridgeUse = new Map(); for (const r of R) if (r.nid) { if (!r.bridge) for (const q of r.nid) groundNode.add(q); else for (const q of [r.nid[0], r.nid[r.nid.length - 1]]) bridgeUse.set(q, (bridgeUse.get(q) || 0) + 1); }
 for (const r of R) if (r.bridge) {
   const n = r.h.length, wa = isWater(...r.pts[0]), wb = isWater(...r.pts[n - 1]), a = wa ? DECK : sampleG(...r.pts[0]), b = wb ? DECK : sampleG(...r.pts[n - 1]);
   const s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
   if (r.fixed) { // hazır profil: yalnız zemine inen uç zemine tam oturtulur (40 m'de söner); havada başka köprüye bağlanan uç olduğu gibi kalır
     r.h = r.fixed.slice();
-    for (const e of [0, n - 1]) { const d = (e === 0 ? a : b) - r.fixed[e]; if ((e === 0 ? wa : wb) || Math.abs(d) > 7) continue; for (let i = 0; i < n; i++) { const ds = Math.abs(s[i] - s[e]); if (ds > 40) continue; let f = 1 - ds / 40; f = f * f * (3 - 2 * f); r.h[i] += d * f; } }
+    // yalnız zemin yoluna bağlanan uç (başka köprüye ya da hiçbir yola bağlanmayan uç olduğu gibi kalır); kısa köprüde iki uç birbirini bozmasın
+    const LF = Math.min(40, (s[n - 1] || 1) * 0.6);
+    for (const e of [0, n - 1]) { const d = (e === 0 ? a : b) - r.fixed[e]; if ((e === 0 ? wa : wb) || Math.abs(d) > 7 || (r.nid && !groundNode.has(r.nid[e]) && bridgeUse.get(r.nid[e]) > 1)) continue; for (let i = 0; i < n; i++) { const ds = Math.abs(s[i] - s[e]); if (ds > LF) continue; let f = 1 - ds / LF; f = f * f * (3 - 2 * f); r.h[i] += d * f; } }
     continue; }
   const S = s[n - 1] || 1, wet = r.pts.some((p) => isWater(...p));
   for (let i = 0; i < n; i++) { const t = s[i] / S, lin = a + (b - a) * t; let f = Math.min(1, Math.min(wa ? 1e9 : s[i], wb ? 1e9 : S - s[i]) / 40); f = f * f * (3 - 2 * f); r.h[i] = lin + (wet ? Math.max(0, DECK - lin) * f : 0); }
@@ -366,12 +408,13 @@ const src = (() => {
       if (cx < GX0 + 20 || cz < GZ0 + 20 || cx > GX0 + (NX - 1) * STEP - 20 || cz > GZ0 + (NZ - 1) * STEP - 20) continue;
       total++; const A = areaR(ring); if (A < 6) continue;
       let m = null, md = 3.5; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = OG.get(`${Math.floor(cx / 8) + a},${Math.floor(cz / 8) + c}`); if (l) for (const q of l) { const d = Math.hypot(q[0] - cx, q[1] - cz); if (d < md && q[2] > A * 0.85 && q[2] < A * 1.18) { md = d; m = q[3]; } } }
-      if (m) { matched++; out.push({ ...m, h: Math.max(3, h) }); continue; } // eski bina: biçimi aynen, yüksekliği v2'den
+      if (m) { matched++; out.push({ ...m, h: Math.max(3, h), _old: 1 }); continue; } // eski bina: biçimi aynen, yüksekliği v2'den
       const type = flags & 7, b = { p: [[ring]], h: Math.max(3, h), m: 0, e: 1, w: wall % 9, r: roof < 7 ? roof : Math.floor(hsh(cx, cz, 1) * 6), g: hsh(cx, cz, 2) < 0.22 ? 1 : 0, c: 0, k: 4, hip: null };
       if (type !== 0 && h < 22) { const q = obb(ring); if (q && A > q[5] * 0.72 && q[4] > 3 && nv <= 14) { b.k = type === 1 ? (hsh(cx, cz, 3) < 0.6 ? 1 : 2) : 2; b.hip = [q[0], q[1], +q[2].toFixed(3), +q[3].toFixed(1), +q[4].toFixed(1), +Math.min(3.4, q[4] * 0.3).toFixed(1)].map((v, i) => (i < 2 ? Math.round(v * 10) / 10 : v)); } }
       out.push(b);
     }
   }
+  if (process.env.DUMPSRC) fs.writeFileSync(process.env.DUMPSRC, JSON.stringify(out.map((b) => [b.p[0][0], b._old ? 1 : 0])));
   log(`v2 haritasından ${out.length} bina (ızgara içinde ${total}; ${matched} tanesinin biçimi eski haritadaki eşinden)`);
   return out;
 })();
@@ -387,7 +430,11 @@ const onRoad = (ext) => {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < ext.length; i += 2) { x0 = Math.min(x0, ext[i]); x1 = Math.max(x1, ext[i]); z0 = Math.min(z0, ext[i + 1]); z1 = Math.max(z1, ext[i + 1]); }
   for (let a = Math.floor(x0 / RC); a <= Math.floor(x1 / RC); a++) for (let c = Math.floor(z0 / RC); c <= Math.floor(z1 / RC); c++) {
     const l = RP.get(`${a},${c}`); if (!l) continue;
-    for (let i = 0; i < l.length; i += 2) if (l[i] >= x0 && l[i] <= x1 && l[i + 1] >= z0 && l[i + 1] <= z1 && pip(ext, l[i], l[i + 1])) return true;
+    // yol ekseni binanın kenarını birkaç metre sıyırıyorsa bina kalır (eksen sonra binaların arasına kaydırılır); ancak binanın içine
+    // en az 2 m girmişse (yol binanın ortasından geçiyor) bina çıkar
+    for (let i = 0; i < l.length; i += 2) if (l[i] >= x0 && l[i] <= x1 && l[i + 1] >= z0 && l[i + 1] <= z1 && pip(ext, l[i], l[i + 1])) {
+      let dmin = 1e9; for (let q = 0; q < ext.length; q += 2) { const r2 = (q + 2) % ext.length, ex = ext[r2] - ext[q], ez = ext[r2 + 1] - ext[q + 1], L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((l[i] - ext[q]) * ex + (l[i + 1] - ext[q + 1]) * ez) / L2)); dmin = Math.min(dmin, Math.hypot(l[i] - ext[q] - ex * t, l[i + 1] - ext[q + 1] - ez * t)); }
+      if (dmin >= 2) return true; }
   }
   return false;
 };
@@ -441,6 +488,7 @@ for (const b of src) {
   const eave = Math.max((mn + mx) / 2 + b.h, mx + 2.6); // yokuş üstü tarafta da en az bir kat
   blds.push({ b, cx, cz, base, eave });
 }
+if (process.env.DUMPB) fs.writeFileSync(process.env.DUMPB, JSON.stringify(roadDroppedB.map((e) => e.map((v) => Math.round(v * 10) / 10))));
 log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, meydan ortasında ${plazaDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
 
 // ---------- simge yapılar (1/2): v2 haritasının pişirilmiş modelleri (istanbul3d-v2/data/lm) okunur ----------
@@ -730,8 +778,10 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
   { const BHk = new Map(), BT = 50; blds.forEach((o, bi) => { const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); } for (let a = Math.floor(x0 / BT); a <= Math.floor(x1 / BT); a++) for (let c = Math.floor(z0 / BT); c <= Math.floor(z1 / BT); c++) { const k = a * 100003 + c; let l = BHk.get(k); if (!l) { l = []; BHk.set(k, l); } l.push(bi); } });
     for (const r of R) { if (r.bridge || r.w[0] !== 7) continue; for (const [x, z] of r.pts) { const l = BHk.get(Math.floor(x / BT) * 100003 + Math.floor(z / BT)); if (!l) continue; for (const bi of l) if (blds[bi].area < 1500 && pip(blds[bi].b.p[0][0], x, z)) cand.add(bi); } } }
   for (const bi of cand) kill.add(bi);
+  if (process.env.DUMPK) fs.writeFileSync(process.env.DUMPK, JSON.stringify([...cand].map((bi) => blds[bi].b.p[0][0].map((v) => Math.round(v * 10) / 10))));
   // 2) kalan binalara göre nokta nokta yarı genişlik
   let narrowed = 0, tight = 0, lmNarrow = 0, lmCross = 0;
+  const narrowAll = () => { narrowed = 0; tight = 0; lmNarrow = 0; lmCross = 0;
   for (const r of R) {
     const full = r.w[1] / 2; if (r.bridge) continue;
     const minHalf = r.w[0] === 7 || r.w[0] === 8 ? 0.9 : 1.2;
@@ -743,7 +793,20 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
     const hw = mn.slice(); for (let it = 0; it < 6; it++) { const c = hw.slice(); for (let i = 1; i < nn - 1; i++) hw[i] = (c[i - 1] + 2 * c[i] + c[i + 1]) / 4; }
     for (let i = 0; i < nn; i++) hw[i] = Math.min(hw[i], raw[i]);
     if (hw.some((v) => v < full - 0.05)) { r.hw = hw; narrowed++; } else if (r.moved) r.hw = hw;
-  }
+  } };
+  narrowAll();
+  // 2b) daraltmadan sonra bile sürülen yolun içine giren bina (yol ekseni binanın içinden ya da dibinden geçiyor, yol en dar hâline
+  //     inmiş): 3000 m²'den küçükse çıkarılır, yollar yeniden daraltılır (kalan bina yine yolu daraltır)
+  let overlapKill = 0;
+  { const C = 20, SG2 = new Map(), DRV2 = new Set([1, 2, 3, 4, 5, 6, 7, 9]);
+    R.forEach((r) => { if (r.bridge || !DRV2.has(r.w[0])) return; for (let i = 0; i + 1 < r.pts.length; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], hwv = Math.min(r.hw ? r.hw[i] : r.w[1] / 2, r.hw ? r.hw[i + 1] : r.w[1] / 2);
+      for (let a = Math.floor((Math.min(ax, bx) - 8) / C); a <= Math.floor((Math.max(ax, bx) + 8) / C); a++) for (let c = Math.floor((Math.min(az, bz) - 8) / C); c <= Math.floor((Math.max(az, bz) + 8) / C); c++) { const k = a * 100003 + c; (SG2.get(k) || SG2.set(k, []).get(k)).push(ax, az, bx, bz, hwv); } } });
+    blds.forEach((o, bi) => { if (kill.has(bi) || o.area >= 3000) return; const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); }
+      let hit = 0;
+      for (let x = x0 + 0.4; x <= x1 && hit < 2; x += 1.5) for (let z = z0 + 0.4; z <= z1 && hit < 2; z += 1.5) { if (!pip(e, x, z)) continue; const l = SG2.get(Math.floor(x / C) * 100003 + Math.floor(z / C)); if (!l) continue;
+        for (let q = 0; q < l.length; q += 5) { if (dseg(x, z, l[q], l[q + 1], l[q + 2], l[q + 3]) < l[q + 4] - 0.5) { hit++; break; } } }
+      if (hit >= 2) { kill.add(bi); overlapKill++; } });
+    if (overlapKill) narrowAll(); }
   // 3) yollar kavşak düğümlerinde parçalara ayrılır: oyunun yol ağı (trafik, ışıklar, şerit çizgileri) düğümleri yol uçlarından kurar
   let pieces = 0, tiny = 0;
   { const out = [];
@@ -766,7 +829,7 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
     fs.writeFileSync(`${D}/bl.json`, JSON.stringify(blds.filter((_, i) => !kill.has(i)).map((o) => o.b.p[0][0].map((v) => +v.toFixed(1)))));
     fs.writeFileSync(`${D}/meta.json`, JSON.stringify({ GX0, GZ0, LMW, LMH, LTW, LTH })); }
   log(`servis yolları: ${trimmedWays} yolun bina içinde kalan ${trimmedM.toFixed(0)} m'si kırpıldı`);
-  log(`yol daraltma: ${shifted} yol ekseni ortalandı, ${pushed} yol simge yapının yanından geçecek kadar itildi, ${narrowed} yol daraltıldı, ${before - blds.length} bina yol üstünde olduğu için çıkarıldı, ${tight} sıkışık nokta`);
+  log(`yol daraltma: daraltmadan sonra yolda kalan ${overlapKill} küçük bina çıkarıldı; ${shifted} yol ekseni ortalandı, ${pushed} yol simge yapının yanından geçecek kadar itildi, ${narrowed} yol daraltıldı, ${before - blds.length} bina yol üstünde olduğu için çıkarıldı, ${tight} sıkışık nokta`);
 }
 
 const CH = 250;
@@ -789,7 +852,7 @@ for (const [k, list] of chunks) {
     if (hasHip) { f32(b.hip[0] - ox); f32(b.hip[1] - oz); f32(b.hip[2]); f32(b.hip[3]); f32(b.hip[4]); f32(b.hip[5]); }
     polys(b.p); if (hasIn) polys(b.in);
   }
-  const buf = Buffer.from(dv.buffer, 0, p);
+  const buf = Buffer.from(dv.buffer.slice(0, p)); // kopya: 4 MB'lık geçici tampon bırakılsın
   parts.push(buf); index.push([ci, cj, off, p, list.length]); off += p; void bytes;
 }
 fs.writeFileSync(`${OUT}/buildings.bin`, Buffer.concat(parts));
@@ -806,9 +869,11 @@ log(`buildings.bin ${(off / 1e6).toFixed(2)} MB, ${index.length} parça`);
 
 // ---------- denetim: haritayı tara, bulunan hataları düzelt ----------
 const RH = new Map(), RHC = 25; // yol noktaları: x, z, yarı genişlik, kod, köprü, yol sırası
-R.forEach((r, ri) => r.pts.forEach(([x, z], i) => { const k = `${Math.floor(x / RHC)},${Math.floor(z / RHC)}`; (RH.get(k) || RH.set(k, []).get(k)).push(x, z, r.hw ? r.hw[i] : r.w[1] / 2, r.w[0], r.bridge ? 1 : 0, ri); }));
-/** en yakın yol noktası: [uzaklık, yarı genişlik, kod, köprü] (yaklaşık: 5 m aralıklı noktalar) */
-const roadNear = (x, z, max = 14) => { let bd = max, out = null; for (let a = Math.floor((x - max) / RHC); a <= Math.floor((x + max) / RHC); a++) for (let c = Math.floor((z - max) / RHC); c <= Math.floor((z + max) / RHC); c++) { const l = RH.get(`${a},${c}`); if (!l) continue; for (let i = 0; i < l.length; i += 6) { const d = Math.hypot(l[i] - x, l[i + 1] - z); if (d < bd) { bd = d; out = [d, l[i + 2], l[i + 3], l[i + 4], l[i], l[i + 1]]; } } } return out; };
+// yol parçaları (ardışık iki nokta): başlangıç x, z, yarı genişlik, kod, köprü, yol sırası, bitiş x, z, yarı genişlik
+R.forEach((r, ri) => r.pts.forEach(([x, z], i) => { const j = Math.min(i + 1, r.pts.length - 1), k = `${Math.floor(x / RHC)},${Math.floor(z / RHC)}`; (RH.get(k) || RH.set(k, []).get(k)).push(x, z, r.hw ? r.hw[i] : r.w[1] / 2, r.w[0], r.bridge ? 1 : 0, ri, r.pts[j][0], r.pts[j][1], r.hw ? r.hw[j] : r.w[1] / 2); }));
+/** en yakın yol: [eksene uzaklık, o yerdeki yarı genişlik, kod, köprü, eksendeki en yakın nokta x, z] (yol parçasına tam uzaklık) */
+const roadNear = (x, z, max = 14) => { let bd = max, out = null; const m = max + 5; for (let a = Math.floor((x - m) / RHC); a <= Math.floor((x + m) / RHC); a++) for (let c = Math.floor((z - m) / RHC); c <= Math.floor((z + m) / RHC); c++) { const l = RH.get(`${a},${c}`); if (!l) continue;
+  for (let i = 0; i < l.length; i += 9) { const ax = l[i], az = l[i + 1], dx = l[i + 6] - ax, dz = l[i + 7] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9))), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; out = [d, l[i + 2] + (l[i + 8] - l[i + 2]) * t, l[i + 3], l[i + 4], px, pz]; } } } return out; };
 const BH = new Map(), BHC = 50;
 blds.forEach((o, bi) => { const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); } for (let a = Math.floor(x0 / BHC); a <= Math.floor(x1 / BHC); a++) for (let c = Math.floor(z0 / BHC); c <= Math.floor(z1 / BHC); c++) { const k = `${a},${c}`; (BH.get(k) || BH.set(k, []).get(k)).push(bi); } });
 const inBuilding = (x, z) => { if (inWorship(x, z)) return true; const l = BH.get(`${Math.floor(x / BHC)},${Math.floor(z / BHC)}`); if (!l) return false; for (const bi of l) for (const poly of blds[bi].b.p) if (pip(poly[0], x, z)) return true; return false; };

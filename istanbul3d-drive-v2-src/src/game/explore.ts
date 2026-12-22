@@ -27,17 +27,23 @@ export interface Marker { x: number; z: number; found: boolean; name: string }
 export class Explore {
   private found = new Set<string>(); private ways = new Set<number>(); km = 0;
   private total = 0; private done = 0; private saveT = 0; private cardT = 0; private lastX = NaN; private lastZ = NaN; private chipT = 0;
+  /** yolun kalıcı anahtarı: ortasındaki noktanın 2 m'lik ızgaradaki yeri (yol listesi yeniden kurulsa da aynı yol aynı anahtarı alır) */
+  private keys: string[] = [];
   constructor(private R: Roads, private lms: LM[], private ui: UI) {
     for (const w of R.ways) if (w.code !== 8) this.total += w.len;
+    const byKey = new Map<string, number>();
+    R.ways.forEach((w, i) => { const half = w.len / 2; let k = 0; while (k < w.cum.length - 2 && w.cum[k + 1] < half) k++; const t = (half - w.cum[k]) / ((w.cum[k + 1] - w.cum[k]) || 1), x = w.pts[2 * k] + (w.pts[2 * k + 2] - w.pts[2 * k]) * t, z = w.pts[2 * k + 1] + (w.pts[2 * k + 3] - w.pts[2 * k + 1]) * t;
+      const key = `${Math.round(x / 2)},${Math.round(z / 2)}`; this.keys.push(key); if (!byKey.has(key)) byKey.set(key, i); });
     try {
       const s = JSON.parse(localStorage.getItem('drv2_explore') || 'null');
       if (s) {
         for (const id of s.lm || []) if (lms.some((l) => l.id === id)) this.found.add(id);
-        // eski kayıt (v yok): yollar kavşaklarda bölünmeden önceki numaralar; her eski yol, yeni parçalarının hepsine çevrilir
-        let ids: number[] = s.ways || [];
-        if (s.v !== 2 && R.parts) { const start: number[] = []; let acc = 0; for (const c of R.parts) { start.push(acc); acc += c; } const old = ids; ids = []; for (const o of old) for (let q = 0; q < (R.parts[o] ?? 0); q++) ids.push(start[o] + q); }
+        // v3: yollar anahtarla. Daha eski kayıtlar (yol sıra numarası) yol ağı Aralık 2026'da OpenStreetMap'ten yeniden kurulduğu için
+        // çevrilemez: bulunan anıtlar ve km kalır, gezilen sokaklar sıfırdan başlar.
+        const ids: number[] = s.v === 3 ? (s.wk || []).map((k: string) => byKey.get(k)).filter((i: number | undefined) => i !== undefined) : [];
         for (const i of ids) if (R.ways[i] && !this.ways.has(i)) { this.ways.add(i); if (R.ways[i].code !== 8) this.done += R.ways[i].len; }
         this.km = s.km || 0;
+        if (s.v !== 3) this.save();
       }
     } catch { /* kayıt yoksa sıfırdan */ }
     this.chip();
@@ -45,7 +51,7 @@ export class Explore {
   get markers(): Marker[] { return this.lms.map((l) => ({ x: l.x, z: l.z, found: this.found.has(l.id), name: l.name })); }
   get percent() { return this.total ? (this.done / this.total) * 100 : 0; }
   private chip() { this.ui.chip.textContent = `🧭 ${this.found.size}/${this.lms.length} · %${this.percent.toFixed(1).replace('.', ',')} sokak · ${this.km.toFixed(1).replace('.', ',')} km`; }
-  private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ v: 2, lm: [...this.found], ways: [...this.ways], km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
+  private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ v: 3, lm: [...this.found], wk: [...this.ways].map((i) => this.keys[i]), km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
   reset() { this.found.clear(); this.ways.clear(); this.km = 0; this.done = 0; this.save(); this.chip(); }
   update(dt: number, car: { x: number; z: number; y: number; speed: number }) {
     // yol sayacı
