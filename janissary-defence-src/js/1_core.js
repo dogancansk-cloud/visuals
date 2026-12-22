@@ -1,0 +1,38 @@
+// ---- temel araçlar, dil, kayıt ----
+const TAU=Math.PI*2,W0=1280,H0=640;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const hyp=Math.hypot,ease=t=>t*t*(3-2*t);
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const Q=new URLSearchParams(location.search);
+const store={get(k,d){try{const v=localStorage.getItem('jd.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('jd.'+k,JSON.stringify(v))}catch(e){}}};
+let LANG=Q.get('lang')||store.get('lang',(navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
+const TX={
+ play:['Oyna','Play'],sub:['Derbent Geçidi','Derbent Pass'],best:['En iyi sonuç','Best result'],lang:['English','Türkçe'],
+ wave:['Dalga','Wave'],resume:['Devam et','Resume'],restart:['Baştan başla','Restart'],home:['Ana ekran','Main menu'],sound:['Ses','Sound'],music:['Müzik','Music'],on:['açık','on'],off:['kapalı','off'],paused:['Mola','Paused'],
+ win:['Geçit senin!','The pass is yours!'],lose:['Kale düştü','The fort has fallen'],
+ winT:['Tepegöz devrildi, derbent güvende.','Tepegöz is down. The pass is safe.'],loseT:['{w}. dalgaya kadar dayandın.','You held until wave {w}.'],
+ again:['Tekrar oyna','Play again'],retry:['Tekrar dene','Try again'],
+ lives:['Kalan can','Lives left'],kills:['Devrilen düşman','Enemies defeated'],
+ h1:['Taşlı arsaya dokun, ilk kuleni kur.','Tap a stone plot to build your first tower.'],
+ h2:['Hazır olunca bayrağa dokun, dalga başlasın.','Tap the flag when you are ready for the wave.'],
+ h3:['Yola dokun, Basat Ağa oraya yürüsün.','Tap the road and Basat Agha walks there.'],
+ h4:['Basat Ağa\'nın yetenekleri sol altta.','Basat Agha\'s skills are at the bottom left.'],
+ early:['Erken çağrı +{g}','Early call +{g}'],newE:['Yeni düşman','New enemy'],
+ sell:['Kuleyi sat','Sell tower'],sellT:['{g} altın geri gelir.','You get {g} gold back.'],
+ rally:['Toplanma yeri','Rally point'],rallyT:['Yeniçerilerin duracağı yere dokun.','Tap where the janissaries should stand.'],
+ max:['En üst seviye','Highest level'],tapAgain:['Onaylamak için tekrar dokun','Tap again to confirm'],lvl:['Seviye','Level'],
+ aim:['Okların yağacağı yere dokun.','Tap where the arrows should fall.'],
+ dmg:['Hasar','Damage'],rate:['Hız','Speed'],rng:['Menzil','Range'],hp:['Can','Health'],men:['Asker','Men'],slow:['Yavaşlatma','Slow'],buff:['Kulelere güç','Tower boost'],
+ need:['Altın yetmiyor','Not enough gold'],
+ t_arch:['Kemankeş Kulesi','Archer Tower'],d_arch:['Uzaktan hızlı ok atar. Zırha karşı zayıf.','Fast arrows from afar. Weak against armour.'],
+ t_barr:['Yeniçeri Kışlası','Janissary Barracks'],d_barr:['Üç yeniçeri yolu keser, düşmanı tutar.','Three janissaries block the road and hold enemies.'],
+ t_can:['Şahi Topu','Great Bombard'],d_can:['Yavaş atar, topluluğa birden vurur.','Slow shots that hit whole groups.'],
+ t_meh:['Mehter Kulesi','Mehter Tower'],d_meh:['Davul düşmanı yavaşlatır, zırhı aşar, yakındaki kuleleri güçlendirir.','Drums slow enemies, pierce armour and boost nearby towers.'],
+ hero:['Basat Ağa','Basat Agha'],a1:['Kılıç Fırtınası','Sabre Storm'],a2:['Ok Yağmuru','Arrow Rain'],
+ e_esk:['Eşkıya','Bandit'],i_esk:['Derbentte pusu kuran haydut.','A robber who haunts the pass.'],
+ e_kurt:['Kurt','Wolf'],i_kurt:['Çok hızlı koşar. Yolunu kes.','Runs very fast. Block its way.'],
+ e_zir:['Zırhlı Haydut','Armoured Raider'],i_zir:['Oklar zırhında seker. Mehter işe yarar.','Arrows glance off. Mehter drums work well.'],
+ e_kar:['Karakoncolos','Karakoncolos'],i_kar:['Kara kışın yaratığı. Rahat bırakırsan yarası kapanır.','A beast of deep winter. Left alone, it heals.'],
+ e_gul:['Gulyabani','Gulyabani'],i_gul:['Yavaş ama çok dayanıklı. Geçerse 3 can götürür.','Slow but very tough. Costs 3 lives if it gets through.'],
+ e_tep:['Tepegöz','Tepegöz'],i_tep:['Derisine ok az işler. Yeri dövünce kuleler durur.','Arrows barely hurt it. Its slam stops towers.']};
+const T=(k,v)=>{let s=(TX[k]||[k,k])[LANG==='tr'?0:1];if(v)for(const i in v)s=s.replace('{'+i+'}',v[i]);return s};
