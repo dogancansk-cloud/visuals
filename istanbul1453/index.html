@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İstanbul 1453 — taslak / work in progress</title>
+<meta name="description" content="Fetihten hemen önce İstanbul: surlar, Ayasofya, Hippodrom, Galata, Boğaz hisarları ve 1453 kuşatması, 3B.">
+<meta property="og:title" content="İstanbul 1453 · Fetihten hemen önce">
+<meta property="og:description" content="Surlar, Ayasofya, Hippodrom, Galata ve Boğaz hisarlarıyla 1453 İstanbul’u; kuşatma düzeniyle birlikte, 3B.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dogancansk.com/visuals/istanbul1453/">
+<meta property="og:image" content="https://dogancansk.com/visuals/og/istanbul1453.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#222}
+#app,#app canvas{position:fixed;inset:0;display:block;touch-action:none}
+#bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:12;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#bar>*{pointer-events:auto}
+.x-btn{border:0;border-radius:10px;background:#fffffff2;box-shadow:0 1px 5px #0003;padding:8px 12px;font:600 14px system-ui,sans-serif;color:#222;cursor:pointer;text-decoration:none}
+#mod{background:#fffffff2}#mod.on{background:#7a1f1a;color:#fff}
+#load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:11;background:#141c30;color:#fff;border-radius:999px;padding:9px 18px;font-weight:600}
+#labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;display:none;white-space:nowrap;text-align:center;font:600 11.5px/1.15 system-ui,-apple-system,sans-serif;color:#2b2118;background:#fffaf0e8;border:1px solid #00000022;border-radius:9px;padding:2px 7px 3px;box-shadow:0 1px 3px #0003;will-change:transform;pointer-events:auto;cursor:pointer}
+.lab small{display:block;font:500 9.5px/1.1 system-ui,sans-serif;color:#6a5a48}
+.lab::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:9px;background:#2b2118aa}
+.lab.area{background:none;border:0;box-shadow:none;font:700 12.5px/1.1 system-ui,sans-serif;letter-spacing:.13em;color:#3a2c1ed9;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 2px #fff}
+.lab.area small{letter-spacing:.02em;color:#3a2c1ecc;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lab.area::after{display:none}
+.lab.osm{background:#7a1f1aee;color:#fff;border-color:#0000}.lab.osm small{color:#f3d9c9}
+.lab.sav{background:#1f3f7aee;color:#fff;border-color:#0000}
+.sheet{position:fixed;left:8px;right:8px;bottom:calc(46px + env(safe-area-inset-bottom));z-index:14;max-width:520px;margin:0 auto;max-height:46vh;overflow:auto;background:#fffdf8f7;border-radius:14px;box-shadow:0 4px 22px #0005;padding:14px 16px 16px}
+.sheet h2{margin:0 34px 2px 0;font:700 17px/1.25 system-ui,sans-serif}
+.sheet .bugun{margin:0 0 8px;color:#6a5a48;font-size:13px}
+.sheet p{margin:0 0 8px;font-size:14px;line-height:1.5}
+.sheet li{margin:0 0 6px;font-size:13px;line-height:1.45}
+.sheet ul{margin:6px 0 0;padding-left:18px}
+.sheet .x{position:absolute;right:8px;top:6px;border:0;background:none;font:400 26px/1 system-ui;color:#555;cursor:pointer;padding:4px 8px}
+.dv{display:inline-block;background:#f1e3c2;border:1px solid #c9b27a;border-radius:6px;padding:0 6px;font-size:11.5px;color:#6b5210;white-space:nowrap}
+#credit{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#ffffffd9;padding:4px 10px calc(4px + env(safe-area-inset-bottom));font-size:11px;color:#444}
+</style>
+<link rel="stylesheet" href="./src/notes.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="bar"><a class="x-btn" href="../">← Projeler</a><span class="x-btn" style="cursor:default" id="ttl">İstanbul 1453 · taslak</span><button class="x-btn" id="mod" type="button">Kuşatma: kapalı</button><button class="x-btn" id="src" type="button">Kaynaklar</button></div>
+<input type="hidden" id="hour" value="0"><span id="hourtxt" hidden>Kuşatma öncesi</span>
+<div id="labels"></div>
+<div id="load">1453 yükleniyor…</div>
+<div class="sheet x-info" id="card" hidden><button class="x" id="cardx" aria-label="Kapat">×</button><h2 id="cardh"></h2><div class="bugun" id="cardb"></div><div id="cardt"></div></div>
+<div class="sheet" id="srcs" hidden><button class="x" id="srcx" aria-label="Kapat">×</button><h2>Kaynaklar ve varsayımlar</h2>
+<ul>
+<li><b>Ne gösteriyor:</b> Mart 1453’te, kuşatmadan hemen önceki şehir; “Kuşatma” düğmesi Nisan–Mayıs 1453’teki Osmanlı ordugâhını, topları, donanmayı, karadan indirilen gemileri ve Haliç köprüsünü ekler.</li>
+<li><b>Arazi:</b> Copernicus DEM GLO-30 (© DLR e.V. 2010–2014 ve © Airbus Defence and Space GmbH 2014–2018, ESA’nın sağladığı veriler). Kıyı çizgisi 1453’e göre düzeltildi: Yenikapı dolgusu, sahil yolu, Eminönü–Karaköy rıhtımları, Haydarpaşa limanı yok; Dolmabahçe bir koy. <span class="dv">yaklaşık</span></li>
+<li><b>Surlar:</b> kara surları ve Blakhernai suru ayakta kalan parçalardan (© OpenStreetMap katkıcıları, ODbL); Marmara ve Haliç surlarının hattı, kalan parçalar ile kıyı demiryolu / kıyı yolundan türetildi. Galata surlarının hattı yaklaşık. <span class="dv">yaklaşık</span></li>
+<li><b>Yerleşim:</b> 1453’te sur içinde 40–50 bin kişi yaşadığı kabul edilir; şehir, tarla ve bağlarla ayrılmış mahalle-köylerden oluşuyordu. Sokak dokusunun 1453’teki planı bilinmiyor; geç Bizans kentlerindeki düzensiz, dar ve çıkmazlı sokaklar ile avluya dönük evler örnek alındı (ızgara plan yok). Evlerin, sokakların, tarlaların ve ağaçların tek tek yeri <span class="dv">temsilî</span>; yoğunluk bölgeleri genel kabule göre yerleştirildi (Haliç kıyısı ve Ayasofya çevresi kalabalık, batı ve orta kesim seyrek).</li>
+<li><b>Yapılar:</b> yerleri bugünkü kalıntılardan / camiye çevrilmiş kiliselerden; kütleler sadeleştirilmiş modellerdir, ölçüler yaklaşık. Bilgi kartlarında kesin olmayan noktalar <span class="dv">doğrulanmadı</span> diye işaretli.</li>
+<li><b>Kuşatma düzeni:</b> birliklerin kesimleri çağdaş tanıkların (Barbaro, Kritovulos, Sphrantzes, Leonardo) anlatımına dayanan genel kabule göre; çadırların, topların ve gemilerin sayısı ve yeri temsilî. Gemilerin karadan geçirildiği yol tartışmalı.</li>
+<li><b>Metinler:</b> bilgi kartları genel başvuru bilgisine ve Wikipedia’nın “Fall of Constantinople” maddesine (kuşatma düzeni, sayılar, tarihler) dayanılarak yazıldı; henüz birincil yayınlarla tek tek karşılaştırılmadı. Denetim için önerilen yayınlar: W. Müller-Wiener, <i>İstanbul’un Tarihsel Topografyası</i>; S. Runciman, <i>Konstantinopolis Düştü</i>; M. Philippides – W. Hanak, <i>The Siege and the Fall of Constantinople in 1453</i>; TDV İslâm Ansiklopedisi. <span class="dv">Doğancan Işık’ın onayını bekliyor</span></li>
+</ul></div>
+<div id="credit">Arazi: Copernicus DEM (© DLR, Airbus DS) · Sur izleri: © OpenStreetMap · © Doğancan Işık · taslak</div>
+<script type="module" src="./src/main.js?v=20261222a"></script>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
