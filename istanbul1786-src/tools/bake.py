@@ -99,7 +99,17 @@ for h in Cx['houses']:
     x,z,a,w,d,hh,s=h
     if w>25: n=math.ceil(w/14);H+=[[x+math.cos(a)*((j+.5)/n-.5)*w,z+math.sin(a)*((j+.5)/n-.5)*w,a,w/n-.2,min(d,25),hh,s] for j in range(n)]
     else: H.append([x,z,a,w,min(d,25),hh,s])
-H=np.array(H);rx=((H[:,0]-X0)//REG).astype(int);rz=((H[:,1]-Z0)//REG).astype(int);u=np.stack([np.cos(H[:,2]),np.sin(H[:,2])],1);nn=np.stack([-u[:,1],u[:,0]],1)
+H=np.array(H)
+# yapıların üstüne ve Sultanahmet dış avlusuna düşen evleri at
+_h=int(Z1-Z0);_w=int(X1-X0);_r=np.zeros((_h,_w),np.uint8);_t=((V[I][:,:,[0,2]]-[X0,Z0])).round().astype(np.int32);_y=V[I][:,:,1];_e=_t[:,1]-_t[:,0];_g=_t[:,2]-_t[:,0];_ok=np.abs(_e[:,0]*_g[:,1]-_e[:,1]*_g[:,0])>1
+for t_ in _t[_ok]: cv2.fillConvexPoly(_r,t_,1)
+cv2.fillPoly(_r,[(np.array([(-32,-95),(-95,-3),(3,95),(81,-14)])+[-190-X0,2007-Z0]).astype(np.int32)],1)
+_k=np.zeros(len(H))
+for s_ in(-.35,0,.35):
+    for t_ in(-.35,0,.35):
+        ux,uz=np.cos(H[:,2]),np.sin(H[:,2]);px_=H[:,0]+ux*H[:,3]*s_-uz*H[:,4]*t_;pz_=H[:,1]+uz*H[:,3]*s_+ux*H[:,4]*t_;_k+=_r[(pz_-Z0).astype(int).clip(0,_h-1),(px_-X0).astype(int).clip(0,_w-1)]
+print('yapi ustunde ev',int((_k>=4).sum()),(H[_k>=4][:12,:2]).round().tolist());H=H[_k<4]
+rx=((H[:,0]-X0)//REG).astype(int);rz=((H[:,1]-Z0)//REG).astype(int);u=np.stack([np.cos(H[:,2]),np.sin(H[:,2])],1);nn=np.stack([-u[:,1],u[:,0]],1)
 gy=np.stack([ground(H[:,0]+u[:,0]*H[:,3]*s*.5+nn[:,0]*H[:,4]*t_*.5,H[:,1]+u[:,1]*H[:,3]*s*.5+nn[:,1]*H[:,4]*t_*.5) for s in(-1,1) for t_ in(-1,1)]);by=gy.min(0);top=gy.max(0)-by;hs={}
 [os.remove(f) for f in glob.glob(OUT+'h_*')]
 for key in sorted(set(zip(rx,rz))):
