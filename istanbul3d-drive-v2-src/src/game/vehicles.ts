@@ -102,3 +102,54 @@ export function tramCarGeom() {
   parts.push(boxp(1.6, 0.25, 2.2, 0, 3.4, 0, GREY)); // çatı donanımı
   return finish(parts);
 }
+
+/** ambulans (5,4 m): beyaz kasa, kırmızı şerit, tepe lambası. Beyaz yüzeyler örnek rengiyle boyanır (beyaz verilir). */
+export function ambulanceGeom() {
+  const RED = new THREE.Color('#d3261c'), BAR = new THREE.Color('#22252a'), LENS = new THREE.Color('#16306e');
+  const parts = [shell(2.7, 1.0, 0.38, [[-2.7, 2.32], [-2.55, 2.44], [1.05, 2.44], [1.7, 1.8], [2.3, 1.16], [2.7, 1.0]], 16, 6, [1.3, 1.85], { glassFrom: 0.55, glassTo: 2.05, every: 5, stripe: [0.92, 1.2, RED] })];
+  parts.push(boxp(1.84, 1.7, 0.04, 0, 1.4, -2.68, PAINT), boxp(0.7, 0.5, 0.04, -0.42, 1.8, -2.7, GLASS), boxp(0.7, 0.5, 0.04, 0.42, 1.8, -2.7, GLASS), boxp(1.7, 0.5, 0.04, 0, 0.68, 2.685, PAINT), boxp(1.8, 0.16, 0.1, 0, 0.44, 2.7, TRIM), boxp(1.8, 0.16, 0.1, 0, 0.44, -2.7, TRIM));
+  for (const s of [-1, 1]) parts.push(boxp(0.014, 0.52, 0.16, s * 1.004, 1.72, -1.1, RED), boxp(0.014, 0.16, 0.52, s * 1.004, 1.72, -1.1, RED)); // yanlarda kırmızı artı
+  parts.push(boxp(1.36, 0.1, 0.34, 0, 2.5, 0.95, BAR), boxp(0.5, 0.13, 0.3, -0.38, 2.6, 0.95, LENS), boxp(0.5, 0.13, 0.3, 0.38, 2.6, 0.95, LENS));
+  parts.push(...lamps(0.66, 0.84, 1.0, 2.71, -2.71), ...wheels([1.7, -1.7], 0.88, 0.37));
+  return finish(parts);
+}
+/** itfaiye arazözü (7,6 m): kabin + malzeme kasası + üstte merdiven. Kırmızı örnek rengiyle boyanır. */
+export function fireTruckGeom() {
+  const SILVER = new THREE.Color('#c9ccd0'), BAR = new THREE.Color('#22252a'), LENS = new THREE.Color('#6e1616');
+  const parts = [shell(0, 1.2, 0.5, [[1.55, 2.78], [1.7, 2.9], [3.1, 2.9], [3.5, 2.2], [3.8, 1.35]], 9, 6, [1.65, 2.45], { glassFrom: 1.85, glassTo: 3.7, every: 9, stripe: [1.1, 1.3, SILVER] }, 0.04, 1.55, 3.8)];
+  parts.push(boxp(2.36, 1.5, 0.04, 0, 1.3, 1.56, PAINT), boxp(2.2, 0.6, 0.04, 0, 0.82, 3.79, PAINT), boxp(2.4, 0.22, 0.14, 0, 0.56, 3.8, SILVER));
+  parts.push(boxp(2.4, 1.95, 5.3, 0, 1.6, -1.12, PAINT), boxp(2.2, 0.3, 7.2, 0, 0.55, 0, TRIM), boxp(2.4, 0.2, 0.14, 0, 0.6, -3.8, SILVER));
+  for (const s of [-1, 1]) for (const z of [0.6, -1.1, -2.8]) parts.push(boxp(0.02, 1.25, 1.45, s * 1.205, 1.45, z, SILVER)); // malzeme kepenkleri
+  for (const s of [-1, 1]) parts.push(boxp(0.06, 0.1, 5.8, s * 0.3, 2.72, -0.9, SILVER)); for (let i = 0; i < 12; i++) parts.push(boxp(0.6, 0.04, 0.05, 0, 2.72, -3.6 + i * 0.5, SILVER)); // merdiven
+  parts.push(boxp(1.7, 0.1, 0.36, 0, 2.96, 2.5, BAR), boxp(0.66, 0.14, 0.32, -0.46, 3.07, 2.5, LENS), boxp(0.66, 0.14, 0.32, 0.46, 3.07, 2.5, LENS));
+  parts.push(...lamps(0.9, 0.9, 1.0, 3.82, -3.82), ...wheels([2.75, -1.75, -2.85], 1.04, 0.5));
+  return finish(parts);
+}
+/** çöp kamyonu (7,2 m): beyaz kabin, gri sıkıştırma kasası, arkada hazne ve basamak. extra: basamakta duran görevliler */
+export function garbageTruckGeom(extra: THREE.BufferGeometry[] = []) {
+  const BODY = new THREE.Color('#8d949b'), DARK = new THREE.Color('#5d6369'), ORANGE = new THREE.Color('#e07a1f');
+  const parts = [shell(0, 1.18, 0.5, [[1.7, 2.62], [1.85, 2.74], [3.0, 2.74], [3.38, 2.05], [3.6, 1.3]], 9, 6, [1.55, 2.3], { glassFrom: 1.98, glassTo: 3.5, every: 9 }, 0.04, 1.7, 3.6)];
+  parts.push(boxp(2.3, 1.4, 0.04, 0, 1.25, 1.71, PAINT), boxp(2.1, 0.55, 0.04, 0, 0.82, 3.59, PAINT), boxp(2.36, 0.2, 0.12, 0, 0.56, 3.6, TRIM));
+  parts.push(boxp(2.38, 2.05, 4.5, 0, 1.9, -0.72, BODY), boxp(2.4, 0.22, 4.5, 0, 1.55, -0.72, ORANGE), boxp(2.2, 0.3, 6.9, 0, 0.58, 0, TRIM));
+  parts.push(part(new THREE.BoxGeometry(2.34, 1.7, 1.1).rotateX(-0.28).translate(0, 1.65, -3.3), DARK), boxp(2.3, 0.5, 0.5, 0, 0.95, -3.55, DARK)); // arka hazne
+  parts.push(boxp(2.3, 0.07, 0.5, 0, 0.5, -3.95, TRIM), boxp(0.2, 0.14, 0.2, 0, 2.82, 2.4, AMBER)); // basamak, tepe lambası
+  parts.push(...lamps(0.9, 0.86, 1.2, 3.62, -3.84), ...wheels([2.6, -1.6, -2.7], 1.02, 0.5), ...extra);
+  return finish(parts);
+}
+/** yol çalışması ve olay yeri donanımı: trafik konisi, kırmızı-beyaz bariyer, üçgen reflektör */
+export function coneGeom() {
+  const OR = new THREE.Color('#f26a1b'), WH = new THREE.Color('#f2f0ea');
+  return finish([part(new THREE.CylinderGeometry(0.035, 0.15, 0.62, 10).translate(0, 0.33, 0), OR), part(new THREE.CylinderGeometry(0.075, 0.1, 0.14, 10).translate(0, 0.36, 0), WH), boxp(0.38, 0.03, 0.38, 0, 0.015, 0, OR)]);
+}
+export function barrierGeom() {
+  const RD = new THREE.Color('#d3261c'), WH = new THREE.Color('#f2f0ea'), parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) parts.push(boxp(0.3, 0.22, 0.05, -0.75 + i * 0.3, 0.92, 0, i % 2 ? WH : RD));
+  for (const s of [-1, 1]) parts.push(boxp(0.05, 1.0, 0.05, s * 0.78, 0.5, 0, TRIM), boxp(0.06, 0.04, 0.5, s * 0.78, 0.02, 0, TRIM));
+  parts.push(boxp(0.14, 0.14, 0.08, 0.6, 1.12, 0, AMBER)); // uyarı lambası
+  return finish(parts);
+}
+export function triangleGeom() {
+  const RD = new THREE.Color('#e02a1c'), sh = new THREE.Shape(); sh.moveTo(-0.24, 0); sh.lineTo(0.24, 0); sh.lineTo(0, 0.42); sh.closePath();
+  const hole = new THREE.Path(); hole.moveTo(-0.14, 0.06); hole.lineTo(0, 0.3); hole.lineTo(0.14, 0.06); hole.closePath(); sh.holes.push(hole);
+  return finish([part(new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false }).translate(0, 0.05, -0.01), RD), boxp(0.3, 0.04, 0.2, 0, 0.02, 0, TRIM)]);
+}

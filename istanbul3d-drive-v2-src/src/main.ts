@@ -13,6 +13,8 @@ import { Input } from './game/input';
 import { Notes } from './game/notes';
 import { Audio } from './game/audio';
 import { Car, Walls, type PropHit } from './game/car';
+import { CrashFx } from './game/crashfx';
+import { StreetEvents } from './game/events';
 import { Signals } from './game/signals';
 import { Traffic } from './game/traffic';
 import { Minimap } from './game/minimap';
@@ -121,14 +123,48 @@ async function main() {
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
   const carFerry = new CarFerry(cfTerms, ferries, (x, z) => Math.max(G.H(x, z), shore.topAt(x, z))); scene.add(carFerry.group);
   carFerry.onToast = toast; carFerry.onHorn = () => audio.ferryHorn(0.9);
-  city.onToast = toast; city.onRepair = () => audio.chime(true); const mapPins = carFerry.pins.concat(city.pins);
+  city.onToast = toast; city.onRepair = () => { car.repair(); audio.chime(true); }; const mapPins = carFerry.pins.concat(city.pins);
   $('b-ferry').onclick = () => { audio.start(); carFerry.board(car); };
-  let shake = 0; // çarpınca kamera sarsılır
-  car.onHit = (p) => { audio.bump(p); shake = Math.min(1, shake + 0.35 + p * 0.8); };
+  let shake = 0, camKx = 0, camKz = 0; // çarpınca kamera sarsılır ve darbenin yönünde itilir
   const skid = new SkidFx(); scene.add(skid.group);
+  const groundAt = (x: number, z: number) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; };
+  const crashFx = new CrashFx((x, z) => { const g = groundAt(x, z), d = roads.deckAt(x, z, car.y + 1); return d !== null && d > g - 0.5 ? d : g; }); scene.add(crashFx.group);
+  const buzz = (ms: number) => { try { if (document.body.classList.contains('touch')) navigator.vibrate?.(ms); } catch { /* */ } };
+  const CAR_PAINT = '#1b4f8f';
+  car.onHit = (p, info) => {
+    shake = Math.min(1, shake + 0.3 + p * 0.8);
+    if (!info) { audio.bump(p); return; }
+    // ses: sac ezilmesi (araç, duvar, direk), boğuk darbe (devrilen nesne, yere iniş), cam
+    if (info.kind === 'soft' || info.kind === 'land') audio.bump(p); else audio.crash(info.kind === 'wall' ? p * 0.9 : p);
+    if (info.glass) audio.glass(Math.min(1, 0.5 + p * 0.6));
+    const k = Math.min(0.7, info.dv * 0.04); camKx += info.nx * k; camKz += info.nz * k;
+    if (info.kind !== 'land' && info.dv > 2.2) {
+      crashFx.burst(info.x, info.y, info.z, -info.nx, -info.nz, Math.min(1, info.dv / 14), CAR_PAINT, info.glass);
+      if (info.dv > 5) for (let i = 0; i < 3; i++) skid.puff(info.x + (Math.random() - 0.5), info.y + 0.2 + Math.random() * 0.5, info.z + (Math.random() - 0.5), 0.62); // toz
+    }
+    buzz(Math.round(20 + p * 90));
+  };
+  car.onPart = (what, x, y, z, dx, dz) => {
+    if (what === 'mirror') crashFx.piece(x, y, z, dx * 2.5 + car.vx * 0.6, 1.2, dz * 2.5 + car.vz * 0.6, 0.15, 0.09, 0.1, CAR_PAINT, 8);
+    else for (let i = 0; i < 5; i++) crashFx.piece(x, y, z, dx * 2 + (Math.random() - 0.5) * 3 + car.vx * 0.5, 1 + Math.random() * 2, dz * 2 + (Math.random() - 0.5) * 3 + car.vz * 0.5, 0.05, 0.03, 0.05, 0xe9e2cf, 4);
+    audio.clatter(0.8);
+  };
   const explore = new Explore(roads, meta.landmarks, { chip: $('explore'), card: $('card'), cardTitle: $('card-title'), cardText: $('card-text'), chime: () => audio.chime(true) });
   car.onSplash = () => { audio.splash(); toast('Denize düştün!\nYola geri alınıyorsun', 1600); };
   traffic.onMeow = () => audio.meow(1);
+  // trafik ve yayaların oyuncuya dönük etkileri: sesler (uzaklığa göre), çarpışma parçaları, duman
+  const heard = (x: number, z: number, r: number) => { const d = Math.hypot(x - car.x, z - car.z); return d >= r ? 0 : Math.pow(1 - d / r, 1.6); };
+  traffic.setStops(furniture.stops()); traffic.wallPush = (x, z, r) => walls.push(x, z, r);
+  traffic.onSound = (type, x, z, v) => {
+    if (type === 'honk') audio.honk(0, heard(x, z, 150)); else if (type === 'honk1') audio.honk(1, heard(x, z, 170)); else if (type === 'bip') audio.honk(2, heard(x, z, 120)); else if (type === 'air') audio.honk(3, heard(x, z, 200));
+    else if (type === 'door') audio.door(heard(x, z, 60) * v); else if (type === 'alarm') audio.alarm(heard(x, z, 110)); else if (type === 'shout') audio.shout(heard(x, z, 45), v); else if (type === 'crash') { const k = heard(x, z, 160); if (k > 0.02) audio.crash(k * v); }
+  };
+  traffic.onCrash = (x, y, z, nx, nz, power, col, glass) => { if (Math.hypot(x - car.x, z - car.z) > 160) return; crashFx.burst(x, y, z, nx, nz, power, col, glass); if (glass) audio.glass(heard(x, z, 90)); if (power > 0.3) for (let i = 0; i < 2; i++) skid.puff(x + (Math.random() - 0.5), y + 0.3, z + (Math.random() - 0.5), 0.62); };
+  traffic.onPuff = (x, y, z, shade) => skid.puff(x, y, z, shade);
+  // sokak olayları: kaza, yol çalışması, arızalı araç
+  const events = new StreetEvents(roads, G, traffic, Q.cars > 30 ? 2 : 1); scene.add(events.group);
+  props.onLamp = (x, z) => { audio.crash(0.85); audio.clatter(1); crashFx.spark(x, G.H(x, z) + 0.6, z, car.vx, car.vz, 18, 6); };
+  traffic.onPedHit = (x, z, speed, pitch) => { audio.thud(Math.min(1, 0.4 + speed / 20)); audio.shout(0.9, pitch); shake = Math.min(1, shake + 0.2 + speed * 0.012); car.vx *= 0.975; car.vz *= 0.975; buzz(40); void x; void z; };
   // sokak hayatı: tramvaylar, martılar, simitçiler
   // tramvay hatları: İstiklal'deki parçalar (Taksim–Tünel) nostaljik tramvaya ayrılır, kalanı modern tramvay
   const tramAll = (roadsData as unknown as { trams: number[][] }).trams || [], inIst = (t: number[]) => [0, t.length - 2].every((k) => t[k] > -470 && t[k] < 530 && t[k + 1] > -1510 && t[k + 1] < -520);
@@ -159,7 +195,7 @@ async function main() {
     traffic.crowd = { near: (x, z) => dIst(x, z) < 230 || MK.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 190), in: (x, z) => dIst(x, z) < 16 || MK.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) }; }
   gulls.follow = () => (ferries.group.children as { position: { x: number; z: number } }[]).concat(carFerry.hulls);
   ferries.onHorn = (x, z) => { const d = Math.hypot(x - car.x, z - car.z); if (d < 900) audio.ferryHorn(Math.max(0.12, 1 - d / 900)); };
-  let gullT = 4, chirpT = 6, hornT = 15;
+  let gullT = 4, chirpT = 6, hornT = 15, hornHold = 0;
 
   const spawn = meta.spawns.find((s) => s.id === (QS.get('spawn') || 'eminonu')) || meta.spawns[0];
   if (QS.get('at')) { const [ax, az, ay] = QS.get('at')!.split(',').map(Number); spawn.x = ax; spawn.z = az; spawn.yaw = ay || 0; }
@@ -229,13 +265,13 @@ async function main() {
 
   // ---------- kamera ----------
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false;
-  let camYaw = 0, camY = 0, camLookY = 0, camPull = 1, vSm = 0, laS = 0, shakeT = 0, ferryK = 0; const fV = new THREE.Vector3();
+  let camYaw = 0, camY = 0, camLookY = 0, camPull = 1, vSm = 0, laS = 0, shakeT = 0, ferryK = 0, aSm = 0, camRoll = 0; const fV = new THREE.Vector3();
   const updateCamera = (dt: number) => {
     const [fx, fz] = car.rfwd; const v = car.speed; const cx = car.rx, cy = car.ry, cz = car.rz;
     let dist = 7.6, h = 2.7, look = 1.4;
     if (camMode === 1) { dist = 14; h = 5.5; look = 1.2; }
     const tallScreen = camera.aspect < 0.8; if (tallScreen) { dist *= 1.25; h *= 1.25; } // dik telefon: biraz geriden, geniş açı
-    vSm += (v - vSm) * (1 - Math.exp(-dt * 3));
+    vSm += (v - vSm) * (1 - Math.exp(-dt * 3)); aSm += (car.aLong - aSm) * (1 - Math.exp(-dt * 3.5));
     if (camMode === 2) {
       camPos.set(cx + fx * 0.3, cy + 1.45, cz + fz * 0.3); camLook.set(cx + fx * 20, cy + 1.2 + Math.sin(car.rpitch) * 20, cz + fz * 20); camInit = false;
     } else {
@@ -244,8 +280,9 @@ async function main() {
       const dirYaw = Math.atan2(fx * (1 - useV) + Math.sin(vy) * useV, fz * (1 - useV) + Math.cos(vy) * useV);
       const tgtY = cy + h + vSm * 0.02;
       if (!camInit) { camYaw = dirYaw; camY = tgtY; camLookY = cy + look; camPull = 1; laS = 0; camInit = true; }
-      let dy = dirYaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); camYaw += dy * (1 - Math.exp(-dt * 5.5));
-      const D = dist + Math.min(2.4, vSm * 0.07), wx = cx - Math.sin(camYaw) * D, wz = cz - Math.cos(camYaw) * D;
+      let dy = dirYaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); camYaw += dy * (1 - Math.exp(-dt * 4.8));
+      // ağırlık hissi: hızlanırken araba kameradan uzaklaşır, frende kamera arabaya yaklaşır
+      const D = dist + Math.min(2.4, vSm * 0.07) + THREE.MathUtils.clamp(aSm * 0.05, -0.45, 0.5), wx = cx - Math.sin(camYaw) * D, wz = cz - Math.cos(camYaw) * D;
       // kamera binanın içine girmesin: arabadan geriye doğru duvar varsa yaklaş (yumuşak geçişle)
       let f = 1; for (let k = 1; k <= 8; k++) { const q = k / 8; if (walls.push(cx + (wx - cx) * q, cz + (wz - cz) * q, 0.6)) { f = Math.max(0.25, (k - 1) / 8); break; } }
       camPull += (f - camPull) * (1 - Math.exp(-dt * (f < camPull ? 14 : 2.5)));
@@ -262,15 +299,18 @@ async function main() {
     ferryK = THREE.MathUtils.clamp(ferryK + (carFerry.active ? dt / 1.2 : -dt / 1.4), 0, 1);
     if (ferryK > 0) { const k = ferryK * ferryK * (3 - 2 * ferryK), fc = carFerry.cam; camPos.lerp(fV.set(fc.x, fc.y, fc.z), k); camLook.lerp(fV.set(fc.lx, fc.ly, fc.lz), k); }
     camera.position.copy(camPos); camera.lookAt(camLook);
+    // darbe: kamera çarpmanın yönünde itilir, geri gelir; virajda gövdeyle birlikte hafifçe yatar
+    { const kd = Math.exp(-dt * 6.5); camKx *= kd; camKz *= kd; if (camMode !== 2) { camera.position.x += camKx; camera.position.z += camKz; }
+      camRoll += (THREE.MathUtils.clamp(car.yawRate * car.vLong * 0.0022, -0.028, 0.028) - camRoll) * (1 - Math.exp(-dt * 4)); camera.rotation.z += camRoll * (1 - ferryK); }
     // sarsıntı: çarpma (söner) + yol dışında hafif titreme (rastgele değil, dalgalı: görüntü kırpışmaz)
     shake *= Math.exp(-dt * 5); shakeT += dt; const sk = shake * 0.22 + car.offroad * Math.min(1, v / 10) * 0.02;
     if (sk > 0.002) { camera.position.x += Math.sin(shakeT * 53) * sk * 0.5; camera.position.y += Math.sin(shakeT * 41 + 1.3) * sk * 0.5; camera.rotation.z += Math.sin(shakeT * 37 + 0.6) * sk * 0.03; }
-    const fov = (camMode === 2 ? 70 : 58) + (tallScreen ? 16 : 0) + Math.min(14, vSm * 0.32); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+    const fov = (camMode === 2 ? 70 : 58) + (tallScreen ? 16 : 0) + Math.min(14, vSm * 0.32) + THREE.MathUtils.clamp(aSm * 0.22, -1.6, 2.4); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   };
 
   // ---------- döngü ----------
   let acc = 0, lastNow = 0, dtS = 1 / 60; const FIX = 1 / 120;
-  const propHits: PropHit[] = []; let brokenT = 0, smokeT = 0; const dmgEl = $('dmg');
+  const propHits: PropHit[] = []; let brokenT = 0, smokeT = 0, sparkT = 0; const dmgEl = $('dmg');
   let ftAvg = 16, adaptT = 0, lodT = 0, hudT = 0, t = 0, raiseT = 0, prCeil = 9;
   const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street'), ferryBtn = $('b-ferry');
   const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, horn: false };
@@ -282,7 +322,7 @@ async function main() {
     input.update(dt);
     acc += dt; let n = 0; const obstacles = trams.obstacles.length || nostalgic.obstacles.length ? traffic.obstacles.concat(trams.obstacles, nostalgic.obstacles) : traffic.obstacles;
     // yol kenarı nesneleri (mobilya, ağaç, direk): arabanın çevresindekiler
-    propHits.length = 0; furniture.query(car.x, car.z, propHits); props.query(car.x, car.z, propHits); city.query(car.x, car.z, propHits);
+    propHits.length = 0; furniture.query(car.x, car.z, propHits); props.query(car.x, car.z, propHits); city.query(car.x, car.z, propHits); events.query(car.x, car.z, propHits);
     const riding = carFerry.update(dt, t, car), ctl = riding ? IDLE : input.c; // vapurdayken araba vapurun elinde: fizik durur
     if (riding) { acc = 0; if (carFerry.phase === 'sail') env.hour = (env.hour + dt * (14 / 60) / 24) % 24; } // yol gerçekte 20 dakika sürer: saat de ilerler
     else { while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
@@ -290,7 +330,14 @@ async function main() {
     car.wet = env.wet;
     if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs]); wallsDirty = false; }
     signals.update(dt, car);
-    trams.update(dt, car.x, car.z); nostalgic.update(dt, car.x, car.z); city.update(dt, car); traffic.blockers = nostalgic.carPos.length ? trams.carPos.concat(nostalgic.carPos) : trams.carPos; traffic.update(dt, car, env.night); gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
+    trams.update(dt, car.x, car.z); nostalgic.update(dt, car.x, car.z); city.update(dt, car); traffic.blockers = nostalgic.carPos.length ? trams.carPos.concat(nostalgic.carPos) : trams.carPos; { // saate göre yoğunluk: sabah ve akşam kalabalık, gece yarısı tenha
+      const h = env.hour, bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(h - c) / w), day = THREE.MathUtils.smoothstep(h, 5.5, 8) * (1 - THREE.MathUtils.smoothstep(h, 20.5, 24));
+      traffic.dens.car = Math.min(1, 0.3 + 0.52 * day + 0.22 * Math.max(bump(8.5, 1.6), bump(18, 2))); traffic.dens.ped = Math.min(1, 0.2 + 0.8 * THREE.MathUtils.smoothstep(h, 6.5, 10) * (1 - THREE.MathUtils.smoothstep(h, 21, 24.5))); }
+    if (input.c.horn && !riding) { hornHold -= dt; if (hornHold <= 0) { hornHold = 0.7; traffic.horn(car); } } else hornHold = 0;
+    events.update(dt, car); traffic.update(dt, car, env.night);
+    { // en yakın siren: uzaklığa göre ses, yaklaşırken tizleşir, uzaklaşırken pesleşir
+      let best = -1, bd = 1e9; traffic.sirens.forEach((q, i) => { const d = Math.hypot(q.x - car.x, q.z - car.z); if (d < bd) { bd = d; best = i; } });
+      if (best >= 0 && bd < 330) { const q = traffic.sirens[best], ux = (car.x - q.x) / Math.max(1, bd), uz = (car.z - q.z) / Math.max(1, bd), vr = (q.vx - car.vx) * ux + (q.vz - car.vz) * uz; audio.siren(q.type, Math.pow(1 - bd / 330, 1.5), 1 + THREE.MathUtils.clamp(vr / 340, -0.08, 0.08), t); } else audio.siren(0, 0, 1, t); } gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
     { // ortam sesleri
       const day = 1 - env.night; audio.city(0.35 + 0.65 * day, t);
       gullT -= dt; if (gullT < 0) { gullT = 5 + Math.random() * 9; if (gulls.nearest.d < 260 && day > 0.3) audio.gull(Math.max(0.2, 1 - gulls.nearest.d / 260) * (gulls.nearest.sea ? 1 : 0.5)); }
@@ -306,19 +353,22 @@ async function main() {
       wl[1] = car.groundY(wl[0], wl[2], car.y); wr[1] = car.groundY(wr[0], wr[2], car.y);
       skid.update(dt, amt * (1 - car.offroad), [wl, wr], rx, rz);
     }
-    furniture.tick(dt, car.x, car.z);
+    furniture.tick(dt, car.x, car.z); props.tick(dt);
+    // duvara sürtünme: kıvılcım
+    if (car.scrape > 0.2) { sparkT += dt * car.scrape * 60; while (sparkT > 1) { sparkT -= 1; crashFx.spark(car.scrapeX, car.y + 0.35 + Math.random() * 0.5, car.scrapeZ, -car.vx, -car.vz, 1, 2 + car.speed * 0.25); } }
+    crashFx.update(dt);
     { // hasar: %55'ten sonra kaputtan duman; %100'de araba durur, 3 sn sonra onarılıp yola konur
       const dm = car.damage;
       if (dm > 55 && !car.inWater) { smokeT += dt * (dm - 45) * 0.35; while (smokeT > 1) { smokeT -= 1; const [hx, hz] = car.rfwd; skid.puff(car.rx + hx * 1.7 + (Math.random() - 0.5) * 0.5, car.ry + 0.95, car.rz + hz * 1.7 + (Math.random() - 0.5) * 0.5, dm > 80 ? 0.16 : 0.4); } }
       if (dm >= 100 && !car.broken) { car.broken = true; brokenT = 3.2; toast('Araba hurdaya döndü!\nOnarılıp yola konuyor…', 3000); }
-      if (car.broken) { brokenT -= dt; if (brokenT <= 0) { car.broken = false; car.damage = 0; car.resetToRoad(); toast('Araba onarıldı', 1400); } }
+      if (car.broken) { brokenT -= dt; if (brokenT <= 0) { car.broken = false; car.repair(); car.resetToRoad(); toast('Araba onarıldı', 1400); } }
     }
     explore.update(dt, car);
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
     lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); }
     roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t;
-    audio.update({ rpm: car.rpm, throttle: ctl.throttle, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
+    audio.update({ rpm: car.rpm, throttle: ctl.throttle, load: Math.max(0, Math.min(1, ctl.throttle * (0.45 + car.aLong * 0.12))), scrape: riding ? 0 : car.scrape, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {
       hudT = 0; { const dm = Math.round(car.damage); if (dm > 0) { dmgEl.hidden = false; dmgEl.textContent = `🔧 ${dm}%`; dmgEl.classList.toggle('bad', dm >= 70); } else dmgEl.hidden = true; }
       kmh.textContent = String(Math.round(car.speed * 3.6)); gearEl.textContent = car.vLong < -0.5 ? 'G' : String(car.gear); clockEl.textContent = env.hourText(); timeIcon();
@@ -337,7 +387,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

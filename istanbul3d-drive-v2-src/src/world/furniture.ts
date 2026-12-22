@@ -116,6 +116,10 @@ export class Furniture {
     for (let v = 0; v < 4; v++) { add('7' + v, stallGeom(v), Math.round(70 * big), true); add('8' + v, cartGeom(v), Math.round(40 * big), true); }
     for (let v = 0; v < 3; v++) add('w' + v, M(WAIT[v].map(([sh, pa, x, z, yaw]) => fig(sh, pa, x, z, yaw))), Math.round(26 * big), false);
   }
+  /** otobüs durakları: [x, z] (trafik: otobüsler burada durur, yolcular burada bekler) */
+  stops(): number[][] { const out: number[][] = []; for (let i = 0; i < this.items.length; i += 5) if (this.items[i] === 1) out.push([this.items[i + 1] / 10, this.items[i + 2] / 10]); return out; }
+  /** çöp kutuları: [x, z] */
+  bins(): number[][] { const out: number[][] = []; for (let i = 0; i < this.items.length; i += 5) if (this.items[i] === 0) out.push([this.items[i + 1] / 10, this.items[i + 2] / 10]); return out; }
   /** gece: reklam panoları ışıklı */
   night(n: number) { this.adMat.emissiveIntensity = n * 0.75; }
   /** (x, z) çevresindeki çarpılabilir parçalar out'a eklenir */

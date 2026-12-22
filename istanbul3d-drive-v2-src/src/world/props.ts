@@ -85,6 +85,20 @@ export class Props {
     for (const m of [this.treeMesh, this.treeNear, this.pineMesh, this.lampMesh, this.bulbMesh]) { m.count = 0; m.castShadow = m !== this.bulbMesh; m.frustumCulled = false; this.group.add(m); }
   }
   private cityPts!: THREE.Points;
+  /** devrilen lamba direkleri (hızla çarpılınca kökünden kopar): sıra → düşme yönü ve ilerleme */
+  private lampDown = new Map<number, { dx: number; dz: number; t: number }>(); private lampSlot = new Map<number, number>(); private falling = 0;
+  onLamp: ((x: number, z: number) => void) | null = null;
+  private lampMatrix(li: number, M: THREE.Matrix4) {
+    const L = this.lamps[li], d = this.lampDown.get(li), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), L[2] ?? 0); let y = this.G.H(L[0], L[1]) - 0.1;
+    if (d) { const e = 1 - (1 - d.t) * (1 - d.t); q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(d.dz, 0, -d.dx), 1.5 * e)); y += 0.25 * e; }
+    return M.compose(new THREE.Vector3(L[0], y, L[1]), q, new THREE.Vector3(1, 1, 1));
+  }
+  /** devrilme canlandırması (her karede) */
+  tick(dt: number) {
+    if (!this.falling) return; let n = 0; const M = new THREE.Matrix4();
+    for (const [li, d] of this.lampDown) { if (d.t >= 1) continue; d.t = Math.min(1, d.t + dt * 1.9); if (d.t < 1) n++; const c = this.lampSlot.get(li); if (c === undefined) continue; this.lampMesh.setMatrixAt(c, this.lampMatrix(li, M)); M.makeScale(0, 0, 0); this.bulbMesh.setMatrixAt(c, M); this.poolMesh.setMatrixAt(c, M); }
+    this.falling = n; this.lampMesh.instanceMatrix.needsUpdate = true; this.bulbMesh.instanceMatrix.needsUpdate = true; this.poolMesh.instanceMatrix.needsUpdate = true;
+  }
   private cgrid: Map<number, number[]> | null = null;
   /** (x, z) çevresindeki ağaç gövdeleri ve lamba direkleri (sağlam engel) out'a eklenir */
   query(x: number, z: number, out: PropHit[]) {
@@ -94,7 +108,7 @@ export class Props {
     const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.cgrid.get((ci + a) * 100003 + cj + b); if (!l) continue;
       for (const id of l) { if (id >= 0) { const tx = this.trees[id * 4], tz = this.trees[id * 4 + 1]; if (Math.abs(tx - x) < 7 && Math.abs(tz - z) < 7) out.push({ x: tx, z: tz, r: 0.26 * Math.max(0.6, Math.min(1.6, this.trees[id * 4 + 2] || 1)), solid: true, slow: 0, dmg: 0 }); }
-        else { const L = this.lamps[-id - 1]; if (Math.abs(L[0] - x) < 7 && Math.abs(L[1] - z) < 7) out.push({ x: L[0], z: L[1], r: 0.14, solid: true, slow: 0, dmg: 0 }); } } }
+        else { const li = -id - 1, L = this.lamps[li]; if (!this.lampDown.has(li) && Math.abs(L[0] - x) < 7 && Math.abs(L[1] - z) < 7) out.push({ x: L[0], z: L[1], r: 0.14, solid: true, slow: 0, dmg: 0, breakAt: 12.5, hit: (dx, dz) => { if (this.lampDown.has(li)) return; this.lampDown.set(li, { dx, dz, t: 0 }); this.falling++; this.onLamp?.(L[0], L[1]); } }); } } }
   }
   night(n: number) { this.poolMat.opacity = n * 0.6; this.poolMesh.visible = n > 0.05; this.cityMat.opacity = n; this.cityPts.visible = n > 0.05; }
   update(px: number, pz: number, rTree: number, rLamp: number) {
@@ -117,8 +131,11 @@ export class Props {
     }
     this.treeMesh.count = a; this.pineMesh.count = b; this.treeNear.count = an; this.treeNear.instanceMatrix.needsUpdate = true; if (this.treeNear.instanceColor) this.treeNear.instanceColor.needsUpdate = true;
     let c = 0; const rl2 = rLamp * rLamp;
-    for (const L of this.lamps) {
-      const dx = L[0] - px, dz = L[1] - pz; if (dx * dx + dz * dz > rl2 || c >= this.maxLamps) continue;
+    this.lampSlot.clear();
+    for (let li = 0; li < this.lamps.length; li++) {
+      const L = this.lamps[li], dx = L[0] - px, dz = L[1] - pz; if (dx * dx + dz * dz > rl2 || c >= this.maxLamps) continue;
+      this.lampSlot.set(li, c);
+      if (this.lampDown.has(li)) { this.lampMesh.setMatrixAt(c, this.lampMatrix(li, M)); M.makeScale(0, 0, 0); this.bulbMesh.setMatrixAt(c, M); this.poolMesh.setMatrixAt(c, M); c++; continue; }
       q.setFromAxisAngle(up, L[2] ?? 0); s.setScalar(1); p.set(L[0], this.G.H(L[0], L[1]) - 0.1, L[1]); M.compose(p, q, s);
       this.lampMesh.setMatrixAt(c, M); this.bulbMesh.setMatrixAt(c, M);
       const gx = L[0] + Math.cos(L[2] ?? 0) * 1.6, gz = L[1] - Math.sin(L[2] ?? 0) * 1.6; p.set(gx, this.G.H(gx, gz) + 0.25, gz); M.compose(p, q, s); this.poolMesh.setMatrixAt(c, M);

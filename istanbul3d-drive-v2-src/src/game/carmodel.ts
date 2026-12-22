@@ -149,3 +149,10 @@ export function lampGeom(front: boolean): THREE.BufferGeometry {
   }
   return mergeGeometries(parts)!;
 }
+
+/** tek far/stop merceği (oyuncu arabası: kırılabilsin diye her biri ayrı parça). sx: +1 sol, -1 sağ */
+export function lampGeomSide(front: boolean, sx: 1 | -1): THREE.BufferGeometry {
+  const z = front ? 2.2 : -2.21, y = front ? 0.74 : 0.84;
+  const g = new THREE.SphereGeometry(1, 10, 8).scale(0.2, front ? 0.075 : 0.07, 0.06).rotateY(sx * (front ? -0.3 : 0.3)).translate(sx * 0.56, y, z);
+  g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g;
+}
