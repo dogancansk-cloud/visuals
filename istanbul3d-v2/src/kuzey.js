@@ -1,6 +1,6 @@
 // Kuzeydeki simge yapılar: Rumeli Hisarı (harita kenarının dışında kalan kıyı şeridiyle birlikte), Kuleli, Cevahir, Akmerkez, Çağlayan Adliyesi,
 // 4. Levent kuleleri (Sapphire, Kristal Kule, İstanbul Tower 205, Levent 199). Taban çizgileri data/yapi.json'dan (tools/yapi_patch.py), cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261222a';
+import { makeKit, mergeKits } from './kit.js?v=20261222b';
 export const G = [54, 66, 86];
 const rnd = (i, k = 0) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 

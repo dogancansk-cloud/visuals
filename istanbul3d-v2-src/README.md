@@ -226,3 +226,26 @@ Sapphire'in tabanı, Saltanat Kapısı'nın yeri, Orduevi kulesi yaklaşık; Ey�
 
 **Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni, yerel):** açılış 603 000 → 655 000, Sultanahmet'ten kuzeye 1 336 000 → 1 406 000, Süleymaniye 1 025 000 → 1 099 000,
 Taksim'den kuzeye 719 000 → 757 000, bütün harita 1 365 000 → 1 458 000. İlk görünüm (20 Mbit) 6,4 → 6,8 sn, 9,2 MB (aynı).
+
+## 22 Aralık (2): ağaçlar düzenlendi
+
+**Sorun:** eski alanda ağaçlar park / orman / mezarlık çokgenlerine rastgele serpilmişti; bina ve yol denetimi yoktu. Ağaçların gövdesi de yoktu (yere oturmuş top).
+45 216 ağaçta bulunanlar: gövdesi binanın içinde 546, tacının yarısından çoğu binada 453, gövdesi yolun üstünde 1262, suda 164, başka ağaçla iç içe (2 m'den yakın) 2119.
+
+**Yerler (`tools/trees_patch.py`, yinelenebilir):** sorunlu 6828 ağaçtan 6769'u 18 m içinde en yakın uygun yere taşındı, 62'si çıkarıldı (kalan 45 154).
+Engeller: sıradan binalar, yollar (+1 m), pişirilmiş modeller (`lm`), kodla kurulan modeller, deniz, spor sahaları. Kodla kurulan modellerin yeri
+`tools/agac_model_yukseklik.png` dosyasında durur (1 m/piksel, modelin üst yüzeyinin yüksekliği); `tools/agac_modeller.mjs` haritayı başsız tarayıcıda açıp üretir.
+**Yeni elle model eklenince** iki adım: `node agac_modeller.mjs modeller.bin` → `python3 trees_patch.py --modeller modeller.bin`.
+Rıhtım / teras gibi model zeminine bilerek oturtulmuş ağaçlar (Dolmabahçe ön bahçesi, 16 ağaç) yerinde kalır. Sıra: `north_build` → `yapi_patch` → `trees_patch`.
+Bağımsız denetim (gerçek çokgenlerle): gövdesi binada 0, yolda 0, suda 0; en yakın iki ağaç arası en az 3 m.
+
+**Türler:** dosya biçimi aynı (x, y, z, ölçek); tür ölçeğe eklenir: `değer = ölçek + 8 × (tür + 1)`. 0 yapraklı (19 397), 1 servi (12 513), 2 fıstık çamı (6 833), 3 çam (6 411).
+Zemine göre atanır (mezarlıkta %68 servi, ormanda karışık, parkta %60 yapraklı), 55 m'lik kümeler hâlinde. 8'den küçük değer = türü atanmamış ağaç (yapraklı çizilir).
+
+**Çizim (`src/agaclar.js`):** gövde + taç tek geometri; üç biçim (yuvarlak 28, konik 21, şemsiye 28 üçgen). Taç rengi örnekten, gövde rengi köşe renginden gelir
+(`leaf` özniteliği, gölgelendiricide küçük ek). Taçların altı koyu, üstü açık. Yapraklıların renk paleti eskisiyle aynı.
+Ağaçlar 1 km'lik öbeklerde; kameraya `TREE_NEAR`'dan (telefon 650 m, bilgisayar 1200 m) uzak öbekler gövdesiz 8 üçgenlik sade biçimle çizilir.
+
+**Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni):** Sultanahmet parkı 1 089 000 → 980 000 (ağaçlar 122 600 → 14 000), Sultanahmet'ten kuzeye 1 401 000 → 1 318 000,
+Karacaahmet 536 000 → 431 000, Yıldız 516 000 → 463 000. Çizim çağrısı +1 ile +18 arası.
+

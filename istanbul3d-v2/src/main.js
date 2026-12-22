@@ -1,26 +1,27 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261222a';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261222a';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261222a';
-import { buildStadyum, STAD } from './stadyum.js?v=20261222a';
-import { buildCiragan, CIR } from './ciragan.js?v=20261222a';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261222a';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261222a';
-import { buildSurlar } from './surlar.js?v=20261222a';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261222a';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261222a';
-import { buildAKM, AKM } from './taksim.js?v=20261222a';
-import { buildIskele, ISK } from './besiktas.js?v=20261222a';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261222a';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261222a';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261222b';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261222b';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261222b';
+import { buildStadyum, STAD } from './stadyum.js?v=20261222b';
+import { buildCiragan, CIR } from './ciragan.js?v=20261222b';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261222b';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261222b';
+import { buildSurlar } from './surlar.js?v=20261222b';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261222b';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261222b';
+import { buildAKM, AKM } from './taksim.js?v=20261222b';
+import { buildIskele, ISK } from './besiktas.js?v=20261222b';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261222b';
+import { agacKit } from './agaclar.js?v=20261222b';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261222b';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261222a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261222b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -129,28 +130,29 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#86cfe2', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
 }
-// ---------- ağaçlar ----------
+// ---------- ağaçlar: biçimler ve türler src/agaclar.js'te, yerleri ve türleri tools/trees_patch.py ile düzenlenir ----------
+// Ağaçlar 1 km'lik öbeklere ayrılır. Her öbeğin iki hâli var: yakın (gövdeli, türe göre üç biçim) ve uzak (gövdesiz, 8 üçgenlik tek biçim).
+// Kameraya TREE_NEAR'dan yakın öbekler ayrıntılı, ötekiler sade çizilir; ekranda olmayan öbek hiç çizilmez. Telefonda iki ağaçtan biri alınır.
+const TREE_NEAR = PHONE ? 650 : 1200, groves = (M.__groves = []);
 {
-  const geo = new THREE.IcosahedronGeometry(3.2, 0); geo.scale(1, 1.25, 1); geo.translate(0, 4.2, 0);
-  const tmat = vivid(new THREE.MeshLambertMaterial({ flatShading: true })), m4 = new THREE.Matrix4(), c = new THREE.Color(), stepN = PHONE ? 2 : 1;
-  const pal = ['#5f8f2a', '#4d7f24', '#6f9c2e', '#3f7022', '#7aa836', '#5a8a28', '#86a833', '#d79a1c', '#dc7a14', '#b8431a', '#4f8426', '#679a2c', '#e3b12a', '#3a6a20', '#a83a1e', '#5f8f2a'];
-  // a: [x, y, z, ölçek] dörtlüleri. Ağaçlar 2 km'lik gruplara ayrılır, her grup tek örnekli ağdır: ekranda olmayan grup çizilmez
-  // (önceden bütün ağaçlar tek ağdı ve her karede hepsi çiziliyordu). Telefonda iki ağaçtan biri alınır; renk, ağacın dosyadaki sırasına bağlıdır.
-  const groves = (a) => {
-    const B = new Map(), N = Math.floor(a.length / 4);
-    for (let t = 0; t < N; t += stepN) { const k = Math.floor((a[4 * t] - meta.x0) / 2000) + '_' + Math.floor((a[4 * t + 2] - TZ0) / 2000); let L = B.get(k); if (!L) B.set(k, (L = [])); L.push(t); }
-    return [...B.values()].map((L) => {
-      const im = new THREE.InstancedMesh(geo, tmat, L.length);
-      L.forEach((t, i) => { const k = t * 4, s = a[k + 3], ci = Math.floor(t / stepN); m4.makeScale(s, s, s).setPosition(a[k], a[k + 1], a[k + 2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(pal[(ci * 7 + ((ci * 2654435761) >>> 28)) % pal.length])); });
-      im.name = 'trees'; im.castShadow = true; im.computeBoundingSphere(); scene.add(im); return im;
-    });
+  const A = agacKit(THREE, vivid), m4 = new THREE.Matrix4(), stepN = PHONE ? 2 : 1;
+  const add = (a) => {      // a: [x, y, z, ölçek + tür] dörtlüleri; biçim ve renk ağacın dosyadaki sırasına bağlıdır
+    const B = new Map(), N = Math.floor(a.length / 4), mk = (geo, L, fn) => { const im = new THREE.InstancedMesh(geo, A.mat, L.length); L.forEach((t, i) => { const q = t * 4, ci = Math.floor(t / stepN); im.setMatrixAt(i, fn(m4, ci, a[q], a[q + 1], a[q + 2], a[q + 3])); im.setColorAt(i, A.color(ci, a[q + 3])); }); im.name = 'trees'; im.castShadow = true; im.visible = false; im.computeBoundingSphere(); scene.add(im); return im; };
+    for (let t = 0; t < N; t += stepN) { const k = Math.floor((a[4 * t] - meta.x0) / 1000) + '_' + Math.floor((a[4 * t + 2] - TZ0) / 1000); let L = B.get(k); if (!L) B.set(k, (L = [])); L.push(t); }
+    for (const L of B.values()) {
+      const far = mk(A.far, L, A.placeFar), near = [0, 1, 2].map((g) => L.filter((t) => A.TUR[A.tur(a[4 * t + 3])].g === g)).map((Lg, g) => (Lg.length ? mk(A.geo[g], Lg, A.place) : null)).filter(Boolean), s = far.boundingSphere;
+      groves.push({ far, near, x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius }); M.__treeCount = (M.__treeCount || 0) + L.length;
+    }
+    M.__dirty = true; shadowSoon(400);
   };
-  const loadTrees = (f, slot) => fetch(f + DV).then((r) => r.arrayBuffer()).then((buf) => { M[slot] = groves(new Float32Array(buf)); M.__dirty = true; shadowSoon(400); });
-  loadTrees('./data/trees.bin', '__trees'); if (NORTH) loadTrees('./data/trees_n.bin', '__treesN');
+  const loadTrees = (f) => fetch(f + DV).then((r) => r.arrayBuffer()).then((buf) => add(new Float32Array(buf)));
+  loadTrees('./data/trees.bin'); if (NORTH) loadTrees('./data/trees_n.bin');
 }
+// öbeklerin görünürlüğü: ağaçlar 4,2 km'den uzaktan bakınca çizilmez; yakın / uzak hâl kameraya uzaklığa göre seçilir
+const treeLod = (on) => { for (const G of groves) { const nr = on && Math.hypot(G.x - camera.position.x, G.y - camera.position.y, G.z - camera.position.z) - G.r < TREE_NEAR, fr = on && !nr; if (G.far.visible !== fr) { G.far.visible = fr; M.__dirty = true; } for (const im of G.near) if (im.visible !== nr) { im.visible = nr; M.__dirty = true; } } };
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261222a', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261222b', import.meta.url));
 worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -247,7 +249,7 @@ function lmPump() {
 let yapiQ = null, yapiD = null;
 function yapiStart() {
   if (yapiQ) return; yapiQ = [];
-  Promise.all([import('./yapilar.js?v=20261222a'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+  Promise.all([import('./yapilar.js?v=20261222b'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
 }
 function yapiPump() {
   if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
@@ -497,7 +499,7 @@ function loop(now) {
   const t = controls.target, g = ground(t.x, t.z); if (Math.abs(t.y - Math.max(0, g)) > 0.5) t.y += (Math.max(0, g) - t.y) * 0.2;
   const minY = Math.max(0, ground(camera.position.x, camera.position.z)) + 25; if (camera.position.y < minY) camera.position.y = minY;
   if (shT && now > shT) { shT = 0; shadowFit(); }
-  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); yapiPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } { const v = camera.position.distanceTo(t) < 4200; for (const G of [M.__trees, M.__treesN]) if (G) for (const im of G) if (im.visible !== v) { im.visible = v; M.__dirty = true; } } }
+  if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); yapiPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } treeLod(camera.position.distanceTo(t) < 4200); }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }

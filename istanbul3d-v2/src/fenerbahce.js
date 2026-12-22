@@ -2,7 +2,7 @@
 // dış cephe, iki kademeli sarı-lacivert tribün, ortası açık açık renk çatı, çizgili çim saha.
 // Taban alanı veriden: 201 x 164 m, uzun eksen (0.4305, 0.9026). Yerel eksen: u = uzun eksen, v = kısa eksen, y = saha kotundan yukarı.
 // Veri düzeltmesi: tools/notes2_patch.py (düz kutu çıkarıldı)
-import { makeKit } from './kit.js?v=20261222a';
+import { makeKit } from './kit.js?v=20261222b';
 export const FB = { ox: 4869.4, oz: 3966.3, ux: 0.4305, uz: 0.9026, y0: 2.6 };
 export function buildFenerbahce(THREE) {
   const T = makeKit(FB), { K, quad, tri, winWall } = T, NS = 72;
