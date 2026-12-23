@@ -36,9 +36,21 @@ n0=s.count("collection('saves')");assert n0>=3,n0;s=s.replace("collection('saves
 n1=s.count("collection('lb_'+");assert n1>=3,n1;s=s.replace("collection('lb_'+","collection('lb3d_'+")
 rep("const chCol=()=>'ch_'+","const chCol=()=>'ch3d_'+")
 # KONTROL (3B'ye özel, GTA'da yürür gibi): joystick'in yönü ekrana göredir ve kamera dönerken sabit kalır (v3_view.js: joyOrbit).
-# Dönüş 2B'den yumuşak: dümen ani değil kademeli döner, en yüksek dönüş hızı daha düşük.
-rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);turn=clamp(d*3,-1,1);","if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a);turn=clamp(d*2.1,-1,1);")
-rep("boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));","boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-dt*5.5,dt*5.5);boat.a=wrap(boat.a+boat.rud*1.65*dt*(.5+.5*Math.min(1,Math.abs(boat.v)/30)));")
+# Joystick'in yönü ve gazı v3_drive_rules.js'teki joyDrive'a gider (dümen + gaz + tornistan).
+rep("if(len>8){const d=wrap(Math.atan2(dy,dx)-boat.a);turn=clamp(d*3,-1,1);thr=Math.min(1,(len-8)/46)*Math.max(0,Math.cos(d));if(Math.abs(d)>1.1)thr=Math.max(thr,.3)}}",
+    "if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a),J=joyDrive(d,Math.min(1,(len-8)/46));turn=J[0];thr=J[1]}else boat.bk=0}")
+# SÜRÜŞ (Aralık 2026): gerçek tekne hissi. Kurallar v3_drive_rules.js'te: kademeli hızlanma, gaz bırakınca süzülme, dönüşte kayma, geri çekince tornistan (fren)
+rep("else{thr=keys.u?1:keys.d?-.45:0;turn=(keys.r?1:0)-(keys.l?1:0)}","else{boat.bk=0;thr=keys.u?1:keys.d?(boat.v>4?-1:-.45):0;turn=(keys.r?1:0)-(keys.l?1:0)}")
+rep("const tv=thr*cap('motor')*(CH?1:hpK()),acc=Math.abs(tv)<Math.abs(boat.v)?42:60;","drive3(dt,thr,turn);")
+rep("boat.v+=clamp(tv-boat.v,-acc*dt,acc*dt);","")
+rep("boat.a=wrap(boat.a+turn*2.6*dt*(.45+.55*Math.min(1,Math.abs(boat.v)/30)));","")
+rep("let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;","let nx=boat.x+(Math.cos(boat.a)*boat.v-Math.sin(boat.a)*boat.vs+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+Math.cos(boat.a)*boat.vs+cy+WX.wy)*dt;")
+rep("boat.v*=.92}","boat.v*=.92;boat.vs*=.5}",4)
+rep("else boat.v*=-.3;","else{boat.v*=-.3;boat.vs=0}")
+rep("bumpT=stun+1.5;boat.v*=.2;","bumpT=stun+1.5;boat.v*=.2;boat.vs*=.2;boat.th=0;")
+rep("the boat turns that way and speeds up.","the boat turns that way and speeds up. Let go and it glides on; pull back to brake (on a keyboard: the down arrow).")
+rep("tekne o yöne döner ve hızlanır.","tekne o yöne döner ve hızlanır. Bırakınca tekne süzülmeye devam eder; frenlemek için geriye çek (klavyede aşağı ok).")
+rep("const sf=moored<0?Math.min(1,Math.abs(boat.v)/cap('motor')):0;","const sf=moored<0?Math.min(1,.45*Math.abs(boat.th||0)+.6*Math.abs(boat.v)/cap('motor')):0;")
 # AKINTI: Boğaz'da hep güneye. Kolay'da tekneyi itmez, zorluk arttıkça itme artar (2B'de Kolay 4, Zor ters yöndeydi). Görüntüsü v3_water.js'te.
 rep("const inB=boat.x>800&&boat.y<2650,cf=DF().cur,cx=inB?(st.diff==='kaos'?cf*.6*Math.cos(time*.21):-1):0,cy=inB?(st.diff==='kaos'?cf*Math.sin(time*.3):cf):0;","const CU=curAt(boat.x,boat.y),cx=CU[0],cy=CU[1];")
 rep("weather:'Poyraz 6 kn · Hafif Akıntı',weathere:'Poyraz 6 kn · Light Current'","weather:'Hafif rüzgâr, ara sıra yağmur',weathere:'Light breeze, some rain'")
@@ -73,9 +85,8 @@ rep("wind=loop(noise(4,false),'bandpass',500,.8,.004);","wind=loop(noise(4,false
 rep("wind.f.frequency.setTargetAtTime(500+k*500,n,2)}}","wind.f.frequency.setTargetAtTime(500+k*500,n,2)}if(rainL){const r=typeof isRain==='function'&&isRain()?WX.k*(WX.kind==='storm'?1.5:1):0;rainL.g.gain.setTargetAtTime(r*.035,n,1.2);rainH.g.gain.setTargetAtTime(r*.016,n,1.2)}}")
 # DALGA FİZİĞİ: büyük gemilerin dalgası tekneyi zıplatır ve yavaşlatır (waveRide)
 rep("    const px0=boat.x,py0=boat.y;","    waveRide(dt);const px0=boat.x,py0=boat.y;")
-# DENİZDE SÜRPRİZ GÖREVLER: iskeleye varınca tamamlanır; tekne çekerken hız düşer (v3_sea_rules.js)
-rep("function moor(i,silent){moored=i;","function moor(i,silent){moored=i;if(!silent)try{seaMoor(i)}catch(_){}")
-rep("const tv=thr*cap('motor')*(CH?1:hpK()),","const tv=thr*cap('motor')*(CH?1:hpK())*seaDrag(),")
+# DENİZDE SÜRPRİZ GÖREVLER: iskeleye varınca tamamlanır; tekne çekerken hız düşer (v3_sea_rules.js seaDrag, v3_drive_rules.js drvP içinde uygulanır)
+rep("function moor(i,silent){moored=i;","function moor(i,silent){moored=i;drvStop();if(!silent)try{seaMoor(i)}catch(_){}")
 # YAĞMUR TARİFESİ: yağmurda yolcu işleri artar ve %15 fazla öder (rainJob)
 rep("  const pax=Math.random()<.6;let n,label,pay,lb;","  const pax=Math.random()<(!CH&&isRain()?.8:.6);let n,label,pay,lb;")
 rep("  pay=r5(pay*DF().pay);\n  const J=","  if(pax&&!CH&&isRain()){pay=r5(pay*1.15);label+=' · yağmur tarifesi';lb[4]=1}\n  pay=r5(pay*DF().pay);\n  const J=")

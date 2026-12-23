@@ -203,8 +203,8 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   const L=BOAT.userData.len,Wd=BOAT.userData.wid,ca=Math.cos(boat.a),sa=Math.sin(boat.a),mv=Math.max(1,cap('motor')),spd=moored>=0?0:Math.abs(boat.v),sp=spd/mv,sA=Math.min(1,spd/58);
   let da=boat.a-prevA;da=((da+Math.PI)%TAU+TAU)%TAU-Math.PI;prevA=boat.a;if(dt>0){BD.turn+=(clamp(da/dt,-3,3)-BD.turn)*Math.min(1,dt*6);BD.acc+=(clamp((boat.v-BD.pv)/dt,-90,90)-BD.acc)*Math.min(1,dt*5)}BD.pv=boat.v;
   const fx=L*.36,sx=Wd*.42,hf=wave(boat.x+ca*fx,boat.y+sa*fx,time),hb=wave(boat.x-ca*fx,boat.y-sa*fx,time),hs=wave(boat.x-sa*sx,boat.y+ca*sx,time),hp=wave(boat.x+sa*sx,boat.y-ca*sx,time);
-  const tY=(hf+hb+hs+hp)/4*.92+sA*.3,tP=Math.atan2(hf-hb,fx*2)*.9+sA*.055+clamp(BD.acc*.0021,-.025,.09),tR=-Math.atan2(hs-hp,sx*2)*.85+BD.turn*(.25+.75*sA)*.11*(moored>=0?0:1)+clamp((-sa*WX.wx+ca*WX.wy)*.011,-.16,.16)*(moored>=0?.4:1); // rüzgâr tekneyi rüzgâr altına yatırır
-  if(dt>0){BD.vy+=((tY-BD.y)*40-BD.vy*7.5)*dt;BD.y+=BD.vy*dt;BD.vp+=((tP-BD.p)*34-BD.vp*6.5)*dt;BD.p+=BD.vp*dt;BD.vr+=((tR-BD.r)*36-BD.vr*6.5)*dt;BD.r+=BD.vr*dt}else{BD.y=tY;BD.p=tP;BD.r=tR}
+  const tY=(hf+hb+hs+hp)/4*.92+sA*.3,tP=Math.atan2(hf-hb,fx*2)*.9+sA*.055+clamp(BD.acc*.0021,-.06,.09),tR=-Math.atan2(hs-hp,sx*2)*.85+BD.turn*(.25+.75*sA)*.11*(moored>=0?0:1)+clamp((-sa*WX.wx+ca*WX.wy)*.011,-.16,.16)*(moored>=0?.4:1); // rüzgâr tekneyi rüzgâr altına yatırır
+  if(dt>0){BD.vy+=((tY-BD.y)*40-BD.vy*7.5)*dt;BD.y+=BD.vy*dt;BD.vp+=((tP-BD.p)*34-BD.vp*8)*dt;BD.p+=BD.vp*dt;BD.vr+=((tR-BD.r)*36-BD.vr*8.5)*dt;BD.r+=BD.vr*dt}else{BD.y=tY;BD.p=tP;BD.r=tR}
   const pu=1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI));
   BOAT.position.set(boat.x,BD.y-.12,boat.y);BOAT.rotation.set(0,-boat.a,0);HULL.rotation.set(BD.r,0,BD.p);BOAT.scale.setScalar(pu);
   for(const f of BOAT.userData.anim)f(time);
@@ -220,6 +220,11 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   if(sp>.35&&S.t<=0&&moored<0){S.t=.03;for(const sd of[-1,1]){const w=S.list[S.i];S.i=(S.i+1)%S.N;
       w.l=1;w.x=bx-sa*sd*Wd*.4;w.z=bz+ca*sd*Wd*.4;w.y=BD.y+.5;w.vx=-sa*sd*(4+sA*7)+ca*sA*9;w.vz=ca*sd*(4+sA*7)+sa*sA*9;w.vy=2.5+sA*5;w.s=.45+Math.random()*.55}}
   if(BD.vp<-.5&&sA>.35&&BD.slam<=0&&moored<0){BD.slam=.7;splash(bx,bz,16,6+sA*6)}
+  // tornistanda pervane suyu kıçta köpürür; dönüşte yana kayan gövde dış yana su savurur
+  if(moored<0&&(boat.th||0)<-.25&&spd>3&&(BD.ch=(BD.ch||0)-dt)<=0){BD.ch=.045;for(let i=0;i<2;i++){const w=S.list[S.i];S.i=(S.i+1)%S.N;const o=(Math.random()-.5)*Wd*.7,f=3+Math.random()*5;
+      w.l=.8;w.x=boat.x-ca*L*.48-sa*o;w.z=boat.y-sa*L*.48+ca*o;w.y=BD.y+.3;w.vx=ca*f-sa*o;w.vz=sa*f+ca*o;w.vy=2+Math.random()*3;w.s=.5+Math.random()*.6}}
+  {const sl=boat.vs||0;if(moored<0&&Math.abs(sl)>5&&(BD.sl=(BD.sl||0)-dt)<=0){BD.sl=.04;const sd=Math.sign(sl),u=(Math.random()-.3)*L*.5,k=Math.min(1.6,Math.abs(sl)/9),w=S.list[S.i];S.i=(S.i+1)%S.N;
+      w.l=.9;w.x=boat.x+ca*u-sa*sd*Wd*.5;w.z=boat.y+sa*u+ca*sd*Wd*.5;w.y=BD.y+.4;w.vx=-sa*sd*(3+5*k);w.vz=ca*sd*(3+5*k);w.vy=2+3*k;w.s=.4+.5*Math.random()}}
   for(let i=0;i<S.N;i++){const w=S.list[i];if(w.l>0){w.l-=dt*1.3;w.x+=w.vx*dt;w.z+=w.vz*dt;w.y+=w.vy*dt;w.vy-=14*dt;w.s+=dt*.8;if(w.y<wave(w.x,w.z,time))w.l=Math.min(w.l,.25)}
     S.pos[i*3]=w.x;S.pos[i*3+1]=w.y;S.pos[i*3+2]=w.z;S.al[i]=Math.max(0,w.l);S.sz[i]=w.s}
   S.g.attributes.position.needsUpdate=S.g.attributes.a.needsUpdate=S.g.attributes.s.needsUpdate=true}

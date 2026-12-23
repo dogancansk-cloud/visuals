@@ -1897,7 +1897,7 @@ function rvMaybe(){if(!(window.BTNATIVE&&BTNATIVE.review))return;const d=(ACH.s.
   r.n=step;r.t=Date.now();try{localStorage.setItem('bt-rv',JSON.stringify(r))}catch(_){}setTimeout(()=>{try{BTNATIVE.review()}catch(_){}},1800)}
 function xmPop(){const n0=SPARKS.length;sparkle(true);const C4=['#ef4444','#22c55e','#facc15','#ffffff'];for(let k=n0;k<SPARKS.length;k++)SPARKS[k].c=C4[k%4]}
 function sparkle(big){pulseT=big?1.2:.7;for(let i=0;i<(big?60:32);i++){const a=Math.random()*TAU,r=8+Math.random()*26;SPARKS.push({x:boat.x+Math.cos(a)*r,y:boat.y+Math.sin(a)*r,vx:Math.cos(a)*(12+Math.random()*30),vy:Math.sin(a)*(12+Math.random()*30)-10,l:1,s:1.5+Math.random()*2.5,c:Math.random()<.6?'#facc15':'#ffffff',d:.6+Math.random()*.7})}}
-function moor(i,silent){moored=i;if(!silent)try{seaMoor(i)}catch(_){}shTab='jobs';const p=PIERS[i];boat.v=0;boat.a=Math.atan2(p.dy,p.dx)+Math.PI/2;
+function moor(i,silent){moored=i;drvStop();if(!silent)try{seaMoor(i)}catch(_){}shTab='jobs';const p=PIERS[i];boat.v=0;boat.a=Math.atan2(p.dy,p.dx)+Math.PI/2;
   if(!silent){for(const j of st.jobs)if(j.via===i&&!j.vd){j.vd=1;toast(t('Ara durak tamam · şimdi '+PIERS[j.to].name,'Stop done · now on to '+PIERS[j.to].name));SFX.coin(1)}
     const here=st.jobs.filter(j=>j.to===i&&(j.via==null||j.vd||j.t<=0)&&(tourDone(j)||j.t<=0));
     for(const j of here){let pay,note='';
@@ -1992,16 +1992,16 @@ function step(dt){
   for(const j of st.jobs)j.t-=dt;
   if(moored<0){let thr=0,turn=0;
     if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,len=Math.hypot(dx,dy);
-      if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a);turn=clamp(d*2.1,-1,1);thr=Math.min(1,(len-8)/46)*Math.max(0,Math.cos(d));if(Math.abs(d)>1.1)thr=Math.max(thr,.3)}}
-    else{thr=keys.u?1:keys.d?-.45:0;turn=(keys.r?1:0)-(keys.l?1:0)}
+      if(len>8){const d=wrap(Math.atan2(dy,dx)+(V3?V3.yaw()+Math.PI/2:0)-boat.a),J=joyDrive(d,Math.min(1,(len-8)/46));turn=J[0];thr=J[1]}else boat.bk=0}
+    else{boat.bk=0;thr=keys.u?1:keys.d?(boat.v>4?-1:-.45):0;turn=(keys.r?1:0)-(keys.l?1:0)}
     if(stun>0){stun-=dt;thr=0;turn=0}
     if(st.fuel<=0){thr=0;st.fuel=0}
-    const tv=thr*cap('motor')*(CH?1:hpK())*seaDrag(),acc=Math.abs(tv)<Math.abs(boat.v)?42:60;
-    boat.v+=clamp(tv-boat.v,-acc*dt,acc*dt);
-    boat.rud=(boat.rud||0)+clamp(turn-(boat.rud||0),-dt*5.5,dt*5.5);boat.a=wrap(boat.a+boat.rud*1.65*dt*(.5+.5*Math.min(1,Math.abs(boat.v)/30)));
+    drive3(dt,thr,turn);
+    
+    
     st.fuel-=Math.abs(thr)*(.95+.12*st.up.motor)*dt;
     const CU=curAt(boat.x,boat.y),cx=CU[0],cy=CU[1];
-    let nx=boat.x+(Math.cos(boat.a)*boat.v+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+cy+WX.wy)*dt;
+    let nx=boat.x+(Math.cos(boat.a)*boat.v-Math.sin(boat.a)*boat.vs+cx+WX.wx)*dt,ny=boat.y+(Math.sin(boat.a)*boat.v+Math.cos(boat.a)*boat.vs+cy+WX.wy)*dt;
 
     const inRing=PIERS.some(p=>Math.hypot(p.wx-nx,p.wy-ny)<36);
     for(const n of NPCS){
@@ -2014,13 +2014,13 @@ function step(dt){
         if(!nav(qx,qy)){const ex=lx>=0?1:-1,pl=hx-Math.abs(lx)+1,ax=nx+Math.cos(n.a)*ex*pl,ay=ny+Math.sin(n.a)*ex*pl; // yan taraf kıyıysa gövde boyunca uca doğru it (vapurla kıyı arasında sıkışma olmasın)
           if(nav(ax,ay)){qx=ax;qy=ay}else{const bx=nx-Math.cos(n.a)*ex*(2*hx-pl),by=ny-Math.sin(n.a)*ex*(2*hx-pl);if(nav(bx,by)){qx=bx;qy=by}}}
         nx=qx;ny=qy;
-        if(bumpT<=0){stun=DF().stun;bumpT=stun+1.5;boat.v*=.2;st.noHit=0;if(!CH){st.hp=Math.max(0,hpV()-10);st.jobs.forEach(j=>{if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();try{navigator.vibrate&&navigator.vibrate([90,40,70])}catch(_){}const hit=DF().hit;st.money-=hit;try{window.BTO&&BTO.ev('collision',{difficulty:st.diff})}catch(_){}toast(t('Çarpışma! Motor '+stun+' saniye stop etti · -','Collision! Engine stalled for '+stun+' seconds · -')+tl(hit),true)}}
+        if(bumpT<=0){stun=DF().stun;bumpT=stun+1.5;boat.v*=.2;boat.vs*=.2;boat.th=0;st.noHit=0;if(!CH){st.hp=Math.max(0,hpV()-10);st.jobs.forEach(j=>{if(j.sp===1||j.sp===2)j.hit=(j.hit|0)+1})}SFX.crash();try{navigator.vibrate&&navigator.vibrate([90,40,70])}catch(_){}const hit=DF().hit;st.money-=hit;try{window.BTO&&BTO.ev('collision',{difficulty:st.diff})}catch(_){}toast(t('Çarpışma! Motor '+stun+' saniye stop etti · -','Collision! Engine stalled for '+stun+' seconds · -')+tl(hit),true)}}
     }
     waveRide(dt);const px0=boat.x,py0=boat.y;
     const dwx=(cx+WX.wx)*dt,dwy=(cy+WX.wy)*dt; // rüzgâr+akıntı kayması: kıyıya iterse sadece o kısım iptal olur, teknenin kendi hareketi sürer (fırtınada kıyıya yapışıp kalmasın)
     if(undk>0&&leftPier>=0){undk-=dt;const p=PIERS[leftPier],k=Math.min(1,dt*7),fp=NPCS.some(n=>n.type==='ferry'&&(n.pa===leftPier||n.pb===leftPier)),gx=fp?p.ox:(p.u3?p.u3[0]:p.wx),gy=fp?p.oy:(p.u3?p.u3[1]:p.wy);boat.x+=(gx-boat.x)*k;boat.y+=(gy-boat.y)*k;boat.a=wrap(boat.a+wrap(p.ta-boat.a)*k)} // iskeleden ayrılış: önce halkanın ortasına süzül
-    else if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx-dwx,ny-dwy)){boat.x=nx-dwx;boat.y=ny-dwy}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92}
-    else if(nav(nx-dwx,boat.y)){boat.x=nx-dwx;boat.v*=.92}else if(nav(boat.x,ny-dwy)){boat.y=ny-dwy;boat.v*=.92}else boat.v*=-.3;
+    else if(nav(nx,ny)){boat.x=nx;boat.y=ny}else if(nav(nx-dwx,ny-dwy)){boat.x=nx-dwx;boat.y=ny-dwy}else if(nav(nx,boat.y)){boat.x=nx;boat.v*=.92;boat.vs*=.5}else if(nav(boat.x,ny)){boat.y=ny;boat.v*=.92;boat.vs*=.5}
+    else if(nav(nx-dwx,boat.y)){boat.x=nx-dwx;boat.v*=.92;boat.vs*=.5}else if(nav(boat.x,ny-dwy)){boat.y=ny-dwy;boat.v*=.92;boat.vs*=.5}else{boat.v*=-.3;boat.vs=0}
     BRIDGES.forEach((b,bi)=>{if(!ACH.s.bridges[bi]&&segX([px0,py0],[boat.x,boat.y],[b.p[0],b.p[1]],[b.p[2],b.p[3]])){ACH.s.bridges[bi]=1;saveAch()}});
     wakeT-=dt;if(wakeT<=0&&Math.abs(boat.v)>12){wakeT=.055;wake.push({x:boat.x-Math.cos(boat.a)*(14+st.up.hold*1.5),y:boat.y-Math.sin(boat.a)*(14+st.up.hold*1.5),l:1})}
     if(leftPier>=0&&Math.hypot(PIERS[leftPier].wx-boat.x,PIERS[leftPier].wy-boat.y)>60)leftPier=-1;
@@ -2035,7 +2035,7 @@ function step(dt){
   for(const n of NPCS)if(n.honk>0)n.honk-=dt;
   achT-=dt;if(achT<=0){achT=1;checkAch()}
   gullT-=dt;if(gullT<=0){gullT=6+Math.random()*10;if(GULLS.some(g=>Math.abs(g.x-cam.x)<380&&Math.abs(g.y-cam.y)<520))SFX.gull()}
-  const sf=moored<0?Math.min(1,Math.abs(boat.v)/cap('motor')):0;SFX.engine(moored<0&&!(stun>0)&&st.fuel>0?.018+.05*sf:0,46+64*sf);
+  const sf=moored<0?Math.min(1,.45*Math.abs(boat.th||0)+.6*Math.abs(boat.v)/cap('motor')):0;SFX.engine(moored<0&&!(stun>0)&&st.fuel>0?.018+.05*sf:0,46+64*sf);
   hud()}
 let achT=1,gullT=4;
 
@@ -2805,8 +2805,8 @@ $('pauseBtn').addEventListener('click',()=>openSet('pause'));
 $('nsSet').addEventListener('click',()=>openSet('start'));
 function openHelp(){const fl=PIERS.filter(p=>p.fuel).map(p=>p.name).join(', '),yl=PIERS.filter(p=>p.yard).map(p=>p.name).join(', ');
   $('helpB').innerHTML=`<div class="ns-grab"></div><div class="ns-hd"><h2 id="helpT">${t('Nasıl oynanır','How to play')}</h2><button class="ns-ic" type="button" data-close="helpM" aria-label="${t('Kapat','Close')}">${XI}</button></div><div class="ns-help">`+(LANG==='en'
-   ?`<p><b>Steer:</b> press and drag on the screen; the boat turns that way and speeds up. Arrow keys or WASD work too; press Space to leave a pier.</p><p><b>Dock:</b> enter the dashed ring in front of a pier slowly. Don't hit ferries or tankers.</p><p><b>Jobs:</b> deliver before the timer runs out. Night riders pay 25% more; on-time deliveries in a row build a streak (x1.1 at 3, up to x1.5 at 20; max x1.3 on Istanbul Chaos).</p><p><b>Fuel</b> (₺5/L): ${fl}. You can buy fuel on credit even when your money is below zero. If you run dry, a tow boat (₺500) takes you to the nearest fuel pier and fills your tank.</p><p><b>Tours</b>: Take tourists past the marked landmarks (📸), then bring them back to the pier where you started. Hire a guide to earn bigger tips on tours.</p><p><b>Daily goals</b> refresh every day; you'll see them at the top of the pier menu, and the reward goes straight into your cash when you finish one.</p><p><b>Events</b>: now and then a timed event starts, like a holiday rush, a match ending or market day. Hit the goal before time runs out for extra cash; missing it costs nothing.</p><p><b>Daily Challenge</b>: from the main menu. Everyone plays the same task that day with a standard boat; your career save is untouched.</p><p><b>Weather</b>: On Medium, Hard and Istanbul Chaos, fog and wind roll in from time to time. Fog cuts visibility and wind pushes your boat.</p><p><b>Shipyard</b> (upgrades): ${yl}. The more you upgrade, the fancier your boat gets.</p>`
-   :`<p><b>Sürüş:</b> ekrana basılı tutup sürükle; tekne o yöne döner ve hızlanır. Klavyede ok tuşları ya da WASD çalışır; iskeleden ayrılmak için boşluk tuşu.</p><p><b>Yanaşma:</b> iskelenin önündeki kesikli halkaya yavaşça gir. Vapur ve tankerlere çarpma.</p><p><b>İşler:</b> süre dolmadan teslim et. Gece yolcuları %25 fazla öder; arka arkaya zamanında teslimat seri bonusu getirir (3’lü seride x1,1; 20’de en fazla x1,5, İstanbul Kaosu’nda en fazla x1,3).</p><p><b>Yakıt</b> (litresi ₺5): ${fl}. Paran eksiye düşse de borçla yakıt alabilirsin. Yakıtın biterse çekici (₺500) seni en yakın yakıt iskelesine götürür ve depoyu doldurur.</p><p><b>Tur işleri</b>: Turistleri işaretli simge yapıların (📸) önünden geçir, sonra başladığın iskeleye geri getir. Rehber tutarsan turlardan daha çok bahşiş alırsın.</p><p><b>Günlük görevler</b> her gün yenilenir; iskele menüsünün üstünde görürsün, bitirince ödül hemen kasana girer.</p><p><b>Etkinlikler</b>: oyun sırasında ara ara bayram, maç çıkışı, pazar günü gibi süreli bir etkinlik başlar. Hedefi süre bitmeden tamamlarsan ekstra para kazanırsın; kaçırırsan kaybın olmaz.</p><p><b>Günün Meydan Okuması</b>: ana menüden. Herkes aynı gün aynı görevi standart tekneyle oynar; kariyer kaydın etkilenmez.</p><p><b>Hava</b>: Orta, Zor ve İstanbul Kaosu'nda ara ara sis ve rüzgâr çıkar. Siste görüş azalır, rüzgâr tekneni sürükler.</p><p><b>Tersane</b> (geliştirme): ${yl}. Geliştirdikçe teknen de şıklaşır.</p>`)
+   ?`<p><b>Steer:</b> press and drag on the screen; the boat turns that way and speeds up. Let go and it glides on; pull back to brake (on a keyboard: the down arrow). Arrow keys or WASD work too; press Space to leave a pier.</p><p><b>Dock:</b> enter the dashed ring in front of a pier slowly. Don't hit ferries or tankers.</p><p><b>Jobs:</b> deliver before the timer runs out. Night riders pay 25% more; on-time deliveries in a row build a streak (x1.1 at 3, up to x1.5 at 20; max x1.3 on Istanbul Chaos).</p><p><b>Fuel</b> (₺5/L): ${fl}. You can buy fuel on credit even when your money is below zero. If you run dry, a tow boat (₺500) takes you to the nearest fuel pier and fills your tank.</p><p><b>Tours</b>: Take tourists past the marked landmarks (📸), then bring them back to the pier where you started. Hire a guide to earn bigger tips on tours.</p><p><b>Daily goals</b> refresh every day; you'll see them at the top of the pier menu, and the reward goes straight into your cash when you finish one.</p><p><b>Events</b>: now and then a timed event starts, like a holiday rush, a match ending or market day. Hit the goal before time runs out for extra cash; missing it costs nothing.</p><p><b>Daily Challenge</b>: from the main menu. Everyone plays the same task that day with a standard boat; your career save is untouched.</p><p><b>Weather</b>: On Medium, Hard and Istanbul Chaos, fog and wind roll in from time to time. Fog cuts visibility and wind pushes your boat.</p><p><b>Shipyard</b> (upgrades): ${yl}. The more you upgrade, the fancier your boat gets.</p>`
+   :`<p><b>Sürüş:</b> ekrana basılı tutup sürükle; tekne o yöne döner ve hızlanır. Bırakınca tekne süzülmeye devam eder; frenlemek için geriye çek (klavyede aşağı ok). Klavyede ok tuşları ya da WASD çalışır; iskeleden ayrılmak için boşluk tuşu.</p><p><b>Yanaşma:</b> iskelenin önündeki kesikli halkaya yavaşça gir. Vapur ve tankerlere çarpma.</p><p><b>İşler:</b> süre dolmadan teslim et. Gece yolcuları %25 fazla öder; arka arkaya zamanında teslimat seri bonusu getirir (3’lü seride x1,1; 20’de en fazla x1,5, İstanbul Kaosu’nda en fazla x1,3).</p><p><b>Yakıt</b> (litresi ₺5): ${fl}. Paran eksiye düşse de borçla yakıt alabilirsin. Yakıtın biterse çekici (₺500) seni en yakın yakıt iskelesine götürür ve depoyu doldurur.</p><p><b>Tur işleri</b>: Turistleri işaretli simge yapıların (📸) önünden geçir, sonra başladığın iskeleye geri getir. Rehber tutarsan turlardan daha çok bahşiş alırsın.</p><p><b>Günlük görevler</b> her gün yenilenir; iskele menüsünün üstünde görürsün, bitirince ödül hemen kasana girer.</p><p><b>Etkinlikler</b>: oyun sırasında ara ara bayram, maç çıkışı, pazar günü gibi süreli bir etkinlik başlar. Hedefi süre bitmeden tamamlarsan ekstra para kazanırsın; kaçırırsan kaybın olmaz.</p><p><b>Günün Meydan Okuması</b>: ana menüden. Herkes aynı gün aynı görevi standart tekneyle oynar; kariyer kaydın etkilenmez.</p><p><b>Hava</b>: Orta, Zor ve İstanbul Kaosu'nda ara ara sis ve rüzgâr çıkar. Siste görüş azalır, rüzgâr tekneni sürükler.</p><p><b>Tersane</b> (geliştirme): ${yl}. Geliştirdikçe teknen de şıklaşır.</p>`)
    +`</div><button class="ns-btn pri" type="button" data-close="helpM">${t('Anladım','Got it')}</button>`;$('helpM').hidden=false}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){$(c.dataset.close).hidden=true;if(c.dataset.close==='achM')achOpen=false}});
 ['helpM','achM'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id)){$(id).hidden=true;if(id==='achM')achOpen=false}}));
@@ -3012,6 +3012,43 @@ function seaStep(dt){if(CH){SEA.cur=null;return}const E=SEA.cur;
     const sx=boat.x-Math.cos(boat.a)*7,sy=boat.y-Math.sin(boat.a)*7,dx=sx-E.x,dy=sy-E.y,l=Math.hypot(dx,dy)||1,LN=19;let da=Math.atan2(dy,dx)-E.a;da=wrap(da);E.a=wrap(E.a+da*Math.min(1,dt*2.2));
     if(l>LN){const m=(l-LN)*Math.min(1,dt*5),nx=E.x+dx/l*m,ny=E.y+dy/l*m;E.x=nx;E.y=ny}SEA.rope=clamp((l-LN*.7)/(LN*.3),0,1)}
   else if(E.st===0||E.k==='mal'){const c=curAt(E.x,E.y),k=E.k==='mal'?0:.25,nx=E.x+(c[0]+WX.wx)*k*dt,ny=E.y+(c[1]+WX.wy)*k*dt;if(nav(nx,ny,14)){E.x=nx;E.y=ny}E.a+=Math.sin(time*.3)*.02*dt}}
+
+/* ================= Sürüş: gerçek tekne hissi (Aralık 2026) =================
+   Eski hâlde tekne jölenin içinde gibiydi: gaz bırakılınca bir saniyede duruyor, burnunun baktığı yöne hiç kaymadan gidiyor,
+   dururken yerinde dönüyordu. Şimdi tekne suyun üstünde kütlesi olan bir gövde:
+   - Motor tekneyi iter, su frenler. Hız kademeli artar; en yüksek hız değişmez (motor seviyesi + tekne bonusu).
+   - Gaz bırakılınca tekne önce hızla yavaşlar (kayma hızından düşer), sonra uzun süre süzülür.
+   - Dümen ancak üstünden su akarken tutar: duran tekne gaz verilmeden dönmez; gaz verince pervane suyu dümeni tutturur.
+   - Dönüşte tekne dışa kayar ve hız kaybeder. Hızlı teknede kayma daha çok.
+   - Joystick geriye çekilince motor tornistan yapar: fren. Tekne yavaşlayınca o yöne döner.
+   - Ağır tekneler (ahşap, su otobüsü) geç hızlanır, uzun süzülür, az kayar; sürat tekneleri çabuk hızlanır, çok kayar.
+   boat.v: burun yönündeki hız · boat.vs: yana kayma hızı · boat.w: dönüş hızı · boat.th: motorun o anki itişi (-1..1) · boat.rud: dümen */
+const DRV={c1:.14,c2:.0074,p:.5,rev:.8,wash:34,W:1.62,tw:.2,gLo:7,gHi:3.4,kp:2.3,kd:.42,
+  mass:{taxi:1,kayik:.92,wood:1.16,ferry:1.24,speed:.88},grip:{taxi:1,kayik:1.05,wood:1.22,ferry:1.25,speed:.84}};
+function drvP(){const V=Math.max(20,cap('motor')*(CH?1:hpK())*seaDrag());let k='taxi';if(!CH)try{k=boatDef().d.k}catch(_){} // günün meydan okumasında herkes aynı gövdeyle sürer
+  const m=DRV.mass[k]||1,c1=DRV.c1/m,c2=DRV.c2*Math.pow(58/V,DRV.p)/m;return{V,m,g:DRV.grip[k]||1,c1,c2,A0:c1*V+c2*V*V}}
+const drvT=x=>{const a=Math.abs(x);return .3*a+.7*a*a}; // gaz kolu → itiş: az gazda itiş azdır
+function drive3(dt,thr,turn){const B=boat,P=drvP();if(B.vs==null||isNaN(B.vs)){B.vs=0;B.w=0;B.th=0;B.rud=0}
+  // sürüşün değiştiğini bir kez söyle: gaz ilk kez hızlıyken bırakıldığında
+  if(!DRV.told&&thr===0&&B.v>.6*P.V&&!(stun>0)){DRV.told=1;try{if(!localStorage.getItem('bt3d-drv')){localStorage.setItem('bt3d-drv','1');toast(t('Tekne artık süzülüyor · Frenlemek için geriye çek','The boat now glides · Pull back to brake'))}}catch(_){}}
+  // motor: gaz kolu hemen, itiş kısa bir gecikmeyle
+  B.th+=(thr-B.th)*(1-Math.exp(-dt*(Math.abs(thr)<Math.abs(B.th)||thr*B.th<0?7:3.4)));
+  const T=B.th>=0?P.A0*drvT(B.th):-P.A0*DRV.rev*drvT(B.th);
+  B.v+=(T-P.c1*B.v-P.c2*B.v*Math.abs(B.v))*dt;
+  // dümen: üstünden akan su kadar tutar (teknenin hızı + pervane suyu)
+  B.rud+=clamp(turn-B.rud,-dt*4.6,dt*4.6);
+  const sp=Math.abs(B.v),auth=Math.min(1,(sp+DRV.wash*Math.max(0,B.th))/30)*(1-.22*clamp((sp-60)/90,0,1));
+  B.w+=(B.rud*DRV.W*auth*(B.v<-3?-1:1)-B.w)*(1-Math.exp(-dt/(DRV.tw*P.m)));
+  // burun döner, tekne bir süre eski yönünde gitmeye devam eder: yana kayma
+  const da=B.w*dt,c=Math.cos(da),s=Math.sin(da),v0=B.v,s0=B.vs;B.a=wrap(B.a+da);B.v=v0*c+s0*s;B.vs=-v0*s+s0*c;
+  B.vs*=Math.exp(-lerp(DRV.gLo,DRV.gHi,clamp(sp/90,0,1))*P.g*dt)}
+// joystick: itilen yön gidilecek yön, itme miktarı gaz.
+// Geriye çekmek tornistandır (fren): tam geriye çekilirse tekne düz durur, çapraz geriye çekilirse frenlerken döner; yavaşlayınca o yöne döner.
+// boat.bk: 0 yok · 1 fren yapıyor · 2 fren bitti, dönüyor (parmak geri bölgeden çıkana dek yeniden fren yapmaz: gaz-fren arasında titremesin)
+function joyDrive(d,mag){const c=Math.cos(d),V=drvP().V,B=boat;let thr=mag*Math.max(0,c),turn=clamp(d*DRV.kp-(B.w||0)*DRV.kd,-1,1);if(Math.abs(d)>1.1)thr=Math.max(thr,.55);
+  if(c>=-.25)B.bk=0;else{if(!B.bk&&B.v>.2*V)B.bk=1;if(B.bk===1&&B.v<.15*V)B.bk=2;if(B.bk===1){thr=-Math.max(.5,mag);if(Math.abs(d)>2.5)turn=-(B.w||0)*DRV.kd}}
+  return[turn,thr]}
+function drvStop(){boat.vs=0;boat.w=0;boat.th=0;boat.rud=0;boat.bk=0}
 
 function makeV3(THREE){
 const TOUCH=matchMedia('(pointer:coarse)').matches,L2=a=>LANG==='en'?a[1]:a[0];
@@ -4382,8 +4419,8 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   const L=BOAT.userData.len,Wd=BOAT.userData.wid,ca=Math.cos(boat.a),sa=Math.sin(boat.a),mv=Math.max(1,cap('motor')),spd=moored>=0?0:Math.abs(boat.v),sp=spd/mv,sA=Math.min(1,spd/58);
   let da=boat.a-prevA;da=((da+Math.PI)%TAU+TAU)%TAU-Math.PI;prevA=boat.a;if(dt>0){BD.turn+=(clamp(da/dt,-3,3)-BD.turn)*Math.min(1,dt*6);BD.acc+=(clamp((boat.v-BD.pv)/dt,-90,90)-BD.acc)*Math.min(1,dt*5)}BD.pv=boat.v;
   const fx=L*.36,sx=Wd*.42,hf=wave(boat.x+ca*fx,boat.y+sa*fx,time),hb=wave(boat.x-ca*fx,boat.y-sa*fx,time),hs=wave(boat.x-sa*sx,boat.y+ca*sx,time),hp=wave(boat.x+sa*sx,boat.y-ca*sx,time);
-  const tY=(hf+hb+hs+hp)/4*.92+sA*.3,tP=Math.atan2(hf-hb,fx*2)*.9+sA*.055+clamp(BD.acc*.0021,-.025,.09),tR=-Math.atan2(hs-hp,sx*2)*.85+BD.turn*(.25+.75*sA)*.11*(moored>=0?0:1)+clamp((-sa*WX.wx+ca*WX.wy)*.011,-.16,.16)*(moored>=0?.4:1); // rüzgâr tekneyi rüzgâr altına yatırır
-  if(dt>0){BD.vy+=((tY-BD.y)*40-BD.vy*7.5)*dt;BD.y+=BD.vy*dt;BD.vp+=((tP-BD.p)*34-BD.vp*6.5)*dt;BD.p+=BD.vp*dt;BD.vr+=((tR-BD.r)*36-BD.vr*6.5)*dt;BD.r+=BD.vr*dt}else{BD.y=tY;BD.p=tP;BD.r=tR}
+  const tY=(hf+hb+hs+hp)/4*.92+sA*.3,tP=Math.atan2(hf-hb,fx*2)*.9+sA*.055+clamp(BD.acc*.0021,-.06,.09),tR=-Math.atan2(hs-hp,sx*2)*.85+BD.turn*(.25+.75*sA)*.11*(moored>=0?0:1)+clamp((-sa*WX.wx+ca*WX.wy)*.011,-.16,.16)*(moored>=0?.4:1); // rüzgâr tekneyi rüzgâr altına yatırır
+  if(dt>0){BD.vy+=((tY-BD.y)*40-BD.vy*7.5)*dt;BD.y+=BD.vy*dt;BD.vp+=((tP-BD.p)*34-BD.vp*8)*dt;BD.p+=BD.vp*dt;BD.vr+=((tR-BD.r)*36-BD.vr*8.5)*dt;BD.r+=BD.vr*dt}else{BD.y=tY;BD.p=tP;BD.r=tR}
   const pu=1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI));
   BOAT.position.set(boat.x,BD.y-.12,boat.y);BOAT.rotation.set(0,-boat.a,0);HULL.rotation.set(BD.r,0,BD.p);BOAT.scale.setScalar(pu);
   for(const f of BOAT.userData.anim)f(time);
@@ -4399,6 +4436,11 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   if(sp>.35&&S.t<=0&&moored<0){S.t=.03;for(const sd of[-1,1]){const w=S.list[S.i];S.i=(S.i+1)%S.N;
       w.l=1;w.x=bx-sa*sd*Wd*.4;w.z=bz+ca*sd*Wd*.4;w.y=BD.y+.5;w.vx=-sa*sd*(4+sA*7)+ca*sA*9;w.vz=ca*sd*(4+sA*7)+sa*sA*9;w.vy=2.5+sA*5;w.s=.45+Math.random()*.55}}
   if(BD.vp<-.5&&sA>.35&&BD.slam<=0&&moored<0){BD.slam=.7;splash(bx,bz,16,6+sA*6)}
+  // tornistanda pervane suyu kıçta köpürür; dönüşte yana kayan gövde dış yana su savurur
+  if(moored<0&&(boat.th||0)<-.25&&spd>3&&(BD.ch=(BD.ch||0)-dt)<=0){BD.ch=.045;for(let i=0;i<2;i++){const w=S.list[S.i];S.i=(S.i+1)%S.N;const o=(Math.random()-.5)*Wd*.7,f=3+Math.random()*5;
+      w.l=.8;w.x=boat.x-ca*L*.48-sa*o;w.z=boat.y-sa*L*.48+ca*o;w.y=BD.y+.3;w.vx=ca*f-sa*o;w.vz=sa*f+ca*o;w.vy=2+Math.random()*3;w.s=.5+Math.random()*.6}}
+  {const sl=boat.vs||0;if(moored<0&&Math.abs(sl)>5&&(BD.sl=(BD.sl||0)-dt)<=0){BD.sl=.04;const sd=Math.sign(sl),u=(Math.random()-.3)*L*.5,k=Math.min(1.6,Math.abs(sl)/9),w=S.list[S.i];S.i=(S.i+1)%S.N;
+      w.l=.9;w.x=boat.x+ca*u-sa*sd*Wd*.5;w.z=boat.y+sa*u+ca*sd*Wd*.5;w.y=BD.y+.4;w.vx=-sa*sd*(3+5*k);w.vz=ca*sd*(3+5*k);w.vy=2+3*k;w.s=.4+.5*Math.random()}}
   for(let i=0;i<S.N;i++){const w=S.list[i];if(w.l>0){w.l-=dt*1.3;w.x+=w.vx*dt;w.z+=w.vz*dt;w.y+=w.vy*dt;w.vy-=14*dt;w.s+=dt*.8;if(w.y<wave(w.x,w.z,time))w.l=Math.min(w.l,.25)}
     S.pos[i*3]=w.x;S.pos[i*3+1]=w.y;S.pos[i*3+2]=w.z;S.al[i]=Math.max(0,w.l);S.sz[i]=w.s}
   S.g.attributes.position.needsUpdate=S.g.attributes.a.needsUpdate=S.g.attributes.s.needsUpdate=true}
