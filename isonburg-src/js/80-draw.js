@@ -51,8 +51,9 @@ function drawB(b,n,wx,wy,now,night){
   if(sc!==1){ var m=AT[k], h=m[3]/AD, bt=wy-m[5]/AD+h; ctx.drawImage(atlas,m[0],m[1],m[6]||m[2],m[7]||m[3],wx-m[4]/AD,bt-h*sc,m[2]/AD,h*sc); } else S(k,wx+jx,wy);
 }
 var ents=[], FRW=[1,0,2,0];
+var LOOKJ={plank:'wood',bread:'wheat',fruit:'wheat'};
 function pushE(v,look,L,Tp,Rr,B){
-  if(v.hidden) return; var tx0=Math.floor(v.x), ty0=Math.floor(v.y); if(tx0<0||ty0<0||tx0>=N||ty0>=N||!explored[ty0*N+tx0]) return;
+  look=LOOKJ[look]||look; if(v.hidden) return; var tx0=Math.floor(v.x), ty0=Math.floor(v.y); if(tx0<0||ty0<0||tx0>=N||ty0>=N||!explored[ty0*N+tx0]) return;
   if(v.thru&&occ[ty0*N+tx0]&&!DEF[buildings[occ[ty0*N+tx0]-1].t].flat) return;   // binanın içinden geçerken görünmez
   var wx=(v.x-v.y)*HW, wy=(v.x+v.y)*HH; if(wx<L-16||wx>Rr+16||wy<Tp-4||wy>B+26) return;
   v.k2=v.x+v.y-1; v.lk=look; ents.push(v);

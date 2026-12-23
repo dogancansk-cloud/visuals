@@ -102,6 +102,7 @@ var GOALS=[
   ['pop10',function(){return [villagers.length,10];}],['wave3',function(){return [G.cleared,3];},'defend'],['grow',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>1;}).length,1];}],['up1',function(){return [buildings.some(function(b){return b.t!=='house'&&b.lv>1;})?1:0,1];}],['store',function(){return [cntB('store'),1];}],
   ['poi5',function(){return [Object.keys(found).length,5];}],['pop25',function(){return [villagers.length,25];}],['wave10',function(){return [G.cleared,10];},'defend'],['ev5',function(){return [Object.keys(G.seen).length,5];}],
   ['pop40',function(){return [villagers.length,40];}],['poi14',function(){return [Object.keys(found).length,POIK.length];}],['wave20',function(){return [G.cleared,20];},'defend']];
+GOALS.push(['saw',function(){return [cntB('saw'),1];}],['mill',function(){return [cntB('mill'),1];}],['orchard',function(){return [cntB('orchard'),1];}],['inn',function(){return [cntB('inn'),1];}],['rich',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>2;}).length,1];}],['pop60',function(){return [villagers.length,60];}]);
 function curGoal(){ while(G.goal<GOALS.length&&GOALS[G.goal][2]&&GOALS[G.goal][2]!==G.mode) G.goal++; return G.goal<GOALS.length?GOALS[G.goal]:null; }
 function goalTick(){
   if(G.mode==='demo') return; var g=curGoal(); if(!g) return; var q=g[1](); if(q[0]>=q[1]){ G.goal++; give('gold',RULES.goalGold); toast('done',true); save(); } goalUI();

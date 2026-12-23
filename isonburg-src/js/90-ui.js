@@ -39,10 +39,12 @@ function dockBtn(parent,icon,fn,cost){
 function costEl(e,c){ e.innerHTML=''; for(var q in c){ e.appendChild(pic('i_'+q)); e.appendChild(document.createTextNode(c[q])); } }
 function updateBar(){
   if(!resEls.wood) return;
-  RES.forEach(function(k){ var e=resEls[k]; e.b.textContent=free()&&k!=='gold'?'∞':res[k]; if(k!=='gold'){ e.c.textContent=free()?'':'/'+cap; e.s.classList.toggle('full',!free()&&res[k]>=cap); } });
+  var t2on=false; RES.forEach(function(k){ var e=resEls[k]; if(T2.indexOf(k)>=0){ var on=res[k]>0||cntB(PROD[k])>0; e.s.style.display=on?'':'none'; if(on) t2on=true; } e.b.textContent=free()&&k!=='gold'?'∞':res[k]; if(k!=='gold'){ e.c.textContent=free()?'':'/'+cap; e.s.classList.toggle('full',!free()&&res[k]>=cap); } });
+  $('res').classList.toggle('t2',t2on);
   resEls.people.b.textContent=villagers.length;
   var h=G.happy, f=h>=0.75?'i_happy':(h>=0.4?'i_mid':'i_sad'); if(f!==faceNow){ faceNow=f; resEls.happy.s.replaceChild(pic(f),resEls.happy.s.firstChild); } resEls.happy.b.textContent=villagers.length?'%'+Math.round(h*100):'–';
   for(var t in bldBtns) if(bldBtns[t].ct){ var c=costOf(t), key=JSON.stringify(c); if(bldBtns[t].key!==key){ bldBtns[t].key=key; costEl(bldBtns[t].ct,c); } bldBtns[t].ct.classList.toggle('poor',!afford(t)); }
+  barFit();
 }
 function clockUI(){
   var p=phase(), s=(p>0.60&&p<0.975)?'i_moon':'i_sun'; if(s!==sunNow){ sunNow=s; $('clock').replaceChild(pic(s),$('clock').firstChild); }
@@ -62,10 +64,20 @@ function waveUI(){
 }
 
 /* ---------- bilgi kartı ---------- */
+var resX=0, resKey='';
+// çubuk tek satıra sığmazsa iki düzgün satıra böler, altındakileri aşağı kaydırır
+function barFit(){
+  var r=$('res'), on=r.classList.contains('t2'), n=0, len=0, k; for(k in resEls){ if(resEls[k].s.style.display!=='none'){ n++; len+=resEls[k].b.textContent.length; } }
+  var key=on+'|'+window.innerWidth+'|'+n+'|'+len+'|'+document.body.className; if(key===resKey) return; resKey=key;
+  r.classList.remove('two'); r.style.gridTemplateColumns='';
+  if(on&&r.offsetHeight>40){ r.classList.add('two'); r.style.gridTemplateColumns='repeat('+Math.ceil(n/2)+',auto)'; }
+  var rx=on?Math.max(0,r.offsetHeight-36):0; if(rx!==resX){ resX=rx; $('hud').style.setProperty('--rx',rx+'px'); }
+}
+function growSoon(b){ var w=b.wish; return b.happy>=1&&(b.lv===1||(b.lv===2&&w&&w.bread&&w.fruit&&w.inn&&(free()||res.plank>=RULES.growPlank))); }
 function cardStat(b){
   var d=DEF[b.t];
   if(b.t==='house'){ var n=0; villagers.forEach(function(v){ if(v.home===b) n++; }); return tx('c_pop')+': '+n+'/'+popOf(b); }
-  if(d.job){ var wn=(b.ws||[]).length; if(!wn) return tx('i_nowork'); if(b.nores) return tx(b.t==='wood'?'i_nores_wood':'i_nores'); return tx('st_work')+': '+wn+'/'+b.lv+' · '+tx('c_made')+': '+(b.made||0); }
+  if(d.job){ var wn=(b.ws||[]).length; if(!wn) return tx('i_nowork'); if(b.nores) return tx(d.inp?'i_noinp':(b.t==='wood'?'i_nores_wood':'i_nores')); return tx('st_work')+': '+wn+'/'+b.lv+' · '+tx('c_made')+': '+(b.made||0); }
   if(d.cap) return tx('c_cap');
   if(b.t==='market') return tx('c_sold')+': '+(b.sold||0);
   if(b.t==='well') return tx('c_visit')+': '+(b.visits||0);
@@ -77,9 +89,10 @@ function cardUI(){
   var o=$('card').classList.contains('open'); $('card').classList.toggle('open',!!cardSel); if(!cardSel){ return; }
   var b=cardSel.b, p=cardSel.p, e=cardSel.e, bt=$('cbtn'), k; bt.innerHTML=''; $('cneed').innerHTML=''; $('cdeal').innerHTML=''; $('cstat').textContent=''; $('chp').style.display='none';
   if(b){
-    var big=b.t==='house'&&b.lv>1; setPic($('cico'),sprOf(b)); $('cname').textContent=tx(big?'house2':b.t); $('cdesc').textContent=b.crop?tx('tv_crop'):tx(big?'d_house2':'d_'+b.t); $('cstat').textContent=cardStat(b);
+    var big=b.t==='house'&&b.lv>1?'house'+b.lv:null; setPic($('cico'),sprOf(b)); $('cname').textContent=tx(big||b.t); $('cdesc').textContent=b.crop?tx('tv_crop'):tx(big?'d_'+big:'d_'+b.t); $('cstat').textContent=cardStat(b);
     if(b.t==='house'&&b.need){ [['water','i_water'],['food','i_food'],['market','i_trade'],['safe','i_shield']].forEach(function(q){ if(b.need[q[0]]===undefined) return; var s=el('span',b.need[q[0]]?'':'no',$('cneed')); s.appendChild(pic(q[1])); el('i','',s,tx('n_'+q[0])).style.fontStyle='normal'; });
-      if(b.lv===1&&b.happy>=1) $('cstat').textContent+=' · '+tx('growok'); }
+      if(b.wish){ el('em','',$('cneed'),tx('wish')); [['bread','i_bread'],['fruit','i_fruit'],['inn','inn']].forEach(function(q){ var s=el('span',b.wish[q[0]]?'w':'w no',$('cneed')); s.appendChild(pic(q[1])); el('i','',s,tx(q[0]==='inn'?'inn':q[0])).style.fontStyle='normal'; }); var ps=el('span',free()||res.plank>=RULES.growPlank?'w':'w no',$('cneed')); ps.appendChild(pic('i_plank')); el('i','',ps,String(RULES.growPlank)).style.fontStyle='normal'; }
+      if(growSoon(b)) $('cstat').textContent+=' · '+tx('growok'); }
     $('chp').style.display=''; $('chp').firstChild.style.width=Math.max(2,b.hp/DEF[b.t].hp*100)+'%';
     if(b.crop) btn(bt,tx('a_crop'),function(){ b.crop=0; witness('crop'); give('gold',8,b.x+1,b.y+1); G.last='jv_crop'; showMsg(tx('v_crop'),tx('jv_crop'),'field_circle'); cardSel=null; refreshUI(); },'on');
     if(UPG.indexOf(b.t)>=0){ $('cname').textContent+=' · '+b.lv; var uc=upCost(b); if(uc){ var ub=btn($('cdeal'),tx('up'),function(){ upgrade(b); },canPay(uc)?'on up':'dis up'), us=el('span','ct',ub); if(!free()) costEl(us,uc); el('div','un',$('cdeal'),tx('u_'+b.t)); } else el('div','un',$('cdeal'),tx('maxed')); }
@@ -98,7 +111,7 @@ function cardUI(){
   }
   btn(bt,tx('close'),function(){ cardSel=null; refreshUI(); });
 }
-function cardLive(){ if(cardSel&&cardSel.b){ var b=cardSel.b, t=cardStat(b); if(b.t==='house'&&b.lv===1&&b.happy>=1) t+=' · '+tx('growok'); if($('cstat').textContent!==t) $('cstat').textContent=t; $('chp').firstChild.style.width=Math.max(2,b.hp/DEF[b.t].hp*100)+'%'; } }
+function cardLive(){ if(cardSel&&cardSel.b){ var b=cardSel.b, t=cardStat(b); if(b.t==='house'&&growSoon(b)) t+=' · '+tx('growok'); if($('cstat').textContent!==t) $('cstat').textContent=t; $('chp').firstChild.style.width=Math.max(2,b.hp/DEF[b.t].hp*100)+'%'; } }
 
 function refreshUI(){
   var k; dirty=true; document.documentElement.lang=lang; if(!resEls.wood) return;
@@ -156,7 +169,7 @@ function upgrade(b){
 }
 function openTrade(){
   var b=openPanel(), h=el('h2','',b); h.appendChild(pic('i_trade')); el('span','',h,tx('tradeT')); var gw=el('span','ct',h); costEl(gw,{gold:res.gold}); btn(h,tx('close'),closePanel); el('p','',b,tx('tradeS')).style.margin='6px 0 8px';
-  ['wood','stone','wheat','fish'].forEach(function(k){ var n=RULES.lot, p=RULES.price[k]*n, bp=Math.max(1,Math.ceil(p)), sp=Math.max(1,Math.floor(p*(1-RULES.sellCut))), r=el('div','trow',b), a=el('span','tk',r); a.appendChild(pic('i_'+k)); el('b','',a,free()?'∞':res[k]);
+  var tw=el('div','scroll',b); RES.filter(function(k){ return k!=='gold'&&(T2.indexOf(k)<0||res[k]>0||cntB(PROD[k])>0); }).forEach(function(k){ var n=RULES.lot, p=RULES.price[k]*n, bp=Math.max(1,Math.ceil(p)), sp=Math.max(1,Math.floor(p*(1-RULES.sellCut))), r=el('div','trow',tw), a=el('span','tk',r); a.appendChild(pic('i_'+k)); el('b','',a,free()?'∞':res[k]);
     var s1={}; s1[k]=n; var x=btn(r,tx('sell')+' '+n,function(){ if(!canPay(s1)){ toast('e_poor'); return; } payC(s1); give('gold',sp); G.traded=1; snd('coin'); openTrade(); updateBar(); },canPay(s1)?'':'dis'); costEl(el('span','ct',x),{gold:'+'+sp});
     var y=btn(r,tx('buy')+' '+n,function(){ var g={gold:bp}; if(!canPay(g)){ toast('e_poor'); return; } if(!free()&&res[k]>=cap){ toast('full'); return; } payC(g); give(k,n); G.traded=1; snd('coin'); openTrade(); updateBar(); },free()||res.gold>=bp&&res[k]<cap?'':'dis'); costEl(el('span','ct',y),{gold:'−'+bp}); });
 }
@@ -164,7 +177,7 @@ function openStock(){
   var b=openPanel(), h=el('h2','',b); h.appendChild(pic('store')); el('span','',h,tx('stock')); btn(h,tx('close'),closePanel); var s=el('div','scroll',b), y=G.fy||{i:{},o:{}}, t=G.fl||{i:{},o:{}}, g=el('div','sg',s);
   ['','stock','st_day','st_now'].forEach(function(k){ el('span','sh',g,k?tx(k):''); });
   RES.forEach(function(k){ var a=el('span','sn',g); a.appendChild(pic('i_'+k)); el('span','sv',g,free()&&k!=='gold'?'∞':res[k]+(k==='gold'?'':' / '+cap)); [y,t].forEach(function(f){ var c=el('span','sv',g); el('i','up',c,'+'+(f.i[k]||0)); el('i','dn',c,'−'+(f.o[k]||0)); }); });
-  var w=villagers.filter(function(v){ return v.job; }).length, l=el('div','sl',s); [[tx('st_work'),w],[tx('st_idle'),villagers.length-w],[tx('st_eat'),Math.ceil(villagers.length*RULES.food)],[tx('st_tax'),'+'+Math.round(villagers.length*RULES.tax*G.happy)]].concat(soldiers.length?[[tx('st_pay'),'−'+soldiers.length*RULES.soldierPay]]:[]).forEach(function(q){ var d=el('span','',l,q[0]+' '); el('b','',d,q[1]); });
+  var w=villagers.filter(function(v){ return v.job; }).length, l=el('div','sl',s); [[tx('cl1'),villagers.filter(function(v){ return v.home.lv===1; }).length],[tx('cl2'),villagers.filter(function(v){ return v.home.lv===2; }).length],[tx('cl3'),villagers.filter(function(v){ return v.home.lv===3; }).length],[tx('st_work'),w],[tx('st_idle'),villagers.length-w],[tx('st_eat'),Math.ceil(villagers.length*RULES.food)],[tx('st_tax'),'+'+taxNow()]].concat(soldiers.length?[[tx('st_pay'),'−'+soldiers.length*RULES.soldierPay]]:[]).forEach(function(q){ var d=el('span','',l,q[0]+' '); el('b','',d,q[1]); });
 }
 function morning(grew){
   var m=G.morn, a=[]; if(!villagers.length||G.mode==='demo') return; snd('morning');

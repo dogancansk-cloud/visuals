@@ -268,3 +268,58 @@ def boat(ghost):
     return P
 add('ghostboat',boat(True),(-30,34,-20,30),outline=(24,84,112,255))
 add('flag',[Box(.49,.49,.515,.515,0,20,TIM(1)),Box(.515,.495,.80,.51,12,19,M('cloth_r',m_soft,-.6)),Ball(.5,.5,20.5,.03,1,M('gold',m_flat,1))],SBb if False else (-14,24,-26,18))
+
+# ---------- İKİNCİ KADEME: tüccar evi, hızar, değirmen, meyve bahçesi, han ----------
+def house3(axis,roofr,side):
+    """tüccar evi: taş zemin, üstünde iki ahşap kat (en üstü çıkmalı), kiremit çatı"""
+    x0,y0,x1,y1=.12,.12,.88,.88; h1=9; h2=17; h=25; e=.05; f=.1
+    P=[Box(x0,y0,x1,y1,0,h1,M('stone',brick(4.5,3),.3))]
+    P+=[Box(x0-e,y0-e,x1+e,y1+e,h1,h1+1.5,TIM(.3)),Box(x0-e,y0-e,x1+e,y1+e,h1+1.5,h2,M('plaster',m_plaster,.2))]+frame(x0-e,y0-e,x1+e,y1+e,h1+1.5,h2)
+    P+=[Box(x0-f,y0-f,x1+f,y1+f,h2,h2+1.5,TIM(.3)),Box(x0-f,y0-f,x1+f,y1+f,h2+1.5,h,M('plaster',m_plaster,.35))]+frame(x0-f,y0-f,x1+f,y1+f,h2+1.5,h)
+    X1=x1+e; Y1=y1+e; X2=x1+f; Y2=y1+f; roof=M(roofr,shingle(),.2); end=M('plaster',m_plaster,0)
+    if axis=='x':
+        P+=[Gable(x0-.17,y0-.19,x1+.17,y1+.19,h-1.4,17,'x',roof,end,2.6)]+door('R',x1,.5,.2,7.5)+win('L',.5,y1,3,.16)
+        P+=win('L',.3,Y1,h1+3.4,.11)+win('L',.7,Y1,h1+3.4,.11)+win('R',X1,.5,h1+3.4,.13)
+        P+=win('L',.3,Y2,h2+3.4,.11)+win('L',.7,Y2,h2+3.4,.11)+win('R',X2,.3,h2+3.4,.1)+win('R',X2,.7,h2+3.4,.1)+win('R',X2,.5,h+4.5,.09,3)
+        P+=[Box(.2,Y2,.8,Y2+.05,h2+1.6,h2+2.6,M('wood',m_soft,.2)),Box(.22,Y2+.01,.78,Y2+.045,h2+2.6,h2+3.5,M('cap',leafy,.4))]     # çiçeklik
+    else:
+        P+=[Gable(x0-.19,y0-.17,x1+.19,y1+.17,h-1.4,17,'y',roof,end,2.6)]+door('L',.5,y1,.2,7.5)+win('R',x1,.5,3,.16)
+        P+=win('R',X1,.3,h1+3.4,.11)+win('R',X1,.7,h1+3.4,.11)+win('L',.5,Y1,h1+3.4,.13)
+        P+=win('R',X2,.3,h2+3.4,.11)+win('R',X2,.7,h2+3.4,.11)+win('L',.3,Y2,h2+3.4,.1)+win('L',.7,Y2,h2+3.4,.1)+win('L',.5,Y2,h+4.5,.09,3)
+        P+=[Box(X2,.2,X2+.05,.8,h2+1.6,h2+2.6,M('wood',m_soft,.2)),Box(X2+.01,.22,X2+.045,.78,h2+2.6,h2+3.5,M('cap',leafy,.4))]
+    cx,cy=(.28,.3) if side else (.7,.28)
+    P+=[Box(cx-.07,cy-.07,cx+.07,cy+.07,h,h+19,M('red',brick(3,2),-.1),M('dark'))]
+    return P
+B3=(-28,56,-62,21)
+add('rich0',house3('x','red',0)+barrel(.97,.25,.05,4),B3); add('rich1',house3('y','slate',1)+crate(.2,.93,.1,3.5),B3)
+BRD=lambda i=0: M('thatch2',planksV(4),.4+.2*i)
+add('saw',[Box(x,y,x+.06,y+.06,0,10,TIM()) for x,y in ((.08,.08),(.8,.08),(.08,.62),(.8,.62))]
+  +[Gable(.02,.02,.92,.74,9.5,8,'x',M('darkroof',shingle(3,2.6),.1),M('wood',planksV(2.4),.1),2.4),
+    Box(.24,.2,.28,.42,0,2.6,TIM(.2)),Box(.66,.2,.7,.42,0,2.6,TIM(.2)),
+    Box(.18,.26,.76,.36,2.6,5.6,M('bark',planksV(6),.3),M('bark',planksV(6),.6),M('thatch2',m_soft,.3)),
+    Box(.45,.29,.47,.33,3.4,9.5,M('iron',m_flat,.7)),Box(.43,.28,.49,.34,9,10,TIM(.6))]
+  +[Box(.22,.48,.74,.6,1.1*i,1+1.1*i,BRD(i)) for i in range(3)]
+  +[Box(.5,.8,.94,.93,0,1.2,BRD(1)),Box(.53,.78,.92,.91,1.2,2.4,BRD(2)),Ball(.24,.86,0,.1,2.4,M('thatch2',m_soft,.9))],(-24,34,-34,21))
+SAIL=lambda: M('cloth_w',m_soft,.1)
+add('mill',[Cyl(.5,.5,.33,0,4,M('stone',rubble,0)),Cyl(.5,.5,.29,3.5,12,M('stone',brick(4,2.8),.2)),Cyl(.5,.5,.25,12,22,M('plaster',m_plaster,.2)),Cyl(.5,.5,.27,21.5,23,TIM(.3)),
+    Cone(.5,.5,.31,23,9,M('red',shingle(2.6,2.2),.1))]+door('R',.785,.5,.14,6.5)+win('R',.745,.5,14.5,.09,3)
+  +[Box(.46,.74,.54,.87,18,20,TIM(.6)),Box(.485,.865,.515,.885,3,35,TIM(.4)),Box(-.22,.865,1.22,.885,18.4,19.6,TIM(.4)),
+    Box(.515,.87,.75,.88,21,34,SAIL()),Box(.25,.87,.485,.88,4,17,SAIL()),Box(.72,.87,1.19,.88,14.4,18.4,SAIL()),Box(-.19,.87,.28,.88,19.6,23.6,SAIL())]
+  +sack(.95,.3,.06,4)+sack(.98,.45,.05,3.4),(-28,42,-42,21))
+def fruit_tree(x,y,h=10,r=.26,b=0):
+    P=[Cyl(x,y,.04,0,h-3,M('bark',m_soft,0)),Ball(x,y,h,r,7,M('green',leafy,b))]
+    for dx,dy,dz in ((.23,.17,0),(.1,.27,2.4),(.28,.04,-2),(.02,.29,-2.6),(.2,.22,3.6)): P.append(Ball(x+dx,y+dy,h+dz,.037,1.25,M('cap',m_flat,.7)))
+    return P
+add('orchard',[Box(0.03,0.03,1.97,1.97,-1,.5,M('soil',m_soft,.3),M('sprout',leafy,-.55))]
+  +fruit_tree(.5,.5,11,.27,.1)+fruit_tree(1.5,.5,10,.25,.25)+fruit_tree(.5,1.5,10,.25,0)+fruit_tree(1.5,1.5,11,.27,.15)
+  +[Box(x,y,x+.05,y+.05,0,5,TIM(1)) for x,y in ((.03,.03),(1.93,.03),(.03,1.93),(1.93,1.93))]+[Box(.9,1.02,1.12,1.2,0,2.6,M('wood',planksV(1.5),.3)),Ball(1.01,1.11,2.6,.08,1.2,M('cap',m_soft,.5))],(-34,40,-22,36),zmin=-3)
+add('inn',[Box(.12,.12,1.88,1.3,0,9,M('stone',brick(5,3),.25)),Box(.07,.07,1.93,1.35,9,10.5,TIM(.3)),Box(.07,.07,1.93,1.35,10.5,18,M('plaster',m_plaster,.25))]+frame(.07,.07,1.93,1.35,10.5,18)
+  +[Box(k-.025,1.34,k+.025,1.365,9,18,TIM(.2)) for k in (.55,1.0,1.45)]+[Box(1.92,.7,1.945,.75,9,18,TIM(.2))]
+  +[Gable(-.05,-.06,2.05,1.48,16.6,15,'x',M('red',shingle(3.2,2.8),.15),M('plaster',m_plaster,0),2.8)]
+  +door('L',1.0,1.3,.22,7.5)+win('L',.42,1.3,3.2,.16)+win('L',1.58,1.3,3.2,.16)+win('L',.32,1.35,12.4,.12)+win('L',.78,1.35,12.4,.12)+win('L',1.22,1.35,12.4,.12)+win('L',1.68,1.35,12.4,.12)
+  +win('R',1.88,.5,3.2,.15)+win('R',1.93,.36,12.4,.12)+win('R',1.93,1.02,12.4,.12)+win('R',1.93,.7,21,.1,3)
+  +[Box(.3,.3,.48,.48,18,34,M('red',brick(3,2),-.1),M('dark')),
+    Box(1.74,1.72,1.79,1.77,0,13,TIM(.4)),Box(1.52,1.735,1.79,1.755,11.6,12.6,TIM(.6)),Box(1.54,1.73,1.7,1.76,7,11,M('gold',m_soft,.2)),Box(1.57,1.725,1.67,1.765,8,10,M('cap',m_flat,.3)),   # tabela
+    Box(.3,1.6,.9,1.84,2.6,3.4,M('wood',planksH(2),.4)),Box(.34,1.64,.38,1.8,0,2.6,TIM()),Box(.82,1.64,.86,1.8,0,2.6,TIM()),Box(.3,1.48,.9,1.55,0,1.7,M('wood',planksH(2),.1)),Box(.3,1.88,.9,1.95,0,1.7,M('wood',planksH(2),.1)),
+    Ball(.5,1.72,3.9,.05,1.1,M('gold',m_flat,.8)),Ball(.72,1.72,3.9,.05,1.1,M('thatch2',m_flat,.9))]
+  +barrel(1.2,1.6,.08,5.5)+barrel(1.36,1.72,.07,5)+barrel(1.28,1.88,.07,5),(-36,56,-44,37))

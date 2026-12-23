@@ -115,6 +115,9 @@ def all_people():
     return out
 PAL={'.':None,'k':'#22160f','w':'#fdf7e3','W':'#d9cfb0','y':'#f3cf66','Y':'#c08a28','o':'#f79a30','r':'#d1564a','R':'#8a2727','g':'#86c25c','G':'#3f843d','b':'#76a5da','B':'#3463a4','n':'#93683d','N':'#573820','s':'#abb1ba','S':'#6c7382','p':'#f3cba3','P':'#c08a60','d':'#3a2415','c':'#b2ecf4','C':'#4bacc8','m':'#a97cc6'}
 ICON={
+'i_bread':['..............','....nnnnnn....','..nnyynnyynn..','.nnyynnnnyynn.','.nnnnyyyynnnn.','.nnyynnnnyynn.','.NnnnnnnnnnnN.','..NNnnnnnnNN..','....NNNNNN....','..............'],
+'i_fruit':['.......G......','......GG.n....','....rr.nrr....','...rrrrrrrr...','..rrwrrrrrRr..','..rwrrrrrrRR..','..rrrrrrrrRR..','...rrrrrrRR...','....rrRRRR....','.....RR.RR....'],
+'i_plank':['..............','..yyyyyyyyyyy.','..yYYYYYYYYYN.','.yyyyyyyyyyy..','.yYYYYYYYYYN..','..yyyyyyyyyyy.','..yYYYYYYYYYN.','.yyyyyyyyyyy..','.yYYYYYYYYYN..','..............'],
 'i_fish':['..............','..............','.....bbb......','...bbbbbbb..B.','..bkbbbbbbb.BB','.bbbbbbbbbbBBB','.wbbbbbbbbBBBB','..wwbbbbbB.BB.','...wwwbbB...B.','.....BB.......','..............'],
 'i_wheat':['......yy......','.....yyyy.....','.....yYyY.....','...yy.YY.yy...','...yyy..yyy...','...YyY..YyY...','....YYyyYY....','...yy.yY.yy...','...yyy..yyy...','....YYyyYY....','......YY......','......YY......','.....YY.......'],
 'i_gold':['....yyyy......','..yywwyyyy....','.yywyYYyyyY...','.ywyYyyYyyY...','.yyyYyyYyyY...','.yyyyYYyyYY...','..YyyyyyYYyyy.','...YYYYYyywyyY','.......yyyyyYY','.......YYYYYYN','.......yyyyyYY','........YYYYY.'],

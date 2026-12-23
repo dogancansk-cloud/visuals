@@ -12,7 +12,9 @@ SAYFA={   # ad: (sütun, satır, çizimler, gece var mı)
  '06_gizemler_1':(3,2,['ruins','circle','otower','wreck','cave','hermit'],0),
  '07_gizemler_2':(3,2,['mring','bones','rune','cart','graves','gwell'],0),
  '08_gizemler_3':(3,2,['statue','galata','star','ghostboat','flowers','shrooms'],0),
+ '10_yeni_binalar':(3,2,['rich0','rich1','inn','saw','mill','orchard'],1),
  '09_simgeler':(5,4,['i_wood','i_stone','i_wheat','i_fish','i_gold','i_people','i_happy','i_mid','i_sad','i_sick','i_sun','i_moon','i_book','i_trade','i_shield','i_goal','i_water','i_food','i_bandit','hammer'],0),
+ '11_simgeler_2':(3,1,['i_plank','i_bread','i_fruit'],0),
 }
 CELL=672; BG=(255,0,255)
 if __name__=='__main__':

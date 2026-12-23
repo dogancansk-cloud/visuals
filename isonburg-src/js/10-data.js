@@ -1,5 +1,5 @@
 /* ---------- sabitler ---------- */
-var VER='0.6';
+var VER='0.7';
 var N=80;                       // harita 80x80 kare
 var HW=16, HH=8;                // kare yarı genişlik / yarı yükseklik (dünya pikseli)
 var AD=2;                       // 1 dünya pikselinde görsel pikseli
@@ -16,25 +16,29 @@ var DEF={
   quarry:{s:1,rev:6,near:T.ROCK,cost:{wood:8},job:'stone',hp:110}, fisher:{s:1,rev:6,near:T.WATER,sand:true,cost:{wood:6},job:'fish',hp:90},
   market:{s:2,rev:7,cost:{wood:10,stone:5},hp:180}, store:{s:1,rev:6,cost:{wood:10},cap:1,hp:140},
   tower:{s:1,rev:12,cost:{stone:15},hp:260}, wall:{s:1,rev:3,cost:{stone:2},hp:170,line:true}, gate:{s:1,rev:3,cost:{wood:4,stone:4},hp:150},
-  barracks:{s:2,rev:8,cost:{wood:20,stone:15},hp:280,soldiers:3}
+  barracks:{s:2,rev:8,cost:{wood:20,stone:15},hp:280,soldiers:3},
+  // ikinci kademe: at = işçi binanın yanında çalışır, inp = depodan aldığı girdi
+  saw:{s:1,rev:6,cost:{wood:12,stone:6,gold:15},job:'plank',at:true,inp:{wood:2},hp:110}, mill:{s:1,rev:6,cost:{wood:10,stone:10,gold:25},job:'bread',at:true,inp:{wheat:1},hp:120},
+  orchard:{s:2,rev:6,cost:{wood:8,plank:4},job:'fruit',at:true,hp:70}, inn:{s:2,rev:7,cost:{wood:15,stone:10,plank:12,gold:50},hp:220}
 };
-var CATS=[['home',['house','well']],['prod',['wood','field','quarry','fisher']],['trade',['market','store']],['def',['tower','wall','gate','barracks']]];
-var CATICON={home:'house0',prod:'wood',trade:'i_trade',def:'i_shield'};
+var CATS=[['home',['house','well']],['prod',['wood','field','quarry','fisher']],['craft',['saw','mill','orchard']],['trade',['market','store','inn']],['def',['tower','wall','gate','barracks']]];
+var CATICON={craft:'mill',home:'house0',prod:'wood',trade:'i_trade',def:'i_shield'};
 var BICON={house:'house0',field:'field3',wall:'wall5',gate:'gate0'};
 // kaba sayılar: ekonomi en son ayar paneliyle dengelenecek
-var RES=['wood','stone','wheat','fish','gold'];
-var RULES={start:{wood:40,stone:10,wheat:0,fish:0,gold:0},baseCap:50,storeCap:100,refund:0.5,
+var RES=['wood','stone','plank','wheat','fish','bread','fruit','gold'], T2=['plank','bread','fruit'], PROD={plank:'saw',bread:'mill',fruit:'orchard'};
+var RULES={start:{wood:40,stone:10,plank:0,wheat:0,fish:0,bread:0,fruit:0,gold:0},baseCap:50,storeCap:100,refund:0.5,
+  breadFood:2,growPlank:10,richDays:2,inpKeep:20,taxMul:[1,1.5,2.5],innR:14,          // ekmek kaç kişi doyurur; tüccar evine büyümenin keresteci; sınıfa göre vergi; hanın ulaştığı uzaklık
   costUp:0.05,                                             // aynı binanın her yenisi bu oranda pahalanır
-  speed:1.6,work:{wood:4,wheat:4,stone:5,fish:4.5},errandChance:0.2,
+  speed:1.6,work:{wood:4,wheat:4,stone:5,fish:4.5,plank:5,bread:5,fruit:6},errandChance:0.2,
   tax:0.5,marketGold:1,soldierPay:1,goalGold:5,            // altın: günlük vergi (köylü başına), pazar satışı, asker maaşı, hedef ödülü
-  price:{wood:0.6,stone:1.2,wheat:0.6,fish:0.7},lot:10,sellCut:0.5,   // pazar: 1 birimin altın karşılığı, seferlik miktar, satarken kesinti
+  price:{wood:0.6,stone:1.2,plank:1.6,wheat:0.6,fish:0.7,bread:1.2,fruit:1},lot:10,sellCut:0.5,   // pazar: 1 birimin altın karşılığı, seferlik miktar, satarken kesinti
   upGold:[30,75],upRes:1.5,maxLv:3,upTower:0.4,upRange:0.8, // geliştirme
   treeWood:5,regrow:5,                                     // bir ağaçtan çıkan odun, yeniden büyüme (gün)
   day:240,dayStart:0.07,food:1,wellR:8,marketR:16,towerR:11,upgradeDays:1,
   waves:20,waveGold:5,waveHp:0.035,firstWaveDay:2,waveBase:2,waveAdd:0.8,waveStart:0.62,waveEnd:0.965,
   towerRange:7,towerCd:1,towerDmg:15,soldierHp:95,soldierDmg:13,soldierRespawn:40,regen:2.5,
   eventDay:0.6,eventNight:0.6};
-var UPG=['wood','field','quarry','fisher','well','market','store','tower','barracks'];   // geliştirilebilen binalar
+var UPG=['saw','mill','orchard','wood','field','quarry','fisher','well','market','store','tower','barracks'];   // geliştirilebilen binalar
 var FOE={bandit:{hp:32,dmg:5,sp:1.05,cd:1},axer:{hp:66,dmg:11,sp:0.8,cd:1.2},chief:{hp:220,dmg:22,sp:0.7,cd:1.4}};
 
 /* ---------- keşif noktaları ve olaylar (günlük sırası) ---------- */

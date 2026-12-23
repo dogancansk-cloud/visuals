@@ -26,7 +26,7 @@ function frame(now){
 }
 
 /* ---------- oyun aç / ana menü ---------- */
-var DEMO=[['house',36,36],['house',38,35,2],['house',41,35],['house',35,38,2],['house',43,37,2],['house',34,41],['market',38,37],['well',41,38],['store',43,40],['field',36,42],['field',39,42],['house',42,42,2],['tower',33,36],['tower',46,40],['wood',40,33],['barracks',44,34],['house',46,37]];
+var DEMO=[['mill',33,39],['house',36,36],['house',38,35,2],['house',41,35],['house',35,38,2],['house',43,37,2],['house',34,41],['market',38,37],['well',41,38],['store',43,40],['field',36,42],['field',39,42],['house',42,42,2],['tower',33,36],['tower',46,40],['wood',40,33],['barracks',44,34],['house',46,37]];
 function play(mode,fresh,data){
   var d=data||(fresh?null:readSave(mode)); G.playing=false; openWorld(mode,d); lastDay=dayNo(); G.playing=true; G.over=false; G.paused=false;
   if(mode==='defend'&&d&&!G.plan&&G.waveDay!==dayNo()) planWave();
@@ -57,6 +57,6 @@ img.onload=function(){
 img.src=ATLAS_SRC;
 
 // test için
-window.ISO={ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
+window.ISO={taxNow:taxNow,ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
   G:function(){ return G; },booted:function(){ return booted; },toScreen:toScreen,pick:pick,check:check,sel:function(){return sel;},card:function(){return cardSel;},play:play,toTitle:toTitle,runEvent:runEvent,build:build,refresh:refreshUI,
   revealAll:function(){ explored.fill(1); recalcWalk(); fogNow(); },setPhase:function(p){ G.t=(dayNo()-1)*RULES.day+p*RULES.day; },tick:function(s){ step(s); updateBar(); },phase:phase,day:dayNo,save:save,costOf:costOf,upCost:upCost,upgrade:upgrade,openTrade:openTrade,openStock:openStock,ayarPut:ayarPut,ayarText:ayarText,openAyar:openAyar,cutD:cutD,treeN:treeN,statics:statics,cap:function(){ return cap; },mask:wallMask,lostV:function(){ return lostV; },draw:function(){ var t=performance.now(); draw(t); return performance.now()-t; }};

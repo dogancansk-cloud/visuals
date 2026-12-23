@@ -1,8 +1,8 @@
 /* ---------- dil ---------- */
 var TXT={
-tr:{house:'Ev',house2:'Büyük Ev',well:'Kuyu',wood:'Oduncu',field:'Tarla',quarry:'Taş Ocağı',fisher:'Balıkçı',market:'Pazar',store:'Depo',tower:'Kule',wall:'Sur',gate:'Kapı',barracks:'Kışla',
+tr:{house:'Ev',house2:'Zanaatkâr Evi',well:'Kuyu',wood:'Oduncu',field:'Tarla',quarry:'Taş Ocağı',fisher:'Balıkçı',market:'Pazar',store:'Depo',tower:'Kule',wall:'Sur',gate:'Kapı',barracks:'Kışla',
   home:'Konut',prod:'Üretim',trade:'Ticaret',def:'Savunma',demolish:'Yık',close:'Kapat',day:'Gün',
-  d_house:'Köylüler burada yaşar. Su, yiyecek ve pazar bulan ev büyür.',d_house2:'Taş temelli, iki katlı ev. Üç kişi yaşar.',d_well:'Çevredeki evlere su verir, salgından korur.',d_wood:'Yakındaki ormandan odun keser.',d_field:'Buğday yetiştirir.',
+  d_house:'Köylüler burada yaşar. Su, yiyecek ve pazar bulan ev büyür.',d_house2:'Zanaatkâr ailesi yaşar. Üç kişilik.',d_well:'Çevredeki evlere su verir, salgından korur.',d_wood:'Yakındaki ormandan odun keser.',d_field:'Buğday yetiştirir.',
   d_quarry:'Kayalıktan taş çıkarır.',d_fisher:'Kıyıdan balık tutar.',d_market:'Köylüler buradan yiyecek alır; her satış altın kazandırır.',d_store:'Her kaynağın depo sınırını artırır.',
   d_tower:'Sisi uzaktan açar, haydutlara ok atar.',d_wall:'Haydutların yolunu keser. Parmağını sürükleyerek çiz.',d_gate:'Köylüler geçer, haydutlar geçemez.',d_barracks:'Üç asker yetiştirir. Bayrağı dik, orayı korusunlar.',
   s_build:'Yerleştirmek için bir kareye dokun',s_demo:'Yıkmak için bir binaya dokun',s_line:'Parmağını sürükleyerek sur çiz · iki parmakla kaydır',s_flag:'Askerlerin bekleyeceği yere dokun',
@@ -51,10 +51,14 @@ tr:{house:'Ev',house2:'Büyük Ev',well:'Kuyu',wood:'Oduncu',field:'Tarla',quarr
   stock:'Depo',st_day:'Dün',st_now:'Bugün',st_work:'Çalışan',st_idle:'Boşta',st_in:'giren',st_out:'çıkan',st_eat:'Günlük yemek ihtiyacı',st_tax:'Beklenen vergi',st_pay:'Asker maaşı',ayar:'Ayar paneli',
   g_trade1:'Pazarda alım satım yap',g_up1:'Bir binayı geliştir',
   snd:'Ses',snd_fx:'Efektler',snd_mu:'Müzik',
+  craft:'Zanaat',saw:'Hızar',mill:'Değirmen',orchard:'Meyve Bahçesi',inn:'Han',house3:'Tüccar Evi',plank:'Kereste',bread:'Ekmek',fruit:'Meyve',
+  d_saw:'Depodaki fazla odunu keresteye çevirir. İki odundan bir kereste çıkar.',d_mill:'Depodaki fazla buğdayı ekmeğe çevirir. Bir ekmek iki kişiyi doyurur.',d_orchard:'Meyve yetiştirir. Büyük evler her gün meyve ister.',d_inn:'Köyün buluşma yeri. Yakınındaki büyük evler tüccar evine dönüşebilir.',d_house3:'Üç katlı tüccar evi. Dört kişi yaşar, en çok vergiyi onlar verir.',
+  u_saw:'Bir hızarcı daha çalışır.',u_mill:'Bir değirmenci daha çalışır.',u_orchard:'Bir bahçıvan daha çalışır.',i_noinp:'Depoda yeterli girdi yok. Son birkaçı köye ayrılır.',wish:'Tüccar evi olması için:',cl1:'Köylü',cl2:'Zanaatkâr',cl3:'Tüccar',
+  g_saw:'Bir hızar kur',g_mill:'Bir değirmen kur',g_orchard:'Bir meyve bahçesi kur',g_inn:'Bir han kur',g_rich:'Bir ev tüccar evine dönüşsün',g_pop60:'Nüfusu 60 yap',
   g_house1:'İlk evini kur',g_wood:'Bir oduncu kur',g_house3:'3 ev kur',g_field:'Bir tarla kur',g_well:'Bir kuyu kur',g_poi1:'Sisin içinde bir gizem bul',g_market:'Bir pazar kur',g_tower:'Bir kule kur',g_pop10:'10 köylüye ulaş',g_wave3:'3 dalgaya dayan',g_grow:'Bir evi büyüt',g_store:'Bir depo kur',g_poi5:'5 gizem bul',g_pop25:'25 köylüye ulaş',g_wave10:'10 dalgaya dayan',g_ev5:'5 garip olay yaşa',g_pop40:'40 köylüye ulaş',g_poi14:'Bütün gizemleri bul',g_wave20:'20 dalgaya dayan',g_end:'Bütün hedefler tamam'},
-en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Field',quarry:'Quarry',fisher:'Fisher',market:'Market',store:'Storehouse',tower:'Tower',wall:'Wall',gate:'Gate',barracks:'Barracks',
+en:{house:'House',house2:'Craftsman House',well:'Well',wood:'Woodcutter',field:'Field',quarry:'Quarry',fisher:'Fisher',market:'Market',store:'Storehouse',tower:'Tower',wall:'Wall',gate:'Gate',barracks:'Barracks',
   home:'Homes',prod:'Production',trade:'Trade',def:'Defence',demolish:'Demolish',close:'Close',day:'Day',
-  d_house:'Villagers live here. A house with water, food and a market will grow.',d_house2:'Two floors on a stone base. Home to three.',d_well:'Gives water to nearby homes and protects them from plague.',d_wood:'Cuts wood from the nearby forest.',d_field:'Grows wheat.',
+  d_house:'Villagers live here. A house with water, food and a market will grow.',d_house2:'Home to a craftsman family of three.',d_well:'Gives water to nearby homes and protects them from plague.',d_wood:'Cuts wood from the nearby forest.',d_field:'Grows wheat.',
   d_quarry:'Cuts stone from the rocks.',d_fisher:'Catches fish from the shore.',d_market:'Villagers buy food here; every sale earns gold.',d_store:'Raises the storage limit of every resource.',
   d_tower:'Clears fog far around and shoots bandits.',d_wall:'Blocks the path of bandits. Drag your finger to draw.',d_gate:'Villagers can pass, bandits cannot.',d_barracks:'Trains three soldiers. Plant the flag where they should stand.',
   s_build:'Tap a tile to place it',s_demo:'Tap a building to demolish it',s_line:'Drag to draw a wall · pan with two fingers',s_flag:'Tap where the soldiers should wait',
@@ -103,6 +107,10 @@ en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Fiel
   stock:'Storage',st_day:'Yesterday',st_now:'Today',st_work:'Working',st_idle:'Idle',st_in:'in',st_out:'out',st_eat:'Food needed per day',st_tax:'Expected taxes',st_pay:'Soldier pay',ayar:'Tuning panel',
   g_trade1:'Trade at the market',g_up1:'Upgrade a building',
   snd:'Sound',snd_fx:'Effects',snd_mu:'Music',
+  craft:'Crafts',saw:'Sawmill',mill:'Windmill',orchard:'Orchard',inn:'Inn',house3:'Merchant House',plank:'Planks',bread:'Bread',fruit:'Fruit',
+  d_saw:'Turns spare wood into planks. Two wood make one plank.',d_mill:'Turns spare wheat into bread. One loaf feeds two people.',d_orchard:'Grows fruit. Large houses want fruit every day.',d_inn:'Where the village meets. Large houses nearby can become merchant houses.',d_house3:'A three-storey merchant house. Home to four, and they pay the most tax.',
+  u_saw:'One more sawyer works here.',u_mill:'One more miller works here.',u_orchard:'One more gardener works here.',i_noinp:'Not enough input in storage. The last few are kept for the village.',wish:'To become a merchant house:',cl1:'Peasants',cl2:'Craftsmen',cl3:'Merchants',
+  g_saw:'Build a sawmill',g_mill:'Build a windmill',g_orchard:'Build an orchard',g_inn:'Build an inn',g_rich:'Let a house become a merchant house',g_pop60:'Reach 60 villagers',
   g_house1:'Build your first house',g_wood:'Build a woodcutter',g_house3:'Build 3 houses',g_field:'Build a field',g_well:'Build a well',g_poi1:'Find a mystery in the fog',g_market:'Build a market',g_tower:'Build a tower',g_pop10:'Reach 10 villagers',g_wave3:'Survive 3 waves',g_grow:'Grow a house',g_store:'Build a storehouse',g_poi5:'Find 5 mysteries',g_pop25:'Reach 25 villagers',g_wave10:'Survive 10 waves',g_ev5:'Witness 5 strange events',g_pop40:'Reach 40 villagers',g_poi14:'Find every mystery',g_wave20:'Survive 20 waves',g_end:'All goals complete'}
 };
 var lang='tr';

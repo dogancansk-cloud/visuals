@@ -25,7 +25,7 @@ function cntB(t){ var n=0; for(var i=0;i<buildings.length;i++) if(buildings[i].t
 function costOf(t,less){ // güncel fiyat: aynı binadan çok oldukça pahalanır (sur ve kapı hariç)
   var c=DEF[t].cost, o={}, f=DEF[t].line||t==='gate'?1:1+RULES.costUp*Math.max(0,cntB(t)-(less||0)); for(var k in c) if(c[k]>0) o[k]=Math.round(c[k]*f); return o;
 }
-function upCost(b){ if(UPG.indexOf(b.t)<0||b.lv>=RULES.maxLv) return null; var c=DEF[b.t].cost, o={gold:Math.round(RULES.upGold[b.lv-1])}; for(var k in c) if(c[k]>0) o[k]=Math.round(c[k]*RULES.upRes*b.lv); return o; }
+function upCost(b){ if(UPG.indexOf(b.t)<0||b.lv>=RULES.maxLv) return null; var c=DEF[b.t].cost, o={gold:Math.round(RULES.upGold[b.lv-1])}; for(var k in c) if(c[k]>0) o[k]=(o[k]||0)+Math.round(c[k]*RULES.upRes*b.lv); return o; }
 function afford(t){ return canPay(costOf(t)); }
 function flow(k,n){ if(G.mode==='demo'||!n) return; var f=G.fl||(G.fl={i:{},o:{}}), s=n>0?f.i:f.o; s[k]=(s[k]||0)+Math.abs(n); }   // günlük giren/çıkan
 function payC(c){ if(free()) return; for(var k in c){ flow(k,-Math.min(res[k],c[k])); res[k]=Math.max(0,res[k]-c[k]); } updateBar(); }
@@ -49,7 +49,7 @@ function links(x,y){ var b=bAt(x,y); return !!b&&(b.t==='wall'||b.t==='gate'||b.
 function wallMask(x,y){ return (links(x+1,y)?1:0)|(links(x,y+1)?2:0)|(links(x-1,y)?4:0)|(links(x,y-1)?8:0); }
 function sprOf(b){
   switch(b.t){
-    case 'house': return (b.lv>1?'big':'house')+(b.v%3);
+    case 'house': return b.lv>2?'rich'+(b.v%2):(b.lv>1?'big':'house')+(b.v%3);
     case 'field': return b.crop?'field_circle':(G.drought?'field_dry':'field'+(b.st||0));
     case 'wall': return 'wall'+(b.m||0);
     case 'gate': return 'gate'+(b.m||0);
@@ -146,7 +146,7 @@ function unpackEx(s){
   }
   return true;
 }
-var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan','fl','fy','traded'];
+var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan','fl','fy','traded','breadOk','fruitOk'];
 function snapshot(){
   var g={}; GK.forEach(function(k){ if(G[k]!==undefined) g[k]=G[k]; });
   var w=[], tr=[]; for(var i=0;i<N*N;i++){ if(wear[i]>0.1) w.push(i,Math.round(wear[i]*100)); if(treeN[i]||cutD[i]) tr.push(i,treeN[i],cutD[i]); }
@@ -196,7 +196,7 @@ function openWorld(mode,d){
       var fp={x:e[1]|0,y:e[2]|0,s:DEF[e[0]].s};
       if(!had&&tileAt(fp.x,fp.y)!==-1) reveal(fp.x,fp.y,DEF[e[0]].rev);
       if(check(fp,e[0],true)) return;
-      var b=addB(e[0],fp.x,fp.y); if(e[3]>0) b.hp=Math.min(b.hp,e[3]); if(e[4]>1&&(b.t==='house'||UPG.indexOf(b.t)>=0)) b.lv=b.t==='house'?2:Math.min(3,e[4]|0); b.ok=e[5]||0; if(Array.isArray(e[6])) b.rally=e[6]; if(e[7]) b.crop=1;
+      var b=addB(e[0],fp.x,fp.y); if(e[3]>0) b.hp=Math.min(b.hp,e[3]); if(e[4]>1&&(b.t==='house'||UPG.indexOf(b.t)>=0)) b.lv=Math.min(3,e[4]|0); b.ok=e[5]||0; if(Array.isArray(e[6])) b.rally=e[6]; if(e[7]) b.crop=1;
       for(var a=0;a<fp.s;a++)for(var c=0;c<fp.s;c++) occ[(fp.y+a)*N+fp.x+c]=buildings.length;
       reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[e[0]].rev);
     });
