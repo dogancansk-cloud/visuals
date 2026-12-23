@@ -135,16 +135,26 @@ Her yapının iki ağı var. Uzakta `yapi.js` içindeki sade `KUR` kalıbı, kam
 - `main.js` `LOD`: açılma ve kapanma uzaklığı, aynı anda en çok kaç yapı, kaç yapı bellekte tutulur. Kare başına bir yapı kurulur; zaman akarken kurulmaz. `?detay=0` hepsini kapatır.
 - Yüzey işareti (`k.mod(n)`, `aIs`): 0 örgü, 1 düz mermer, 2 tuğla, 3 moloz, 4 ahşap/maden, 5 karanlık/kaya. Deseni `gorunum.js` `TAS` çizer.
 - `bitki.js`: yakın ağaçlar (7 tür), ot, gelincik, çalı, taş. Uzaktaki sade ağaç `U.yakin` yarıçapı içinde gizlenir.
-- `pazar.js`: pazar tezgâhları; yer ve yıl listesi `yapilar.js` `PAZAR`. O yıl evin ya da suyun altında kalan tezgâh çizilmez.
+- `pazar.js`: pazar tezgâhları; yer ve yıl listesi `yapilar.js` `PAZAR`. Yerleşim `yer.js` dizinine sorularak yapılır.
 Ölçü kaynakları `veri.js` `KAYNAK` içinde `_yay` ile biten satırlar.
+
+## Çakışma denetimi (24 Aralık 2026)
+- `yer.js` (`YER`): haritada yer kaplayan her şey (yapı, cadde, sur, yol, sokak, ev, dere, bina, tezgâh) yönlü kutu + yıl aralığı olarak tutulur. Ev, tezgâh, ağaç, mezar ve ot yerleşirken `YER.ara(kutu, pay, süzgeç)` ile sorar. Yeni bir şey eklerken önce buraya yaz, sonra yerleştir.
+- `arazi_yama.js`: `node efes-src/tools/arazi_yama.cjs` üretir (yerel sunucu 8765'te açık olmalı). 32 m'lik arazi ağının köşelerini yapı döşemelerinin altına indirir ve her yapının ölçülen ayak izini (`AYAK`) verir. **Yapı yeri, boyu ya da kotu değişince yeniden çalıştırılır**, `?v=` artırılır.
+- `destek.js`: yıkıntı ağında yere ya da yere bağlı bir parçaya değmeyen taş, mazgal, çatı parçası atılır.
+- `sokak.js`: sokaklar yapıda ve revakta kesilir, bağı olmayan parça o yıl çizilmez, kaldırım başka caddeyi kesmez.
+- Rıhtım yaşarken (10–600) kıyı çizgisi rıhtımın dış yüzünden geçer (`rhH`, `rhK`); havuz 565'e kadar açık.
+- Akarsular araziye oturan şerit: uçları incelir, bugünün binalarının altında kapalı akar, eski yol geçişinde korkuluk var.
+- Pazar tezgâhları: `orta` sokağın iki kenarında, yüzü sokağa dönük; `yol` + `w` verilen çizginin iki kenarında; `alan` düzgün sıralar.
+- Yürüyüşte göz yüksekliği toprağa değil basılan döşemeye göre (`zeminBul`).
 
 ## Bilinen sınırlar
 - Yükseklikler, cepheler ve sıradan evler şematik; taban ölçüleri ve yerler kalıntılardan.
 - Kıyı: 11 yıl dışındaki yıllar ara değer; delta önünün tam biçimi tahmin.
 - `kes: 'y'` ve kaynağı `genel` olan tarihler oturumda tek tek doğrulanmadı.
-- Yürüyüşte merdiven ve podyuma çıkılmaz (1 m'den yüksek her yüzey durdurur).
+- Yürüyüşte 1 m'den yüksek her yüzey durdurur; daha alçak basamak ve döşemeye çıkılır.
 - Panayırdağ'daki Meter kaya kutsal alanının yeri yaklaşık (Scherrer haritasındaki yazıdan). Koressos Kapısı'nın yeri ÖAW sayfasından; ölçüsü ve tarihi yayımlanmadı (temsilî).
 
 ## Önbellek
 Site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır.
-`yapi.js`, `anitlar.js`, `detay.js`, `harabe.js`, `kit.js`, `yapilar.js`, `veri.js`, `cevre.js`, `bitki.js`, `pazar.js`, `gorunum.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır. `yapi.js` sayısı `yapilar.js` içindeki import satırında da aynı olmalıdır (yoksa modül iki kez yüklenir). Aynı kural `detay.js` ve `harabe.js` için de geçerli: `grep -n "js?v=" src/*.js` ile hepsini birlikte artır.
+`yapi.js`, `anitlar.js`, `detay.js`, `harabe.js`, `kit.js`, `yapilar.js`, `veri.js`, `cevre.js`, `bitki.js`, `pazar.js`, `gorunum.js`, `notes.js`, `sokak.js`, `yer.js`, `destek.js`, `arazi_yama.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır. `yapi.js` sayısı `yapilar.js` içindeki import satırında da aynı olmalıdır (yoksa modül iki kez yüklenir). Aynı kural `detay.js` ve `harabe.js` için de geçerli: `grep -n "js?v=" src/*.js` ile hepsini birlikte artır.

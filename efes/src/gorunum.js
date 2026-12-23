@@ -83,36 +83,40 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
 
   // ---- sıradan evler (InstancedMesh): kiremit, sıva lekesi, kapı ve pencere. o: { ara, pw, ph, py, sik, kat2, delik } ----
   const ev = (m, ad, o) => yama(m, 'ev-' + ad, (sh) => { dunya(sh); Object.assign(sh.uniforms, { uYil: U.yil, uPay: U.pay });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn;\n#ifdef USE_INSTANCING\nattribute vec2 aOmur; uniform float uYil; uniform float uPay;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>
-      vSc = vec3(1.0); vRn = 0.5;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn; varying vec2 vGz;\n#ifdef USE_INSTANCING\nattribute vec4 aOmur; uniform float uYil; uniform float uPay;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vSc = vec3(1.0); vRn = 0.5; vGz = vec2(0.7);
       #ifdef USE_INSTANCING
-        vSc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vRn = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+        vSc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vRn = (floor(fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) * 4096.0) + 0.5) / 4096.0;
+      #endif
+      #ifdef USE_INSTANCING
+        vGz = aOmur.zw;                                    // iki uzun yüzün önündeki toprak, evin tabanına göre (kapı eşiği)
       #endif
       vL = position * vSc;
       #ifdef USE_INSTANCING
         float gc = clamp(min(uYil - aOmur.x, aOmur.y - uYil) / uPay, 0.0, 1.0); gc = gc * gc * (3.0 - 2.0 * gc); transformed.xz *= 0.72 + 0.28 * gc; transformed.y -= (1.0 - gc) * 1.34;      // ev o yıl topraktan yükselir, bitiş yılında iner
       #endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn;');
-    renkten(sh, `{ float px = length(fwidth(vWp)); vec3 vNo = normalize(cross(dFdx(vL), dFdy(vL)));   // ev geometrisinde normal yok: yüz yönü yerel konumun türevinden
-      if (vNo.y > 0.15) { float f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), sirt = abs(fract(vL.x / 0.46) - 0.5) * 2.0, s = abs(vL.z) * 1.1, sira = fract(s / 0.42), kaba = abs(fract(vL.x / 1.38 + vRn) - 0.5) * 2.0;
-        ${o.duz ? 'diffuseColor.rgb *= 0.9 + 0.2 * en(vWp.xz * 0.8);' : `if (f1 > 0.0) diffuseColor.rgb *= mix(1.0, (0.74 + 0.38 * (1.0 - sirt * sirt)) * (0.86 + 0.16 * smoothstep(0.0, 0.25, sira)) * (0.9 + 0.2 * eh(floor(vec2(vL.x / 0.46, s / 0.42)) + vRn * 91.0)), f1);
-        if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(vL.x * 1.7, s * 0.22) + vRn * 57.0)), f2 * (1.0 - f1 * 0.7));
-        if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(vL.x * 0.33, s * 0.5) + vRn * 19.0), f3);
-        { float r2 = fract(vRn * 9.7), ac = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));                               // kimi çatı solmuş, kimi yeni
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn; varying vec2 vGz;');
+    renkten(sh, `{ float px = length(fwidth(vRc)), rn = (floor(vRn * 4096.0) + 0.5) / 4096.0; vec3 vNo = normalize(cross(dFdx(vL), dFdy(vL)));   // ev geometrisinde normal yok: yüz yönü yerel konumun türevinden
+      if (vNo.y > 0.15) { float f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), sirt = abs(fract(vL.x / 0.46) - 0.5) * 2.0, s = abs(vL.z) * 1.1, sira = fract(s / 0.42), kaba = abs(fract(vL.x / 1.38 + rn) - 0.5) * 2.0;
+        ${o.duz ? 'diffuseColor.rgb *= 0.9 + 0.2 * en(vWp.xz * 0.8);' : `if (f1 > 0.0) diffuseColor.rgb *= mix(1.0, (0.74 + 0.38 * (1.0 - sirt * sirt)) * (0.86 + 0.16 * smoothstep(0.0, 0.25, sira)) * (0.9 + 0.2 * eh(floor(vec2(vL.x / 0.46, s / 0.42)) + rn * 91.0)), f1);
+        if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(vL.x * 1.7, s * 0.22) + rn * 57.0)), f2 * (1.0 - f1 * 0.7));
+        if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(vL.x * 0.33, s * 0.5) + rn * 19.0), f3);
+        { float r2 = fract(rn * 9.7), ac = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));                               // kimi çatı solmuş, kimi yeni
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ac) * vec3(1.16, 0.98, 0.8), 0.26 * r2 * r2); }`}
-        diffuseColor.rgb *= mix(vec3(0.94, 0.94, 0.94), vec3(1.18, 1.06, 0.92), fract(vRn * 5.3)); }
+        diffuseColor.rgb *= mix(vec3(0.94, 0.94, 0.94), vec3(1.18, 1.06, 0.92), fract(rn * 5.3)); }
       else if (abs(vNo.y) < 0.3) { bool uzun = abs(vNo.z) > 0.5; float al = uzun ? vL.x : vL.z, len = uzun ? vSc.x : vSc.z, yb = vL.y, ye = vSc.y - vL.y, f = 1.0 - smoothstep(0.06, 0.55, px);
         float fo = 1.0 - smoothstep(0.4, 2.4, px);
-        diffuseColor.rgb *= (fo > 0.0 ? mix(1.0, 0.84 + 0.3 * ef(vec2(al * 0.5 + vRn * 31.0, yb * 0.8)), fo) : 1.0) * mix(vec3(1.08, 1.01, 0.9), vec3(1.0, 0.98, 0.95), fract(vRn * 3.7));   // sıva lekeleri, evden eve ton farkı
+        diffuseColor.rgb *= (fo > 0.0 ? mix(1.0, 0.84 + 0.3 * ef(vec2(al * 0.5 + rn * 31.0, yb * 0.8)), fo) : 1.0) * mix(vec3(1.08, 1.01, 0.9), vec3(1.0, 0.98, 0.95), fract(rn * 3.7));   // sıva lekeleri, evden eve ton farkı
         diffuseColor.rgb *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 1.6, yb - 0.7)) * fo;                                  // dipte kirlenme
         if (uzun) diffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.05, 0.6, ye)) * fo;                              // saçak gölgesi
         float n = max(1.0, floor(len / ${o.ara.toFixed(2)})), g = (al / len + 0.5) * n, fx = abs(fract(g) - 0.5) * len / n, yuz = uzun ? (vNo.z > 0.0 ? 4.0 : 2.0) : (vNo.x > 0.0 ? 5.0 : 1.0);
-        float var1 = step(${o.sik.toFixed(2)}, eh(vec2(floor(g) + vRn * 37.0, yuz)));
+        float var1 = step(${o.sik.toFixed(2)}, eh(vec2(floor(g) + rn * 37.0, yuz)));
         float w = step(fx, ${(o.pw / 2).toFixed(2)}) * step(abs(ye - ${o.py.toFixed(2)}), ${(o.ph / 2).toFixed(2)}) * var1 * step(${(o.py + 1.6).toFixed(2)}, vSc.y - 0.7);
-        ${o.kat2 ? `w = max(w, step(fx, ${(o.pw / 2).toFixed(2)}) * step(abs(ye - ${(o.py + 2.9).toFixed(2)}), ${(o.ph / 2).toFixed(2)}) * step(${(o.sik + 0.2).toFixed(2)}, eh(vec2(floor(g) + vRn * 53.0, yuz + 9.0))) * step(${(o.py + 4.6).toFixed(2)}, vSc.y - 0.7));` : ''}
-        float kd = uzun && (vNo.z * (vRn - 0.5) > 0.0) ? 1.0 : 0.0, kx = (fract(vRn * 7.3) - 0.5) * max(0.0, len - 3.2);
-        float kapi = kd * step(abs(al - kx), 0.62) * step(yb, 2.95) * step(0.0, yb);
-        float cerceve = kd * step(abs(al - kx), 0.8) * step(yb, 3.12) * (1.0 - kapi);
+        ${o.kat2 ? `w = max(w, step(fx, ${(o.pw / 2).toFixed(2)}) * step(abs(ye - ${(o.py + 2.9).toFixed(2)}), ${(o.ph / 2).toFixed(2)}) * step(${(o.sik + 0.2).toFixed(2)}, eh(vec2(floor(g) + rn * 53.0, yuz + 9.0))) * step(${(o.py + 4.6).toFixed(2)}, vSc.y - 0.7));` : ''}
+        float kd = uzun && (vNo.z * (rn - 0.5) > 0.0) ? 1.0 : 0.0, kx = (fract(rn * 7.3) - 0.5) * max(0.0, len - 3.2);
+        float es = max(0.0, vNo.z > 0.0 ? vGz.x : vGz.y); w *= 1.0 - kd * step(abs(al - kx), 1.25) * step(yb, es + 2.8); w *= step(es + 0.5, yb);
+        float kapi = kd * step(abs(al - kx), 0.62) * step(yb, es + 2.1) * step(es - 0.6, yb);
+        float cerceve = kd * step(abs(al - kx), 0.8) * step(yb, es + 2.27) * (1.0 - kapi);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12, cerceve * f * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${o.delik}), max(w * 0.9, kapi * 0.82) * f); } }`); });
 
@@ -148,8 +152,8 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
     return yama(tasI(m), 'gecis', (sh) => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT; varying float vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aT;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; uniform float uF; uniform float uKip; uniform float uH;');
-    renkten(sh, `if (uKip > 0.5) { float q = clamp((vWp.y - vT) / uH, 0.0, 1.0) * 0.76 + 0.24 * (0.6 * en(vWp.xz * 0.16 + vWp.y * 0.11) + 0.4 * en(vWp.xz * 0.9 + vWp.y * 0.7)), e = uF * 1.04 - 0.02, k = uKip < 2.5 ? e - q : q - (1.0 - e); bool yeni = uKip < 1.5 || (uKip > 2.5 && uKip < 3.5);
-      if (yeni ? k < 0.0 : k >= 0.0) discard; diffuseColor.rgb = mix(diffuseColor.rgb, uKip < 2.5 ? vec3(0.78, 0.62, 0.36) : vec3(0.62, 0.54, 0.42), 0.55 * (1.0 - smoothstep(0.0, 0.05, abs(k)))); }`); }); };
+    renkten(sh, `if (uKip > 0.5) { float hq = clamp((vWp.y - vT - 1.6) / uH, 0.0, 1.0), q = hq * 0.84 + 0.16 * smoothstep(0.0, 0.12, hq) * (0.6 * en(vWp.xz * 0.16 + vWp.y * 0.11) + 0.4 * en(vWp.xz * 0.9 + vWp.y * 0.7)), e = uF * 1.04 - 0.02, k = uKip < 2.5 ? e - q : q - (1.0 - e); bool yeni = uKip < 1.5 || (uKip > 2.5 && uKip < 3.5);
+      if (yeni ? k < 0.0 : k >= 0.0) discard; diffuseColor.rgb = mix(diffuseColor.rgb, uKip < 2.5 ? vec3(0.60, 0.48, 0.32) : vec3(0.62, 0.54, 0.42), (uKip < 2.5 ? 0.36 * (1.0 - smoothstep(0.35, 0.7, abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y))) : 0.55) * (1.0 - smoothstep(0.0, 0.05, abs(k)))); }`); }); };
 
   // ---- ağaçlar: taç aşağıya doğru koyulaşır, yapraklarda hafif benek ----
   const agac = (m) => yama(m, 'agac', (sh) => { dunya(sh);

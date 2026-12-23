@@ -2,7 +2,7 @@
 // çoğu OpenStreetMap'teki kalıntı izlerinden (efes-src/ham/obb.json); açılar derece (u ekseninin x ile açısı).
 // Ömür satırı: [yıl, durum, ayar]. Durum: 'i' inşa ediliyor (bir sonraki satıra kadar yükselir), 't' tam, 'h' hasarlı, 'r' harabe,
 // 'z' yalnız temel izi, 'g' toprak altında, 'y' yok. ayar.l: ayakta kalan oran; ayar.p: parça parça oran (cephe, govde, cavea, sahne …).
-import { RENK as R } from './yapi.js?v=10';
+import { RENK as R } from './yapi.js?v=11';
 
 // Roma kentindeki bir yapının sık görülen ömrü: yapım → 262 depremi/Got baskını → onarım → 7. yy'da terk → gömülme → kazı
 const omur = (y0, y1, o = {}) => {
@@ -68,7 +68,7 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'pollio', g: 'pollio', x: 1618, z: 918, a: 195, kur: 'cesme', p: { W: 16, D: 8, H: 8.5, kat: 1, apsis: true, tip: 'pollio' }, yas: omur(93, 97, { d262: false, kazi: 1958, bl: 0.45 }), H: 9 },
   { id: 'liman_hamami', g: 'liman_hamami', x: 1106, z: 138, a: -74, kur: 'hamam', p: { L: 160, W: 80, pal: 0, h: 22, salon: 3 }, yas: omur(84, 96, { ara: [[355, 't']], terk: 640, gorunur: 1, bl: 0.3 }), duz: [170, 95], H: 22 },
   { id: 'liman_gym', g: 'liman_hamami', x: 1193, z: 164, a: 16, kur: 'avlu', p: { L: 92, W: 130, d: 9, h: 6, duzen: 'kor', cim: true, heykel: 12 }, yas: omur(84, 96, { terk: 640, kazi: 1898, bl: 0.12 }), duz: [100, 140], H: 9 },
-  { id: 'verulanus', g: 'liman_hamami', x: 1347, z: 195, a: 15.3, kur: 'avlu', p: { L: 200, W: 240, d: 15, h: 7.2, ara: 4.2, duzen: 'kor', iki: 1, cim: true }, yas: omur(120, 131, { terk: 640, kazi: 1930, bl: 0.05, bs: 0.02 }), duz: [215, 255], H: 10 },
+  { id: 'verulanus', g: 'liman_hamami', x: 1347, z: 195, a: 15.3, kur: 'avlu', p: { L: 200, W: 240, d: 15, h: 7.2, ara: 4.2, duzen: 'kor', iki: 1, cim: true, gom: 0.3 }, yas: omur(120, 131, { terk: 640, kazi: 1930, bl: 0.05, bs: 0.02 }), duz: [215, 255], H: 10 },
   { id: 'traian', g: 'traian', x: 1534, z: 767, a: -50, kur: 'cesme', p: { W: 17, D: 9, H: 12, kat: 2, tip: 'traian' }, yas: omur(102, 114, { h262: 0.9, kazi: 1957, bl: 0.5 }), H: 12 },
   { id: 'celsus', g: 'celsus', x: 1394.8, z: 643.3, a: 195, kur: 'celsus', p: {}, yas: [[110, 'i'], [120, 't'], [262, 'h', { l: 0.55, p: { cephe: 1 } }], [1000, 'r', { l: 0.12 }], [1300, 'g'], [1904, 'r', { l: 0.14 }], [1978, 'h', { l: 0.42, p: { cephe: 1 } }]], H: 17 },
   { id: 'hadrian_kapi', g: 'hadrian_kapi', x: 1424, z: 677, a: -50.2, kur: 'kapi', p: { W: 11.4, H: 6.6, D: 1.8, n: 3, ust: 1, kat: 3, tip: 'hadrian', hep: 1 }, yas: omur(113, 120, { d262: false, kazi: 1904, bl: 0.3, son: [[1989, 'h', { l: 0.6, p: { cephe: 1, kemer: 1, ust: 0 } }]] }), H: 17 },
@@ -79,9 +79,9 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'yamac1', g: 'yamac', x: 1480, z: 777, a: 196.5, kur: 'evblok', p: { L: 48, W: 59, kat: 2, sira: 2, egim: 8 }, yas: [[-100, 'i'], [20, 't'], [270, 'r', { l: 0.5 }], [620, 'r', { l: 0.3 }], [1100, 'g'], [1962, 'r', { l: 0.25, s: 0.06 }]], dy: -5, H: 14 },
   { id: 'yamac_cati', g: 'yamac', x: 1430.5, z: 753, a: 196.5, kur: 'basit', p: { tip: 'golgelik', L: 57, W: 82, h: 7, dus: 23 }, yas: [[1999, 'i'], [2000, 't']], dy: -12, H: 40 },
   { id: 'serapeion', g: 'serapeion', x: 1247, z: 604, a: 107.6, kur: 'tapinak', p: { L: 37, W: 29, nL: 2, nW: 8, colH: 14, r: 0.75, pod: 3, bas: 6, prostil: true }, yas: omur(140, 170, { kazi: 1913, bl: 0.2 }), H: 22 },
-  { id: 'serapeion_avlu', g: 'serapeion', x: 1256, z: 580, a: 17.6, kur: 'avlu', p: { L: 74, W: 72, d: 6, h: 5.4, yan: 'nwe', duzen: 'kor', bos: [['n', 0, 9]] }, yas: omur(140, 170, { kazi: 1913, bl: 0.08 }), H: 8 },
+  { id: 'serapeion_avlu', g: 'serapeion', x: 1254, z: 579.4, a: 17.6, kur: 'avlu', p: { L: 70, W: 72, d: 6, h: 5.4, yan: 'nwe', duzen: 'kor', bos: [['n', 0, 9]] }, yas: omur(140, 170, { kazi: 1913, bl: 0.08 }), H: 8 },
   { id: 'tiyatro_gym', g: 'tiyatro_gym', x: 1474, z: 300, a: -73.9, kur: 'hamam', p: { L: 128, W: 72, pal: 0.42, h: 16, salon: 3 }, yas: omur(125, 150, { terk: 640, gorunur: 1, bl: 0.22 }), duz: [135, 80], H: 16 },
-  { id: 'olympieion_temenos', g: 'olympieion', x: 1340, z: -122, a: 14.5, kur: 'avlu', p: { L: 340, W: 214, d: 10, h: 7, ara: 4.4, yan: 'nwe', duzen: 'kor', heykel: 20 }, yas: [[125, 'i'], [138, 't'], [262, 'h'], [320, 't'], [400, 'r', { l: 0.25 }], [620, 'z'], [1100, 'g'], [1990, 'z', { l: 0.05 }]], duz: [350, 230], H: 10 },
+  { id: 'olympieion_temenos', g: 'olympieion', x: 1340, z: -122, a: 14.5, kur: 'avlu', p: { L: 340, W: 214, d: 10, h: 7, ara: 4.4, yan: 'nwe', duzen: 'kor', heykel: 20, gom: 0.25 }, yas: [[125, 'i'], [138, 't'], [262, 'h'], [320, 't'], [400, 'r', { l: 0.25 }], [620, 'z'], [1100, 'g'], [1990, 'z', { l: 0.05 }]], duz: [350, 230], H: 10 },
   { id: 'olympieion_stoa', g: 'olympieion', x: 1267, z: -7, a: 14.3, kur: 'basit', p: { tip: 'bazstoa', L: 262, W: 30, h: 11, tas: R.mermer2, cati: R.kiremit }, yas: [[125, 'i'], [138, 't'], [262, 'h', { l: 0.8 }], [425, 'y']], H: 14 },
   { id: 'olympieion', g: 'olympieion', x: 1344, z: -168, a: -74.8, kur: 'tapinak', p: { L: 85, W: 57, nL: 20, nW: 10, colH: 17, r: 0.9, pod: 2.4, bas: 6, dip: true }, yas: [[125, 'i'], [138, 't'], [262, 'h', { l: 0.85 }], [320, 't'], [400, 'r', { l: 0.1 }], [600, 'z'], [1100, 'g'], [1990, 'z']], H: 27 },
   { id: 'stadyum', g: 'stadyum', x: 1837, z: -134, a: 15.1, kur: 'stadyum', p: { L: 258, W: 30, d: 21, H: 10, sira: 6 }, yas: [[54, 'i'], [68, 't'], [262, 'h', { l: 0.9 }], [320, 't'], [420, 'r', { l: 0.5 }], [700, 'r', { l: 0.3 }], [1500, 'r', { l: 0.22 }]], duz: [262, 34], H: 11 },
@@ -98,23 +98,23 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'liman_depo2', g: 'banliyo', x: 865, z: -118, a: 33, kur: 'basit', p: { tip: 'depo', L: 121, W: 16, h: 7, tas: R.kirec }, yas: omur(100, 140, { terk: 600, kazi: 3000 }), H: 10 },
   { id: 'liman_depo3', g: 'banliyo', x: 700, z: -205, a: 21, kur: 'basit', p: { tip: 'depo', L: 62, W: 14, h: 6.5, tas: R.kirec }, yas: omur(100, 140, { terk: 600, kazi: 3000 }), H: 9 },
   { id: 'banliyo_villa', g: 'banliyo', x: 560, z: -400, a: 12, kur: 'evblok', p: { L: 64, W: 46, kat: 1, sira: 2, egim: 0 }, yas: omur(120, 150, { terk: 500, kazi: 3000 }), H: 9 },
-  { id: 'dogu_gym', g: 'dogu_gym', x: 2219, z: 1060, a: 100.7, kur: 'hamam', p: { L: 126, W: 98, pal: 0.4, h: 17, salon: 3 }, yas: omur(150, 180, { h262: 0.9, gorunur: 1, bl: 0.2 }), duz: [150, 115], H: 17 },
+  { id: 'dogu_gym', g: 'dogu_gym', x: 2219, z: 1060, a: 100.7, kur: 'hamam', p: { L: 121, W: 94, pal: 0.4, h: 17, salon: 3 }, yas: omur(150, 180, { h262: 0.9, gorunur: 1, bl: 0.2 }), duz: [150, 115], H: 17 },
   { id: 'luka', g: 'luka', x: 1876, z: 1144, a: 0, kur: 'anit', p: { tip: 'yuvarlak', r: 8, H: 11 }, yas: omur(100, 140, { d262: false, kazi: 1908, bl: 0.2 }), H: 12 },
   { id: 'liman_kapi_g', g: 'liman', x: 962, z: 253, a: 15, kur: 'kapi', p: { W: 20, H: 9, D: 3, n: 3, tip: 'liman', duzen: 'kor' }, yas: omur(190, 210, { d262: false, terk: 900, kazi: 1898, bl: 0.2 }), H: 12 },
   { id: 'liman_kapi_o', g: 'liman', x: 947, z: 120, a: 15, kur: 'kapi', p: { W: 18, H: 9, D: 3, n: 3, tip: 'liman' }, yas: omur(120, 135, { d262: false, terk: 900, kazi: 1898, bl: 0.2 }), H: 12 },
   { id: 'liman_kapi_k', g: 'liman', x: 920, z: -5, a: 15, kur: 'kapi', p: { W: 16, H: 8, D: 3, n: 3, tip: 'liman' }, yas: omur(130, 160, { d262: false, terk: 900, kazi: 1898, bl: 0.15 }), H: 11 },
-  { id: 'rihtim', g: 'liman', dunya: 1, kur: 'rihtim', p: { hat: [[968, 338], [950, 190], [938, 60], [905, -30], [770, -118], [560, -158]], w: 10 }, yas: [[-20, 'i'], [10, 't'], [900, 'r', { l: 0.6 }], [1400, 'g']], H: 3 },
+  { id: 'rihtim', g: 'liman', dunya: 1, kur: 'rihtim', p: { hat: [[968, 338], [950, 190], [942, 110], [934, 62], [914, 4], [898, -22], [877, -43], [770, -117], [700, -130]], w: 11 }, yas: [[-20, 'i'], [10, 't'], [900, 'r', { l: 0.6 }], [1400, 'g']], H: 3 },
   { id: 'liman_depo', g: 'liman', x: 990, z: 60, a: -78, kur: 'basit', p: { tip: 'depo', L: 110, W: 16, h: 7, tas: R.kirec }, yas: omur(100, 140, { terk: 800, kazi: 1898, bl: 0.1 }), H: 10 },
-  { id: 'damianus', g: 'damianus', dunya: 1, kur: 'cadde', p: { hat: [[2272, 1163], [2318, 1120], [2352, 1040], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3110, -470], [3196, -505]], w: 6, colH: 4.4, ara: 6, cati: true, zemin: R.kirec }, yas: [[190, 'i'], [210, 't'], [262, 'h', { l: 0.7 }], [401, 'r', { l: 0.3 }], [700, 'g']], H: 6 },
+  { id: 'damianus', g: 'damianus', dunya: 1, kur: 'cadde', p: { hat: [[2272, 1163], [2318, 1120], [2352, 1040], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3068, -450], [3120, -498]], w: 6, colH: 4.4, ara: 6, cati: true, zemin: R.kirec }, yas: [[190, 'i'], [210, 't'], [262, 'h', { l: 0.7 }], [401, 'r', { l: 0.3 }], [700, 'g']], H: 6 },
   // ---- Caddeler ----
   { id: 'arkadiane', g: 'arkadiane', dunya: 1, kur: 'cadde', p: { hat: [[1470, 415], [1215, 335], [965, 255]], w: 11, colH: 5.6, ara: 5, cati: true, dukkan: 1, kandil: 1 }, yas: [[-90, 'i'], [-30, 't'], [262, 'h', { l: 0.8 }], [405, 't'], [900, 'r', { l: 0.4, p: { zemin: 1 } }], [1300, 'g'], [1898, 'r', { l: 0.25, p: { zemin: 1 }, s: 0.26 }]], H: 7 },
   { id: 'dort_sutun', g: 'arkadiane', x: 1215, z: 335, a: 17.5, kur: 'anit', p: { tip: 'dortSutun', r: 6.5, H: 15 }, yas: [[540, 'i'], [560, 't'], [1000, 'r', { l: 0.3 }], [1300, 'g'], [1899, 'r', { l: 0.25 }]], H: 16 },
-  { id: 'mermer_cad', g: 'mermer_cad', dunya: 1, kur: 'cadde', p: { hat: [[1489.9, 426.8], [1480.7, 476.1], [1434.2, 662.4]], w: 8, colH: 5, ara: 5, yan: [-1], cati: false, duzen: 'ion', heykel: 4 }, yas: [[-280, 't', { p: { sutun: 0 } }], [60, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1200, 'g'], [1905, 'r', { l: 0.25, p: { zemin: 1 }, s: 0.3 }]], H: 6 },
+  { id: 'mermer_cad', g: 'mermer_cad', dunya: 1, kur: 'cadde', p: { hat: [[1489.9, 426.8], [1480.7, 476.1], [1434.2, 662.4], [1432, 671]], w: 8, colH: 5, ara: 5, yan: [-1], cati: false, duzen: 'ion', heykel: 4 }, yas: [[-280, 't', { p: { sutun: 0 } }], [60, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1200, 'g'], [1905, 'r', { l: 0.25, p: { zemin: 1 }, s: 0.3 }]], H: 6 },
   { id: 'kuretler', g: 'kuretler', dunya: 1, kur: 'cadde', p: { hat: [[1426, 662], [1476, 716], [1536, 782], [1588, 838], [1589, 858]], w: 7.5, colH: 4.6, ara: 5, cati: false, heykel: 2, kari: 1 }, yas: [[-285, 't', { p: { sutun: 0 } }], [100, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1200, 'g'], [1957, 'r', { l: 0.4, p: { zemin: 1 }, s: 0.42 }]], H: 6 },
   { id: 'herkul', g: 'kuretler', x: 1580, z: 829.5, a: -46.5, kur: 'kapi', p: { W: 9, H: 6, D: 1.6, n: 1, ust: 1.2, tip: 'herkul', hep: 1 }, yas: [[400, 'i'], [420, 't'], [700, 'r', { l: 0.45 }], [1200, 'g'], [1957, 'r', { l: 0.12, p: { ayak: 1, cephe: 0.12 } }]], H: 8 },
-  { id: 'stadyum_cad', g: 'stadyum', dunya: 1, kur: 'cadde', p: { hat: [[1494, 402], [1560, 130], [1640, -60], [1705, -205]], w: 9, colH: 5, ara: 6 }, yas: [[-280, 't', { p: { sutun: 0 } }], [100, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1100, 'g'], [1930, 'z', { p: { zemin: 1 } }]], H: 6 },
-  { id: 'guney_cad', g: 'devlet_agora', dunya: 1, kur: 'cadde', p: { hat: [[1589, 858], [1596, 885], [1603, 916], [1600, 945], [1590, 982], [1587, 1003], [1660, 1024], [1760, 1051], [1900, 1080], [2222, 1149]], w: 7, sutun: 0, zemin: R.kirec }, yas: [[-285, 't'], [650, 'r', { l: 1 }], [1200, 'g']], H: 1 },
-  { id: 'guney_cad_b', g: 'devlet_agora', dunya: 1, kur: 'cadde', p: { hat: [[1589, 858], [1596, 885], [1603, 916], [1600, 945], [1590, 982], [1587, 1003], [1660, 1024], [1760, 1051], [1806, 1060]], w: 7, sutun: 0, zemin: R.kirec }, yas: [[1958, 't']], H: 1 },      // bugün açıkta olan bölümü (Üst Kapı'ya kadar)
+  { id: 'stadyum_cad', g: 'stadyum', dunya: 1, kur: 'cadde', p: { hat: [[1489.9, 426.8], [1494, 402], [1560, 130], [1640, -60], [1705, -205]], w: 9, colH: 5, ara: 6 }, yas: [[-280, 't', { p: { sutun: 0 } }], [100, 't'], [620, 'r', { l: 0.3, p: { zemin: 1 } }], [1100, 'g'], [1930, 'z', { p: { zemin: 1 } }]], H: 6 },
+  { id: 'guney_cad', g: 'devlet_agora', dunya: 1, kur: 'cadde', p: { hat: [[1588.7, 852], [1589.3, 860], [1596, 885], [1603, 916], [1600, 945], [1590, 982], [1587, 1003], [1660, 1024], [1760, 1051], [1900, 1080], [2190, 1140], [2236, 1154]], w: 7, sutun: 0, zemin: R.kirec }, yas: [[-285, 't'], [650, 'r', { l: 1 }], [1200, 'g']], H: 1 },
+  { id: 'guney_cad_b', g: 'devlet_agora', dunya: 1, kur: 'cadde', p: { hat: [[1588.7, 852], [1589.3, 860], [1596, 885], [1603, 916], [1600, 945], [1590, 982], [1587, 1003], [1660, 1024], [1760, 1051], [1806, 1060]], w: 7, sutun: 0, zemin: R.kirec }, yas: [[1958, 't']], H: 1 },      // bugün açıkta olan bölümü (Üst Kapı'ya kadar)
   // ---- Geç Antik Çağ ----
   { id: 'meryem', g: 'meryem', x: 1290, z: -1.2, a: 14.3, kur: 'bazilika', p: { L: 96, W: 30, h: 15, atrium: 40, narteks: 5 }, yas: [[425, 'i'], [431, 't'], [500, 't'], [640, 'h', { l: 0.85 }], [900, 'r', { l: 0.5 }], [1300, 'r', { l: 0.3 }], [1500, 'z'], [1904, 'r', { l: 0.3 }]], duz: [160, 40], H: 19 },
   { id: 'vaftizhane', g: 'meryem', x: 1235, z: -38, a: 14.3, kur: 'kubbeli', p: { W: 12, L: 12, kubbe: 1, h: 7, tas: R.tugla }, yas: [[431, 'i'], [450, 't'], [900, 'r'], [1500, 'z'], [1904, 'r', { l: 0.4 }]], H: 11 },
@@ -134,7 +134,7 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'kale_ic', g: 'kale', dunya: 1, kur: 'sur', p: { hat: [D.kaleIc.slice(0, 91)], ic: [3785, -1150], kapali: true, h: 10, w: 3, kuleAra: 34, kuleH: 14, kuleW: 8, tas: R.kirec }, yas: [[660, 'i'], [720, 't'], [1340, 't'], [1750, 'h', { l: 0.8 }], [2015, 't']], H: 12 },
   // ---- Aydınoğulları ve Osmanlı ----
   { id: 'kale_cami', g: 'kale', x: 3779, z: -1140, a: -38, kur: 'kubbeli', p: { L: 9, W: 9, kubbe: 1, h: 6, minare: 15 }, yas: [[1330, 'i'], [1345, 't'], [1750, 'r', { l: 0.5, p: { minare: 0.4 } }]], H: 10 },
-  { id: 'isabey', g: 'isabey', x: 3589.8, z: -797.8, a: 11.8, kur: 'isabey', p: {}, yas: [[1373, 'i'], [1375, 't'], [1668, 'h', { l: 0.8, p: { minare: 0.72, minare2: 0.35, avlu: 0.7 } }], [1900, 'h', { l: 0.65, p: { minare: 0.72, minare2: 0.3, avlu: 0.6 } }], [1975, 'h', { l: 1, p: { minare: 0.72, minare2: 0.3, avlu: 1 } }]], duz: [64, 56], H: 30 },
+  { id: 'isabey', g: 'isabey', x: 3589.8, z: -797.8, a: 11.8, kur: 'isabey', p: {}, yas: [[1373, 'i'], [1375, 't'], [1668, 'h', { l: 0.8, p: { minare: 0.72, minare2: 0.35, avlu: 0.7 } }], [1900, 'h', { l: 0.65, p: { minare: 0.72, minare2: 0.3, avlu: 0.6 } }], [1975, 'h', { l: 1, p: { minare: 0.72, minare2: 0.3, avlu: 0.97 } }]], duz: [64, 56], H: 30 },
   { id: 'isabey_hamam', g: 'isabey_hamam', x: 3550, z: -677, a: 78, kur: 'kubbeli', p: { L: 30, W: 20, kubbe: 6, h: 6, tas: R.moloz, tugla: true }, yas: [[1360, 'i'], [1364, 't'], [1700, 'h', { l: 0.8 }], [1850, 'r', { l: 0.55 }]], H: 10 },
   ...[['alpaslan', 3768, -681, -6, 8], ['akincilar', 3952, -619, 0, 7], ['kilicaslan', 3604, -582, 0, 11], ['ishakbey', 3840, -488, 73, 9], ['aydinoglu', 3816, -263, 62, 9], ['karakolyani', 3680, -560, 10, 8], ['hamam2', 3916, -506, 20, 13], ['hamam3', 3698, -405, -45, 12], ['turbe1', 3460, -500, 15, 6], ['turbe2', 3498, -470, 30, 6]].map(([id, x, z, a, w], i) =>
     ({ id, g: 'aydinoglu_yapi', x, z, a, kur: 'kubbeli', p: { L: w, W: w * (id.startsWith('hamam') ? 0.7 : 1), kubbe: id.startsWith('hamam') ? 4 : 1, h: 5.5, minare: i < 5 && i !== 0 ? 13 : 0, tas: R.moloz, tugla: id.startsWith('hamam') }, yas: [[1340 + i * 6, 'i'], [1350 + i * 6, 't'], [1700, 'h', { l: 0.8, p: { minare: 0.5 } }], [1850, 'r', { l: 0.5, p: { minare: 0.3 } }]], H: 9 })),
@@ -158,7 +158,7 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'art_golet', g: 'artemision', x: 3398, z: -526, a: 15.8, kur: 'golet', p: { L: 78, W: 36, Lt: 132, Wt: 66, n: 120, tohum: 5, iz: [122, 58] }, yas: [[1874, 't']], H: 2 },      // kazı çukuru suyla dolu; biçimi temsilî
   { id: 'deneyim', g: 'deneyim', x: 1374.3, z: 453.5, a: 13.6, kur: 'deneyim', p: { L: 61, W: 29.5, h: 5 }, yas: [[2021, 'i'], [2023, 't']], duz: [64, 34], H: 6 },
   { id: 'gise_ust', g: 'oren_yeri', x: 1816, z: 1010, a: 105, kur: 'gise', p: { L: 20, W: 8 }, yas: [[1985, 't']], H: 4 },
-  { id: 'gise_alt', g: 'oren_yeri', x: 1474, z: 190, a: 15, kur: 'gise', p: { L: 22, W: 9 }, yas: [[1985, 't']], H: 4 },
+  { id: 'gise_alt', g: 'oren_yeri', x: 1440, z: 172, a: 6, kur: 'gise', p: { L: 22, W: 9 }, yas: [[1985, 't']], H: 4 },
   // ---- 23 Aralık 2026 (gece): haritada eksik olan kalıntılar ----
   // Neron Salonu: yeri ve boyu OSM'deki kalıntı izinden (≈ 158 × 8 m), sütun ölçüleri Prytaneion yayınından (Plattner)
   { id: 'neron_salonu', g: 'neron_salonu', x: 1449.2, z: 569.2, a: 104, kur: 'basit', p: { tip: 'neron', L: 156, W: 8, h: 6.3, tas: R.kirec }, yas: omur(54, 59, { h262: 0.7, onarim: 390, terk: 620, kazi: 1903, bl: 0.12, bs: 0.16 }), dy: 1.9, H: 9 },
@@ -174,20 +174,23 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'meter', g: 'meter', x: 2556, z: -74, a: 72, kur: 'meter', p: { L: 44, H: 6 }, yas: [[-350, 'i'], [-335, 't'], [-250, 'h', { l: 0.7 }], [600, 'r', { l: 0.6 }]], H: 9 },
   { id: 'meryem_heykel', g: 'meryemana', x: 1749, z: 1571, a: 60, kur: 'anitHeykel', p: { r: 5 }, yas: [[1995, 't']], duz: [16, 16], H: 7 },
   // Ayasuluk iç kalesindeki kazılmış yapılar (köşk, sarnıç, evler): taban izleri OSM'den, planları şematik
-  ...[[3833, -1148, -75, 48, 13], [3792, -1096, -4, 50, 20], [3790, -1124, -2, 34, 15], [3763, -1170, -68, 33, 25]].map(([x, z, a, L, W], i) => ({ id: 'kale_yapi' + i, g: 'kale', x, z, a, kur: 'evblok', p: { L, W, kat: 1, sira: Math.max(2, Math.round(L / 17)), egim: 0 }, yas: [[1340 + i * 8, 'i'], [1350 + i * 8, 't'], [1700, 'r', { l: 0.4 }], [1850, 'z'], [2010, 'r', { l: 0.2 }]], H: 6 })),
+  ...[[3831, -1146, -75, 42, 12], [3789, -1097, -4, 42, 17], [3790, -1124, -2, 34, 15], [3766, -1169, -68, 28, 22]].map(([x, z, a, L, W], i) => ({ id: 'kale_yapi' + i, g: 'kale', x, z, a, kur: 'evblok', p: { L, W, kat: 1, sira: Math.max(2, Math.round(L / 17)), egim: 0, mozaik: false }, yas: [[1340 + i * 8, 'i'], [1350 + i * 8, 't'], [1700, 'r', { l: 0.4 }], [1850, 'z'], [2010, 'r', { l: 0.2 }]], H: 6 })),
 ]; };
 
-// Pazar yerleri ve satıcı tezgâhları: [tip, çokgen ya da çizgi, sayı, ilk yıl, son yıl, yön°]. tip: antik | rihtim | orta | bugun | hediye. Varlıkları genel olarak belgeli, tek tek yerleri temsilî.
+// Pazar yerleri ve satıcı tezgâhları (pazar.js). alan: düzgün sıralar; yol + w: yolun iki kenarı; orta: alandaki sokakların kenarı; rihtim: rıhtım boyunca yığınlar. y0–y1: yıllar.
+// Pazarların varlığı genel olarak belgeli, tek tek tezgâhların yeri temsilî. Yol, ev, yapı ve ağaçla çakışan yer kullanılmaz.
 export const PAZAR = [
-  ['antik', [[1318, 515], [1420, 540], [1432, 585], [1412, 612], [1322, 590], [1306, 560]], 46, -250, 610, 14, 'tetragonos'],            // Ticaret Agorası'nın avlusu
-  ['antik', [[1470, 398], [1500, 392], [1506, 425], [1470, 440]], 7, 40, 600, 15],                                         // tiyatro önü
-  ['rihtim', [[968, 332], [951, 190], [939, 60], [906, -31], [772, -119]], 84, 0, 640, 0],                                 // liman rıhtımı: amforalar, denkler
-  ['antik', [[1622, -218], [1660, -207], [1654, -186], [1618, -196]], 12, 205, 480, 16],                                   // Macellum (yiyecek pazarı)
-  ['antik', [[3250, -650], [3300, -632], [3286, -588], [3238, -604]], 16, -540, 390, 16],                                  // Artemision önü: adak ve gümüş tapınak satanlar (Elçilerin İşleri 19)
-  ['orta', [[3660, -640], [3742, -652], [3750, -604], [3670, -588]], 34, 1320, 1500, 8],                                   // Aydınoğulları çarşısı
-  ['orta', [[3835, -560], [3880, -566], [3884, -526], [3838, -520]], 11, 1720, 1920, 5],                                   // Osmanlı köy pazarı
-  ['bugun', [[4017, -294], [3962, -307], [3972, -350], [4028, -337]], 44, 1975, 9999, 13.3], ['bugun', [[4126, -263], [4022, -288]], 26, 1975, 9999, 0], ['bugun', [[3956, -293], [4034, -272]], 19, 1975, 9999, 0],      // Cumartesi pazarı: Şahabettin Dede Caddesi ve yanındaki alan (OSM)
-  ['hediye', [[1442, 100], [1452, 178]], 15, 1985, 9999, 0], ['hediye', [[1836, 996], [1850, 1040]], 9, 1985, 9999, 0],    // ören yeri girişlerindeki hediyelik dükkânları
+  { tip: 'antik', alan: [[1326, 512], [1424, 536], [1408, 604], [1310, 580]], n: 60, y0: -250, y1: 610, yon: 14, yapi: 'tetragonos' },        // Ticaret Agorası'nın avlusu
+  { tip: 'antik', alan: [[1466, 384], [1506, 394], [1500, 446], [1452, 440]], n: 10, y0: 40, y1: 600, yon: 15 },                                    // tiyatro önü
+  { tip: 'rihtim', yol: [[966, 326], [950, 192], [942, 112], [934, 64], [914, 6], [898, -20], [877, -42], [772, -116]], n: 70, y0: 0, y1: 640 }, // liman rıhtımı: amforalar, denkler
+  { tip: 'antik', alan: [[1619, -219], [1656, -209], [1649, -183], [1612, -193]], n: 16, y0: 205, y1: 480, yon: 16, yapi: 'macellum' },            // Macellum (yiyecek pazarı)
+  { tip: 'antik', alan: [[3236, -656], [3296, -640], [3282, -590], [3222, -606]], n: 18, y0: -540, y1: 390, yon: 16 },                              // Artemision önü: adak ve gümüş tapınak satanlar (Elçilerin İşleri 19)
+  { tip: 'orta', alan: [[3640, -672], [3776, -672], [3776, -556], [3640, -556]], n: 40, y0: 1320, y1: 1500 },                                       // Aydınoğulları çarşısı
+  { tip: 'orta', alan: [[3815, -600], [3905, -600], [3905, -500], [3815, -500]], n: 12, y0: 1720, y1: 1920 },                                       // Osmanlı köy pazarı
+  { tip: 'bugun', alan: [[4017, -294], [3962, -307], [3972, -350], [4028, -337]], n: 48, y0: 1975, y1: 9999, yon: 13.3 },                           // Cumartesi pazarı: Şahabettin Dede Caddesi ve yanındaki alan (OSM)
+  { tip: 'bugun', yol: [[4128, -256], [4087, -266], [4017, -283], [3950, -302]], w: 7, n: 60, y0: 1975, y1: 9999 },
+  { tip: 'hediye', yol: [[1459, 90], [1454, 106], [1443, 147], [1441, 160]], w: 5, n: 18, y0: 1985, y1: 9999, yapi: 'verulanus' },                                     // Alt Kapı yolundaki hediyelikçiler (OSM: otoparktan kapıya giden yol)
+  { tip: 'hediye', yol: [[1823, 1034], [1832, 1047], [1838, 1056]], w: 4, n: 6, y0: 1985, y1: 9999 },                                               // Üst Kapı
 ];
 
 // Yerleşim dokusu: bölge çokgeni içinde sıradan evler. t: [ilk ev, doluluk, boşalma başı, son ev]; tip: kerpic | ege | roma | bizans | turk
@@ -220,25 +223,27 @@ export const BOLGE = [
 
 // Kent dışı yollar: yıl aralığında arazide şerit (tip: 'tas' döşeli, 'toprak'). Güzergâhlar yaklaşık: Kutsal Yol'un güney kolu Damianus Stoası'nın hattı,
 // kuzey kolu Panayırdağ'ın kuzey eteği; Magnesia yolu ve kuzey yolu bugünkü karayolunun izinde (Pollio köprüsü Magnesia yolunun üstündedir).
-const KUTSAL_K = [[1705, -205], [1730, -330], [1900, -390], [2150, -400], [2450, -380], [2760, -420], [3050, -500], [3190, -533], [3288, -556]];
-const KUTSAL_G = [[3288, -552], [3196, -505], [3110, -470], [2850, -250], [2755, 110], [2690, 500], [2490, 900], [2352, 1040], [2318, 1120], [2272, 1163], [2246, 1158]];
-const MAGNESIA = [[2246, 1158], [2272, 1164], [2335, 1184], [2410, 1224], [2600, 1360], [2950, 1560], [3234, 1873], [3280, 2364], [3303, 2561], [3343, 2964], [3408, 3419], [3465, 3834], [3514, 4260], [3664, 4731], [3756, 4947], [3790, 5000]];
-const KUZEY = [[3288, -548], [3318, -488], [3440, -450], [3512, -462], [3620, -470], [3811, -400], [3890, -536], [3990, -760], [4084, -1063], [4134, -1546], [4231, -2015], [4375, -2744], [4427, -3125], [4564, -3336], [4775, -3448], [5664, -3312], [6400, -3500], [6580, -3800]];
+const KUTSAL_K = [[1705, -205], [1730, -330], [1900, -390], [2150, -400], [2450, -380], [2760, -420], [3050, -500], [3190, -533], [3262, -550]];
+const KUTSAL_G = [[3146, -522.5], [3068, -450], [2850, -250], [2755, 110], [2690, 500], [2490, 900], [2352, 1040], [2318, 1120], [2276, 1168], [2226, 1150.4]];
+const MAGNESIA = [[2262, 1163.5], [2335, 1184], [2410, 1224], [2600, 1360], [2950, 1560], [3234, 1873], [3280, 2364], [3303, 2561], [3343, 2964], [3408, 3419], [3465, 3834], [3514, 4260], [3664, 4731], [3756, 4947], [3790, 5000]];
+const KUZEY = [[3236, -544], [3290, -556], [3318, -488], [3440, -450], [3512, -462], [3620, -470], [3811, -400], [3890, -536], [3990, -760], [4084, -1063], [4134, -1546], [4231, -2015], [4375, -2744], [4427, -3125], [4564, -3336], [4775, -3448], [5664, -3312], [6400, -3500], [6580, -3800]];
 export const YOL = [
-  { id: 'kk0', hat: KUTSAL_K, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kk1', hat: KUTSAL_K, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kk2', hat: KUTSAL_K, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
+  { id: 'kk0', hat: KUTSAL_K.slice(1), w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kk1', hat: KUTSAL_K, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kk2', hat: KUTSAL_K, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
   { id: 'kg0', hat: KUTSAL_G, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kg1', hat: KUTSAL_G, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kg2', hat: KUTSAL_G, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
   { id: 'kk3', hat: [[1705, -205], [1800, -211], [1925, -188], [2030, -222], [2140, -330], [2230, -392]], w: 6, y0: 50, y1: 640, tip: 'tas' },      // Koressos Kapısı'ndan geçen yol (yaklaşık)
   { id: 'mg1', hat: MAGNESIA, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'mg2', hat: MAGNESIA, w: 4, y0: 700, y1: 1955, tip: 'toprak' },
   { id: 'kz0', hat: KUZEY, w: 4.5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kz1', hat: KUZEY, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'kz2', hat: KUZEY, w: 4.5, y0: 700, y1: 1955, tip: 'toprak' },
-  { id: 'ay1', hat: [[3778, -735], [3700, -743], [3620, -738], [3530, -722], [3470, -690], [3400, -640], [3310, -606], [3288, -560]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },      // Ayasuluk kapısı – Artemision – eski kent
+  { id: 'ay1', hat: [[3778, -735], [3700, -743], [3620, -738], [3530, -722], [3470, -690], [3400, -640], [3310, -606], [3283, -546]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },      // Ayasuluk kapısı – Artemision – eski kent
   { id: 'ay2', hat: [[3778, -735], [3860, -640], [3890, -536]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },
 ];
+// kır yollarının keskin dirsekleri yuvarlatılır
+for (const y of YOL) y.hat = y.hat.flatMap((b, i, L) => { const a = L[i - 1], c = L[i + 1]; if (!a || !c) return [b]; const la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), t = Math.min(34, la * 0.42, lc * 0.42), p = [b[0] + ((a[0] - b[0]) / la) * t, b[1] + ((a[1] - b[1]) / la) * t], q = [b[0] + ((c[0] - b[0]) / lc) * t, b[1] + ((c[1] - b[1]) / lc) * t]; return [0, 0.25, 0.5, 0.75, 1].map((s) => [(1 - s) ** 2 * p[0] + 2 * s * (1 - s) * b[0] + s * s * q[0], (1 - s) ** 2 * p[1] + 2 * s * (1 - s) * b[1] + s * s * q[1]]); });
 
 // Yol boyu mezarlar (mezar evleri ve lahitler). Nekropollerin varlığı belgeli (Kutsal Yol / Damianus Stoası boyu, liman kanalının iki yakası:
 // kentte en az 90 ha, 1200'den fazla mezar yapısı; mezar evleri ortalama 8 m); tek tek mezarların yeri temsilîdir.
 // hat: çizgi, n: sayı, yan: yoldan uzaklık aralığı, y0–y1: kullanım, lahit: lahit oranı
 export const NEKROPOL = [
-  { hat: [[2326, 1112], [2352, 1040], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3110, -470]], n: 120, yan: [9, 34], y0: -80, y1: 520 },
+  { hat: [[2326, 1112], [2352, 1040], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3068, -450]], n: 120, yan: [9, 34], y0: -80, y1: 520 },
   { hat: [[2000, -395], [2150, -400], [2450, -380], [2760, -420], [3050, -500]], n: 70, yan: [9, 30], y0: -80, y1: 520 },
   { hat: [[2490, 215], [2560, 150], [2600, 90]], n: 26, yan: [4, 30], y0: 200, y1: 700, lahit: 0.15 },
   { hat: [[150, -128], [0, -176], [-150, -256], [-300, -336], [-450, -384], [-600, -448], [-750, -496], [-900, -544]], n: 150, yan: [44, 98], y0: 60, y1: 560 },

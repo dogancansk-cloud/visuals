@@ -1,11 +1,11 @@
 // Efes yapılarını kuran parametrik kalıplar. Her kalıp `P(etiket, u, v, aci)` ile parça kiti alır (etiket: yıkım düzeyi parça parça
 // verilebilsin diye: 'govde', 'cephe', 'cavea', 'sahne', 'cati' …). Yerel eksen: u = yapının "a" açısı yönü, v = ona dik (sağ el: a = 0 iken u doğu, v güney).
 // Ölçüler metre. Renkler 0–255 sRGB; kit bunları doğrusal uzaya çevirir.
-import { egikKutu } from './harabe.js?v=2';
-import { DT, kolon, sacaklik, isle, antefiks, kapiCer, pencere, kaideli, koy } from './detay.js?v=1';
+import { egikKutu } from './harabe.js?v=3';
+import { DT, kolon, sacaklik, isle, antefiks, kapiCer, pencere, kaideli, koy } from './detay.js?v=2';
 export const RENK = {
   mermer: [238, 232, 218], mermer2: [222, 214, 196], kirec: [216, 202, 172], tas: [196, 184, 160], tasK: [168, 156, 136], moloz: [176, 162, 140],
-  kiremit: [193, 115, 88], kiremit2: [178, 108, 85], tugla: [194, 118, 90], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],
+  kiremit: [193, 115, 88], kiremit2: [178, 108, 85], tugla: [186, 126, 100], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],
   bronz: [150, 120, 70], altin: [212, 176, 84], siva: [232, 220, 200], sivaB: [240, 236, 226], toprak: [170, 148, 112], su: [110, 190, 214],
   golge: [70, 62, 54], cim: [136, 160, 96], beton: [200, 200, 196], cam: [120, 150, 170], demir: [84, 88, 92], kirmizi: [170, 60, 50], saz: [176, 160, 110],
 };
@@ -123,14 +123,14 @@ KUR.tapinak = (P, p) => {
 // Dört yanı stoalı avlu (agora, palaestra, temenos). p: L, W (dış), d (stoa derinliği), h, kat, dukkan (arkadaki dükkân derinliği),
 // bos: girişler [[yan, orta, genişlik]] (n ve s'de u, w ve e'de v boyunca)
 KUR.avlu = (P, p) => {
-  const { L, W, d = 7, h = 5.2, kat = 1, tek = '', yan = 'nsew', saat = 0, zemin = R.mermer2, ara = 3.4, dukkan = 0, bos = [], duzen = 'dor', duzen2 = 'ion', iki = false, kapilar = dukkan ? 5.2 : 0, tente = !!dukkan, heykel: hy = 0, cim = false } = p, k = P('govde');
+  const { L, W, d = 7, h = 5.2, kat = 1, tek = '', yan = 'nsew', saat = 0, zemin = R.mermer2, ara = 3.4, dukkan = 0, bos = [], duzen = 'dor', duzen2 = 'ion', iki = false, kapilar = dukkan ? 5.2 : 0, tente = !!dukkan, heykel: hy = 0, cim = false } = p, k = P('govde'); if (k.hb && p.gom) k.hb.gom = p.gom;      // gom: harabede toprağın üstünde görünen oran (kazılmamış alan)
   k.box(-L / 2, L / 2, -6, 0.2, -W / 2, W / 2, C(k, zemin), 'b');
   const o = { h, kat, ara, y0: 0.2, duzen, duzen2, iki, kapilar, tente }, parca = (y, a, b) => { let L_ = [[a, b]]; for (const [q, m, g] of bos) if (q === y) L_ = L_.flatMap(([s, e]) => [[s, Math.min(e, m - g / 2)], [Math.max(s, m + g / 2), e]].filter(([x, z]) => z - x > 3)); return L_; };
   if (yan.includes('n')) for (const [a, b] of parca('n', -L / 2, L / 2)) stoa(P('govde'), a, b, -W / 2, -W / 2 + d, h, o);
   if (yan.includes('s')) for (const [a, b] of parca('s', -L / 2, L / 2)) stoa(P('govde'), a, b, W / 2, W / 2 - d, h, o);
   if (yan.includes('w')) for (const [a, b] of parca('w', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, L / 2, L / 2 - d, h, tek.includes('w') ? { ...o, kat: 1 } : o);
   if (yan.includes('e')) for (const [a, b] of parca('e', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, -L / 2, -L / 2 + d, h, tek.includes('e') ? { ...o, kat: 1 } : o);
-  if (cim) k.quad([-L / 2 + d + 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, W / 2 - d - 3], [-L / 2 + d + 3, 0.26, W / 2 - d - 3], C(k, [206, 178, 128]), [0, 1, 0]);      // palaestra kumu
+  if (cim && !(k.hb && !k.hb.sag)) isle(k, 5, () => k.quad([-L / 2 + d + 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, W / 2 - d - 3], [-L / 2 + d + 3, 0.26, W / 2 - d - 3], C(k, [206, 178, 128]), [0, 1, 0]));      // palaestra kumu
   if (saat) { const ks = P('govde'), cm = C(ks, R.mermer), c2 = C(ks, R.kirec); ks.box(-5, 5, -3, 0.9, -2.95, 2.95, c2, 'b'); ks.box(-4.2, -0.4, 0.9, 4, -1.9, 1.9, cm, 'b'); besik(ks, -4.4, -0.2, -2.1, 2.1, 4, 0.9, C(ks, R.kiremit), cm, 'u', 0.1); ks.box(2, 3.2, 0.9, 2.4, -0.9, 0.9, cm, 'b'); }      // meydanın ortasında su ve güneş saati (horologion)
   if (hy && DT) { const kh = P('govde'), cm = C(kh, R.mermer), cb = C(kh, R.bronz), a = L / 2 - d - 1.6, b = W / 2 - d - 1.6, n = Math.round(hy / 2); for (let i = 0; i < n; i++) { const t = -1 + (2 * (i + 0.5)) / n; for (const s of [-1, 1]) { const g = (i * 5 + s) % 3 === 0; if (Math.abs(t * a) > 5) kaideli(kh, t * a, s * b, 0.2, cm, { h: 1.9, yon: s > 0 ? -90 : 90, cH: g ? cb : cm, mod: g ? 4 : 1 }); if (Math.abs(t * b) > 5) kaideli(kh, s * a, t * b, 0.2, cm, { h: 1.9, yon: s > 0 ? 180 : 0, cH: (i + s) % 3 ? cm : cb }); } } }
   if (dukkan) { const kd = P('govde'), c = C(kd, R.kirec), cr = C(kd, R.kiremit);         // stoaların arkasında dükkân sırası
@@ -165,7 +165,7 @@ KUR.latrina = (P, p) => KUR.avlu(P, p);
 KUR.stadyum = (P, p) => {
   const { L = 230, W = 30, d = 20, H = 9, sira = 6 } = p, k = P('govde'), cT = C(k, R.mermer2), cY = C(k, R.mermer, 0.86), cD = C(k, R.kirec), hl = L / 2 - W / 2 - d;
   if (k.hb && !k.hb.sag) return stadyumHarabe(k, L, W, d, H, hl);
-  k.box(-L / 2, hl, -5, 0.5, -W / 2, W / 2, C(k, R.toprak, 1.15), 'b');
+  isle(k, 5, () => k.box(-L / 2, hl, -5, 0.5, -W / 2, W / 2, C(k, R.toprak, 1.15), 'b'));
   for (let i = 0; i < sira; i++) { const a = W / 2 + (d * i) / sira, b = W / 2 + (d * (i + 1)) / sira, y = 0.8 + (H * (i + 1)) / sira, yp = i ? 0.8 + (H * i) / sira : 0.15;
     for (const s of [-1, 1]) { k.quad([-L / 2, yp, s * a], [hl, yp, s * a], [hl, y, s * a], [-L / 2, y, s * a], cY, [0, 0, -s]); k.quad([-L / 2, y, s * a], [hl, y, s * a], [hl, y, s * b], [-L / 2, y, s * b], cT, [0, 1, 0]); }
     const seg = 12; for (let q = 0; q < seg; q++) { const A = -Math.PI / 2 + (Math.PI * q) / seg, B = -Math.PI / 2 + (Math.PI * (q + 1)) / seg, m = (A + B) / 2, pt = (r, t, yy) => [hl + r * Math.cos(t), yy, r * Math.sin(t)];
@@ -197,7 +197,7 @@ KUR.hamam = (P, p) => {
 };
 
 // Celsus Kütüphanesi: cephe -u yönüne bakar (doğu cepheli: a öyle verilir); iki katlı sütunlu cephe + salon
-export { sutun, sutunDizi, besik, sundurma, tonoz, apsis, kemerliDuvar, stoa, C, lerp, sacak, tezgahOn };
+export { revakSira, sutun, sutunDizi, besik, sundurma, tonoz, apsis, kemerliDuvar, stoa, C, lerp, sacak, tezgahOn };
 KUR.celsus = (P, p) => {
   const { W = 21, D = 17, H = 16.5 } = p, f = P('cephe'), g = P('govde'), cM = C(f, R.mermer), cM2 = C(f, R.mermer2), cG = C(g, R.kirec), cK = C(f, R.golge);
   for (let i = 0; i < 9; i++) f.box(-4.6 + i * 0.42 - 0.4, 0.6, i ? i * 0.3 : -5, (i + 1) * 0.3, -W / 2 - 0.3, W / 2 + 0.3, cM2, 'b');           // 9 basamak
@@ -319,7 +319,8 @@ KUR.isabey = (P, p) => {
   k.box(-5, 5, H, H + 2, 0, Dh, cW, 'b'); for (const v of [Dh * 0.27, Dh * 0.74]) { k.cyl(0, v, 4.3, H + 2, H + 4, cW, 12); k.dome(0, v, 4.5, H + 4, cK, 12, 4, 0.75); }
   const a = P('avlu'), cA = C(a, R.kirec);
   for (const s of [-1, 1]) a.box(s * (W / 2 - 1), s * W / 2, -6, H * 0.8, -Da, 0, cA, 'b'); a.box(-W / 2, W / 2, -6, H * 0.8, -Da, -Da + 1, cA, 'b');
-  stoa(a, -W / 2 + 1, W / 2 - 1, -Da + 1, -Da + 6, 5, { ara: 4.2, arka: false }); stoa(P('avlu', 0, 0, 90), -Da + 6, 0, W / 2 - 1, W / 2 - 6, 5, { ara: 4.2, arka: false }); stoa(P('avlu', 0, 0, 90), -Da + 6, 0, -W / 2 + 1, -W / 2 + 6, 5, { ara: 4.2, arka: false });
+  if (!a.hb) { stoa(a, -W / 2 + 1, W / 2 - 1, -Da + 1, -Da + 6, 5, { ara: 4.2, arka: false }); stoa(P('avlu', 0, 0, 90), -Da + 6, 0, W / 2 - 1, W / 2 - 6, 5, { ara: 4.2, arka: false }); stoa(P('avlu', 0, 0, 90), -Da + 6, 0, -W / 2 + 1, -W / 2 + 6, 5, { ara: 4.2, arka: false }); }      // revaklar yıkıldı, bugün avluda yalnız sütunlar var
+  else a.quad([-W / 2 + 8, 0.16, -Da + 7], [W / 2 - 8, 0.16, -Da + 7], [W / 2 - 8, 0.16, -5], [-W / 2 + 8, 0.16, -5], C(a, [122, 152, 80]), [0, 1, 0]);
   a.cyl(0, -Da / 2 + 2, 3, 0.2, 1.4, cM, 8, C(a, R.su));
   const kb = P('cephe'); kb.box(-W / 2 - 0.5, -W / 2 + 0.5, -6, H + 5, -Da + 4, -Da + 15, C(kb, R.mermer), 'b');                       // batı taçkapı (mermer kaplı yüksek cephe)
   for (const [s, hm, tag] of [[-1, 30, 'minare'], [1, 30, 'minare2']]) { const m = P(tag); m.box(s * (W / 2 - 4.5), s * (W / 2 - 1), -6, H + 1, -5.5, -2, C(m, R.tugla), 'b'); m.cyl(s * (W / 2 - 2.75), -3.75, 1.5, H + 1, hm * 0.7, C(m, R.tugla), 10); m.cyl(s * (W / 2 - 2.75), -3.75, 2.1, hm * 0.7, hm * 0.74, C(m, R.tugla, 0.9), 10, C(m, R.tugla)); m.cyl(s * (W / 2 - 2.75), -3.75, 1.2, hm * 0.74, hm * 0.9, C(m, R.tugla), 10); m.frustum(s * (W / 2 - 2.75), -3.75, 1.3, hm * 0.9, 0, hm, C(m, R.kursun)); }
@@ -357,8 +358,8 @@ KUR.basit = (P, p) => {
 
 // Höyük / erken yerleşim: çitle çevrili kulübeler
 KUR.koy = (P, p) => {
-  const { r = 40, n = 14, tohum = 1, tip = 'kulube', sur = false } = p, k = P('govde'); let s = tohum * 9301 + 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.85, u = d * Math.cos(a), v = d * Math.sin(a), w = 4.5 + rnd() * 3;
+  const { r = 40, n = 14, tohum = 1, tip = 'kulube', sur = false } = p, k = P('govde'); let s = tohum * 9301 + 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), yer = [];
+  for (let i = 0; i < n; i++) { const w = 4.5 + rnd() * 3; let u = 0, v = 0, ok = false; for (let q = 0; q < 80 && !ok; q++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.88; u = d * Math.cos(a); v = d * Math.sin(a); ok = yer.every((e) => Math.hypot(e[0] - u, e[1] - v) > (e[2] + w) * 0.98 + 0.5); } if (!ok) continue; yer.push([u, v, w]);      // evler birbirinin içine girmez
     if (tip === 'kulube') KUR.basit((t) => P('govde', u, v, rnd() * 90), { tip: 'kulube', W: w, h: 3.6 });
     else { const kk = P('govde', u, v, rnd() * 180), c = C(kk, R.kerpic, 0.9 + rnd() * 0.2); kk.box(-w * 0.9, w * 0.9, -4, 2.8 + rnd(), -w * 0.55, w * 0.55, c, 'b'); kk.box(-w * 0.9, w * 0.9, 2.8, 3.1, -w * 0.55, w * 0.55, C(kk, R.toprak), ''); } }
   if (sur) for (let i = 0; i < 20; i++) { const a = (Math.PI * 2 * i) / 20, b = (Math.PI * 2 * (i + 1)) / 20; k.quad([r * Math.cos(a), -4, r * Math.sin(a)], [r * Math.cos(b), -4, r * Math.sin(b)], [r * Math.cos(b), 2.6, r * Math.sin(b)], [r * Math.cos(a), 2.6, r * Math.sin(a)], C(k, R.tasK), [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)]); }
@@ -403,28 +404,34 @@ KUR.sur = (P, p, ctx) => {
 KUR.kemer = (P, p, ctx) => {
   const { hat, aralik = 7.5, kalin = 2.2, ust = null, tas = R.tas, h = 12 } = p, k = P('govde'), c = C(k, tas), c2 = C(k, tas, 0.84), Y = ctx.Y;
   for (const H of hat) { const Q = yolBoyu(H, aralik); const yTop = ust ?? Math.max(...Q.map((q) => Y(q[0], q[1]))) + h * 0.35 + 2;
-    for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, yg = Math.min(Y(a[0], a[1]), Y(b[0], b[1]));
+    for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, yg = Math.min(Y(a[0], a[1]), Y(b[0], b[1])); if (k.hb && k.hb.bugun && ctx.bugunYol && [0, 0.25, 0.5, 0.75, 1].some((t) => ctx.bugunYol(a[0] + ux * L * t, a[1] + uz * L * t))) continue;
       const kk = k, top = Math.max(yTop, yg + 3), f = { o: [a[0] + uz * kalin / 2, a[1] - ux * kalin / 2], d: [ux, uz], n: [uz, -ux] }, sp = Math.max(yg + 1, top - 1.2 - (L - 1.8) / 2);
       kemerliDuvar(kk, f, L, kalin, yg - 5, top, [{ s: L / 2, hw: Math.max(0.6, (L - 1.8) / 2), sp }], c, c2); }
   }
 };
 // Cadde: döşeme şeridi + iki yanda sütun dizisi. p.hat = [[x,z]..], w (genişlik), sutun (0/1), stoaD (yan revak derinliği)
+// sütun dizisinin nerede kesileceği: 2 göz (sütun ve kiriş), 1 dizinin son sütunu, 0 boş. Başka yapının ya da yolun üstüne gelen gözler çıkar; üç gözden kısa kalan parça dizi sayılmaz
+function revakSira(Q, hw, yan, ctx, hat, cati) { const bos = (x, z, q = 0.7) => !ctx.dolu || !ctx.dolu(x, z, q, hat), O = {}; for (const s of yan) { const G = Q.map((a, i) => { const b = Q[i + 1]; if (!b) return 0; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, o = (hw + 0.5) * s, px = a[0] + nx * o, pz = a[1] + nz * o, qx = b[0] + nx * o, qz = b[1] + nz * o; return L > 1.6 && bos(px, pz) && bos(qx, qz) && bos((px + qx) / 2, (pz + qz) / 2) && (!cati || (bos(px + nx * s * 3.2, pz + nz * s * 3.2, 1.6) && bos(qx + nx * s * 3.2, qz + nz * s * 3.2, 1.6))) ? 2 : 0; });
+  for (let i = 0; i < G.length; ) { if (!G[i]) { i++; continue; } let j = i; while (G[j] === 2) j++; if (j - i < 3) for (let q = i; q < j; q++) G[q] = 0; else if (j < G.length) G[j] = 1; i = j + 1; } O[s] = G; } return O; }
 KUR.cadde = (P, p, ctx) => {
   const { hat, w = 8, sutun: sv = 1, colH = 5, ara = 4, zemin = R.mermer2, cati = false, yan = [-1, 1] } = p, k = P('zemin'), s = P('sutun'), c = C(k, zemin), cS = C(s, R.mermer), cR = C(s, R.kiremit), Y = ctx.Y;
-  const Q = yolBoyu(hat, sv ? ara : 12);
+  const Q = yolBoyu(hat, sv ? ara : 12), RS = sv ? revakSira(Q, w / 2, yan, ctx, hat, cati) : null;
   for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, ya = Y(a[0], a[1]) + 0.2, yb = Y(b[0], b[1]) + 0.2, hw = w / 2, g = 1.6;       // görünen döşemeyi sokak.js çizer; buradaki yüzey toprağın altında, yalnız dokununca seçilsin diye
     k.quad([a[0] + nx * hw, ya - g, a[1] + nz * hw], [b[0] + nx * hw, yb - g, b[1] + nz * hw], [b[0] - nx * hw, yb - g, b[1] - nz * hw], [a[0] - nx * hw, ya - g, a[1] - nz * hw], c, [0, 1, 0]);
-    if (sv) for (const sg of yan) { const px = a[0] + nx * (hw + 0.5) * sg, pz = a[1] + nz * (hw + 0.5) * sg, qx = b[0] + nx * (hw + 0.5) * sg, qz = b[1] + nz * (hw + 0.5) * sg;
-      s.cyl(px, pz, 0.34, ya - 0.5, ya + colH, cS, 5); s.quad([px, ya + colH, pz], [qx, yb + colH, qz], [qx, yb + colH + 0.6, qz], [px, ya + colH + 0.6, pz], cS, [-nx * sg, 0, -nz * sg]);
+    if (sv) for (const sg of yan) { const px = a[0] + nx * (hw + 0.5) * sg, pz = a[1] + nz * (hw + 0.5) * sg, qx = b[0] + nx * (hw + 0.5) * sg, qz = b[1] + nz * (hw + 0.5) * sg; if (!RS[sg][i]) continue;
+      s.cyl(px, pz, 0.34, ya - 0.5, ya + colH, cS, 5); if (RS[sg][i] < 2) continue; s.quad([px, ya + colH, pz], [qx, yb + colH, qz], [qx, yb + colH + 0.6, qz], [px, ya + colH + 0.6, pz], cS, [-nx * sg, 0, -nz * sg]);
       if (cati) s.quad([px, ya + colH + 0.6, pz], [qx, yb + colH + 0.6, qz], [qx + nx * 4 * sg, yb + colH + 1.7, qz + nz * 4 * sg], [px + nx * 4 * sg, ya + colH + 1.7, pz + nz * 4 * sg], cR, [-nx * sg * 0.3, 1, -nz * sg * 0.3]); }
   }
 };
 // Rıhtım: liman kıyısı boyunca taş set (üstü düz), p.hat, w
 KUR.rihtim = (P, p, ctx) => {
-  const { hat, w = 9, y = 1.4 } = p, k = P('govde'), c = C(k, R.kirec), c2 = C(k, R.mermer2), Q = yolBoyu(hat, 16);
-  for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, hw = w / 2;
-    const A0 = [a[0] + nx * hw, a[1] + nz * hw], A1 = [a[0] - nx * hw, a[1] - nz * hw], B0 = [b[0] + nx * hw, b[1] + nz * hw], B1 = [b[0] - nx * hw, b[1] - nz * hw];
-    k.quad([A0[0], -4, A0[1]], [B0[0], -4, B0[1]], [B0[0], y, B0[1]], [A0[0], y, A0[1]], c, [nx, 0, nz]); k.quad([A1[0], -4, A1[1]], [B1[0], -4, B1[1]], [B1[0], y, B1[1]], [A1[0], y, A1[1]], c, [-nx, 0, -nz]); k.quad([A0[0], y, A0[1]], [B0[0], y, B0[1]], [B1[0], y, B1[1]], [A1[0], y, A1[1]], c2, [0, 1, 0]); }
+  const { hat, w = 9, y = 1.4 } = p, k = P('govde'), c = C(k, R.kirec), c2 = C(k, R.mermer2), Q = yolBoyu(hat, 16).filter((q, i, L) => !i || Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) > 0.5), hw = w / 2;
+  // her noktada iki komşu parçanın ortalama dikmesi: dirsekte boşluk ve bindirme olmaz
+  const nr = Q.map((q, i) => { const f = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; }, a = i ? f(Q[i - 1], q) : f(q, Q[1]), b = i + 1 < Q.length ? f(q, Q[i + 1]) : a, m = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(m[0], m[1]) || 1, n = [m[0] / l, m[1] / l], e = 1 / Math.max(0.5, n[0] * a[0] + n[1] * a[1]); return [n[0] * e, n[1] * e]; });
+  const A = Q.map((q, i) => [q[0] + nr[i][0] * hw, q[1] + nr[i][1] * hw]), B = Q.map((q, i) => [q[0] - nr[i][0] * hw, q[1] - nr[i][1] * hw]);
+  for (let i = 0; i + 1 < Q.length; i++) { const [a0, a1, b0, b1] = [A[i], A[i + 1], B[i], B[i + 1]], n = nr[i];
+    k.quad([a0[0], -4, a0[1]], [a1[0], -4, a1[1]], [a1[0], y, a1[1]], [a0[0], y, a0[1]], c, [n[0], 0, n[1]]); k.quad([b0[0], -4, b0[1]], [b1[0], -4, b1[1]], [b1[0], y, b1[1]], [b0[0], y, b0[1]], c, [-n[0], 0, -n[1]]); k.quad([a0[0], y, a0[1]], [a1[0], y, a1[1]], [b1[0], y, b1[1]], [b0[0], y, b0[1]], c2, [0, 1, 0]); }
+  for (const i of [0, Q.length - 1]) { const g = i ? Q.length - 2 : 1, n = [Q[i][0] - Q[g][0], 0, Q[i][1] - Q[g][1]]; k.quad([A[i][0], -4, A[i][1]], [B[i][0], -4, B[i][1]], [B[i][0], y, B[i][1]], [A[i][0], y, A[i][1]], c, n); }
 };
 
 // ---------- bugünün yapıları ----------

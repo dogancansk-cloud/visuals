@@ -13,12 +13,12 @@ export const ORMAN_YOG = [
 ];
 
 export function cevreKur(c) {
-  const { THREE, scene, makeKit, F0, vivid, agacMat = vivid, tasMat = vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, surHat = [], hatUzak, PHONE, YOL, NEKROPOL, boyla } = c;
+  const { THREE, scene, makeKit, F0, vivid, agacMat = vivid, tasMat = vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, surHat = [], YER, otoparkta, hatUzak, PHONE, YOL, NEKROPOL, boyla } = c;
   const hucre = (x, z) => clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1);
   const vn = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, v = z / s - b, f = (t) => t * t * (3 - 2 * t); return lerp(lerp(hash2(a, b), hash2(a + 1, b), f(u)), lerp(hash2(a, b + 1), hash2(a + 1, b + 1), f(u)), f(v)); };
   // bir noktanın denizden kurtulduğu yıl (hep karaysa -9999)
   const kara = (x, z, pay = 30) => { if (sdYil(KY[0], x, z) > pay) return -9999; for (let i = 1; i < KY.length; i++) { const b = sdYil(KY[i], x, z); if (b > pay) { const a = sdYil(KY[i - 1], x, z); return lerp(KY[i - 1], KY[i], clamp((pay - a) / (b - a || 1), 0, 1)); } } return 99999; };
-  const bos = (x, z, pay = 6) => { for (const e of engel) { const dx = x - e.d.x, dz = z - e.d.z; if (Math.abs(dx * e.d.ux + dz * e.d.uz - (e.k[2] || 0)) < e.k[0] + pay && Math.abs(-dx * e.d.uz + dz * e.d.ux) < e.k[1] + pay) return false; } for (const e of engelHat) if (hatUzak(e.h, x, z) < e.w - 2) return false; for (const e of surHat) if (hatUzak(e.h, x, z) < e.w) return false; return true; };
+  const bos = (x, z, pay = 6) => { for (const e of engel) { const dx = x - e.d.x, dz = z - e.d.z; if (Math.abs(dx * e.d.ux + dz * e.d.uz - (e.k[2] || 0)) < e.k[0] + pay && Math.abs(-dx * e.d.uz + dz * e.d.ux - (e.k[3] || 0)) < e.k[1] + pay) return false; } for (const e of engelHat) if (hatUzak(e.h, x, z, e.w - 2) < e.w - 2) return false; for (const e of surHat) if (hatUzak(e.h, x, z, e.w) < e.w) return false; return true; };
   const bolgeMaske = (x, z) => { let m = 0; BOLGE.forEach((b, i) => { if (icinde(b.poly, x, z)) m |= 1 << i; }); return m; };
   const alanOf = (P) => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(a) / 2; };
   const kutu = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
@@ -78,6 +78,9 @@ export function cevreKur(c) {
   { // 7) Artemision çevresi (tapınak ayaktayken): seyrek ağaçlar. Belgeli bir koru değil, yalnız görünüm için.
     for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = 100 + R() * 130, x = 3392 + Math.cos(a) * r * 1.5, z = -532 + Math.sin(a) * r; if (!bos(x, z, 10)) continue; const ky = kara(x, z, 25); if (ky > 300) continue; agac(R() < 0.45 ? 'selvi' : 'cinar', x, z, { y0: Math.max(-680, ky + 40), y1: 430, u: 0 }); } }
 
+  // son denetim (yer.js): gövdesi yolda, tacı evde ya da tezgâhta kalan ağaç o yıllarda çizilmez; hep öyleyse listeden düşer
+  const KATI = new Set(['ev', 'yapi', 'bina', 'tezgah']);
+  for (const ad of Object.keys(AG)) AG[ad] = AG[ad].filter((a) => { const x = a.m[12], z = a.m[14], w = Math.hypot(a.m[0], a.m[2]), K = YER.kutu(x, z, 1, 0, 0.3, 0.3, Math.max(a.y0, -1e5), Math.min(a.y1, 1e5)), S = [...YER.ara(K, Math.min(3, 0.6 + w * 0.26), (e) => KATI.has(e.tip)), ...YER.ara(K, 0.7, (e) => !KATI.has(e.tip))]; if (otoparkta(x, z, 1)) S.push({ y0: 1970, y1: 1e5 }); if (!S.length) return true; a.yk = YER.birlestir(S); return !(a.yk.length === 1 && a.yk[0][0] <= Math.max(a.y0, -1e5) + 5 && a.yk[0][1] >= Math.min(a.y1, 9000)); });
   const AM = {}; for (const [ad, L] of Object.entries(AG)) { const n = L.length, mesh = new THREE.InstancedMesh(GEO[ad], agacMat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, n));
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); mesh.geometry.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 2), 2)); if (c.gizleDerin) mesh.customDepthMaterial = c.gizleDerin; mesh.castShadow = !PHONE; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); AM[ad] = { mesh, L }; }
   // geçiş: görünürlüğü değişen ağaç birden belirmez; 0,65 saniyede büyür ya da küçülür (gorunum.js, G.buyu). Küçülmesi bitenler bir sonraki toplamada listeden çıkar.
@@ -89,7 +92,7 @@ export function cevreKur(c) {
   const agacYaz = (a, M, C, n) => { M.set(a.m, n * 16); C[3 * n] = a.c[0]; C[3 * n + 1] = a.c[1]; C[3 * n + 2] = a.c[2]; };
   function agacGuncelle(yil, zorla, simdi, ani) { const qk = Math.round(yil / 6); if (qk === sonQ && !zorla) return false; sonQ = qk;
     const yg = ORMAN_YOG.map((f) => f(yil)), bd = BOLGE.map((b) => bolgeDolu(b, yil) > 0.1), bugun = yil >= 1950;
-    const gor = (a) => { if (yil < a.y0 || yil >= a.y1) return false; if (a.s >= 0 && a.u > yg[a.s]) return false; if (a.u > 0.07) { if (a.k && bugun) return false; if (a.b) for (let i = 0; i < bd.length; i++) if (bd[i] && a.b & (1 << i)) return false; } return true; };
+    const gor = (a) => { if (yil < a.y0 || yil >= a.y1 || (a.yk && a.yk.some((q) => yil >= q[0] && yil < q[1]))) return false; if (a.s >= 0 && a.u > yg[a.s]) return false; if (a.u > 0.07) { if (a.k && bugun) return false; if (a.b) for (let i = 0; i < bd.length; i++) if (bd[i] && a.b & (1 << i)) return false; } return true; };
     for (const { mesh, L } of Object.values(AM)) if (yazL(mesh, L, gor, simdi, ani, agacYaz)) temizle = simdi + SURE + 0.4;
     return true; }
 
@@ -97,11 +100,13 @@ export function cevreKur(c) {
   const mk = makeKit(F0); { const t = mk.K(214, 204, 184), t2 = mk.K(196, 186, 166), kp = mk.K(92, 74, 58);
     mk.box(-0.5, 0.5, 0, 0.8, -0.5, 0.5, t, 'bt'); mk.quad([-0.54, 0.8, -0.54], [0.54, 0.8, -0.54], [0.54, 1, 0], [-0.54, 1, 0], t2, [0, 1, -1]); mk.quad([-0.54, 0.8, 0.54], [0.54, 0.8, 0.54], [0.54, 1, 0], [-0.54, 1, 0], t2, [0, 1, 1]);
     mk.tri([-0.5, 0.8, -0.5], [-0.5, 0.8, 0.5], [-0.5, 1, 0], t, [-1, 0, 0]); mk.tri([0.5, 0.8, -0.5], [0.5, 0.8, 0.5], [0.5, 1, 0], t, [1, 0, 0]); mk.quad([-0.12, 0, 0.505], [0.12, 0, 0.505], [0.12, 0.55, 0.505], [-0.12, 0.55, 0.505], kp, [0, 0, 1]); }
+  const agK = new Set(); for (const { L } of Object.values(AM)) for (const a of L) if (a.y0 < 700) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) agK.add((Math.floor(a.m[12] / 6) + i) * 100003 + Math.floor(a.m[14] / 6) + j);      // ağacın dibine mezar yapılmaz
   const MZ = []; { const Rm = rnd(909);
     for (const nk of NEKROPOL) { const P = boyla(nk.hat, 9), hedef = Math.round(nk.n * (PHONE ? 0.7 : 1)); let n = 0;
       for (let t = 0; t < hedef * 12 && n < hedef; t++) { const i = 1 + ((Rm() * (P.length - 2)) | 0), a = P[i - 1], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, yan = (nk.tek ? nk.tek : Rm() < 0.5 ? -1 : 1) * lerp(nk.yan[0], nk.yan[1], Rm() * Rm()), x = P[i][0] - (dz / l) * yan, z = P[i][1] + (dx / l) * yan, k = hucre(x, z);
-        if (Sl[k] > 0.55 || !bos(x, z, 5) || MZ.some((m) => Math.hypot(m.x - x, m.z - z) < 8.5)) continue; const ky = kara(x, z, 25); if (ky > nk.y0 + 150) continue;
+        if (Sl[k] > 0.55 || agK.has(Math.floor(x / 6) * 100003 + Math.floor(z / 6)) || !bos(x, z, 5) || MZ.some((m) => Math.hypot(m.x - x, m.z - z) < 8.5)) continue; const ky = kara(x, z, 25); if (ky > nk.y0 + 150) continue;
         const lahit = Rm() < (nk.lahit ?? 0.3), w = lahit ? 2.6 : lerp(5, 9.5, Rm()), dd = lahit ? 1.2 : w * (0.8 + Rm() * 0.4), h = lahit ? 1.5 : lerp(3.6, 6, Rm()), yon = Math.atan2(dz, dx) + (yan > 0 ? Math.PI : 0) + (Rm() - 0.5) * 0.3, y = Yb(x, z) - 0.6, kur = Math.max(nk.y0, ky + 30) + Rm() * (nk.yay ?? 220);
+        if (YER.ara(YER.kutu(x, z, Math.cos(yon), Math.sin(yon), w * 0.55, dd * 0.55, kur, nk.y1), 0.6).length) continue;
         q4.setFromAxisAngle(up, -yon); const tam = m4.compose(v3.set(x, y, z), q4, s3.set(w, h + 0.6, dd)).toArray(), yik = m4.compose(v3.set(x, y, z), q4, s3.set(w, (h + 0.6) * (lahit ? 0.8 : 0.42), dd)).toArray();
         MZ.push({ x, z, tam, yik, d: kur, r: nk.y1 - Rm() * 120, o: nk.y1 + 150 + Rm() * 300, c: 0.9 + Rm() * 0.16, v: false, t: -99, h: hash2(Math.round(x), Math.round(z)) }); n++; } } }
   const mMesh = new THREE.InstancedMesh(mk.geometry(THREE), tasMat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, MZ.length)); mMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, MZ.length) * 3), 3); mMesh.geometry.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, MZ.length) * 2), 2)); mMesh.castShadow = true; mMesh.receiveShadow = true; mMesh.frustumCulled = false; mMesh.count = 0; scene.add(mMesh);
@@ -114,5 +119,5 @@ export function cevreKur(c) {
   function guncelle(yil, kiyiDegisti, simdi = 0, ani = true) { agacGuncelle(yil, false, simdi, ani); mezarGuncelle(yil, simdi, ani); }
   // geçişi bitenleri toplar; hâlâ hareket varsa true döner
   function tik(simdi) { if (!temizle) return false; if (simdi < temizle) return true; temizle = 0; for (const { mesh, L } of Object.values(AM)) yazL(mesh, L, null, simdi, true, agacYaz); yazL(mMesh, MZ, null, simdi, true, mezarYaz); return true; }
-  return { yakin, HEP, guncelle, tik, sayi: () => ({ agac: Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, v.L.length])), mezar: MZ.length, yol: YOL.length }), agacGorunen: () => Object.values(AM).reduce((s, v) => s + v.mesh.count, 0) };
+  return { liste: () => Object.values(AM).flatMap((v) => v.L), yakin, HEP, guncelle, tik, sayi: () => ({ agac: Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, v.L.length])), mezar: MZ.length, yol: YOL.length }), agacGorunen: () => Object.values(AM).reduce((s, v) => s + v.mesh.count, 0) };
 }
