@@ -112,7 +112,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   soil = mix(soil, vec3(0.2, 0.25, 0.09) * (0.75 + 0.5 * vn(vWP.xz * 1.6)), tuft * 0.7);
   soil *= mix(1.0, 0.9 + 0.2 * hsh(floor(vWP.xz * 7.0)), near);
   // park: iki tonlu çim, yakında ot dokusu
-  vec3 grass = mix(vec3(0.085, 0.15, 0.045), vec3(0.17, 0.225, 0.07), vn(vWP.xz * 0.07) * 0.6 + vn(vWP.xz * 0.6) * 0.4);
+  vec3 grass = mix(vec3(0.078, 0.128, 0.046), vec3(0.15, 0.198, 0.076), vn(vWP.xz * 0.07) * 0.6 + vn(vWP.xz * 0.6) * 0.4);
   grass *= mix(1.0, 0.84 + 0.32 * hsh(floor(vWP.xz * 11.0)), near);
   // meydan: taş plakalar
   vec2 sl = vWP.xz / 1.4, sg = abs(fract(sl) - 0.5);
@@ -133,11 +133,20 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // kenar keskinliği doku örnekleme sıklığına göre: yakında keskin, uzakta (doku küçülürken) yumuşak; böylece kenar tırtıklanmaz
   float tpp = length(fwidth(vMapUv)) * float(textureSize(map, 0).x);
   float es = clamp(tpp * 0.6, 0.12, 0.5);
-  float as = smoothstep(0.5 - es, 0.5 + es, rm.r), sw = smoothstep(0.5 - es, 0.5 + es, rm.g), pv = smoothstep(0.5 - es, 0.5 + es, rm.b);
-  // kaldırım: açık taş, karo derzleri yakında görünür
+  float sw = smoothstep(0.5 - es, 0.5 + es, rm.g), pv = smoothstep(0.5 - es, 0.5 + es, rm.b);
+  // asfalt: kırmızı kanal yol kenarına uzaklığı taşır (0,5 = kenar). dA = metre cinsinden işaretli uzaklık (içeride artı)
+  float texm = 320.0 / float(textureSize(map, 0).x);
+  float dA = (rm.r - 0.5) * (texm < 1.0 ? 3.008 : 1.128) * texm, eA = max(px * 0.9, texm * 0.1);
+  float as = smoothstep(-eA, eA, dA);
+  // kaldırım: kilit parke taşı (şaşırtmalı sıra); taş taş ton farkı, yer yer kırmızımsı bölümler, daha uzaktan büyük derzler
+  vec2 pq = vWP.xz / vec2(0.2, 0.1); pq.x += 0.5 * floor(pq.y); vec2 pf = abs(fract(pq) - 0.5);
+  float fineP = 1.0 - smoothstep(0.012, 0.05, px);
   vec2 tg = abs(fract(vWP.xz / 0.6) - 0.5);
-  float joint = (1.0 - smoothstep(0.44, 0.49, max(tg.x, tg.y))) ;
-  vec3 walk = vec3(0.40, 0.375, 0.34) * (0.93 + 0.1 * vn(vWP.xz * 0.8)) * mix(1.0, 0.86 + 0.14 * joint, 1.0 - smoothstep(0.03, 0.12, px));
+  float joint = (1.0 - smoothstep(0.44, 0.49, max(tg.x, tg.y)));
+  vec3 walk = vec3(0.37, 0.352, 0.325) * (0.88 + 0.14 * vn(vWP.xz * 0.6) + 0.1 * vn(vWP.xz * 0.09));
+  walk *= mix(1.0, (0.86 + 0.24 * hsh(floor(pq))) * (0.78 + 0.22 * (1.0 - smoothstep(0.40, 0.48, max(pf.x, pf.y)))), fineP);
+  walk = mix(walk, walk * vec3(1.16, 0.84, 0.76), smoothstep(0.66, 0.7, vn(vWP.xz * 0.045 + 31.0)) * 0.55);
+  walk *= mix(1.0, 0.9 + 0.1 * joint, (1.0 - smoothstep(0.03, 0.12, px)) * (1.0 - fineP));
   // yaya yolu: arnavut kaldırımı tonu
   vec2 cb = abs(fract(vec2(vWP.x + floor(vWP.z / 0.22) * 0.11, vWP.z) / vec2(0.22)) - 0.5);
   vec3 pave = vec3(0.30, 0.265, 0.23) * (0.88 + 0.2 * vn(vWP.xz * 1.3)) * mix(1.0, 0.8 + 0.2 * (1.0 - smoothstep(0.38, 0.48, max(cb.x, cb.y))), 1.0 - smoothstep(0.015, 0.06, px));
@@ -149,7 +158,23 @@ ${ASPHALT}  #else
   asph *= 1.0 - uWet * 0.3;
   vec3 gc = mix(base, pave, pv);
   gc = mix(gc, walk, sw * (1.0 - pv * 0.0));
-  gc = mix(gc, asph, as); // (kenar bantları yok: doku aradeğerlemesi onları dalgalı gösteriyordu)
+  gc = mix(gc, asph, as);
+  if (texm < 1.0) {
+    // bordür: asfaltın hemen dışında açık beton şerit, dibinde koyu gölge çizgisi; içeride kir tutan su oluğu
+    float nearC = (1.0 - smoothstep(0.07, 0.22, px)) * (1.0 - pv);
+    float curb = smoothstep(-0.2 - eA, -0.2 + eA, dA) * (1.0 - smoothstep(-0.045 - eA, -0.045 + eA, dA));
+    float cface = smoothstep(-0.045 - eA, -0.045 + eA, dA) * (1.0 - smoothstep(0.012 - eA, 0.012 + eA, dA));
+    gc = mix(gc, vec3(0.40, 0.39, 0.365) * (0.88 + 0.16 * vn(vWP.xz * 2.3)) * (1.0 - 0.1 * uWet), curb * nearC);
+    gc = mix(gc, vec3(0.045, 0.045, 0.048), cface * nearC * 0.8);
+    gc *= 1.0 - 0.24 * smoothstep(0.0, 0.06, dA) * (1.0 - smoothstep(0.08, 0.45, dA)) * nearC * (0.5 + 0.7 * vn(vWP.xz * 1.7));
+    // rögar kapakları: yolun içinde, yer yer
+    vec2 mc = floor(vWP.xz / 19.0), ctr = (mc + 0.2 + 0.6 * vec2(hsh(mc + 2.3), hsh(mc + 7.1))) * 19.0; float md = length(vWP.xz - ctr);
+    if (md < 0.5 && hsh(mc + 4.4) < 0.5 && px < 0.3 && texture2D(map, vMapUv + (ctr - vWP.xz) / 320.0).r > 0.94) {
+      float fm = 1.0 - smoothstep(0.02, 0.12, px);
+      vec3 iron = vec3(0.065, 0.062, 0.06) * (0.85 + 0.4 * step(0.5, fract(md * 14.0)) * fm) * (0.8 + 0.3 * step(0.0, sin(atan(vWP.z - ctr.y, vWP.x - ctr.x) * 12.0)) * fm);
+      gc = mix(gc, mix(iron, vec3(0.2, 0.2, 0.2), smoothstep(0.3, 0.31, md) * (1.0 - smoothstep(0.34, 0.36, md))), 1.0 - smoothstep(0.36, 0.36 + px * 1.5, md));
+    }
+  }
   #ifdef GROUND_FX
     // parlaklık: kuru asfalt yatık bakışta hafifçe parlar; ıslanınca film gibi, çukurlarda su birikintisi olarak gökyüzünü yansıtır
     float pud = smoothstep(0.62 - 0.14 * uWet, 0.74 - 0.14 * uWet, vn(vWP.xz * 0.17 + 2.0) * 0.8 + vn(vWP.xz * 0.61) * 0.3) * uWet;
@@ -167,7 +192,7 @@ ${REFLECT}  #endif
 function tileMaterial(mask: THREE.Texture | null) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: mask || blank });
   if (groundFx.on) m.defines = { GROUND_FX: 1 };
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v5' + (groundFx.on ? 'fx' : '');
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v6' + (groundFx.on ? 'fx' : '');
   return m;
 }
 

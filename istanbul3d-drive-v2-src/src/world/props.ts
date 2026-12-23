@@ -114,7 +114,7 @@ function cypress(): THREE.BufferGeometry {
 
 export class Props {
   readonly group = new THREE.Group();
-  private trees: Float32Array; private nTrees: number;
+  readonly trees: Float32Array; readonly nTrees: number;
   private poolMesh: THREE.InstancedMesh; private poolMat: THREE.MeshBasicMaterial; private treeMesh: THREE.InstancedMesh; private treeNear!: THREE.InstancedMesh; private nearCap = 260; private pineMesh: THREE.InstancedMesh; private lampMesh: THREE.InstancedMesh; private bulbMesh: THREE.InstancedMesh;
   private last = new THREE.Vector2(1e9, 1e9); private cityMat: THREE.PointsMaterial;
   constructor(treeBuf: ArrayBuffer, private lamps: number[][], private G: Ground, private maxTrees: number, private maxLamps: number, extraLights: number[] = [], fx = false) {

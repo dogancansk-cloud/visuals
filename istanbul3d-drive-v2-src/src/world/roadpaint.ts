@@ -5,6 +5,8 @@ import type { Roads, Way } from './roads';
 import type { MaskPainter } from './ground';
 
 const WALK = 2.3; // kaldırım genişliği (m)
+const SCR = new Map<number, HTMLCanvasElement>();
+const scratch = (n: number) => { let c = SCR.get(n); if (!c) { c = document.createElement('canvas'); c.width = c.height = n; SCR.set(n, c); } return c; };
 
 export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
   // karo başına yol listesi için kaba ızgara
@@ -52,9 +54,13 @@ export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
     // yaya yolları (mavi kanal)
     c.strokeStyle = c.fillStyle = '#0000ff';
     for (const w of list) if (w.code === 7) stroke(c, w, 0, sx, x0, z0, false);
-    // asfalt (kırmızı kanal)
-    c.strokeStyle = c.fillStyle = '#ff0000';
-    for (const w of list) if (w.code !== 7) stroke(c, w, 0, sx, x0, z0, false);
+    // asfalt (kırmızı kanal): ayrı tuvale keskin çizilir, ana tuvale yumuşatılmış hâli basılır. Böylece doku, yol kenarına uzaklığı
+    // taşır (0,5 = kenar): kenar her çözünürlükte pürüzsüz çıkar, bordür ve su oluğu bu uzaklıktan çizilir (ground.ts).
+    const PAD = 8, a = scratch(res + 2 * PAD), ca = a.getContext('2d')!;
+    ca.clearRect(0, 0, a.width, a.height); ca.lineCap = ca.lineJoin = 'round'; ca.strokeStyle = ca.fillStyle = '#ff0000';
+    for (const w of list) if (w.code !== 7) stroke(ca, w, 0, sx, x0 - PAD / sx, z0 - PAD / sx, false);
+    c.shadowColor = '#ff0000'; c.shadowBlur = res >= 512 ? 2.4 : 0.9; c.shadowOffsetX = res * 3; c.drawImage(a, -PAD - res * 3, -PAD);
+    c.shadowColor = 'rgba(0,0,0,0)'; c.shadowBlur = 0; c.shadowOffsetX = 0;
     const t = new THREE.CanvasTexture(cv);
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;

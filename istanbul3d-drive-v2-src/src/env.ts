@@ -12,7 +12,7 @@ export const WEATHER_TR: Record<Weather, string> = { acik: 'Açık', bulutlu: 'B
 const V3 = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 // gökyüzü renkleri (doğrusal, ton eşlemeden önce): gündüz, alçak güneş, gece
 const ZEN = { day: V3(0.03, 0.105, 0.34), low: V3(0.05, 0.085, 0.23), night: V3(0.0022, 0.0036, 0.01) };
-const HOR = { day: V3(0.4, 0.55, 0.78), low: V3(0.78, 0.5, 0.33), night: V3(0.011, 0.015, 0.032) };
+const HOR = { day: V3(0.46, 0.6, 0.8), low: V3(0.78, 0.5, 0.33), night: V3(0.011, 0.015, 0.032) };
 const SUNC = { day: V3(1.0, 0.95, 0.87), low: V3(1.0, 0.6, 0.3) };
 /** gökyüzünü okuyan öbür gölgelendiriciler (deniz) için ortak değerler */
 export const skyU = { uZen: { value: V3(0, 0, 0) }, uHor: { value: V3(0, 0, 0) }, uSunCol: { value: V3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunAmt: { value: 1 }, uGlow: { value: V3(0, 0, 0) }, uMoonDir: { value: new THREE.Vector3(0.42, 0.6, 0.68).normalize() }, uNight: { value: 0 } };
@@ -21,6 +21,14 @@ export class Env {
   hour = 14; timeScale = 1 / 300; // 5 gerçek saniye = 1 oyun dakikası (saat düğmesiyle ileri alınır)
   weather: Weather = 'acik';
   night = 0; wet = 0; rainAmt = 0; fogAmt = 0;
+  /** hava kendiliğinden değişir (açık → bulutlu → yağmur → açılır); düğmeyle seçilen hava bir süre korunur */
+  auto = true; private autoT = 190 + Math.random() * 160; private holdT = 0;
+  onWeather: ((w: Weather) => void) | null = null;
+  /** şimşek çaktı: gök gürültüsü kaç saniye sonra duyulur */
+  onThunder: ((delay: number) => void) | null = null;
+  flash = 0; private flashT = 10; private flash2 = 0;
+  /** rüzgâr şiddeti (0-1) ve yönü; bulut güneşi ne kadar örtüyor (0-1) */
+  wind = 0.25; readonly windDir: [number, number] = [0.8, 0.6]; sunOcc = 0;
   /** bulutluluk (0-1) ve güneşin alçaklığı (0 tepe, 1 ufuk) */
   cover = 0.2; low = 0;
   readonly sun: THREE.DirectionalLight; readonly hemi: THREE.HemisphereLight;
@@ -102,7 +110,18 @@ export class Env {
     const x = c.x + (Math.random() - 0.5) * 70, z = c.z + (Math.random() - 0.5) * 70, y = c.y + (any ? Math.random() * 40 - 10 : 30);
     const p = this.rainPos; p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x + 0.08; p[i * 6 + 4] = y - 0.9; p[i * 6 + 5] = z + 0.05;
   }
-  setWeather(w: Weather) { this.weather = w; }
+  setWeather(w: Weather, manual = true) { this.weather = w; if (manual) this.holdT = 480; }
+  /** gökyüzü gölgelendiricisindeki bulutun aynısı: verilen yönde bulut yoğunluğu (güneş bulutun arkasına girince ışık kısılır) */
+  private cloudAt(d: THREE.Vector3, time: number) {
+    const h = d.y; if (h < 0.012) return 0;
+    const fr = (v: number) => v - Math.floor(v);
+    const hsh = (x: number, y: number) => { let px = fr(x * 0.1031), py = fr(y * 0.103); const k = px * (py + 33.33) + py * (px + 33.33); px += k; py += k; return fr((px + py) * px); };
+    const vn = (x: number, y: number) => { const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const a = hsh(ix, iy), b = hsh(ix + 1, iy), c = hsh(ix, iy + 1), e = hsh(ix + 1, iy + 1); return (a + (b - a) * fx) * (1 - fy) + (c + (e - c) * fx) * fy; };
+    let x = (d.x / (h + 0.09)) * 1.15 + time * 0.006, y = (d.z / (h + 0.09)) * 1.15 + time * 0.0032, a = 0.5, n = 0;
+    for (let i = 0; i < (this.phone ? 3 : 5); i++) { n += a * vn(x, y); x = x * 2.03 + 17.3; y = y * 2.03 + 9.1; a *= 0.5; }
+    const th = THREE.MathUtils.lerp(0.7, 0.3, this.cover);
+    return THREE.MathUtils.smoothstep(n, th, th + 0.24) * THREE.MathUtils.smoothstep(h, 0.012, 0.11) * 0.96;
+  }
   /** yansıma ortamını gökyüzünden yeniden üret (saat ya da hava belirgin değişince; güneş tekeri katılmaz, onu ışığın kendisi verir) */
   private refreshEnv(force = false) {
     if (!this.pmrem) return;
@@ -124,9 +143,21 @@ export class Env {
     const low = (this.low = 1 - THREE.MathUtils.smoothstep(Math.sin(el), 0.06, 0.5));
     this.night = Math.max(THREE.MathUtils.smoothstep(hh, 18.2, 19.6), 1 - THREE.MathUtils.smoothstep(hh, 5.8, 7.2));
     const N = this.night;
+    // hava kendiliğinden değişir
+    if (this.holdT > 0) this.holdT -= dt;
+    else if (this.auto) {
+      this.autoT -= dt;
+      if (this.autoT <= 0) {
+        this.autoT = 170 + Math.random() * 210; const r = Math.random(), w = this.weather, morning = hh > 5.5 && hh < 9;
+        const nw: Weather = w === 'acik' ? (r < 0.5 ? 'bulutlu' : 'acik') : w === 'bulutlu' ? (r < 0.42 ? 'acik' : r < 0.66 ? 'yagmur' : r < 0.76 && morning ? 'sis' : 'bulutlu') : w === 'yagmur' ? (r < 0.7 ? 'bulutlu' : 'yagmur') : r < 0.6 ? 'acik' : 'bulutlu';
+        if (nw !== w) { this.weather = nw; this.onWeather?.(nw); }
+      }
+    }
     // hava hedefleri
     const tgt = { acik: [0, 0, 0.2], bulutlu: [0, 0.12, 0.72], yagmur: [1, 0.22, 0.95], sis: [0, 1, 0.55] }[this.weather];
+    if (this.weather === 'acik' || this.weather === 'bulutlu') tgt[1] = Math.max(tgt[1], 0.26 * (1 - THREE.MathUtils.smoothstep(hh, 7.4, 9.0)) * THREE.MathUtils.smoothstep(hh, 5.2, 6.6)); // sabah pusu
     const k = Math.min(1, dt * 0.4);
+    this.wind += ((this.weather === 'yagmur' ? 0.85 : this.weather === 'bulutlu' ? 0.5 : 0.22) - this.wind) * Math.min(1, dt * 0.2);
     this.rainAmt += (tgt[0] - this.rainAmt) * k; this.fogAmt += (tgt[1] - this.fogAmt) * k; this.cover += (tgt[2] - this.cover) * k;
     const ov = THREE.MathUtils.clamp((this.cover - 0.3) / 0.6, 0, 1); // kapalılık: güneşi ne kadar örtüyor
     this.wet += ((this.weather === 'yagmur' ? 1 : 0) - this.wet) * Math.min(1, dt * (this.weather === 'yagmur' ? 0.15 : 0.03));
@@ -140,6 +171,14 @@ export class Env {
     const grey = A.setRGB(0.3, 0.33, 0.37).multiplyScalar(0.12 + 0.88 * dayL).lerp(B.setRGB(0.012, 0.015, 0.024), N);
     zen.lerp(grey, ov * 0.88); hor.lerp(B.copy(grey).multiplyScalar(1.25), ov * 0.85);
     if (this.fogAmt > 0.01) { hor.lerp(A.setRGB(0.55, 0.57, 0.6).multiplyScalar(0.08 + 0.92 * dayL), this.fogAmt * 0.85); zen.lerp(hor, this.fogAmt * 0.7); }
+    // şimşek: sağanakta ara ara gök aydınlanır (çoğu kez art arda iki kez)
+    if (this.rainAmt > 0.6) { this.flashT -= dt; if (this.flashT <= 0) { this.flashT = 9 + Math.random() * 24; this.flash = 1; this.flash2 = Math.random() < 0.6 ? 0.12 + Math.random() * 0.1 : 0; this.onThunder?.(0.4 + Math.random() * 2.8); } }
+    if (this.flash2 > 0) { this.flash2 -= dt; if (this.flash2 <= 0) this.flash = 0.8; }
+    this.flash = Math.max(0, this.flash - dt * 5);
+    const fl = this.flash * this.flash;
+    if (fl > 0.001) { zen.add(A.setRGB(0.5, 0.55, 0.7).multiplyScalar(fl * 0.5)); hor.add(A.setRGB(0.6, 0.65, 0.8).multiplyScalar(fl * 0.7)); }
+    this.sunOcc += (this.cloudAt(this.sunDir, U.uTime.value) - this.sunOcc) * Math.min(1, dt * 1.2);
+    const sunK = 1 - Math.max(ov * 0.86, 0.8 * this.sunOcc); // kapalı hava ya da güneşin önünden geçen bulut
     const sunAmt = (1 - N) * (1 - ov * 0.9) * (1 - this.fogAmt * 0.7); skyU.uSunAmt.value = sunAmt;
     (U.uGlow.value as THREE.Color).copy(sc).multiplyScalar((0.55 + 1.5 * low) * sunAmt);
     (U.uCloudLit.value as THREE.Color).copy(sc).multiplyScalar(1.05 * (1 - 0.35 * low) * (1 - N)).lerp(A.setRGB(0.5, 0.52, 0.56).multiplyScalar(0.1 + 0.9 * dayL), ov * 0.8).add(A.setRGB(0.02, 0.024, 0.036).multiplyScalar(N));
@@ -147,15 +186,15 @@ export class Env {
     skyU.uSunDir.value.copy(this.sunDir); U.uNight.value = N; U.uCover.value = this.cover; U.uTime.value += dt; U.uDisk.value = sunAmt > 0.03 || N > 0.5 ? Math.max(sunAmt, N * (1 - ov)) : 0;
     // sis: ufkun rengi (uzak yapılar gökyüzüne karışır)
     this.fog.color.copy(hor).multiplyScalar(0.94);
-    this.fog.near = THREE.MathUtils.lerp(90, 15, this.fogAmt) * (1 - this.rainAmt * 0.4);
+    this.fog.near = THREE.MathUtils.lerp(60, 15, this.fogAmt) * (1 - this.rainAmt * 0.4);
     this.fog.far = THREE.MathUtils.lerp(this.farFog * 1.15, 260, this.fogAmt) * (1 - this.rainAmt * 0.35);
     (this.stars.material as THREE.PointsMaterial).opacity = N * (1 - ov) * (1 - this.fogAmt);
     // ışıklar: güneş (alçalınca turuncu ve zayıf), gökyüzünden gelen mavi dolgu, yerden yansıyan sıcak ışık
     this.sun.color.copy(sc); if (low > 0) this.sun.color.lerp(A.setRGB(1.0, 0.5, 0.22), low * 0.35);
-    this.sun.intensity = (4.7 - low * 1.9) * (1 - 0.8 * N) * (1 - ov * 0.86) * (1 - this.fogAmt * 0.6);
+    this.sun.intensity = (4.7 - low * 1.9) * (1 - 0.8 * N) * sunK * (1 - this.fogAmt * 0.6);
     this.hemi.color.setRGB(0.66, 0.78, 1.0).lerp(A.setRGB(0.85, 0.72, 0.68), low * 0.6).lerp(A.setRGB(0.8, 0.83, 0.88), Math.max(ov, this.fogAmt)).lerp(A.setRGB(0.33, 0.4, 0.63), N);
     this.hemi.groundColor.setRGB(0.5, 0.45, 0.39).lerp(A.setRGB(0.55, 0.42, 0.33), low * 0.6).lerp(A.setRGB(0.17, 0.2, 0.33), N);
-    this.hemi.intensity = (1.2 - low * 0.2) * (1 - 0.2 * N) * (1 + ov * 0.25);
+    this.hemi.intensity = (1.2 - low * 0.2) * (1 - 0.2 * N) * (1 + ov * 0.25) + fl * 6;
     if (N > 0.5) this.sun.color.lerp(A.setRGB(0.56, 0.65, 0.85), (N - 0.5) * 2);
     const lightDir = this.sunDir.clone().lerp(U.moonDir.value, THREE.MathUtils.smoothstep(N, 0.35, 0.9)).normalize(); // gece: ışık aydan gelir
     // gölge haritası araba ile kayarken kenarları kıpırdamasın: odak, ışık yönüne dik düzlemde bir gölge pikseline yuvarlanır
@@ -169,6 +208,7 @@ export class Env {
     this.sky.position.copy(cam); this.stars.position.copy(cam);
     facadeUniforms.uNight.value = THREE.MathUtils.smoothstep(N + (this.weather === 'yagmur' || this.weather === 'sis' ? 0.15 : 0), 0.25, 0.8);
     facadeUniforms.uWet.value = this.wet;
+    facadeUniforms.uSkyZ.value.copy(zen); facadeUniforms.uSkyH.value.copy(hor); facadeUniforms.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity / 4.7); facadeUniforms.uSunA.value = sunAmt * (1 - 0.8 * this.sunOcc); facadeUniforms.uSunDirF.value.copy(lightDir);
     lampUniform.uNight.value = nightU.value = facadeUniforms.uNight.value;
     this.envT -= dt; this.refreshEnv();
     // yağmur damlaları

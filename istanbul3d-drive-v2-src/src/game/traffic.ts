@@ -14,7 +14,7 @@ import { obbHit, type Obstacle } from './car';
 import { sedanBody, wheelGeom, markAxle, lampGeom, paintMaterial, tag, MATS, CAR, LITE } from './carmodel';
 import { sedanInterior } from './interior';
 import { vanGeom, busGeom, truckGeom, motoGeom, ambulanceGeom, fireTruckGeom, garbageTruckGeom, fxPatch, type Rig } from './vehicles';
-import { bodyGeom, armGeom, legGeom, bendPatch, bendDepth, JOINT, PED, staticPerson } from './people';
+import { bodyGeom, armGeom, legGeom, bendPatch, bendDepth, JOINT, PED, staticPerson, pedPatch, randomLook, packHex, BODY_N, BODY_LONG, BODY_FEMALE, BODY_SHX, BODY_ARM } from './people';
 
 const SPEED: Record<number, number> = { 1: 16, 2: 13.5, 3: 11.5, 4: 10, 5: 10, 6: 8, 7: 5, 9: 9.5 };
 const PAINT = ['#f4f4f2', '#f4f4f2', '#d0d2d4', '#2a2c30', '#1f3b70', '#8a1c1c', '#7d8a93', '#4a5a3a', '#c9b48a', '#9a9ea3'];
@@ -32,8 +32,6 @@ const KIND = [
   { len: 7.6, hw: 1.2, mass: 13000, acc: 1.0, sf: 1, colors: ['#f4f4f2'] },
 ];
 const NK = KIND.length;
-const PANTS = ['#2b3550', '#30343c', '#1e1e1e', '#5a5146', '#6b6f78', '#3d4a5c', '#7a6a55', '#22303f'];
-const CLOTH = ['#2d4a7a', '#7a2d2d', '#3d3d3d', '#d9d2c3', '#5b7a3a', '#a86b2d', '#6b4a8a', '#c94f3d', '#1e1e1e', '#8fa8c8', '#e6e1d6'];
 
 /** trafiğin dolaşacağı gövdesiz engel (yol çalışması alanı gibi) */
 export interface Zone { x: number; z: number; yaw: number; hl: number; hw: number }
@@ -60,7 +58,7 @@ export interface Agent {
 /** yaya durumu: 0 yürüyor, 1 yerde, 2 kalkıyor, 3 kızgın, 4 bakıyor, 5 taksi çeviriyor, 6 durakta bekliyor, 7 araca biniyor, 9 duruyor (olay yeri) */
 interface Ped {
   way: Way; dir: 1 | -1; s: number; side: number; v: number; ex: number; ez: number; tx: number; tz: number; hold: number; ox: number; oz: number; x: number; y: number; z: number; yaw: number; ph: number;
-  col: THREE.Color; col2: THREE.Color; variant: number; alive: boolean; wait: number; sc: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number; chk: number;
+  lk: number[]; lf: number; variant: number; alive: boolean; wait: number; sc: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number; chk: number;
   st: number; stT: number; fdx: number; fdz: number; fv: number; fa: number; lx: number; lz: number; alert: number; runV: number; fixed: boolean; arm: number; ref: Agent | null; stop: Stop | null; gk: number;
 }
 interface Parked { key: number; x: number; z: number; yaw: number; y: number; pitch: number; ci: number; vx: number; vz: number; w: number; act: boolean; alarm: number; idx: number; moved: boolean; ob: Obstacle }
@@ -87,6 +85,7 @@ export class Traffic {
   private cars: Agent[] = []; private peds: Ped[] = [];
   private carMesh: THREE.InstancedMesh; private kindMesh: THREE.InstancedMesh[] = []; private kindR: number[] = []; private parkGeom!: THREE.BufferGeometry; private headMesh: THREE.InstancedMesh; private tailMesh: THREE.InstancedMesh; private beamMesh!: THREE.InstancedMesh; private beamMat!: THREE.MeshBasicMaterial;
   private blinkMesh: THREE.InstancedMesh; private beaconMesh: THREE.InstancedMesh; private flashMesh: THREE.InstancedMesh; private flashMat: THREE.MeshBasicMaterial;
+  private bodyLook: (readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute])[] = []; private limbLook: readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute] | null = null;
   private pedBodies: THREE.InstancedMesh[] = []; private pedLimbs: THREE.InstancedMesh[] = []; private bend: THREE.InstancedBufferAttribute[] = []; // kol sol/sağ, bacak sol/sağ
   obstacles: Obstacle[] = [];
   /** trafiğin yanından dolaşacağı alanlar (olaylar ekler) */
@@ -158,14 +157,17 @@ export class Traffic {
     this.flashMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(22, 22).rotateX(-Math.PI / 2).translate(0, 0.16, 0), this.flashMat, 12); this.flashMesh.renderOrder = 4;
     for (const mm of [this.blinkMesh, this.beaconMesh, this.flashMesh]) { mm.count = 0; mm.frustumCulled = false; scene.add(mm); }
     // yayalar: üç gövde tipi + sallanan kollar ve bacaklar
-    const pm = fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    this.pedBodies = ([0, 1, 2] as const).map((v) => new THREE.InstancedMesh(bodyGeom(v), pm, nPed));
-    // kollar ve bacaklar: dirsek ve diz köşe gölgelendiricide bükülür (kişi başına açı)
-    const lmA = bendPatch(fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.elbow), lmL = bendPatch(fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.knee), dA = bendDepth(JOINT.elbow), dL = bendDepth(JOINT.knee);
-    this.pedLimbs = [armGeom(), armGeom(), legGeom(), legGeom()].map((g, i) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(nPed), 1); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', b); this.bend.push(b); const m = new THREE.InstancedMesh(g, i < 2 ? lmA : lmL, nPed); m.customDepthMaterial = i < 2 ? dA : dL; return m; });
+    const pm = pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const lookAttr = (g: THREE.BufferGeometry) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(nPed * 4), 4), o = new THREE.InstancedBufferAttribute(new Float32Array(nPed * 2), 2); a.setUsage(THREE.DynamicDrawUsage); o.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLook', a); g.setAttribute('iOpt', o); return [a, o] as const; };
+    this.pedBodies = Array.from({ length: BODY_N }, (_, v) => { const g = bodyGeom(v); this.bodyLook.push(lookAttr(g)); return new THREE.InstancedMesh(g, pm, nPed); });
+    // kollar ve bacaklar: dirsek ve diz köşe gölgelendiricide bükülür (kişi başına açı); dört uzuv aynı kişi renklerini paylaşır
+    const lmA = bendPatch(pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.elbow), lmL = bendPatch(pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.knee), dA = bendDepth(JOINT.elbow), dL = bendDepth(JOINT.knee);
+    this.pedLimbs = [armGeom(), armGeom(), legGeom(), legGeom()].map((g, i) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(nPed), 1); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', b); this.bend.push(b); if (i === 0) this.limbLook = lookAttr(g); else { g.setAttribute('iLook', this.limbLook![0]); g.setAttribute('iOpt', this.limbLook![1]); } const m = new THREE.InstancedMesh(g, i < 2 ? lmA : lmL, nPed); m.customDepthMaterial = i < 2 ? dA : dL; return m; });
     for (const m of [...this.kindMesh, this.headMesh, this.tailMesh, ...this.pedBodies, ...this.pedLimbs]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.headMesh && m !== this.tailMesh; if (m.castShadow) m.receiveShadow = true; scene.add(m); }
   }
+  private armS = new THREE.Vector3();
   private rnd<T>(a: T[]) { return a[Math.floor(Math.random() * a.length)]; }
+  private look(variant = -1) { const L = randomLook(Math.random, variant); return { lk: L.a, lf: L.f, variant: L.v }; }
   private sound(type: string, a: { x: number; z: number }, v = 1) { this.onSound?.(type, a.x, a.z, v); }
   // ---------- araçlar ----------
   private pose(w: Way, s: number, dir: 1 | -1, lat: number): Pose {
@@ -623,7 +625,7 @@ export class Traffic {
     if (!p) { if (this.peds.length >= this.nPed) return null; p = {} as Ped; this.peds.push(p); }
     const n = this.R.nearest(x, z, 60, walkable), w = n ? n.w : this.R.ways.find(walkable)!;
     this.initPed(p, w, 1, n ? clamp(w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, 1, w.len - 1) : 1, w.width / 2 + 1.2); p.x = x; p.z = z; p.y = this.G.H(x, z); p.yaw = yaw; p.st = 9; p.fixed = true; p.arm = o.gest ?? 0; p.sc = 0.94 + Math.random() * 0.12;
-    if (o.shirt) p.col.set(o.shirt); if (o.pants) p.col2.set(o.pants); if (o.variant !== undefined) p.variant = o.variant; p.lx = x + Math.sin(yaw); p.lz = z + Math.cos(yaw);
+    if (o.variant !== undefined) Object.assign(p, this.look([0, 2, 3][o.variant] ?? 0)); if (o.shirt) { p.lk[0] = packHex(o.shirt); p.lf &= ~1; } if (o.pants) { p.lk[1] = packHex(o.pants); p.lf &= ~2; } p.lx = x + Math.sin(yaw); p.lz = z + Math.cos(yaw);
     return p;
   }
   removeStander(o: object | null) { const p = o as Ped | null; if (p && p.fixed) { p.fixed = false; p.alive = false; } }
@@ -751,7 +753,7 @@ export class Traffic {
   crowd: { near: (x: number, z: number) => boolean; in: (x: number, z: number) => boolean } | null = null;
   private initPed(o: Ped, w: Way, dir: 1 | -1, s: number, side: number) {
     const kid = Math.random() < 0.07;
-    Object.assign(o, { way: w, dir, s, side, v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, col: new THREE.Color(this.rnd(CLOTH)), col2: new THREE.Color(this.rnd(PANTS)), variant: Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2, alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0,
+    Object.assign(o, { way: w, dir, s, side, v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, ...this.look(), alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0,
       st: 0, stT: 0, fdx: 0, fdz: 1, fv: 0, fa: 0, lx: 0, lz: 0, alert: Math.random() < 0.28 ? 0.3 + Math.random() * 0.25 : 0.8 + Math.random() * 0.4, runV: kid ? 2.8 : 3.3 + Math.random() * 1.4, fixed: false, arm: 0, ref: null, stop: null, gk: 0 });
     const ps = this.pose(w, s, dir, side); o.x = ps.x; o.z = ps.z; o.y = this.G.H(ps.x, ps.z); o.yaw = Math.atan2(ps.dx, ps.dz); // ilk karede yerinde olsun (yoksa uzakta sayılıp yeniden doğuyordu)
   }
@@ -812,7 +814,7 @@ export class Traffic {
     let fx = car.vx / sp + -cfz * sg * 0.55, fz = car.vz / sp + cfx * sg * 0.55; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
     if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref);
     p.fdx = fx; p.fdz = fz; p.fv = Math.min(9, 1.5 + sp * 0.6); p.fa = 0; p.st = 1; p.stT = 2 + Math.min(3, sp * 0.13) + Math.random() * 1.2; p.run = 0; p.ref = null; p.stop = null; p.arm = 0;
-    this.onPedHit?.(p.x, p.z, sp, p.sc < 0.8 ? 1.7 : p.variant ? 1.5 : 1);
+    this.onPedHit?.(p.x, p.z, sp, p.sc < 0.8 ? 1.7 : BODY_FEMALE[p.variant] ? 1.5 : 1);
     if (this.crashCd <= 0) { this.crashCd = 2; this.gawk(p.x, p.z, 24, 5); }
   }
   private updatePeds(dt: number, car: PlayerLike) {
@@ -820,14 +822,14 @@ export class Traffic {
     const want = Math.max(2, Math.round(this.nPed * this.dens.ped)); let alive = 0; for (const p of this.peds) if (p.alive) alive++;
     while (this.peds.length < this.nPed && alive < want) {
       const p = this.spawnPed(null, px, pz, true); if (!p) break; this.peds.push(p); alive++;
-      if (p.st === 0 && Math.random() < 0.3 && this.peds.length < this.nPed) { this.peds.push({ ...p, side: p.side + (p.side < 0 ? -0.62 : 0.62), ph: p.ph + 1.7, col: new THREE.Color(this.rnd(CLOTH)), col2: new THREE.Color(this.rnd(PANTS)), variant: Math.floor(Math.random() * 3), sc: 0.9 + Math.random() * 0.18 }); alive++; } // yan yana yürüyen ikili
+      if (p.st === 0 && Math.random() < 0.3 && this.peds.length < this.nPed) { this.peds.push({ ...p, side: p.side + (p.side < 0 ? -0.62 : 0.62), ph: p.ph + 1.7, ...this.look(), sc: 0.9 + Math.random() * 0.18 }); alive++; } // yan yana yürüyen ikili
     }
     for (const p of this.peds) {
       if (p.fixed) continue; const far = Math.hypot(p.x - px, p.z - pz) > 215; if (p.alive && !far) continue;
       if (p.alive) { p.alive = false; alive--; if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref); }
       if (alive < want) { const r = this.spawnPed(p, px, pz, false); if (r) alive++; }
     }
-    let n = 0; const nb = [0, 0, 0]; const m = this.tmpM, q = this.q, P = this.P, S = this.V, e = this.e, L = this.tmpL, M2 = this.tmpM2;
+    let n = 0; const nb = new Array(BODY_N).fill(0); const m = this.tmpM, q = this.q, P = this.P, S = this.V, e = this.e, L = this.tmpL, M2 = this.tmpM2;
     for (const p of this.peds) {
       if (!p.alive) continue; S.setScalar(p.sc);
       const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz); p.run = Math.max(0, p.run - dt * 1.5); if (p.gk > 0) p.gk -= dt;
@@ -896,21 +898,21 @@ export class Traffic {
       const sw = walking ? Math.sin(p.ph) * (0.5 + 0.35 * p.run) : 0, bob = walking ? (Math.cos(p.ph) * Math.cos(p.ph) * 0.05 - 0.03) * (1 + p.run * 0.5) * p.sc : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), y = p.y + bob;
       if (p.st === 0 || (p.st === 7 && !tilt)) {
         e.set(walking ? 0.05 + 0.12 * p.run : 0, p.yaw, 0, 'YXZ'); q.setFromEuler(e); P.set(p.x, y, p.z); m.compose(P, q, S);
-        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); B.setColorAt(nb[p.variant]++, p.col);
+        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); this.putLook(this.bodyLook[p.variant], nb[p.variant]++, p); this.putLook(this.limbLook!, n, p);
         for (let li = 0; li < 4; li++) {
-          const arm = li < 2, sx = (li % 2 ? 1 : -1) * (arm ? PED.shoulderX : PED.hipX) * p.sc, hy = (arm ? PED.shoulder : PED.hip) * p.sc, ang = (li % 2 ? 1 : -1) * (arm ? -sw * 0.8 : sw);
-          if (!arm && p.variant === 2) { e.set(ang * 0.35, p.yaw, 0, 'YXZ'); } else e.set(ang, p.yaw, 0, 'YXZ');
-          q.setFromEuler(e); P.set(p.x + cy * sx, y + hy, p.z - sy * sx); m.compose(P, q, S);
+          const arm = li < 2, sx = (li % 2 ? 1 : -1) * (arm ? BODY_SHX[p.variant] : PED.hipX) * p.sc, hy = (arm ? PED.shoulder : PED.hip) * p.sc, ang = (li % 2 ? 1 : -1) * (arm ? -sw * 0.8 : sw);
+          e.set(arm ? ang : ang * (1 - 0.65 * BODY_LONG[p.variant]), p.yaw, 0, 'YXZ');
+          q.setFromEuler(e); P.set(p.x + cy * sx, y + hy, p.z - sy * sx); if (arm) { const k = p.sc * BODY_ARM[p.variant]; m.compose(P, q, this.armS.set(k, p.sc, k)); } else m.compose(P, q, S);
           // yürüyüş: öne savrulan bacakta diz bükülür (ayak yere sürtmez), basan bacak hafif kırık; kol öne giderken dirsek kapanır, koşarken 90°
           const side = li % 2 ? 1 : -1, c = Math.cos(p.ph) * side, fwd = Math.sin(p.ph) * side;
-          this.bend[li].setX(n, !walking ? (arm ? -0.18 : 0.04) : arm ? -(0.28 + 0.24 * Math.max(0, fwd) + 1.05 * p.run) : (p.variant === 2 ? 0.35 : 1) * (0.1 + (0.85 + 0.75 * p.run) * Math.pow(Math.max(0, -c * 0.94 + fwd * 0.34), 1.4)));
-          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, m); Lm.setColorAt(n, arm ? p.col : p.col2);
+          this.bend[li].setX(n, !walking ? (arm ? -0.18 : 0.04) : arm ? -(0.28 + 0.24 * Math.max(0, fwd) + 1.05 * p.run) : (1 - 0.65 * BODY_LONG[p.variant]) * (0.1 + (0.85 + 0.75 * p.run) * Math.pow(Math.max(0, -c * 0.94 + fwd * 0.34), 1.4)));
+          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, m);
         }
       } else {
         // duran / düşen yaya: gövde kökten döner (devrilme), kollar duruma göre (kızgın: yumruk sallar; taksi: el kaldırır; telefon: çeker)
         e.set(0, p.yaw, 0, 'YXZ'); q.setFromEuler(e); if (tilt) { this.qa.setFromAxisAngle(this.P.set(p.fdz, 0, -p.fdx), tilt); q.premultiply(this.qa); }
         P.set(p.x, p.y + (tilt ? 0.12 * Math.min(1, tilt) : 0), p.z); m.compose(P, q, S);
-        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); B.setColorAt(nb[p.variant]++, p.col);
+        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); this.putLook(this.bodyLook[p.variant], nb[p.variant]++, p); this.putLook(this.limbLook!, n, p);
         const t = this.t + p.ph;
         for (let li = 0; li < 4; li++) {
           const arm = li < 2; let ang = 0, bd = arm ? -0.2 : 0.03;
@@ -923,18 +925,20 @@ export class Traffic {
           } else if (arm) { ang = -0.5 - li * 0.7; bd = -0.6 - li * 0.5; }
           else if (tilt) bd = 0.35 + (li - 2) * 0.55;
           this.bend[li].setX(n, bd);
-          this.qa.setFromAxisAngle(this.P.set(1, 0, 0), ang); this.P.set((li % 2 ? 1 : -1) * (arm ? PED.shoulderX : PED.hipX), arm ? PED.shoulder : PED.hip, 0); L.compose(this.P, this.qa, this.ONE); M2.multiplyMatrices(m, L);
-          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, M2); Lm.setColorAt(n, arm ? p.col : p.col2);
+          this.qa.setFromAxisAngle(this.P.set(1, 0, 0), ang); this.P.set((li % 2 ? 1 : -1) * (arm ? BODY_SHX[p.variant] : PED.hipX), arm ? PED.shoulder : PED.hip, 0); L.compose(this.P, this.qa, arm ? this.armS.set(BODY_ARM[p.variant], 1, BODY_ARM[p.variant]) : this.ONE); M2.multiplyMatrices(m, L);
+          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, M2);
         }
       }
       n++;
     }
-    this.pedBodies.forEach((B, i) => { B.count = nb[i]; B.instanceMatrix.needsUpdate = true; if (B.instanceColor) B.instanceColor.needsUpdate = true; });
+    this.pedBodies.forEach((B, i) => { B.count = nb[i]; B.instanceMatrix.needsUpdate = true; this.bodyLook[i][0].needsUpdate = this.bodyLook[i][1].needsUpdate = true; });
+    this.limbLook![0].needsUpdate = this.limbLook![1].needsUpdate = true;
     for (const b of this.bend) b.needsUpdate = true;
-    for (const Lm of this.pedLimbs) { Lm.count = n; Lm.instanceMatrix.needsUpdate = true; if (Lm.instanceColor) Lm.instanceColor.needsUpdate = true; }
+    for (const Lm of this.pedLimbs) { Lm.count = n; Lm.instanceMatrix.needsUpdate = true; }
     this.updateCats(px, pz, sp);
   }
   /** taksi: yaklaşan boş taksiye el kaldır ya da kenarda bekleyen boş taksiye bin */
+  private putLook(at: readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute], i: number, p: Ped) { const a = at[0].array as Float32Array, o = at[1].array as Float32Array, k = p.lk; a[4 * i] = k[0]; a[4 * i + 1] = k[1]; a[4 * i + 2] = k[2]; a[4 * i + 3] = k[3]; o[2 * i] = k[4]; o[2 * i + 1] = p.lf; }
   private hail(p: Ped) {
     const w = p.way, S1 = p.dir === 1 ? p.s : w.len - p.s, L1 = p.dir === 1 ? p.side : -p.side;
     for (const a of this.cars) {

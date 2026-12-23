@@ -5,7 +5,7 @@ import { Ground, GroundView, groundUniforms, groundFx } from './world/ground';
 import { makeRoadPainter } from './world/roadpaint';
 import { Roads } from './world/roads';
 import { Buildings, loadFacadeTextures } from './world/buildings';
-import { Props } from './world/props';
+import { Props, windU } from './world/props';
 import type { LM } from './world/landmarks';
 import { Post, postSupported } from './post';
 import { Env, WEATHER_TR, type Weather } from './env';
@@ -15,6 +15,7 @@ import { Audio } from './game/audio';
 import { Car, Walls, type PropHit } from './game/car';
 import { COCKPIT } from './game/interior';
 import { LITE } from './game/carmodel';
+import { facadeFx } from './world/buildings';
 import { CrashFx } from './game/crashfx';
 import { StreetEvents } from './game/events';
 import { Signals } from './game/signals';
@@ -33,6 +34,7 @@ import { SeaTraffic } from './world/seatraffic';
 import { Furniture } from './world/furniture';
 import { Shore, type ShoreData, QW } from './world/shore';
 import { Trams, Gulls, simitCarts, anglers, teaGardens, Pigeons } from './world/life';
+import { BirdFlocks, Leaves, Splashes, Airliner, flagPoles } from './world/alive';
 import { LandmarkTiles } from './world/lm';
 
 const QS = new URLSearchParams(location.search);
@@ -98,15 +100,15 @@ async function main() {
 
   // ---------- dünya ----------
   const G = new Ground(meta.grid, groundBuf);
-  groundFx.on = FX; LITE.on = !FX;
+  groundFx.on = FX; LITE.on = !FX; facadeFx.room = qName !== 'dusuk'; facadeFx.hq = facadeFx.room && !PHONE;
   const groundView = new GroundView(G); scene.add(groundView.group);
   const roads = new Roads(roadsData, G); scene.add(roads.group);
   groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy())); groundView.res = [Q.mask, 192];
-  const blds = new Buildings(bldBuf, meta.chunks, meta.look, meta.chunk, { grid: meta.grid, gh: groundBuf.slice(0, meta.grid.nx * meta.grid.nz * 2) }, (meta as unknown as { zones?: (string | number)[][] }).zones); scene.add(blds.group);
+  const blds = new Buildings(bldBuf, meta.chunks, meta.look, meta.chunk, { grid: meta.grid, gh: groundBuf.slice(0, meta.grid.nx * meta.grid.nz * 2) }, (meta as unknown as { zones?: (string | number)[][] }).zones); scene.add(blds.group); blds.prepass = !PHONE;
   // köprü lambaları (yalnız ışık noktası): 35 m'de bir, iki yanda
   const bridgeLights: number[] = [];
   for (const w of roads.ways) { if (!w.bridge || !w.ys || w.code > 6) continue; for (let k = 3; k < w.pts.length / 2 - 1; k += 7) { const dx = w.pts[2 * k + 2] - w.pts[2 * k], dz = w.pts[2 * k + 3] - w.pts[2 * k + 1], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) bridgeLights.push(w.pts[2 * k] - dz / l * (w.width / 2 + 0.6) * s, w.ys[k] + 6.5, w.pts[2 * k + 1] + dx / l * (w.width / 2 + 0.6) * s); } }
-  const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights, FX); scene.add(props.group);
+  const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights, FX || (PHONE && qName !== 'dusuk')); scene.add(props.group);
   const sea = new Sea(PHONE); scene.add(sea.mesh);
   const cfTerms = (meta as unknown as { carferry?: Terminal[] }).carferry || []; // arabalı vapur iskeleleri
   const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy()), cfTerms.map((q) => ({ x: q.x, z: q.z }))); scene.add(shore.group);
@@ -183,15 +185,22 @@ async function main() {
   }
   const trams = new Trams(nostData.length ? tramAll.filter((t) => !inIst(t)) : tramAll, roads, G); scene.add(trams.group);
   const nostalgic = new Trams(nostData, roads, G, { cars: 1, speed: 4.2, geom: nostalgicTramGeom(), minLen: 700, firstOnly: true }); scene.add(nostalgic.group);
-  const gulls = new Gulls(G, Q.cars > 50 ? 24 : Q.cars > 30 ? 18 : 10); scene.add(gulls.mesh);
-  { const spots: number[][] = [];
+  const gulls = new Gulls(G, Q.cars > 50 ? 34 : Q.cars > 30 ? 24 : 14); scene.add(gulls.mesh);
+  { const spots: number[][] = [], flagSpots: number[][] = [];
     for (const p of shoreData.piers) { const x = p.x + p.ox * (QW - 5) - p.oz * 15, z = p.z + p.oz * (QW - 5) + p.ox * 15; spots.push([x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.ox, -p.oz)]); }
-    for (const L of meta.landmarks as { x: number; z: number }[]) { const n = roads.nearest(L.x, L.z, 170, (w) => w.code >= 3 && w.code <= 7 && !w.bridge); if (!n) continue; const s = (L.x - n.px) * -n.dz + (L.z - n.pz) * n.dx > 0 ? 1 : -1, off = roads.halfAt(n.w, n.k, n.t) + 1.9, x = n.px - n.dz * s * off, z = n.pz + n.dx * s * off; spots.push([x, G.H(x, z) + 0.1, z, Math.atan2(n.dz * s, -n.dx * s)]); }
-    scene.add(simitCarts(spots));
+    for (const L of meta.landmarks as { x: number; z: number }[]) { const n = roads.nearest(L.x, L.z, 170, (w) => w.code >= 3 && w.code <= 7 && !w.bridge); if (!n) continue; const s = (L.x - n.px) * -n.dz + (L.z - n.pz) * n.dx > 0 ? 1 : -1, off = roads.halfAt(n.w, n.k, n.t) + 1.9, x = n.px - n.dz * s * off, z = n.pz + n.dx * s * off; spots.push([x, G.H(x, z) + 0.1, z, Math.atan2(n.dz * s, -n.dx * s)]); { const fx = x + n.dx * 4.5, fz = z + n.dz * 4.5; flagSpots.push([fx, G.H(fx, fz), fz, 0.9]); } }
+    scene.add(simitCarts(spots)); scene.add(flagPoles(flagSpots, windU));
     // çay bahçeleri (iskelelerin öbür yanında) ve Galata Köprüsü'nde oltacılar
     scene.add(teaGardens(shoreData.piers.map((p) => { const x = p.x + p.ox * (QW - 6.5) + p.oz * 19, z = p.z + p.oz * (QW - 6.5) - p.ox * 19; return [x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.oz, p.ox)]; })));
     scene.add(anglers(roads, G, (meta.landmarks as { id: string; x: number; z: number }[]).find((l) => l.id === 'galatakoprusu'))); }
   const pigeons = new Pigeons(G, roads); scene.add(pigeons.mesh); pigeons.onFlush = () => audio.flutter(1);
+  const pigeons2 = new Pigeons(G, roads, true); scene.add(pigeons2.mesh); pigeons2.onFlush = () => audio.flutter(0.8);
+  // yaşayan dünya: sokak üstünden geçen kuş sürüleri, dökülen yapraklar, yağmur sıçraması, gökte uçak
+  const flocks = new BirdFlocks(G, Q.cars > 50 ? 60 : Q.cars > 30 ? 42 : 24); scene.add(flocks.mesh); flocks.onLaunch = (d, crow) => { if (d < 90) { if (crow) audio.caw(1 - d / 110); else audio.flutter(0.5); } };
+  const leaves = new Leaves(G, Q.cars > 50 ? 150 : Q.cars > 30 ? 90 : 50); scene.add(leaves.mesh);
+  { const cells = new Set<number>(), T = props.trees, n = props.nTrees; for (let i = 0; i < n; i++) cells.add(Math.floor(T[i * 4] / 16) * 100003 + Math.floor(T[i * 4 + 1] / 16)); leaves.hasTree = (x, z) => cells.has(Math.floor(x / 16) * 100003 + Math.floor(z / 16)); }
+  const splashes = new Splashes(G, PHONE ? 60 : 160); scene.add(splashes.mesh);
+  const airliner = new Airliner(); scene.add(airliner.group);
   trams.blocked = (x, z) => Math.hypot(car.x - x, car.z - z) < 3.2 || traffic.near(x, z, 3);
   trams.setSignals(signals.list, (n, dx, dz) => signals.stateDir(n, dx, dz));
   trams.onBell = (d) => audio.tramBell(Math.max(0.15, 1 - d / 170));
@@ -221,6 +230,9 @@ async function main() {
   const weathers: Weather[] = ['acik', 'bulutlu', 'yagmur', 'sis'];
   const wIcon: Record<Weather, string> = { acik: '🌤', bulutlu: '☁︎', yagmur: '🌧', sis: '🌫' };
   const nextWeather = () => { const w = weathers[(weathers.indexOf(env.weather) + 1) % weathers.length]; env.setWeather(w); $('b-weather').textContent = wIcon[w]; toast(`Hava: ${WEATHER_TR[w]}`); };
+  env.onWeather = (w) => { $('b-weather').textContent = wIcon[w]; toast(`Hava değişiyor: ${WEATHER_TR[w]}`, 2200); };
+  env.onThunder = (delay) => { window.setTimeout(() => audio.thunder(1.2 - delay * 0.22), delay * 1000); };
+  env.auto = !QS.get('weather') && QS.get('auto') !== '0';
   // saat düğmesi: sabah → öğle → gün batımı → gece
   const TIMES: [number, string, string][] = [[8, 'Sabah', '🌅'], [14, 'Öğle', '☀️'], [18.3, 'Gün batımı', '🌇'], [22, 'Gece', '🌙']];
   const timeIcon = () => { const h = env.hour; $('b-time').textContent = h >= 19.2 || h < 6.5 ? '🌙' : h >= 17.5 ? '🌇' : h < 10 ? '🌅' : '☀️'; };
@@ -348,7 +360,7 @@ async function main() {
     events.update(dt, car); traffic.eye.x = car.inside ? 1e9 : camera.position.x; traffic.eye.y = camera.position.y; traffic.eye.z = camera.position.z; traffic.update(dt, car, env.night);
     { // en yakın siren: uzaklığa göre ses, yaklaşırken tizleşir, uzaklaşırken pesleşir
       let best = -1, bd = 1e9; traffic.sirens.forEach((q, i) => { const d = Math.hypot(q.x - car.x, q.z - car.z); if (d < bd) { bd = d; best = i; } });
-      if (best >= 0 && bd < 330) { const q = traffic.sirens[best], ux = (car.x - q.x) / Math.max(1, bd), uz = (car.z - q.z) / Math.max(1, bd), vr = (q.vx - car.vx) * ux + (q.vz - car.vz) * uz; audio.siren(q.type, Math.pow(1 - bd / 330, 1.5), 1 + THREE.MathUtils.clamp(vr / 340, -0.08, 0.08), t); } else audio.siren(0, 0, 1, t); } gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
+      if (best >= 0 && bd < 330) { const q = traffic.sirens[best], ux = (car.x - q.x) / Math.max(1, bd), uz = (car.z - q.z) / Math.max(1, bd), vr = (q.vx - car.vx) * ux + (q.vz - car.vz) * uz; audio.siren(q.type, Math.pow(1 - bd / 330, 1.5), 1 + THREE.MathUtils.clamp(vr / 340, -0.08, 0.08), t); } else audio.siren(0, 0, 1, t); } gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night); pigeons2.update(dt, t, car, env.night);
     { // ortam sesleri
       const day = 1 - env.night; audio.city(0.35 + 0.65 * day, t);
       gullT -= dt; if (gullT < 0) { gullT = 5 + Math.random() * 9; if (gulls.nearest.d < 260 && day > 0.3) audio.gull(Math.max(0.2, 1 - gulls.nearest.d / 260) * (gulls.nearest.sea ? 1 : 0.5)); }
@@ -356,6 +368,7 @@ async function main() {
       hornT -= dt; if (hornT < 0) { hornT = 14 + Math.random() * 30; if (day > 0.2) audio.farHorn(0.5 + Math.random() * 0.5); }
     }
     env.update(dt, camera.position, car.obj.position.set(car.rx, car.ry, car.rz));
+    flocks.update(dt, t, car, env.night, env.rainAmt); leaves.update(dt, t, camera.position, car, env.wind, env.windDir[0], env.windDir[1], 1 - env.night); splashes.update(dt, camera.position, car.fwd, env.rainAmt); airliner.update(dt, camera.position, env.night, env.cover);
     sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); city.night(env.night); galata?.night(env.night); nightLights.night(env.night, t); shore.update(car.x, car.z, t); shore.night(env.night);
     car.sync(ctl, env.night, dt); scene.environmentIntensity = 1 + 1.5 * env.night;
     { // lastik izi ve duman: arka tekerlekler kayarken
@@ -400,7 +413,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, post, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { flocks, leaves, splashes, airliner, pigeons2, nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, post, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

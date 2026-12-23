@@ -127,6 +127,7 @@ export class Post {
         #if LEVEL > 1
           c += texture2D(tBloom, vUv).rgb * uAmt.z;
         #endif
+        { float lg = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(lg), c, 0.94) * mix(vec3(0.975, 1.0, 1.035), vec3(1.03, 1.0, 0.965), smoothstep(0.04, 1.4, lg)); } // fotoğraf gibi: gölgeler hafif soğuk, aydınlıklar sıcak
         vec2 q = vUv - 0.5; c *= 1.0 - uAmt.w * smoothstep(0.18, 0.75, dot(q, q) * 2.0);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>

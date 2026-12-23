@@ -278,6 +278,15 @@ function facade(b: B, o: Bld, wall: number[], lod: number, st: number, wood = fa
   const fh = 3.2 * (0.95 + 0.1 * h1(seed * 17)), bw0 = (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29));
   const bays = (e: E) => { const nb = Math.max(1, Math.floor(e.len / bw0 + 0.3)); return { nb, bw: e.len / nb }; };
   const corn = mix(wall, WHITE, 0.4);
+  // su basmanı: binanın dibinde dışarı taşan taş kuşak (dükkânlarda alçak; konut kapısının önü açık kalır)
+  { const pc = mul(mix(wall, hex('#8f8a80'), 0.55), 0.82), ph = (st & 4) && h >= 6 ? 0.12 : 0.5, shopB = (st & 4) !== 0 && h >= 6;
+    for (const e of E) {
+      if (e.len < 1.2) continue; const { nb, bw } = bays(e), runs: number[][] = [];
+      if (!shopB && h >= 6 && e.len > 4 && bw >= 1.6) { const c = (Math.floor(nb * h1(seed * 3.1)) + 0.5) * bw; runs.push([0, c - 0.82], [c + 0.82, e.len]); } else runs.push([0, e.len]);
+      for (const [s0, s1] of runs) if (s1 - s0 > 0.3) { // ön yüz duvar dokusuyla (yokuşta derine iner), üstü ince pah
+        const y0 = o.base - 6, y1 = o.base + ph; face(b, at(e, s0, 0.06, y0), at(e, s1, 0.06, y0), at(e, s1, 0.06, y1), at(e, s0, 0.06, y1), [e.nx, 0, e.nz], pc, 2, [[s0, 4], [s1, 4], [s1, 10 + ph], [s0, 10 + ph]], e.len);
+        edgeBox(b, e, s0, s1, 0, 0.06, y1 - 0.02, y1, mul(pc, 1.25), 't'); if (lod === 0) edgeBox(b, e, s0, s1, 0, 0.06, y0, y1, pc, 'lr'); }
+    } }
   // saçak / korniş
   for (const e of E) if (e.len > 2.2) edgeBox(b, e, -0.12, e.len + 0.12, 0, 0.34, o.eave - 0.3, o.eave, corn, lod === 0 ? 'fb' : 'f');
   // dükkân tenteleri: vitrinli binalarda, bazı gözlerde

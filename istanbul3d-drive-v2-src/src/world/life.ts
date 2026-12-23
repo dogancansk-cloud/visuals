@@ -196,7 +196,8 @@ export class Pigeons {
   readonly mesh: THREE.InstancedMesh; private uTime = { value: 0 }; private N = 16;
   private fx = 0; private fz = 0; private state: 'none' | 'ground' | 'fly' = 'none'; private t = 0; private cool = 2; private b: { ox: number; oz: number; a: number; va: number; vx: number; vz: number }[] = [];
   onFlush: (() => void) | null = null;
-  constructor(private G: Ground, private R: Roads) {
+  /** walk: kaldırımda da toplanır (ikinci sürü) */
+  constructor(private G: Ground, private R: Roads, private walk = false) {
     const wing = (s: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0.03 * s, 0.02, 0.07, 0.3 * s, 0.02, 0.02, 0.03 * s, 0.02, -0.08], 3)); return paintG(g, '#6f7782'); };
     const geo = mergeGeometries([paintG(new THREE.SphereGeometry(1, 6, 5).scale(0.06, 0.065, 0.13).translate(0, 0.07, 0), '#8a919c'), paintG(new THREE.SphereGeometry(0.04, 5, 4).translate(0, 0.14, 0.11), '#5d6b78'), wing(1), wing(-1)].map((g) => { g.deleteAttribute('normal'); return g; }))!;
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -210,7 +211,7 @@ export class Pigeons {
     if (this.state === 'none' || (this.state === 'ground' && Math.hypot(this.fx - car.x, this.fz - car.z) > 170)) {
       this.state = 'none'; this.mesh.count = 0; this.cool -= dt; if (this.cool > 0 || night > 0.6) return; this.cool = 2.5;
       for (let k = 0; k < 24; k++) { // yakında bir meydan (ya da park kenarı) ara; yolun üstü olmasın
-        const a = Math.random() * 6.28, r = 25 + Math.random() * 90, x = car.x + Math.cos(a) * r, z = car.z + Math.sin(a) * r; if (this.G.kindAt(x, z) !== 3 || this.R.nearest(x, z, 5, (w) => w.code <= 6)) continue;
+        const a = Math.random() * 6.28, r = 25 + Math.random() * 90, x = car.x + Math.cos(a) * r, z = car.z + Math.sin(a) * r; const kd = this.G.kindAt(x, z); if (kd === 1 || this.R.nearest(x, z, 5, (w) => w.code <= 6)) continue; if (kd !== 3 && kd !== 2 && (!this.walk || !this.R.nearest(x, z, 9, (w) => w.code >= 3 && w.code <= 6))) continue; // meydan, park ya da kaldırım
         this.fx = x; this.fz = z; this.state = 'ground'; for (const b of this.b) { const aa = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * 4.5; b.ox = Math.cos(aa) * rr; b.oz = Math.sin(aa) * rr; b.a = Math.random() * 6.28; b.va = 0; } break;
       }
       if (this.state === 'none') return;
