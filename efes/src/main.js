@@ -4,9 +4,9 @@
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { makeKit, mergeKits } from './kit.js?v=1';
-import { KUR, RENK } from './yapi.js?v=6';
-import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=8';
-import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=6';
+import { KUR, RENK } from './yapi.js?v=7';
+import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=9';
+import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=7';
 import { cevreKur, ORMAN_YOG } from './cevre.js?v=2';
 import { gorunumKur } from './gorunum.js?v=2';
 import { installNotes } from './notes.js?v=1';
@@ -205,6 +205,7 @@ function yapilariGuncelle() {
 const EVG = { kerpic: { ara: 5, pw: 0.4, ph: 0.45, py: 1.0, sik: 0.7, duz: true, delik: '0.07, 0.05, 0.04' }, ege: { ara: 4.6, pw: 0.45, ph: 0.5, py: 1.1, sik: 0.6, delik: '0.07, 0.055, 0.045' }, roma: { ara: 4.4, pw: 0.5, ph: 0.62, py: 1.25, sik: 0.5, delik: '0.07, 0.055, 0.045' }, bizans: { ara: 3.4, pw: 0.5, ph: 0.8, py: 1.3, sik: 0.4, delik: '0.07, 0.06, 0.05' }, turk: { ara: 2.7, pw: 0.7, ph: 1.05, py: 1.45, sik: 0.2, kat2: true, delik: '0.09, 0.075, 0.07' } };
 const EVTIP = { kerpic: { cu: 11, cv: 10, w: [6, 9], h: [2.6, 3.4], duvar: RENK.kerpic, cati: RENK.toprak, duz: true }, ege: { cu: 12, cv: 11, w: [6, 9], h: [2.8, 3.8], duvar: [206, 190, 160], cati: [186, 122, 88] }, roma: { cu: 17, cv: 15, w: [10, 14], h: [4.2, 7.5], duvar: [226, 212, 186], cati: RENK.kiremit }, bizans: { cu: 12, cv: 11, w: [6, 9], h: [3, 5], duvar: [208, 190, 164], cati: RENK.kiremit2 }, turk: { cu: 14, cv: 13, w: [7, 10], h: [3.4, 5.6], duvar: [236, 230, 216], cati: RENK.kiremit } };
 const engel = DEFS.filter((d) => !d.dunya && d.kur !== 'koy').map((d) => ({ d, k: kapla(d) })), engelHat = DEFS.filter((d) => d.dunya && d.kur !== 'sur' && d.p.hat).flatMap((d) => (Array.isArray(d.p.hat[0][0]) ? d.p.hat : [d.p.hat]).map((h) => ({ h, w: (d.p.w || 6) / 2 + 7 })));
+const evHat = [...YOL.map((y) => ({ h: y.hat, w: y.w / 2 + 8, y0: y.y0, y1: y.y1 })), ...D.surHel.map((h) => ({ h, w: 11, y0: -292, y1: 700 })), ...NEKROPOL.map((n) => ({ h: n.hat, w: n.yan[1] + 12, y0: n.y0, y1: n.y1 }))];
 const hatUzak = (h, x, z) => { let m = 1e9; for (let i = 0; i + 1 < h.length; i++) { const a = h[i], b = h[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; };
 const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d, o}]}
 { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -219,14 +220,20 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
   const kanat = (L, x, z, a, w, dd, h, d, o, c) => { const ca = Math.cos(a), sa = Math.sin(a), yc = Yb(x, z); let y0 = yc, y1 = yc;
     for (const [p, r] of KOSE) { const yy = Yb(x + p * w * ca - r * dd * sa, z + p * w * sa + r * dd * ca); if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
     const alt = y0 - 0.7, ust = Math.min(Math.max(yc + h, y1 + 2.3), y0 + h + 6.5);
-    q.setFromAxisAngle(up, -a); m4.compose(v3.set(x, alt, z), q, sc.set(w, ust - alt, dd)); L.push({ m: m4.clone(), d, o, c }); };
-  const uygun = (b, x, z, r, onceki) => { const k = clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Sl[k] > 0.5) return false;
-    if (sdYil(b.t[0], x, z) < 8 + r || sdYil(b.t[2], x, z) < 8 + r) return false;
+    q.setFromAxisAngle(up, -a); m4.compose(v3.set(x, alt, z), q, sc.set(w, ust - alt, dd)); L.push({ m: m4.clone(), d, o, c, p: parsel }); };
+  let parsel = 0;   // parsel (ev) numarası: aynı evin kanatları aynı numarayı taşır (sayım için)
+  const uygun = (b, x, z, r, onceki, d0 = b.t[0]) => { const k = clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Sl[k] > 0.5 || (b.ymax !== undefined && Yb(x, z) > b.ymax)) return false;
+    if (sdYil(d0, x, z) < 8 + r || sdYil(b.t[2], x, z) < 8 + r) return false;
     for (const e of engel) { if (durumAralik(e.d, b.t[0], b.t[3]) === false) continue; const dx = x - e.d.x, dz = z - e.d.z, eu = dx * e.d.ux + dz * e.d.uz, ev = -dx * e.d.uz + dz * e.d.ux; if (Math.abs(eu) < e.k[0] + r + 3 && Math.abs(ev) < e.k[1] + r + 3) return false; }
     if (MEYDAN.some((m) => icinde(m, x, z))) return false;
     for (const e of engelHat) if (hatUzak(e.h, x, z) < e.w - 6 + r) return false;
+    for (const e of evHat) if (e.y1 > b.t[0] && e.y0 < b.t[3] && hatUzak(e.h, x, z) < e.w - 6 + r) return false;
     if (onceki) for (const o of onceki) if (icinde(o, x, z)) return false;
     return true; };
+  // Roma kentinin aşağı bölümü denizden kazanıldı: ev, yeri karaya dönmeden kurulmaz
+  // kentin dış kenarı düz çizgi olmasın: komşu mahalle bulunmayan yanlarda evler düzensiz biter
+  const romaKent = BOLGE.filter((b) => b.tip === 'roma').map((b) => b.poly), sacakta = (x, z) => { const ro = 4 + 46 * vnoise(x + 900, z - 400, 85); for (let q = 0; q < 8; q++) { const u = x + ro * Math.cos(q * 0.785), v = z + ro * Math.sin(q * 0.785); if (!romaKent.some((p) => icinde(p, u, v))) return true; } return false; };
+  const karaYil = (b, x, z, r, d) => { for (let y = d; y <= b.t[1] + 90; y += 10) if (sdYil(y, x, z) >= 8 + r) return y; return null; };
   const omurYil = (b, uz) => [b.t[0] + (b.t[1] - b.t[0]) * Math.pow(uz, 0.8), b.t[3] - (b.t[3] - b.t[2]) * uz];
 
   // ---- planlı kent: yapı adaları ve avlulu evler ----
@@ -241,10 +248,11 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
         for (let c = 0; c < 2; c++) { const r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R(), r6 = R(), r7 = R(), r8 = R(), r9 = R(), r10 = R(); if (birles && c === 1) continue;
           const pu0 = birles || c === 0 ? ub : ub + bol, pu1 = birles || c === 1 ? ub + g.bu : ub + bol, cu = (pu0 + pu1) / 2, cv = v0 + dv / 2, hu = (pu1 - pu0) / 2 - 0.3, hv = dv / 2 - 0.3, x = cu * ca - cv * sa, z = cu * sa + cv * ca;
           if (!icinde(b.poly, x, z) || onceki.some((o) => icinde(o, x, z))) continue;
-          const uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r1 - 0.5) * 0.3, 0, 1); if (r2 > clamp((b.sik + 0.32 - 0.45 * uz) * adaK, 0.08, 0.97)) continue;
-          const [d, o] = omurYil(b, uz), renk = 0.86 + r3 * 0.24, t = Math.min(lerp(5.6, 7.4, r4), hu * 0.62, hv * 0.62), h0 = lerp(tip.h[0], tip.h[1], r5); let hs = 0;
+          const uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r1 - 0.5) * 0.3, 0, 1); if (r2 > clamp((b.sik + 0.32 - (b.dus ?? 0.45) * uz) * adaK, 0.08, 0.97)) continue;
+          let [d, o] = omurYil(b, uz); d = karaYil(b, x, z, 9, d); if (d === null || sacakta(x, z)) continue; parsel++;
+          const renk = 0.86 + r3 * 0.24, t = Math.min(lerp(5.6, 7.4, r4), hu * 0.62, hv * 0.62), h0 = lerp(tip.h[0], tip.h[1], r5); let hs = 0;
           const hh = () => h0 + (hash2(i * 31 + k * 7 + c, j * 17 + hs++) - 0.5) * 1.7 + (hash2(i + k * 13 + c * 5, j * 3 + hs) < 0.18 ? 2.6 : 0);
-          const W = (uc, vc, lu, lv) => { const wx = uc * ca - vc * sa, wz = uc * sa + vc * ca, uzun = lu >= lv, w = uzun ? lu : lv, dd = uzun ? lv : lu; if (w < 3 || dd < 3 || !uygun(b, wx, wz, Math.min(w / 2, dd / 2 + 3))) return; kanat(L, wx, wz, uzun ? a : a + Math.PI / 2, w, dd, hh(), d, o, renk * (0.96 + 0.08 * hash2(hs, i + j))); };
+          const W = (uc, vc, lu, lv) => { const wx = uc * ca - vc * sa, wz = uc * sa + vc * ca, uzun = lu >= lv, w = uzun ? lu : lv, dd = uzun ? lv : lu; if (w < 3 || dd < 3 || !uygun(b, wx, wz, Math.min(w / 2, dd / 2 + 3), null, d)) return; kanat(L, wx, wz, uzun ? a : a + Math.PI / 2, w, dd, hh(), d, o, renk * (0.96 + 0.08 * hash2(hs, i + j))); };
           const K = () => W(cu, cv - hv + t / 2, 2 * hu, t), G = () => W(cu, cv + hv - t / 2, 2 * hu, t), Bt = (v0k = t, v1k = t) => W(cu - hu + t / 2, cv + (v0k - v1k) / 2, t, 2 * hv - v0k - v1k), Dg = (v0k = t, v1k = t) => W(cu + hu - t / 2, cv + (v0k - v1k) / 2, t, 2 * hv - v0k - v1k);
           if (birles || r6 < 0.42) { K(); G(); Bt(); Dg(); }                                         // dört kanatlı avlulu ev (peristil)
           else if (r6 < 0.62) { const yok = (r7 * 4) | 0; if (yok !== 0) K(); if (yok !== 1) G(); if (yok !== 2) Bt(yok === 0 ? 0 : t, yok === 1 ? 0 : t); if (yok !== 3) Dg(yok === 0 ? 0 : t, yok === 1 ? 0 : t); }   // U biçimli
@@ -268,18 +276,18 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
       if (!icinde(b.poly, x, z)) continue; const [ds, ys] = yakin(x, z), kume = vnoise(x + bi * 517, z - bi * 211, 70);
       if (ds < 3.4 || r1 > (ds < 24 ? 0.5 + 0.5 * kume : 0.03 + 0.3 * kume * kume)) continue;                 // sokak boş kalır; evler sokağa yakın kümelenir
       const w = lerp(tip.w[0], tip.w[1], r2) * 1.06, dd = w * (0.58 + r3 * 0.36), h = lerp(tip.h[0], tip.h[1], r4), r = 0.4 * Math.hypot(w, dd) + 0.6;
-      if (cakis(x, z, r) || !uygun(b, x, z, r * 0.75, onceki)) continue;
+      if (cakis(x, z, r) || (b.dok && sacakta(x, z))) continue; const kd = b.dok ? karaYil(b, x, z, r, b.t[0]) : b.t[0]; if (kd === null || !uygun(b, x, z, r * 0.75, onceki, kd)) continue; parsel++;
       const gx = Yb(x + 6, z) - Yb(x - 6, z), gz = Yb(x, z + 6) - Yb(x, z - 6);
       let yon = (ds < 26 ? ys : Math.hypot(gx, gz) > 1.1 ? Math.atan2(gz, gx) + Math.PI / 2 : vnoise(x - bi * 97, z + bi * 311, 110) * 6.283) + (r5 - 0.5) * 0.5 + (r6 < 0.22 ? Math.PI / 2 : 0);
-      const cy = Math.cos(yon), sy = Math.sin(yon), uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r7 - 0.5) * 0.3, 0, 1), [d, o] = omurYil(b, uz), renk = 0.86 + r8 * 0.24, ev = { x, z, r };
+      const cy = Math.cos(yon), sy = Math.sin(yon), uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r7 - 0.5) * 0.3, 0, 1), [d1, o] = omurYil(b, uz), d = Math.max(d1, kd), renk = 0.86 + r8 * 0.24, ev = { x, z, r };
       kanat(L, x, z, yon, w, dd, h, d, o, renk); koy(ev); n++;
       if (r9 < 0.4) { const aw = w * (0.42 + r10 * 0.2), ad = dd * (0.6 + r11 * 0.35), lu = ((r10 < 0.5 ? -1 : 1) * (w - aw)) / 2, lv = ((r11 < 0.5 ? -1 : 1) * (dd + ad) * 0.48), ax = x + lu * cy - lv * sy, az = z + lu * sy + lv * cy, ar = 0.4 * Math.hypot(aw, ad);       // ek kanat (L biçimi)
-        if (!cakis(ax, az, ar, ev) && uygun(b, ax, az, ar * 0.75, onceki)) { const uzun = aw >= ad; kanat(L, ax, az, uzun ? yon : yon + Math.PI / 2, uzun ? aw : ad, uzun ? ad : aw, h * (0.7 + 0.2 * r5), d, o, renk * 0.97); koy({ x: ax, z: az, r: ar }); } }
+        if (!cakis(ax, az, ar, ev) && uygun(b, ax, az, ar * 0.75, onceki, d)) { const uzun = aw >= ad; kanat(L, ax, az, uzun ? yon : yon + Math.PI / 2, uzun ? aw : ad, uzun ? ad : aw, h * (0.7 + 0.2 * r5), d, o, renk * 0.97); koy({ x: ax, z: az, r: ar }); } }
       if (R() < 0.32) { const w2 = w * (0.75 + R() * 0.4), d2 = dd * (0.8 + R() * 0.3), yn = (R() < 0.5 ? -1 : 1), kay = (R() - 0.5) * 2.4, bx = x + yn * ((w + w2) / 2) * cy - kay * sy, bz = z + yn * ((w + w2) / 2) * sy + kay * cy, br = 0.4 * Math.hypot(w2, d2) + 0.4;   // bitişik komşu
-        if (icinde(b.poly, bx, bz) && !cakis(bx, bz, br * 0.9, ev) && uygun(b, bx, bz, br * 0.75, onceki)) { kanat(L, bx, bz, yon + (R() - 0.5) * 0.14, w2, d2, lerp(tip.h[0], tip.h[1], R()), d, o, 0.86 + R() * 0.24); koy({ x: bx, z: bz, r: br }); n++; } } } };
+        if (icinde(b.poly, bx, bz) && !cakis(bx, bz, br * 0.9, ev) && uygun(b, bx, bz, br * 0.75, onceki, d)) { parsel++; kanat(L, bx, bz, yon + (R() - 0.5) * 0.14, w2, d2, lerp(tip.h[0], tip.h[1], R()), d, o, 0.86 + R() * 0.24); koy({ x: bx, z: bz, r: br }); n++; } } } };
 
   BOLGE.forEach((b, bi) => { const L = (evler[b.tip] ||= { list: [] }).list, onceki = BOLGE.slice(0, bi).filter((o) => Math.min(o.t[3], b.t[3]) - Math.max(o.t[0], b.t[0]) > 50).map((o) => o.poly);
-    (b.tip === 'roma' ? planli : organik)(b, bi, L, onceki); });
+    (b.tip === 'roma' && !b.dok ? planli : organik)(b, bi, L, onceki); });
   for (const [tn, E] of Object.entries(evler)) { const t = EVTIP[tn], k = makeKit(F0), cW = k.K(...t.duvar), cR = k.K(...t.cati);
     k.box(-0.5, 0.5, 0, 1, -0.5, 0.5, cW, 'bt'); if (t.duz) { k.box(-0.54, 0.54, 1, 1.07, -0.54, 0.54, cR, 'b'); } else { k.quad([-0.56, 1, -0.56], [0.56, 1, -0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, -1]); k.quad([-0.56, 1, 0.56], [0.56, 1, 0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, 1]); k.tri([-0.5, 1, -0.5], [-0.5, 1, 0.5], [-0.5, 1.3, 0], cW, [-1, 0, 0]); k.tri([0.5, 1, -0.5], [0.5, 1, 0.5], [0.5, 1.3, 0], cW, [1, 0, 0]); }
     E.mesh = new THREE.InstancedMesh(k.geometry(THREE), G.ev(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), tn, EVG[tn]), E.list.length); E.mesh.castShadow = E.mesh.receiveShadow = true; E.mesh.frustumCulled = false; for (let i = 0; i < E.list.length; i++) E.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); E.mesh.count = 0; scene.add(E.mesh); E.list.sort((p, q2) => p.d - q2.d); } }
@@ -415,7 +423,9 @@ renderer.domElement.addEventListener('pointerup', (e) => { if (!bas || Math.hypo
 const Yw = S.yuru, tus = {}, joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; tus[e.code] = true; if (Yw.on) M.__dirty = true; if (e.code === 'ArrowRight' && !Yw.on) donemeGit(S.donem + 1); if (e.code === 'ArrowLeft' && !Yw.on) donemeGit(S.capa ? S.donem - 1 : S.donem); if (e.code === 'Escape' && Yw.on) yuruKapat(); });
 addEventListener('keyup', (e) => { tus[e.code] = false; });
-function yuruAc() { const t = controls.target; Yw.on = true; Yw.x = clamp(t.x, X0 + 50, X1 - 50); Yw.z = clamp(t.z, Z0 + 50, Z1 - 50); Yw.yaw = Math.atan2(t.x - camera.position.x, -(t.z - camera.position.z)); Yw.pitch = -0.04; controls.enabled = false; camera.near = 0.5; camera.far = 40000; camera.fov = 62; camera.updateProjectionMatrix(); document.body.classList.add('yuru'); yapilariGuncelle(); shadowSoon(10); M.__dirty = true; }
+function yuruAc() { const t = controls.target; Yw.on = true; Yw.x = clamp(t.x, X0 + 50, X1 - 50); Yw.z = clamp(t.z, Z0 + 50, Z1 - 50);
+  evIzKur(); for (let q = 0, x0 = Yw.x, z0 = Yw.z; q < 400 && evIcinde(Yw.x, Yw.z, 1.5); q++) { const ro = 1.6 * Math.sqrt(q + 1); Yw.x = x0 + ro * Math.cos(q * 2.4); Yw.z = z0 + ro * Math.sin(q * 2.4); }   // evin içinde başlamasın: en yakın açık yere
+  Yw.yaw = Math.atan2(t.x - camera.position.x, -(t.z - camera.position.z)); Yw.pitch = -0.04; controls.enabled = false; camera.near = 0.5; camera.far = 40000; camera.fov = 62; camera.updateProjectionMatrix(); document.body.classList.add('yuru'); yapilariGuncelle(); shadowSoon(10); M.__dirty = true; }
 function yuruKapat() { Yw.on = false; controls.enabled = true; camera.near = 15; camera.far = 60000; camera.fov = 38; camera.updateProjectionMatrix(); const y = Math.max(0, Yc(Yw.x, Yw.z)); controls.target.set(Yw.x + Math.sin(Yw.yaw) * 60, y, Yw.z - Math.cos(Yw.yaw) * 60); camera.position.set(Yw.x - Math.sin(Yw.yaw) * 260, y + 260, Yw.z + Math.cos(Yw.yaw) * 260); document.body.classList.remove('yuru'); yapilariGuncelle(); shadowSoon(10); M.__dirty = true; }
 $('b-yuru').onclick = () => (Yw.on ? yuruKapat() : yuruAc()); $('b-cik').onclick = yuruKapat;
 { const j = $('joy'), kn = $('joy-k'); const set = (e) => { const r = j.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), L = Math.max(1, Math.hypot(dx, dy)); joy.x = dx / L; joy.y = dy / L; kn.style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; M.__dirty = true; };

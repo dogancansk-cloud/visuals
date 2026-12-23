@@ -2,7 +2,7 @@
 // çoğu OpenStreetMap'teki kalıntı izlerinden (efes-src/ham/obb.json); açılar derece (u ekseninin x ile açısı).
 // Ömür satırı: [yıl, durum, ayar]. Durum: 'i' inşa ediliyor (bir sonraki satıra kadar yükselir), 't' tam, 'h' hasarlı, 'r' harabe,
 // 'z' yalnız temel izi, 'g' toprak altında, 'y' yok. ayar.l: ayakta kalan oran; ayar.p: parça parça oran (cephe, govde, cavea, sahne …).
-import { RENK as R } from './yapi.js?v=6';
+import { RENK as R } from './yapi.js?v=7';
 
 // Roma kentindeki bir yapının sık görülen ömrü: yapım → 262 depremi/Got baskını → onarım → 7. yy'da terk → gömülme → kazı
 const omur = (y0, y1, o = {}) => {
@@ -75,6 +75,15 @@ export const yapilar = (D) => [
   { id: 'macellum', g: 'macellum', x: 1640, z: -203, a: 15.8, kur: 'avlu', p: { L: 56, W: 52, d: 5, h: 5 }, yas: omur(200, 215, { d262: false, terk: 500, kazi: 1985, bl: 0.08 }), H: 7 },
   { id: 'odeon', g: 'odeon', x: 1746.7, z: 908.4, a: 105, kur: 'tiyatro', p: { r0: 4.5, r1: 23, H: 10, sira: 8, kat: 2, aci: 90, sahneW: 30, sahneD: 4, sahneH: 9, odeon: true }, yas: omur(140, 150, { d262: false, terk: 620, gorunur: 1, bl: 0.8, bp: { sahne: 0.2, cati: 0 }, rl: 0.6 }), H: 18, kes: 'tiyatro' },
   { id: 'agora_hamam', g: 'agora_hamam', x: 1825, z: 962, a: 13.6, kur: 'hamam', p: { L: 70, W: 42, pal: 0, h: 13, salon: 2 }, yas: omur(60, 100, { kazi: 1930, gorunur: 1, bl: 0.25 }), H: 13 },
+  // Koressos Kapısı: stadyum ile Vedius Gymnasionu'nun doğusundaki teras arasında (ÖAW, 2024'ten beri kazılıyor). Ölçüsü ve yapım tarihi yayımlanmadı: temsilî
+  { id: 'koressos_kapi', g: 'koressos_kapi', x: 1925, z: -190, a: 105, kur: 'kapi', p: { W: 16, H: 8, D: 4, n: 3, tas: R.kirec }, yas: [[60, 'i'], [75, 't'], [262, 'h', { l: 0.9 }], [640, 'r', { l: 0.3 }], [1100, 'g'], [2024, 'z']], H: 10 },
+  // Panayırdağ Yuvarlak Yapısı (Groh: 820 numaralı ada, 75 m kotu, kare kaide 7,8 m) ve Bülbüldağ yuvarlak mezarı (528 numaralı ada, 96 m, kaide 11 × 12 m, çap 9,7 m)
+  { id: 'rundbau', g: 'rundbau', x: 1644, z: 693, a: 15, kur: 'anit', p: { tip: 'rundbau', r: 3.9, rg: 3.3, H: 10 }, yas: omur(-60, -40, { d262: false, kazi: 1900, bl: 0.25 }), H: 12 },
+  { id: 'rundgrab', g: 'rundbau', x: 1207, z: 888, a: 15, kur: 'anit', p: { tip: 'rundbau', r: 5.8, rg: 4.85, H: 11 }, yas: omur(-60, -40, { d262: false, kazi: 1957, bl: 0.12 }), H: 13 },
+  // Liman ticaret bölgesi (Emporion): 62 ve 121 m'lik depolar yayından (Groh s. 98), tam yerleri temsilî. Kuzeyde banliyö villası (Groh s. 99, tarihi kesin değil)
+  { id: 'liman_depo2', g: 'banliyo', x: 865, z: -118, a: 33, kur: 'basit', p: { tip: 'depo', L: 121, W: 16, h: 7, tas: R.kirec }, yas: omur(100, 140, { terk: 600, kazi: 3000 }), H: 10 },
+  { id: 'liman_depo3', g: 'banliyo', x: 700, z: -205, a: 21, kur: 'basit', p: { tip: 'depo', L: 62, W: 14, h: 6.5, tas: R.kirec }, yas: omur(100, 140, { terk: 600, kazi: 3000 }), H: 9 },
+  { id: 'banliyo_villa', g: 'banliyo', x: 560, z: -400, a: 12, kur: 'evblok', p: { L: 64, W: 46, kat: 1, sira: 2, egim: 0 }, yas: omur(120, 150, { terk: 500, kazi: 3000 }), H: 9 },
   { id: 'dogu_gym', g: 'dogu_gym', x: 2220, z: 1065, a: 100.7, kur: 'hamam', p: { L: 142, W: 108, pal: 0.4, h: 17, salon: 3 }, yas: omur(150, 180, { h262: 0.9, gorunur: 1, bl: 0.2 }), duz: [150, 115], H: 17 },
   { id: 'luka', g: 'luka', x: 1876, z: 1144, a: 0, kur: 'anit', p: { tip: 'yuvarlak', r: 8, H: 11 }, yas: omur(100, 140, { d262: false, kazi: 1908, bl: 0.2 }), H: 12 },
   { id: 'liman_kapi_g', g: 'liman', x: 962, z: 253, a: 15, kur: 'kapi', p: { W: 20, H: 9, D: 3, n: 3 }, yas: omur(190, 210, { d262: false, terk: 900, kazi: 1898, bl: 0.2 }), H: 12 },
@@ -139,12 +148,21 @@ export const BOLGE = [
   { id: 'smyrna', poly: [[1330, 515], [1490, 560], [1480, 690], [1385, 705], [1320, 620]], a: 14, tip: 'ege', sik: 0.6, t: [-760, -700, -570, -540], oz: [1400, 610] },
   { id: 'ayasuluk_demir', poly: [[3690, -1000], [3850, -1000], [3880, -780], [3810, -720], [3680, -760]], a: 5, tip: 'kerpic', sik: 0.4, t: [-1050, -900, -600, -540], oz: [3770, -850] },
   { id: 'kroisos', poly: [[3180, -430], [3560, -560], [3640, -250], [3480, -60], [3200, -130]], a: 15.8, tip: 'ege', sik: 0.45, t: [-560, -520, -300, -270], oz: [3420, -330] },
-  { id: 'hel_cekirdek', poly: [[1300, 440], [1500, 470], [1600, 560], [1700, 800], [1800, 1010], [1620, 1060], [1450, 900], [1300, 700]], a: 15, tip: 'roma', sik: 0.7, t: [-290, -240, 600, 640], oz: [1480, 640] },
-  { id: 'ust_kent', poly: [[1620, 1060], [1800, 1010], [2000, 1000], [2260, 1110], [2230, 1290], [1950, 1330], [1680, 1250], [1500, 1100], [1450, 900]], a: 15, tip: 'roma', sik: 0.62, t: [-260, 60, 400, 640], oz: [1700, 1000] },
-  { id: 'pion_yamac', poly: [[1600, 540], [1760, 520], [1880, 280], [1960, 0], [1950, -90], [1760, -70], [1640, 120], [1570, 380]], a: 15, tip: 'roma', sik: 0.6, t: [-250, 80, 500, 1150], oz: [1640, 300] },
-  { id: 'bulbul_yamac', poly: [[760, 420], [1000, 480], [1230, 660], [1300, 700], [1450, 900], [1500, 1100], [1380, 1130], [1100, 880], [860, 640], [700, 520]], a: 15, tip: 'roma', sik: 0.6, t: [-200, 100, 450, 640], oz: [1250, 760] },
-  { id: 'asagi_kent', poly: [[960, 340], [1460, 440], [1530, 160], [1660, -190], [1700, -370], [1250, -380], [1150, -120], [1000, -40], [930, 120]], a: 15, tip: 'roma', sik: 0.55, t: [-150, 120, 900, 1320], oz: [1300, 200], izg: { bv: 136, v0: 8 } },
-  { id: 'koressos_roma', poly: [[1700, -380], [2080, -340], [2200, -200], [2060, -60], [1980, -90], [1990, -300], [1720, -380]], a: 15, tip: 'roma', sik: 0.45, t: [-100, 150, 420, 640], oz: [1950, -300], izg: { bv: 136, v0: 8 } },
+  // Roma kenti. Ölçü (Groh 2006): ızgarada ≈ 300 yapı adası, 200-250'si konut ve iş yeri, ada başına 10 parsel → ≈ 2000-2500 parsel; ızgaralı alan ≈ 185 ha
+  // (konut 108, liman ticaret bölgesi 34, kamu 43). dus: merkezden uzaklaştıkça seyrelme, ymax: bu kotun (m) üstüne ev konmaz.
+  { id: 'hel_cekirdek', poly: [[1300, 440], [1500, 470], [1600, 560], [1700, 800], [1800, 1010], [1620, 1060], [1450, 900], [1300, 700]], a: 15, tip: 'roma', sik: 0.85, dus: 0.2, t: [-290, -90, 600, 640], oz: [1480, 640] },
+  { id: 'ust_kent', poly: [[1620, 1060], [1800, 1010], [2000, 1000], [2260, 1110], [2230, 1290], [1950, 1330], [1680, 1250], [1500, 1100], [1450, 900]], a: 15, tip: 'roma', sik: 0.85, dus: 0.3, t: [-260, 60, 400, 640], oz: [1700, 1000] },
+  { id: 'pion_yamac', poly: [[1600, 540], [1760, 520], [1900, 300], [1975, 40], [1960, -90], [1760, -70], [1640, 120], [1570, 380]], a: 15, tip: 'roma', sik: 0.85, dus: 0.25, ymax: 88, t: [-250, 80, 500, 1150], oz: [1640, 300] },          // evler 86 m kotuna dek (Groh s. 90)
+  { id: 'pion_guney', poly: [[1690, 780], [1760, 740], [1880, 800], [2000, 830], [2180, 850], [2320, 930], [2260, 1110], [2000, 1000], [1800, 1010]], a: 15, tip: 'roma', sik: 0.75, dus: 0.35, ymax: 90, t: [-150, 90, 255, 620], oz: [1900, 960] },   // Panayırdağ'ın güney yamacı (708-710 numaralı adalar)
+  { id: 'guney_ust', poly: [[1500, 1100], [1680, 1250], [1950, 1330], [2230, 1290], [2260, 1200], [2380, 1290], [2400, 1430], [2360, 1560], [2260, 1640], [2050, 1555], [1950, 1650], [1800, 1610], [1650, 1500], [1560, 1330]], a: 15, tip: 'roma', sik: 0.62, dus: 0.42, ymax: 100, t: [-120, 100, 250, 570], oz: [1850, 1330] },   // yukarı kentin güneyi: 111-115 varlıklı evler, 107-111 ve 206-211 atölyeler
+  { id: 'bati_kent', poly: [[560, 405], [760, 375], [965, 335], [1300, 410], [1300, 700], [1190, 690], [1060, 640], [900, 600], [700, 520]], a: 15, tip: 'roma', sik: 0.85, dus: 0.3, ymax: 54, t: [-180, 110, 262, 660], oz: [1250, 560] },          // Bülbüldağ'ın kuzey eteği: yapılaşma sınırı 48-54 m (Groh s. 99)
+  { id: 'bulbul_yamac', poly: [[1190, 690], [1300, 700], [1450, 900], [1500, 1100], [1560, 1330], [1480, 1300], [1380, 1130], [1100, 880], [1000, 640]], a: 15, tip: 'roma', sik: 0.8, dus: 0.35, ymax: 96, t: [-200, 100, 450, 640], oz: [1330, 760] },
+  { id: 'asagi_kent', poly: [[960, 340], [1460, 440], [1530, 160], [1660, -190], [1700, -480], [1190, -480], [1080, -210], [985, -60], [925, 120]], a: 15, tip: 'roma', sik: 0.9, dus: 0.15, t: [-60, 125, 900, 1320], oz: [1300, 200], izg: { bv: 136, v0: 8 } },
+  { id: 'koressos_roma', poly: [[1690, -480], [2110, -480], [2300, -330], [2280, -140], [2060, -60], [1975, -90], [1690, -190]], a: 15, tip: 'roma', sik: 0.75, dus: 0.35, ymax: 70, t: [40, 150, 262, 660], oz: [1950, -300], izg: { bv: 136, v0: 8 } },          // 2. yy ortasında yapılaşma buraya ulaşır (Scherrer s. 337)
+  // Surların dışındaki mahalleler (Avusturya Arkeoloji Enstitüsü, kent çevresi araştırması). Varlıkları jeofizik ve yüzey buluntusuyla belgeli, sınırları yaklaşık. dok: düzensiz sokak
+  { id: 'ban_liman', poly: [[255, -300], [420, -245], [600, -222], [760, -158], [880, -78], [985, -60], [1080, -210], [1190, -480], [1180, -590], [760, -620], [420, -580], [260, -460]], a: 15, tip: 'roma', dok: 1, sik: 0.8, t: [20, 150, 255, 590], oz: [900, -260] },
+  { id: 'ban_kanal', poly: [[-560, -690], [-300, -640], [-60, -560], [170, -500], [200, -330], [60, -345], [-180, -440], [-420, -530]], a: 15, tip: 'roma', dok: 1, sik: 0.42, t: [30, 160, 255, 580], oz: [60, -440] },
+  { id: 'ban_magnesia', poly: [[2290, 1215], [2420, 1230], [2620, 1330], [2780, 1470], [2660, 1620], [2480, 1580], [2450, 1420], [2400, 1280]], a: 20, tip: 'roma', dok: 1, sik: 0.5, t: [-60, 130, 255, 580], oz: [2430, 1330] },
   { id: 'ayasuluk_biz', poly: [[3650, -1040], [3690, -1090], [3830, -1080], [3900, -780], [3830, -690], [3700, -700], [3640, -820]], a: 0, tip: 'bizans', sik: 0.55, t: [400, 560, 1450, 1680], oz: [3770, -880] },
   { id: 'ayasuluk_turk', poly: [[3350, -900], [3600, -960], [3640, -680], [3960, -620], [4040, -250], [3720, -140], [3420, -280], [3300, -600]], a: 8, tip: 'turk', sik: 0.5, t: [1305, 1380, 1480, 1690], oz: [3650, -620] },
   { id: 'koy', poly: [[3690, -700], [3960, -660], [3990, -420], [3730, -440]], a: 5, tip: 'turk', sik: 0.3, t: [1690, 1720, 1925, 1965], oz: [3820, -560] },
@@ -159,6 +177,7 @@ const KUZEY = [[3400, -560], [3620, -470], [3811, -400], [3890, -536], [3990, -7
 export const YOL = [
   { id: 'kk0', hat: KUTSAL_K, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kk1', hat: KUTSAL_K, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kk2', hat: KUTSAL_K, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
   { id: 'kg0', hat: KUTSAL_G, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kg1', hat: KUTSAL_G, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kg2', hat: KUTSAL_G, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
+  { id: 'kk3', hat: [[1705, -205], [1800, -211], [1925, -188], [2030, -222], [2140, -330], [2230, -392]], w: 6, y0: 50, y1: 640, tip: 'tas' },      // Koressos Kapısı'ndan geçen yol (yaklaşık)
   { id: 'mg1', hat: MAGNESIA, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'mg2', hat: MAGNESIA, w: 4, y0: 700, y1: 1955, tip: 'toprak' },
   { id: 'kz0', hat: KUZEY, w: 4.5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kz1', hat: KUZEY, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'kz2', hat: KUZEY, w: 4.5, y0: 700, y1: 1955, tip: 'toprak' },
   { id: 'ay1', hat: [[3778, -735], [3700, -760], [3600, -800], [3480, -690], [3400, -560]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },      // Ayasuluk kapısı – Artemision – eski kent
@@ -177,7 +196,7 @@ export const NEKROPOL = [
 ];
 
 // Meydanlar: sıradan ev konmayan açıklıklar
-export const MEYDAN = [[[1392, 628], [1446, 640], [1456, 700], [1408, 712]], [[1452, 372], [1516, 392], [1506, 462], [1446, 448]], [[1566, 872], [1646, 896], [1636, 1006], [1556, 994]], [[1560, 820], [1625, 835], [1620, 880], [1560, 870]], [[930, 200], [1010, 215], [1000, 300], [925, 290]]];
+export const MEYDAN = [[[1880, -222], [1975, -232], [1985, -186], [1890, -158]], [[1392, 628], [1446, 640], [1456, 700], [1408, 712]], [[1452, 372], [1516, 392], [1506, 462], [1446, 448]], [[1566, 872], [1646, 896], [1636, 1006], [1556, 994]], [[1560, 820], [1625, 835], [1620, 880], [1560, 870]], [[930, 200], [1010, 215], [1000, 300], [925, 290]]];
 
 // Tekneler: [x, z, yön°, ilk yıl, son yıl, boy]
 export const TEKNE = [

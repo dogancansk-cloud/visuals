@@ -34,6 +34,15 @@ Mahalleler `yapilar.js` içindeki `BOLGE` listesinde; iki ayrı doku var:
   yer yer ek kanatlı (L) ya da bitişiktir.
 - 22 Aralık sürümünde bütün evler aynı açıda, eşit aralıklı bir kareli düzende duruyordu; Doğancan'ın uyarısıyla 23 Aralık'ta değişti.
 
+### Roma kentinin büyüklüğü (23 Aralık)
+Ölçü Groh 2006: ızgarada ≈ 300 yapı adası, 200-250'si konut ve iş yeri, ada başına 10 parsel → ≈ 2000-2500 parsel; ızgaralı alan ≈ 185 ha (konut 108, liman ticaret 34, kamu 43);
+kent çekirdeğinde ≈ 25.000, dış mahallelerle 30.000-70.000 kişi. Haritada MS 150'de sur içinde / ızgarada 2020 parsel, surların dışında ≈ 1130 ev var.
+- Ada numarası → koordinat: `SF RSS` (R sıra, SS sütun) için `u = 1604 + (23 - SS + 0.5) * 46.8`, `v = 293.5 + (7 - R + 0.5) * 109.7`, sonra 15° döndür. Sınama: 723/724 = Yamaç Ev 1/2;
+  820 (75 m) ve 528 (96 m) kotları araziyle tutuyor. Liman ovasındaki 1800-2400 sıraları bu formüle uymaz.
+- `BOLGE` alanları: `dus` merkezden uzaklaştıkça seyrelme, `ymax` bu kotun üstüne ev konmaz (Panayırdağ 86-90 m, Bülbüldağ'ın kuzey eteği 54 m), `dok: 1` düzensiz sokaklı mahalle.
+- `karaYil`: aşağı kent denizden kazanıldığı için ev, yeri karaya dönmeden kurulmaz. `sacakta`: kentin dış kenarı düz çizgi olmasın diye evler düzensiz biter. `evHat`: yol, sur ve mezarlık şeridine ev konmaz.
+- Surların dışındaki mahalleler (`ban_*`) ÖAW'nin kent çevresi araştırmasından; varlıkları belgeli, sınırları yaklaşık.
+
 ## Çevre (`../efes/src/cevre.js`, 23 Aralık)
 Yıla göre görünen / gizlenen dört şey; `main.js` her yıl değişiminde `cevre.guncelle(yil, kiyiDegisti)` çağırır.
 - **Ağaçlar:** üç kalıp (çam, selvi, yuvarlak taç), yedi tür (çam, selvi, meşe, zeytin, kavak, çınar, meyve). Tepelerde orman ve maki
@@ -93,7 +102,7 @@ Girdi `ham/`, çıktı `../efes/data/`. Çalıştırma: `python3 tools/build_dat
 - Kıyı: 11 yıl dışındaki yıllar ara değer; delta önünün tam biçimi tahmin.
 - `kes: 'y'` ve kaynağı `genel` olan tarihler oturumda tek tek doğrulanmadı.
 - Yürüyüşte merdiven ve podyuma çıkılmaz (1 m'den yüksek her yüzey durdurur).
-- Koressos Kapısı (2024'te kazılmaya başlandı) ve Panayırdağ'daki Meter kaya kutsal alanı modelde yok: yayımlanmış konum bulunamadı.
+- Panayırdağ'daki Meter kaya kutsal alanı modelde yok: yayımlanmış konum bulunamadı. Koressos Kapısı'nın yeri ÖAW sayfasından; ölçüsü ve tarihi yayımlanmadı (temsilî).
 
 ## Önbellek
 Site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır.

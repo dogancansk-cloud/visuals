@@ -226,6 +226,9 @@ KUR.anit = (P, p) => {
     k.prism(pol(r * 1.08), 2.6 + H * 0.42, 2.6 + H * 0.5, c, c); const P8 = pol(r * 1.05), y = 2.6 + H * 0.5; for (let i = 0; i < 8; i++) k.tri([P8[i][0], y, P8[i][1]], [P8[(i + 1) % 8][0], y, P8[(i + 1) % 8][1]], [0, y + H * 0.36, 0], c2, [P8[i][0], 2, P8[i][1]]);
   } else if (tip === 'yuvarlak') { k.cyl(0, 0, r, -5, H * 0.3, c2, 14, c2); k.cyl(0, 0, r * 0.74, H * 0.3, H * 0.78, c, 14); for (let i = 0; i < 12; i++) sutun(k, r * 0.9 * Math.cos((Math.PI * i) / 6), r * 0.9 * Math.sin((Math.PI * i) / 6), H * 0.3, H * 0.48, 0.26, c);
     k.cyl(0, 0, r * 0.98, H * 0.78, H * 0.85, c, 14, c); k.dome(0, 0, r * 0.9, H * 0.85, c2, 12, 3, 0.5);
+  } else if (tip === 'rundbau') { const g = p.rg || r * 0.85, y1 = H * 0.34, y2 = H * 0.76;         // kare kaide üstünde yarım sütunlu yuvarlak gövde
+    k.box(-r, r, -7, y1, -r, r, c2, 'b'); k.box(-r - 0.25, r + 0.25, y1 - 0.35, y1, -r - 0.25, r + 0.25, c, ''); k.cyl(0, 0, g * 0.82, y1, y2, c, 16); for (let i = 0; i < 12; i++) sutun(k, g * 0.86 * Math.cos((Math.PI * i) / 6), g * 0.86 * Math.sin((Math.PI * i) / 6), y1, y2 - y1, 0.24, c);
+    k.cyl(0, 0, g, y2, y2 + 0.8, c, 16, c); k.frustum(0, 0, g * 0.96, y2 + 0.8, g * 0.12, H, c2);
   } else if (tip === 'heroon') { KUR.cesme(P, { W: 2 * r, D: r * 0.9, H: H, kat: 2 });
   } else if (tip === 'memmius') { k.box(-r, r, -5, 1.6, -r, r, c2, 'b'); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.box(a * r * 0.9 - 0.9, a * r * 0.9 + 0.9, 1.6, H * 0.55, b * r * 0.9 - 0.9, b * r * 0.9 + 0.9, c, 'b');
     k.box(-r, r, H * 0.55, H * 0.66, -r, r, c, ''); k.cyl(0, 0, r * 0.62, H * 0.66, H * 0.92, c, 10, c); k.frustum(0, 0, r * 0.6, H * 0.92, 0, H * 1.15, c2);
