@@ -19,7 +19,7 @@ Betikler tek bir çalışma klasöründe çalışır (`dom.py` içindeki `S` yol
 
 9. `v2load.py`, `mosk.py` (`bake.py`'den önce): 13 büyük caminin modeli `../istanbul3d-v2/data/lm` karolarından ayıklanır → `gen/v2mos.npz`; `bake.py` eski sayfadaki karşılıklarını çıkarıp bunları koyar. Listeyi değiştirmek için `mosk.py` içindeki `CORE` / `SEC`.
 
-10. Ayrıntılı yapılar (`bake.py`'den önce, bu sırayla): `ek.py` (eski sayfanın penceresiz medrese ve hanları → `yapi/ek.json`; girdisi, ek yapılar çıkarılmadan üretilmiş `gen/mon_kalan_eksiz.npz`), `kapilar.py` (sur kapıları, kara suru ve Yedikule çevresinin düzeltilmesi → `yapi/kapi.json`, `gen/surfix.json`), `yapi/run.py` (ana haritanın `istanbul3d-v2/src` kurucularını tarayıcıda 1786 arazisi üstünde çalıştırıp geometriyi alır; `yapi/yedikule.js` ve `yapi/kapi.js` buraya özgü), `yap.py` (1786'da olanları seçer → `gen/yapi_sel.pkl`).
+10. Ayrıntılı yapılar (`bake.py`'den önce, bu sırayla): `ek.py` (eski sayfanın penceresiz medrese ve hanları → `yapi/ek.json`; girdisi, ek yapılar çıkarılmadan üretilmiş `gen/mon_kalan_eksiz.npz`), `kapilar.py` (sur kapıları, kara suru ve Yedikule çevresinin düzeltilmesi → `yapi/kapi.json`, `gen/surfix.json`), `yapi/run.py` (ana haritanın `istanbul3d-v2/src` kurucularını tarayıcıda 1786 arazisi üstünde çalıştırıp geometriyi alır; `yapi/yedikule.js`, `yapi/kapi.js` ve `yapi/hisar.js` buraya özgü; ana haritanın Rumeli Hisarı modeli bugünkü yalıları ve Perili Köşkü de içerdiği için kısaltıldı), `yap.py` (1786'da olanları seçer → `gen/yapi_sel.pkl`).
    `bake.py` bunları koyar, eski karşılıklarını çıkarır; `pencere.py` eski sayfadan kalan kör duvarlara pencere açar; suya ve yapı üstüne düşen evler atılır.
 
 ## Kaynak sınıfı
