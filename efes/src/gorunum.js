@@ -3,7 +3,7 @@
 // Kullanım: const G = gorunumKur({...}); malzeme = G.tas(G.vivid(new THREE.MeshLambertMaterial(...)))
 
 const GURULTU = `
-varying vec3 vWp;
+varying vec3 vWp, vRc;
 float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float en(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1.0, 0.0)), f.x), mix(eh(i + vec2(0.0, 1.0)), eh(i + vec2(1.0, 1.0)), f.x), f.y); }
 float ef(vec2 p){ return en(p) * 0.5 + en(p * 2.03 + 7.1) * 0.3 + en(p * 4.01 + 3.7) * 0.2; }
@@ -13,10 +13,10 @@ vec2 levha(vec2 p, float en_, float boy){ float r = floor(p.y / en_), fy = fract
 float cakil(vec2 p, float px){ float f = 1.0 - smoothstep(0.012, 0.07, px); if (f <= 0.0) return 1.0; vec2 h = (p + 0.12 * vec2(en(p * 7.0), en(p * 7.0 + 5.0))) * 4.3, i = floor(h), o = vec2(eh(i), eh(i + 17.0)) * 0.6 + 0.2; float d = length(fract(h) - o), r = 0.04 + 0.11 * eh(i + 5.0), c = step(0.62, eh(i + 31.0)); float tas = c * (1.0 - smoothstep(r * 0.7, r, d)), golge = c * (1.0 - smoothstep(r, r * 1.7, length(fract(h) - o - vec2(0.05, -0.04)))); return 1.0 + f * ((en(p * 14.0) - 0.5) * 0.22 + (en(p * 5.0) - 0.5) * 0.14 - golge * 0.13 * (1.0 - tas) + tas * (0.2 * eh(i + 2.0) - 0.02)); }
 //GURULTU_SON
 `;
-const WP_V = ['#include <common>', '#include <common>\nvarying vec3 vWp;'], WP_P = ['#include <project_vertex>', '#include <project_vertex>\n{ vec4 wq_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq_ = instanceMatrix * wq_;\n#endif\n vWp = (modelMatrix * wq_).xyz; }'];
+const WP_V = ['#include <common>', '#include <common>\nvarying vec3 vWp, vRc;'], WP_P = ['#include <project_vertex>', '#include <project_vertex>\n{ vec4 wq_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq_ = instanceMatrix * wq_;\n#endif\n vWp = (modelMatrix * wq_).xyz; vRc = vWp - cameraPosition; }'];
 
 export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
-  const U = { yil: { value: 0 }, pay: { value: 0.001 }, saat: { value: 0 }, t: { value: 0 }, gok: { value: new THREE.Color('#9fd0f0') }, gunes: { value: SUN.clone() } };
+  const U = { yakin: { value: new THREE.Vector3(0, 0, 0) }, yil: { value: 0 }, pay: { value: 0.001 }, saat: { value: 0 }, t: { value: 0 }, gok: { value: new THREE.Color('#9fd0f0') }, gunes: { value: SUN.clone() } };
   // yama zinciri: her yamanın kendi önbellek anahtarı olur (yoksa three.js aynı programı paylaştırır)
   const yama = (m, anahtar, f) => { const once = m.onBeforeCompile, ok = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); f(sh); }; m.customProgramCacheKey = () => ok + '|' + anahtar; return m; };
   const dunya = (sh) => { sh.vertexShader = sh.vertexShader.replace(...WP_V).replace(...WP_P); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GURULTU); };
@@ -53,16 +53,23 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += suEk;\n#include <opaque_fragment>'); });
 
   // ---- taş yapılar: örgü sıraları ve derzler, kiremit çatı, yüzeyde hafif lekelenme ----
-  const TAS = (modern) => `{ vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp))); float ay = abs(N.y), px = length(fwidth(vWp));
+  const TAS = (modern, isr = false) => `{ ${isr ? 'float is = floor(vIs + 0.5);' : 'float is = 0.0;'} vec3 N = normalize(cross(dFdx(vRc), dFdy(vRc))); float ay = abs(N.y), px = length(fwidth(vRc));
       if (px < 3.0) diffuseColor.rgb *= 0.9 + 0.2 * ef(vWp.xz * 0.3 + vWp.y * 0.17);
-      bool kiremit = diffuseColor.r > diffuseColor.g * 1.2 && diffuseColor.r > diffuseColor.b * 1.45;
-      vec2 t = normalize(vec2(-N.z, N.x) + vec2(1e-5, 0.0)); float u = dot(vWp.xz, t);
-      if (kiremit && ay > 0.1 && ay < 0.985) { float s = vWp.y / max(0.18, sqrt(1.0 - ay * ay)), f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), kaba = abs(fract(u / 1.38) - 0.5) * 2.0;
+      bool kiremit = is < 0.5 && diffuseColor.r > diffuseColor.g * 1.2 && diffuseColor.r > diffuseColor.b * 1.45, tugla = is > 1.5 && is < 2.5; if (kiremit && ay < 0.4) { kiremit = false; tugla = true; }
+      vec2 t = normalize(vec2(-N.z, N.x) + vec2(1e-5, 0.0)); float u = dot(vWp.xz - floor(vWp.xz / 48.0) * 48.0, t);
+      if (is > 0.5 && is < 1.5) { float f = 1.0 - smoothstep(0.006, 0.06, px); if (f > 0.0) { vec2 q = ay < 0.6 ? vec2(u, vWp.y) : vWp.xz; float d = en(q * 1.7 + 0.8 * en(q * 4.0)); diffuseColor.rgb *= mix(1.0, (1.0 - 0.13 * smoothstep(0.42, 0.5, d) * (1.0 - smoothstep(0.5, 0.58, d))) * (0.94 + 0.12 * en(q * 9.0)), f); } }      // damarlı düz mermer
+      else if (is > 4.5) { }
+      else if (is > 3.5) { float f = 1.0 - smoothstep(0.01, 0.1, px); diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * en(vec2(u * 14.0 + vWp.x * 3.0, vWp.y * 1.6)), f); }
+      else if (is > 2.5 && ay < 0.75) { vec2 q = vec2(u, vWp.y) * vec2(2.1, 2.9), i = floor(q), o; float d1 = 9.0, d2 = 9.0, id = 0.0, f = 1.0 - smoothstep(0.03, 0.22, px); if (f > 0.0) { for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { o = i + vec2(float(a), float(b)); float w = length(q - o - vec2(eh(o), eh(o + 41.0)) * 0.8 - 0.1); if (w < d1) { d2 = d1; d1 = w; id = eh(o + 9.0); } else d2 = min(d2, w); }
+        float hrc = 1.0 - smoothstep(0.03, 0.13, d2 - d1), tg = step(0.8, id); vec3 ts = diffuseColor.rgb * (0.72 + 0.5 * id); ts = mix(ts, vec3(0.42, 0.17, 0.1), tg * 0.62); diffuseColor.rgb = mix(diffuseColor.rgb, mix(ts, diffuseColor.rgb * 0.78, hrc), f); } }      // moloz taş, arada tuğla
+      else if (tugla && ay < 0.75) { float v = vWp.y, sr = floor(v / 0.105), fu = fract(u / 0.36 + 0.5 * mod(sr, 2.0)), fv = fract(v / 0.105), f = 1.0 - smoothstep(0.012, 0.06, px), f2 = 1.0 - smoothstep(0.1, 0.9, px), dz = max(1.0 - smoothstep(0.1, 0.26, min(fv, 1.0 - fv)), 1.0 - smoothstep(0.02, 0.06, min(fu, 1.0 - fu)));
+        vec3 tb = diffuseColor.rgb * (0.82 + 0.36 * eh(vec2(floor(u / 0.36 + 0.5 * mod(sr, 2.0)), sr))); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.5, 0.41, 0.31), 0.3), mix(tb, vec3(0.52, 0.44, 0.35), dz * 0.75), f); diffuseColor.rgb *= mix(1.0, (0.84 + 0.3 * en(vec2(u * 0.7, v * 0.5))) * (0.9 + 0.2 * step(0.5, fract(v / 1.26))), f2); }
+      else if (kiremit && ay > 0.1 && ay < 0.985) { float s = vWp.y / max(0.18, sqrt(1.0 - ay * ay)), f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), kaba = abs(fract(u / 1.38) - 0.5) * 2.0;
         float sirt = abs(fract(u / 0.46) - 0.5) * 2.0, sira = fract(s / 0.42);
         if (f1 > 0.0) diffuseColor.rgb *= mix(1.0, (0.74 + 0.38 * (1.0 - sirt * sirt)) * (0.86 + 0.16 * smoothstep(0.0, 0.25, sira)) * (0.9 + 0.2 * eh(floor(vec2(u / 0.46, s / 0.42)))), f1);
         if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(u * 1.7, s * 0.22) + 3.0)), f2 * (1.0 - f1 * 0.7));
         if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(u * 0.33, s * 0.5) + 11.0), f3); }
-      else if (ay < 0.4 && !kiremit) { ${modern ? `float f = 1.0 - smoothstep(0.06, 0.5, px), kat = fract((vWp.y - 0.9) / 3.0), aks = fract(u / 2.9);
+      else if (ay < 0.4) { ${modern ? `float f = 1.0 - smoothstep(0.06, 0.5, px), kat = fract((vWp.y - 0.9) / 3.0), aks = fract(u / 2.9);
         float w = step(0.3, kat) * step(kat, 0.72) * step(0.24, aks) * step(aks, 0.74) * step(0.25, eh(floor(vec2(u / 2.9, (vWp.y - 0.9) / 3.0))));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.07, 0.1), w * f * 0.82);`
     : `float v = vWp.y, sr = floor(v / 0.62), fu = fract(u / 1.3 + 0.5 * mod(sr, 2.0)), fv = fract(v / 0.62), f = 1.0 - smoothstep(0.03, 0.2, px);
@@ -70,7 +77,7 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
         float acik = dot(diffuseColor.rgb, vec3(0.333));
         diffuseColor.rgb *= mix(1.0, (1.0 - derz * mix(0.3, 0.17, smoothstep(0.35, 0.8, acik))) * (0.93 + 0.14 * eh(vec2(floor(u / 1.3 + 0.5 * mod(sr, 2.0)), sr))), f);
         if (px < 1.4) diffuseColor.rgb *= mix(1.0, (0.88 + 0.24 * en(vec2(u * 0.9, v * 0.13))) * (0.95 + 0.1 * en(vec2(u * 0.3, v * 1.2))), (1.0 - smoothstep(0.15, 1.4, px)) * (1.0 - f * 0.5));`} }
-      else if (ay >= 0.985 && !kiremit) { ${modern ? '' : `float f = 1.0 - smoothstep(0.05, 0.42, px); if (f > 0.0) { vec2 lv = levha(vec2(vWp.x * 0.966 + vWp.z * 0.259, -vWp.x * 0.259 + vWp.z * 0.966), 1.05, 1.6); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.34) * (0.87 + 0.22 * lv.y), f); }`} } }`;
+      else if (ay >= 0.985) { ${modern ? '' : `float f = 1.0 - smoothstep(0.05, 0.42, px); if (f > 0.0) { vec2 lv = levha(vec2(vWp.x * 0.966 + vWp.z * 0.259, -vWp.x * 0.259 + vWp.z * 0.966), 1.05, 1.6); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.34) * (0.87 + 0.22 * lv.y), f); }`} } }`;
   const tas = (m) => yama(m, 'tas', (sh) => { dunya(sh); renkten(sh, TAS(false)); });
   const bina = (m) => yama(m, 'bina', (sh) => { dunya(sh); renkten(sh, TAS(true)); });
 
@@ -133,10 +140,12 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
   // ---- zaman geçişi ----
   // tek tek büyüyüp küçülen örnekler (ağaç, mezar): aG = (başlama saati, 1 büyür / 0 küçülür)
   const buyu = (m) => yama(m, 'buyu', (sh) => { sh.uniforms.uSaat = U.saat; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aG; uniform float uSaat;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float g = smoothstep(0.0, 1.0, (uSaat - aG.x) / 0.65); transformed *= max(0.001, aG.y > 0.5 ? g : 1.0 - g); }'); });
+  const gizle = (m) => yama(m, 'gizle', (sh) => { sh.uniforms.uYakin = U.yakin; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uYakin;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ vec2 dy = instanceMatrix[3].xz - uYakin.xy; if (dot(dy, dy) < uYakin.z * uYakin.z) transformed *= 0.0; }\n#endif'); });
   // bugünün evleri: aEv = (yapım yılı, yükseklik)
   const yukselen = (m) => yama(m, 'yukselen', (sh) => { Object.assign(sh.uniforms, { uYil: U.yil, uPay: U.pay }); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aEv; uniform float uYil; uniform float uPay;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float g = clamp((uYil - aEv.x) / uPay, 0.0, 1.0); transformed.y -= (1.0 - g * g * (3.0 - 2.0 * g)) * aEv.y; }'); });
   // anıt: yapılırken alttan yukarı örülür, yıkılırken üstten aşağı dökülür. uKip: 0 tam, 1 yeni / yapılıyor, 2 eski / yapılıyor, 3 yeni / yıkılıyor, 4 eski / yıkılıyor; aT: o noktanın zemini
-  const anit = (m) => { const u = (m.userData.u = { uF: { value: 1 }, uKip: { value: 0 }, uH: { value: 10 } }); return yama(tas(m), 'gecis', (sh) => { Object.assign(sh.uniforms, u);
+  const anit = (m) => { const u = (m.userData.u = { uF: { value: 1 }, uKip: { value: 0 }, uH: { value: 10 } }); const tasI = (q) => yama(q, 'tasI', (sh) => { dunya(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aIs; varying float vIs;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIs = aIs;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vIs;'); renkten(sh, TAS(false, true)); });
+    return yama(tasI(m), 'gecis', (sh) => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT; varying float vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aT;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; uniform float uF; uniform float uKip; uniform float uH;');
     renkten(sh, `if (uKip > 0.5) { float q = clamp((vWp.y - vT) / uH, 0.0, 1.0) * 0.76 + 0.24 * (0.6 * en(vWp.xz * 0.16 + vWp.y * 0.11) + 0.4 * en(vWp.xz * 0.9 + vWp.y * 0.7)), e = uF * 1.04 - 0.02, k = uKip < 2.5 ? e - q : q - (1.0 - e); bool yeni = uKip < 1.5 || (uKip > 2.5 && uKip < 3.5);
@@ -166,5 +175,5 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
     scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), 7000, 34000);
     return { gok, izle: () => gok.position.copy(camera.position) }; };
 
-  return { U, vivid, arazi, su, tas, bina, ev, agac, zemin, gokKur, buyu, yukselen, anit };
+  return { U, vivid, arazi, su, tas, bina, ev, agac, zemin, gokKur, gizle, buyu, yukselen, anit };
 }

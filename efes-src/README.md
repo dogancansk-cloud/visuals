@@ -128,13 +128,23 @@ Girdi `ham/`, çıktı `../efes/data/`. Çalıştırma: `python3 tools/build_dat
   Stock vd. 2013 haritalarına bakılarak elle çizildi; aradaki yıllar tarayıcıda iki maske arasında yumuşak geçişle hesaplanır.
 - Ham verinin indirildiği yer: Mac'te `~/Developer/efes_veri/` (DEM, OSM dökümü, makale PDF'leri). Depoda yalnız işlenmiş hâli var.
 
+## Yakın plan ayrıntısı (24 Aralık 2026)
+Her yapının iki ağı var. Uzakta `yapi.js` içindeki sade `KUR` kalıbı, kameraya yaklaşınca aynı kalıbın ayrıntılı hâli çizilir.
+- `detay.js`: ortak süsleme parçaları (Korinth, İon, Dor, Toskana sütunu, saçaklık, alınlık, heykel, kapı ve pencere çerçevesi, niş). `DT` = 0 uzak, 1 telefon yakın, 2 bilgisayar yakın.
+- `anitlar.js`: `sar(ad, f)` ile `KUR` kalıplarını sarar; `f` `false` dönerse sade hâl kullanılır. Celsus, kapılar, çeşmeler, Hadrianus Tapınağı, Memmius, tiyatro, odeon, tapınaklar, hamamlar, St. Jean, İsa Bey, Neron Salonu, yamaç evler, latrina, Meter.
+- `main.js` `LOD`: açılma ve kapanma uzaklığı, aynı anda en çok kaç yapı, kaç yapı bellekte tutulur. Kare başına bir yapı kurulur; zaman akarken kurulmaz. `?detay=0` hepsini kapatır.
+- Yüzey işareti (`k.mod(n)`, `aIs`): 0 örgü, 1 düz mermer, 2 tuğla, 3 moloz, 4 ahşap/maden, 5 karanlık/kaya. Deseni `gorunum.js` `TAS` çizer.
+- `bitki.js`: yakın ağaçlar (7 tür), ot, gelincik, çalı, taş. Uzaktaki sade ağaç `U.yakin` yarıçapı içinde gizlenir.
+- `pazar.js`: pazar tezgâhları; yer ve yıl listesi `yapilar.js` `PAZAR`. O yıl evin ya da suyun altında kalan tezgâh çizilmez.
+Ölçü kaynakları `veri.js` `KAYNAK` içinde `_yay` ile biten satırlar.
+
 ## Bilinen sınırlar
 - Yükseklikler, cepheler ve sıradan evler şematik; taban ölçüleri ve yerler kalıntılardan.
 - Kıyı: 11 yıl dışındaki yıllar ara değer; delta önünün tam biçimi tahmin.
 - `kes: 'y'` ve kaynağı `genel` olan tarihler oturumda tek tek doğrulanmadı.
 - Yürüyüşte merdiven ve podyuma çıkılmaz (1 m'den yüksek her yüzey durdurur).
-- Panayırdağ'daki Meter kaya kutsal alanı modelde yok: yayımlanmış konum bulunamadı. Koressos Kapısı'nın yeri ÖAW sayfasından; ölçüsü ve tarihi yayımlanmadı (temsilî).
+- Panayırdağ'daki Meter kaya kutsal alanının yeri yaklaşık (Scherrer haritasındaki yazıdan). Koressos Kapısı'nın yeri ÖAW sayfasından; ölçüsü ve tarihi yayımlanmadı (temsilî).
 
 ## Önbellek
 Site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır.
-`yapi.js`, `yapilar.js`, `veri.js`, `cevre.js`, `gorunum.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır. `yapi.js` sayısı `yapilar.js` içindeki import satırında da aynı olmalıdır (yoksa modül iki kez yüklenir).
+`yapi.js`, `anitlar.js`, `detay.js`, `harabe.js`, `kit.js`, `yapilar.js`, `veri.js`, `cevre.js`, `bitki.js`, `pazar.js`, `gorunum.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır. `yapi.js` sayısı `yapilar.js` içindeki import satırında da aynı olmalıdır (yoksa modül iki kez yüklenir). Aynı kural `detay.js` ve `harabe.js` için de geçerli: `grep -n "js?v=" src/*.js` ile hepsini birlikte artır.

@@ -1,9 +1,9 @@
 // Elle modellenen yapılar için ortak geometri yardımcıları. Çerçeve F = {ox, oz, ux, uz, y0}: yerel (u, y, v) → dünya.
 // Renkler K(r,g,b) ile doğrusal uzaya çevrilir; üçgenler tek tek yazılır (düz gölgeleme), yüz yönü n ipucuna göre çevrilir.
 export function makeKit(F) {
-  const pos = [], col = [];
+  const pos = [], col = [], isr = []; let isaret = 0; const mod = (n) => { const o = isaret; isaret = n; return o; };      // isr: yüzey işareti (detay.js: 0 örgü, 1 düz mermer, 2 tuğla, 3 moloz, 4 ahşap / maden, 5 karanlık)
   const lin = (v) => Math.pow(v / 255, 2.2), K = (r, g, b, f = 1) => [lin(r) * f, lin(g) * f, lin(b) * f];
-  const put = (p, k) => { pos.push(F.ox + F.ux * p[0] - F.uz * p[2], F.y0 + p[1], F.oz + F.uz * p[0] + F.ux * p[2]); col.push(k[0], k[1], k[2]); };
+  const put = (p, k) => { pos.push(F.ox + F.ux * p[0] - F.uz * p[2], F.y0 + p[1], F.oz + F.uz * p[0] + F.ux * p[2]); col.push(k[0], k[1], k[2]); isr.push(isaret); };
   const tri = (a, b, c, k, n) => {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = c[0] - a[0], y2 = c[1] - a[1], z2 = c[2] - a[2], nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2;
     if (nx * nx + ny * ny + nz * nz < 1e-10) return;
@@ -170,11 +170,11 @@ export function makeKit(F) {
     }
   };
   const geometry = (THREE) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeBoundingSphere(); return g; };
-  return { pos, col, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
+  return { pos, col, isr, mod, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
 }
 // birden çok çerçevede kurulan parçaları tek geometride birleştirir
 export function mergeKits(THREE, kits) {
-  const n = kits.reduce((s, k) => s + k.pos.length, 0), p = new Float32Array(n), c = new Float32Array(n); let o = 0;
-  for (const k of kits) { p.set(k.pos, o); c.set(k.col, o); o += k.pos.length; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeBoundingSphere(); return g;
+  const n = kits.reduce((s, k) => s + k.pos.length, 0), p = new Float32Array(n), c = new Float32Array(n), q = new Float32Array(n / 3); let o = 0;
+  for (const k of kits) { p.set(k.pos, o); c.set(k.col, o); q.set(k.isr, o / 3); o += k.pos.length; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aIs', new THREE.BufferAttribute(q, 1)); g.computeBoundingSphere(); return g;
 }

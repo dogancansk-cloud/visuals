@@ -28,7 +28,10 @@ export function cevreKur(c) {
   const govde = (k, h, r = 0.045) => { const br = k.K(150, 118, 92), g = [0, 1, 2].map((i) => [r * Math.cos(2.094 * i), r * Math.sin(2.094 * i)]); for (let i = 0; i < 3; i++) { const a = g[i], b = g[(i + 1) % 3]; k.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], br, [a[0] + b[0], 0, a[1] + b[1]]); } };
   const tac = (k, yAlt, yBel, yTepe, dip) => { const a = k.K(255, 255, 255), b = k.K(218, 218, 218), kk = k.K(170, 170, 170), R = halka(0.5, yBel);
     for (let i = 0; i < N; i++) { const p = R[i], q = R[(i + 1) % N], n = [p[0] + q[0], 0.7, p[2] + q[2]]; k.tri(p, q, [0, yTepe, 0], i & 1 ? a : b, n); if (dip) k.tri(p, q, [0, yAlt, 0], kk, [p[0] + q[0], -1.2, p[2] + q[2]]); } };
-  const GEO = { cam: (() => { const k = makeKit(F0); govde(k, 0.3); tac(k, 0.3, 0.27, 1, true); return k.geometry(THREE); })(),
+  // bilgisayarda uzak ağaç: iki halkalı, düzensiz kenarlı taç (telefonda tek halka)
+  const tac2 = (k, yA, r0, y0, r1, y1, yT, s) => { const rr = (i) => 0.82 + 0.36 * (((i * 7 + s) * 0.37) % 1), H = (r, y, o) => Array.from({ length: N }, (_, i) => { const a = (6.283 * (i + o)) / N, q = r * rr(i + s); return [q * Math.cos(a), y + 0.05 * (rr(i * 3 + 1) - 1), q * Math.sin(a)]; }), A = H(r0, y0, 0), B = H(r1, y1, 0.5), c = [255, 226, 240, 212, 246].map((v) => k.K(v, v, v)), kk = k.K(196, 196, 196), T = [0.05, yT, 0.03];
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, p = A[i], q = A[j], u = B[i], w = B[j]; k.tri(p, q, u, c[i % 5], [p[0] + q[0], 0.3, p[2] + q[2]]); k.tri(q, w, u, c[(i + 2) % 5], [u[0] + w[0], 0.4, u[2] + w[2]]); k.tri(u, w, T, c[(i + 3) % 5], [u[0] + w[0], 0.8, u[2] + w[2]]); k.tri(p, q, [0, yA, 0], kk, [p[0] + q[0], -1.2, p[2] + q[2]]); } };
+  const GEO = !PHONE ? { cam: (() => { const k = makeKit(F0); govde(k, 0.34); tac2(k, 0.3, 0.5, 0.36, 0.4, 0.66, 1, 1); return k.geometry(THREE); })(), selvi: (() => { const k = makeKit(F0); tac2(k, 0.02, 0.46, 0.22, 0.42, 0.55, 1, 3); return k.geometry(THREE); })(), top: (() => { const k = makeKit(F0); govde(k, 0.42); tac2(k, 0.32, 0.46, 0.5, 0.42, 0.78, 1, 5); return k.geometry(THREE); })() } : { cam: (() => { const k = makeKit(F0); govde(k, 0.3); tac(k, 0.3, 0.27, 1, true); return k.geometry(THREE); })(),
     selvi: (() => { const k = makeKit(F0); tac(k, 0.02, 0.26, 1, true); return k.geometry(THREE); })(),
     top: (() => { const k = makeKit(F0); govde(k, 0.4); tac(k, 0.3, 0.62, 1, true); return k.geometry(THREE); })() };
   // tür: [kalıp, yükseklik aralığı, genişlik/yükseklik, renk]
@@ -37,7 +40,7 @@ export function cevreKur(c) {
   const R = rnd(4711);
   const agac = (tur, x, z, o = {}) => { const [kalip, h0, h1, en, renk] = TUR[tur], h = lerp(h0, h1, R()) * (o.boy || 1), w = h * en * (0.85 + R() * 0.3), t = 0.86 + R() * 0.28;
     q4.setFromAxisAngle(up, R() * 6.283); m4.compose(v3.set(x, Yb(x, z) - 0.25, z), q4, s3.set(w, h, w));
-    AG[kalip].push({ m: m4.toArray(), c: [lin(renk[0]) * t, lin(renk[1]) * t, lin(renk[2]) * (0.9 + R() * 0.2)], y0: o.y0 ?? -99999, y1: o.y1 ?? 99999, u: o.u ?? R(), s: o.s ?? -1, b: o.b ?? 0, k: o.k ?? 0 }); };
+    AG[kalip].push({ tur, m: m4.toArray(), c: [lin(renk[0]) * t, lin(renk[1]) * t, lin(renk[2]) * (0.9 + R() * 0.2)], y0: o.y0 ?? -99999, y1: o.y1 ?? 99999, u: o.u ?? R(), s: o.s ?? -1, b: o.b ?? 0, k: o.k ?? 0 }); };
   const KAT = PHONE ? 0.52 : 1;
   const odak = (x, z) => { let m = 0; for (const [fx, fz, r0, r1] of [[1500, 500, 1900, 4400], [3700, -800, 1700, 4000], [790, 3710, 900, 2600], [2300, 300, 1500, 3600]]) m = Math.max(m, 1 - sstep(r0, r1, Math.hypot(x - fx, z - fz))); return 0.3 + 0.7 * m; };
 
@@ -76,7 +79,7 @@ export function cevreKur(c) {
     for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = 100 + R() * 130, x = 3392 + Math.cos(a) * r * 1.5, z = -532 + Math.sin(a) * r; if (!bos(x, z, 10)) continue; const ky = kara(x, z, 25); if (ky > 300) continue; agac(R() < 0.45 ? 'selvi' : 'cinar', x, z, { y0: Math.max(-680, ky + 40), y1: 430, u: 0 }); } }
 
   const AM = {}; for (const [ad, L] of Object.entries(AG)) { const n = L.length, mesh = new THREE.InstancedMesh(GEO[ad], agacMat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, n));
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); mesh.geometry.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 2), 2)); mesh.castShadow = !PHONE; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); AM[ad] = { mesh, L }; }
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); mesh.geometry.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 2), 2)); if (c.gizleDerin) mesh.customDepthMaterial = c.gizleDerin; mesh.castShadow = !PHONE; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); AM[ad] = { mesh, L }; }
   // geçiş: görünürlüğü değişen ağaç birden belirmez; 0,65 saniyede büyür ya da küçülür (gorunum.js, G.buyu). Küçülmesi bitenler bir sonraki toplamada listeden çıkar.
   const SURE = 0.65; let sonQ = null, temizle = 0;
   const yazL = (mesh, L, gor, simdi, ani, yazar) => { const M = mesh.instanceMatrix.array, C = mesh.instanceColor.array, A = mesh.geometry.attributes.aG.array; let n = 0, hareket = false;
@@ -105,8 +108,11 @@ export function cevreKur(c) {
   let mYil = 0; const mezarYaz = (m, M, C, n) => { M.set(mYil >= m.r ? m.yik : m.tam, n * 16); C[3 * n] = C[3 * n + 1] = C[3 * n + 2] = m.c * (mYil >= m.r ? 0.9 : 1); };
   function mezarGuncelle(yil, simdi, ani) { mYil = yil; if (yazL(mMesh, MZ, (m) => yil >= m.d && yil < m.o, simdi, ani, mezarYaz)) temizle = simdi + SURE + 0.4; }
 
+  // yakın plan (bitki.js): kamera yürüdükçe yakındaki ağaçlar ayrıntılı kalıba geçer
+  let yk = [1e9, 1e9, 0]; const HEP = Object.values(AM).flatMap((m) => m.L);
+  function yakin(kx, ky, kz, zorla) { if (!c.bitki) return false; const uz = Math.hypot(kx - yk[0], kz - yk[1]), yuk = ky > 420; if (!zorla && uz < (PHONE ? 14 : 22) && yuk === yk[2]) return false; yk = [kx, kz, yuk]; const R = yuk ? 0 : c.bitki.agaclar(HEP, kx, kz); if (yuk) c.bitki.agaclar([], 0, 0); c.U.yakin.value.set(kx, kz, R); return true; }
   function guncelle(yil, kiyiDegisti, simdi = 0, ani = true) { agacGuncelle(yil, false, simdi, ani); mezarGuncelle(yil, simdi, ani); }
   // geçişi bitenleri toplar; hâlâ hareket varsa true döner
   function tik(simdi) { if (!temizle) return false; if (simdi < temizle) return true; temizle = 0; for (const { mesh, L } of Object.values(AM)) yazL(mesh, L, null, simdi, true, agacYaz); yazL(mMesh, MZ, null, simdi, true, mezarYaz); return true; }
-  return { guncelle, tik, sayi: () => ({ agac: Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, v.L.length])), mezar: MZ.length, yol: YOL.length }), agacGorunen: () => Object.values(AM).reduce((s, v) => s + v.mesh.count, 0) };
+  return { yakin, HEP, guncelle, tik, sayi: () => ({ agac: Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, v.L.length])), mezar: MZ.length, yol: YOL.length }), agacGorunen: () => Object.values(AM).reduce((s, v) => s + v.mesh.count, 0) };
 }

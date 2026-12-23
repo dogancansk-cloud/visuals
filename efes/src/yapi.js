@@ -1,7 +1,8 @@
 // Efes yapılarını kuran parametrik kalıplar. Her kalıp `P(etiket, u, v, aci)` ile parça kiti alır (etiket: yıkım düzeyi parça parça
 // verilebilsin diye: 'govde', 'cephe', 'cavea', 'sahne', 'cati' …). Yerel eksen: u = yapının "a" açısı yönü, v = ona dik (sağ el: a = 0 iken u doğu, v güney).
 // Ölçüler metre. Renkler 0–255 sRGB; kit bunları doğrusal uzaya çevirir.
-import { egikKutu } from './harabe.js?v=1';
+import { egikKutu } from './harabe.js?v=2';
+import { DT, kolon, sacaklik, isle, antefiks, kapiCer, pencere, kaideli, koy } from './detay.js?v=1';
 export const RENK = {
   mermer: [238, 232, 218], mermer2: [222, 214, 196], kirec: [216, 202, 172], tas: [196, 184, 160], tasK: [168, 156, 136], moloz: [176, 162, 140],
   kiremit: [193, 115, 88], kiremit2: [178, 108, 85], tugla: [194, 118, 90], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],
@@ -13,9 +14,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- küçük yardımcılar (k: kit) ----------
 const C = (k, c, f = 1) => k.K(c[0], c[1], c[2], f);
-function sutun(k, u, v, y0, h, r, c, seg = 6) { k.cyl(u, v, r, y0, y0 + h, c, seg); }
-function sutunDizi(k, u0, v0, u1, v1, n, y0, h, r, c, bas = null) {
-  for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5, u = lerp(u0, u1, t), v = lerp(v0, v1, t); sutun(k, u, v, y0, h, r, c); if (bas) k.box(u - r * 1.35, u + r * 1.35, y0 + h, y0 + h + r * 0.7, v - r * 1.35, v + r * 1.35, bas, ''); }
+function sutun(k, u, v, y0, h, r, c, seg = 6, duzen = 'kor') { if (DT && h > r * 5) kolon(k, u, v, y0, h, r, c, { duzen }); else { if (k.hb) k.hb.duzen = duzen; k.cyl(u, v, r, y0, y0 + h, c, seg); } }
+// saçaklık: uzakta düz kutu, yakında bantlı arşitrav, friz, diş sırası ve korniş
+const sacak = (k, u0, u1, y0, y1, v0, v1, c, o) => (DT ? sacaklik(k, u0, u1, y0, y1, v0, v1, c, o) : k.box(u0, u1, y0, y1, v0, v1, c, ''));
+function sutunDizi(k, u0, v0, u1, v1, n, y0, h, r, c, bas = null, duzen = 'kor') {
+  for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5, u = lerp(u0, u1, t), v = lerp(v0, v1, t); sutun(k, u, v, y0, h, r, c, 6, duzen); if (bas) k.box(u - r * 1.35, u + r * 1.35, y0 + h, y0 + h + r * 0.7, v - r * 1.35, v + r * 1.35, bas, ''); }
 }
 // beşik çatı; eksen 'u': mahya u boyunca
 function besik(k, u0, u1, v0, v1, y, rise, cR, cF, eksen = 'u', sacak = 0) {
@@ -24,11 +27,13 @@ function besik(k, u0, u1, v0, v1, y, rise, cR, cF, eksen = 'u', sacak = 0) {
     k.quad([a, y, v0 - sacak], [b, y, v0 - sacak], [b, y + rise, vm], [a, y + rise, vm], cR, [0, 1, -1]);
     k.quad([a, y, v1 + sacak], [b, y, v1 + sacak], [b, y + rise, vm], [a, y + rise, vm], cR, [0, 1, 1]);
     k.tri([u0, y, v0], [u0, y, v1], [u0, y + rise, vm], cF, [-1, 0, 0]); k.tri([u1, y, v0], [u1, y, v1], [u1, y + rise, vm], cF, [1, 0, 0]);
+    if (DT && !k.hb) { k.box(a, b, y + rise - 0.12, y + rise + 0.16, vm - 0.17, vm + 0.17, koy(cR, 0.9), 'b'); antefiks(k, [a + 0.1, v0 - sacak + 0.05], [b - 0.1, v0 - sacak + 0.05], y - 0.02, koy(cR, 1.12)); antefiks(k, [a + 0.1, v1 + sacak - 0.05], [b - 0.1, v1 + sacak - 0.05], y - 0.02, koy(cR, 1.12)); }
   } else {
     const um = (u0 + u1) / 2, a = v0 - sacak, b = v1 + sacak;
     k.quad([u0 - sacak, y, a], [u0 - sacak, y, b], [um, y + rise, b], [um, y + rise, a], cR, [-1, 1, 0]);
     k.quad([u1 + sacak, y, a], [u1 + sacak, y, b], [um, y + rise, b], [um, y + rise, a], cR, [1, 1, 0]);
     k.tri([u0, y, v0], [u1, y, v0], [um, y + rise, v0], cF, [0, 0, -1]); k.tri([u0, y, v1], [u1, y, v1], [um, y + rise, v1], cF, [0, 0, 1]);
+    if (DT && !k.hb) k.box(um - 0.17, um + 0.17, y + rise - 0.12, y + rise + 0.16, a, b, koy(cR, 0.9), 'b');
   }
 }
 // tek eğimli çatı: yüksek kenar v = vHi, alçak kenar v = vLo
@@ -72,17 +77,28 @@ function kemerliDuvar(k, f, L, D, y0, yt, acik, c, cIc = c) {
 }
 // u boyunca uzanan stoa: arka duvar v = vA, sütunlar v = vO; çatı arkadan öne eğimli
 function stoa(k, u0, u1, vA, vO, h, o = {}) {
-  const { ara = 3.2, r = 0.42, cS = C(k, R.mermer), cD = C(k, R.kirec), cC = C(k, R.kiremit), y0 = 0, etek = -5, kat = 1, arka = true } = o, yon = vO > vA ? 1 : -1, n = Math.max(2, Math.round((u1 - u0) / ara) + 1);
-  const a = Math.min(vA, vO), b = Math.max(vA, vO);
+  const { ara = 3.2, r = 0.42, cS = C(k, R.mermer), cD = C(k, R.kirec), cC = C(k, R.kiremit), y0 = 0, etek = -5, kat = 1, arka = true, duzen = 'dor', duzen2 = 'ion', iki = false, kapilar = 0, tente = false } = o, yon = vO > vA ? 1 : -1, n = Math.max(2, Math.round((u1 - u0) / ara) + 1);
+  const a = Math.min(vA, vO), b = Math.max(vA, vO), d = Math.abs(vO - vA);
   k.box(u0, u1, etek, y0 + 0.35, a, b, C(k, R.mermer2), 'b');                                   // zemin döşemesi
-  for (let q = 0; q < kat; q++) { const yb = y0 + 0.35 + q * (h + 0.7);
-    sutunDizi(k, u0 + r, vO - yon * r, u1 - r, vO - yon * r, n, yb, h, r * (q ? 0.85 : 1), cS);
-    k.box(u0, u1, yb + h, yb + h + 0.7, vO - yon * 1.0, vO, cS, ''); }
+  if (DT) k.box(u0, u1, etek, y0 + 0.17, Math.min(vO, vO + yon * 0.4), Math.max(vO, vO + yon * 0.4), C(k, R.mermer2, 0.94), 'b');      // basamak
+  for (let q = 0; q < kat; q++) { const yb = y0 + 0.35 + q * (h + 0.7), dz = q ? duzen2 : duzen;
+    sutunDizi(k, u0 + r, vO - yon * r, u1 - r, vO - yon * r, n, yb, h, r * (q ? 0.85 : 1), cS, null, dz);
+    if (iki && DT && !q && !k.hb) sutunDizi(k, u0 + r, vA + yon * d * 0.48, u1 - r, vA + yon * d * 0.48, Math.round(n / 2), yb, h, r * 0.95, cS, null, 'ion');
+    sacak(k, u0, u1, yb + h, yb + h + 0.7, Math.min(vO - yon * 1.0, vO), Math.max(vO - yon * 1.0, vO), cS, { yuz: yon > 0 ? 's' : 'n', trig: dz === 'dor' });
+    if (DT > 1 && q && !k.hb) isle(k, 1, () => { for (let i = 0; i + 1 < n; i++) { const m0 = u0 + r + ((u1 - u0 - 2 * r) * i) / (n - 1) + r, m1 = u0 + r + ((u1 - u0 - 2 * r) * (i + 1)) / (n - 1) - r, v = vO - yon * r; k.box(m0, m1, yb + 0.85, yb + 1, v - 0.09, v + 0.09, cS, ''); k.box(m0, m1, yb, yb + 0.12, v - 0.09, v + 0.09, cS, 'b'); k.box(m0, m1, yb + 0.12, yb + 0.85, v - 0.03, v + 0.03, cS, 'bt'); } }); }      // üst kat korkuluğu
   const top = y0 + 0.35 + kat * (h + 0.7);
   if (arka) k.box(u0, u1, etek, top + 1.4, vA, vA + yon * 0.7, cD, 'b');
-  sundurma(k, u0, u1, vA, vO + yon * 0.5, top + 1.5, top, cC);
+  if (kapilar && DT && arka) { const f = yon > 0 ? { o: [u0, vA + 0.7], d: [1, 0], n: [0, 1] } : { o: [u1, vA - 0.7], d: [-1, 0], n: [0, -1] }, L = u1 - u0, m = Math.max(1, Math.round(L / kapilar)), ah = [[150, 104, 66], [128, 88, 58], [92, 110, 96]], tn = [[196, 72, 54], [226, 178, 84], [84, 122, 150], [232, 222, 200], [120, 146, 84]];
+    for (let i = 0; i < m; i++) { const s = (L * (i + 0.5)) / m, w = Math.min(3, kapilar * 0.56); kapiCer(k, f, s, w, 3, y0 + 0.35, cS, { kanat: i % 5 === 3 ? C(k, ah[i % 3]) : null, ust: false }); if (tente && !k.hb && i % 5 !== 3) tezgahOn(k, f, s, w, y0 + 0.35, C(k, tn[(i * 7) % 5]), i); } }
+  sundurma(k, u0, u1, vA, vO + yon * 0.5, top + 1.5, top, cC); if (!k.hb) antefiks(k, [u0 + 0.2, vO + yon * 0.45], [u1 - 0.2, vO + yon * 0.45], top - 0.05, C(k, R.kiremit, 1.12));
   k.tri([u0, top, vA], [u0, top + 1.5, vA], [u0, top, vO], cD, [-1, 0, 0]); k.tri([u1, top, vA], [u1, top + 1.5, vA], [u1, top, vO], cD, [1, 0, 0]);
 }
+// dükkân önü: kapının üstünde bez gölgelik, önünde tezgâh, sepet ve amforalar
+function tezgahOn(k, f, s, w, y, cT, i = 0) { const P = (q, yy, t) => k.FP(f, s + q, yy, t), ah = C(k, [146, 104, 68]), am = C(k, [196, 122, 84]), sp = C(k, [190, 158, 104]), mal = [[206, 74, 48], [232, 168, 60], [116, 140, 66], [150, 96, 60], [236, 226, 200]][i % 5];
+  isle(k, 4, () => { k.quad(P(-w / 2 - 0.2, y + 3.05, 0.05), P(w / 2 + 0.2, y + 3.05, 0.05), P(w / 2 + 0.2, y + 2.35, 1.5), P(-w / 2 - 0.2, y + 2.35, 1.5), cT, [0, 1, 0]); k.quad(P(-w / 2 - 0.2, y + 2.35, 1.5), P(w / 2 + 0.2, y + 2.35, 1.5), P(w / 2 + 0.2, y + 2.12, 1.52), P(-w / 2 - 0.2, y + 2.12, 1.52), koy(cT, 0.85), [f.n[0], 0, f.n[1]]);
+    const a = P(-w * 0.14, y, 0.75), e = Math.abs(f.d[0]) > 0.5, hu = e ? w * 0.34 : 0.34, hv = e ? 0.34 : w * 0.34; k.box(a[0] - hu, a[0] + hu, y + 0.72, y + 0.84, a[2] - hv, a[2] + hv, ah, ''); k.box(a[0] - hu * 0.9, a[0] + hu * 0.9, y, y + 0.72, a[2] - hv * 0.6, a[2] + hv * 0.6, koy(ah, 0.7), 'bt');
+    if (DT > 1) for (let q = 0; q < 4; q++) { const g = P(-w * 0.14 + (q - 1.5) * w * 0.16, y, 0.75); k.cyl(g[0], g[2], 0.17, y + 0.84, y + 0.98, sp, 6); k.dome(g[0], g[2], 0.15, y + 0.96, C(k, mal, 0.85 + 0.1 * (q % 3)), 6, 2, 0.7); }
+    for (let q = 0; q < (DT > 1 ? 3 : 1); q++) { const g = P(w * 0.42, y, 0.45 + q * 0.42); k.frustum(g[0], g[2], 0.07, y, 0.17, y + 0.5, am); k.frustum(g[0], g[2], 0.17, y + 0.5, 0.05, y + 0.85, am); } }); }
 
 // ---------- kalıplar ----------
 export const KUR = {};
@@ -107,13 +123,16 @@ KUR.tapinak = (P, p) => {
 // Dört yanı stoalı avlu (agora, palaestra, temenos). p: L, W (dış), d (stoa derinliği), h, kat, dukkan (arkadaki dükkân derinliği),
 // bos: girişler [[yan, orta, genişlik]] (n ve s'de u, w ve e'de v boyunca)
 KUR.avlu = (P, p) => {
-  const { L, W, d = 7, h = 5.2, kat = 1, yan = 'nsew', zemin = R.mermer2, ara = 3.4, dukkan = 0, bos = [] } = p, k = P('govde');
+  const { L, W, d = 7, h = 5.2, kat = 1, tek = '', yan = 'nsew', saat = 0, zemin = R.mermer2, ara = 3.4, dukkan = 0, bos = [], duzen = 'dor', duzen2 = 'ion', iki = false, kapilar = dukkan ? 5.2 : 0, tente = !!dukkan, heykel: hy = 0, cim = false } = p, k = P('govde');
   k.box(-L / 2, L / 2, -6, 0.2, -W / 2, W / 2, C(k, zemin), 'b');
-  const o = { h, kat, ara, y0: 0.2 }, parca = (y, a, b) => { let L_ = [[a, b]]; for (const [q, m, g] of bos) if (q === y) L_ = L_.flatMap(([s, e]) => [[s, Math.min(e, m - g / 2)], [Math.max(s, m + g / 2), e]].filter(([x, z]) => z - x > 3)); return L_; };
+  const o = { h, kat, ara, y0: 0.2, duzen, duzen2, iki, kapilar, tente }, parca = (y, a, b) => { let L_ = [[a, b]]; for (const [q, m, g] of bos) if (q === y) L_ = L_.flatMap(([s, e]) => [[s, Math.min(e, m - g / 2)], [Math.max(s, m + g / 2), e]].filter(([x, z]) => z - x > 3)); return L_; };
   if (yan.includes('n')) for (const [a, b] of parca('n', -L / 2, L / 2)) stoa(P('govde'), a, b, -W / 2, -W / 2 + d, h, o);
   if (yan.includes('s')) for (const [a, b] of parca('s', -L / 2, L / 2)) stoa(P('govde'), a, b, W / 2, W / 2 - d, h, o);
-  if (yan.includes('w')) for (const [a, b] of parca('w', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, L / 2, L / 2 - d, h, o);
-  if (yan.includes('e')) for (const [a, b] of parca('e', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, -L / 2, -L / 2 + d, h, o);
+  if (yan.includes('w')) for (const [a, b] of parca('w', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, L / 2, L / 2 - d, h, tek.includes('w') ? { ...o, kat: 1 } : o);
+  if (yan.includes('e')) for (const [a, b] of parca('e', -W / 2 + d, W / 2 - d)) stoa(P('govde', 0, 0, 90), a, b, -L / 2, -L / 2 + d, h, tek.includes('e') ? { ...o, kat: 1 } : o);
+  if (cim) k.quad([-L / 2 + d + 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, -W / 2 + d + 3], [L / 2 - d - 3, 0.26, W / 2 - d - 3], [-L / 2 + d + 3, 0.26, W / 2 - d - 3], C(k, [206, 178, 128]), [0, 1, 0]);      // palaestra kumu
+  if (saat) { const ks = P('govde'), cm = C(ks, R.mermer), c2 = C(ks, R.kirec); ks.box(-5, 5, -3, 0.9, -2.95, 2.95, c2, 'b'); ks.box(-4.2, -0.4, 0.9, 4, -1.9, 1.9, cm, 'b'); besik(ks, -4.4, -0.2, -2.1, 2.1, 4, 0.9, C(ks, R.kiremit), cm, 'u', 0.1); ks.box(2, 3.2, 0.9, 2.4, -0.9, 0.9, cm, 'b'); }      // meydanın ortasında su ve güneş saati (horologion)
+  if (hy && DT) { const kh = P('govde'), cm = C(kh, R.mermer), cb = C(kh, R.bronz), a = L / 2 - d - 1.6, b = W / 2 - d - 1.6, n = Math.round(hy / 2); for (let i = 0; i < n; i++) { const t = -1 + (2 * (i + 0.5)) / n; for (const s of [-1, 1]) { const g = (i * 5 + s) % 3 === 0; if (Math.abs(t * a) > 5) kaideli(kh, t * a, s * b, 0.2, cm, { h: 1.9, yon: s > 0 ? -90 : 90, cH: g ? cb : cm, mod: g ? 4 : 1 }); if (Math.abs(t * b) > 5) kaideli(kh, s * a, t * b, 0.2, cm, { h: 1.9, yon: s > 0 ? 180 : 0, cH: (i + s) % 3 ? cm : cb }); } } }
   if (dukkan) { const kd = P('govde'), c = C(kd, R.kirec), cr = C(kd, R.kiremit);         // stoaların arkasında dükkân sırası
     for (const s of [-1, 1]) for (const [a, b] of parca(s < 0 ? 'n' : 's', -L / 2 - dukkan, L / 2 + dukkan)) { kd.box(a, b, -6, h * kat + 1.6, s * (W / 2 + dukkan), s * W / 2, c, 'b'); sundurma(kd, a, b, s * W / 2, s * (W / 2 + dukkan + 0.4), h * kat + 2.9, h * kat + 1.6, cr); } }
 };
@@ -142,10 +161,11 @@ KUR.tiyatro = (P, p) => {
 };
 
 // Stadyum: uzun eksen u; batı ucu düz, doğu ucu (+u) yuvarlak (sphendone)
+KUR.latrina = (P, p) => KUR.avlu(P, p);
 KUR.stadyum = (P, p) => {
   const { L = 230, W = 30, d = 20, H = 9, sira = 6 } = p, k = P('govde'), cT = C(k, R.mermer2), cY = C(k, R.mermer, 0.86), cD = C(k, R.kirec), hl = L / 2 - W / 2 - d;
   if (k.hb && !k.hb.sag) return stadyumHarabe(k, L, W, d, H, hl);
-  k.box(-L / 2, hl, -5, 0.15, -W / 2, W / 2, C(k, R.toprak, 1.15), 'b');
+  k.box(-L / 2, hl, -5, 0.5, -W / 2, W / 2, C(k, R.toprak, 1.15), 'b');
   for (let i = 0; i < sira; i++) { const a = W / 2 + (d * i) / sira, b = W / 2 + (d * (i + 1)) / sira, y = 0.8 + (H * (i + 1)) / sira, yp = i ? 0.8 + (H * i) / sira : 0.15;
     for (const s of [-1, 1]) { k.quad([-L / 2, yp, s * a], [hl, yp, s * a], [hl, y, s * a], [-L / 2, y, s * a], cY, [0, 0, -s]); k.quad([-L / 2, y, s * a], [hl, y, s * a], [hl, y, s * b], [-L / 2, y, s * b], cT, [0, 1, 0]); }
     const seg = 12; for (let q = 0; q < seg; q++) { const A = -Math.PI / 2 + (Math.PI * q) / seg, B = -Math.PI / 2 + (Math.PI * (q + 1)) / seg, m = (A + B) / 2, pt = (r, t, yy) => [hl + r * Math.cos(t), yy, r * Math.sin(t)];
@@ -177,6 +197,7 @@ KUR.hamam = (P, p) => {
 };
 
 // Celsus Kütüphanesi: cephe -u yönüne bakar (doğu cepheli: a öyle verilir); iki katlı sütunlu cephe + salon
+export { sutun, sutunDizi, besik, sundurma, tonoz, apsis, kemerliDuvar, stoa, C, lerp, sacak, tezgahOn };
 KUR.celsus = (P, p) => {
   const { W = 21, D = 17, H = 16.5 } = p, f = P('cephe'), g = P('govde'), cM = C(f, R.mermer), cM2 = C(f, R.mermer2), cG = C(g, R.kirec), cK = C(f, R.golge);
   for (let i = 0; i < 9; i++) f.box(-4.6 + i * 0.42 - 0.4, 0.6, i ? i * 0.3 : -5, (i + 1) * 0.3, -W / 2 - 0.3, W / 2 + 0.3, cM2, 'b');           // 9 basamak
@@ -325,7 +346,7 @@ KUR.basit = (P, p) => {
     return; }
   if (tip === 'bazstoa') {                                                       // üç nefli uzun stoa: arka duvar -v, ön cephe +v sütunlu, içeride iki sütun sırası
     const cM = C(k, R.mermer), n = Math.round(L / 5.2), h2 = h * 0.74, d = W / 3; k.box(-L / 2, L / 2, -6, 0.35, -W / 2, W / 2, C(k, R.mermer2), 'b'); k.box(-L / 2, L / 2, -6, h, -W / 2, -W / 2 + 0.9, c, 'b'); for (const s of [-1, 1]) k.box(s * L / 2 - (s > 0 ? 0.9 : 0), s * L / 2 + (s > 0 ? 0 : 0.9), -6, h, -W / 2 + 0.9, W / 2 - 1.4, c, 'b');
-    sutunDizi(k, -L / 2 + 1, W / 2 - 0.9, L / 2 - 1, W / 2 - 0.9, n, 0.35, h2 - 0.35, 0.44, cM); k.box(-L / 2, L / 2, h2, h2 + 0.9, W / 2 - 1.5, W / 2 - 0.2, cM, ''); for (const v of [-d / 2, d / 2]) { sutunDizi(k, -L / 2 + 3, v, L / 2 - 3, v, n - 1, 0.35, h - 0.9, 0.5, cM); k.box(-L / 2, L / 2, h - 0.5, h + 0.5, v - 0.5, v + 0.5, cM, ''); }
+    sutunDizi(k, -L / 2 + 1, W / 2 - 0.9, L / 2 - 1, W / 2 - 0.9, n, 0.35, h2 - 0.35, 0.44, cM, null, 'ion'); sacak(k, -L / 2, L / 2, h2, h2 + 0.9, W / 2 - 1.5, W / 2 - 0.2, cM, { yuz: 's' }); for (const v of [-d / 2, d / 2]) { sutunDizi(k, -L / 2 + 3, v, L / 2 - 3, v, n - 1, 0.35, h - 0.9, 0.5, cM, null, v < 0 ? 'kor' : 'ion'); k.box(-L / 2, L / 2, h - 0.5, h + 0.5, v - 0.5, v + 0.5, cM, ''); }
     sundurma(k, -L / 2 - 0.3, L / 2 + 0.3, d / 2 + 0.6, W / 2 + 0.5, h + 0.1, h2 + 0.9, cr); sundurma(k, -L / 2 - 0.3, L / 2 + 0.3, -d / 2 - 0.6, -W / 2 - 0.4, h + 0.1, h2 + 1.2, cr); besik(k, -L / 2, L / 2, -d / 2 - 0.6, d / 2 + 0.6, h + 0.5, 2.2, cr, c, 'u', 0.4); return; }
   if (tip === 'kulube') { k.cyl(0, 0, W / 2, -3, h * 0.55, C(k, R.kerpic), 8); for (let i = 0; i < 8; i++) { const a = (Math.PI * i) / 4, b = (Math.PI * (i + 1)) / 4, rr = W / 2 + 0.4; k.tri([rr * Math.cos(a), h * 0.55, rr * Math.sin(a)], [rr * Math.cos(b), h * 0.55, rr * Math.sin(b)], [0, h * 1.25, 0], C(k, R.saz), [Math.cos((a + b) / 2), 1, Math.sin((a + b) / 2)]); } return; }
   if (tip === 'teras') { k.box(-L / 2, L / 2, -8, h, -W / 2, W / 2, c, 'bt'); k.quad([-L / 2, h, -W / 2], [L / 2, h, -W / 2], [L / 2, h, W / 2], [-L / 2, h, W / 2], cr, [0, 1, 0]); const f = k.faces(-L / 2, L / 2, -W / 2, W / 2); for (const q of [0, 1]) for (let i = 0; i < Math.floor(L / 6); i++) k.band(f[q], 2 + i * 6, 3 + i * 6, -2, h, 0.5, k.K(R.mermer[0], R.mermer[1], R.mermer[2])); return; }
@@ -389,11 +410,11 @@ KUR.kemer = (P, p, ctx) => {
 };
 // Cadde: döşeme şeridi + iki yanda sütun dizisi. p.hat = [[x,z]..], w (genişlik), sutun (0/1), stoaD (yan revak derinliği)
 KUR.cadde = (P, p, ctx) => {
-  const { hat, w = 8, sutun: sv = 1, colH = 5, ara = 4, zemin = R.mermer2, cati = false } = p, k = P('zemin'), s = P('sutun'), c = C(k, zemin), cS = C(s, R.mermer), cR = C(s, R.kiremit), Y = ctx.Y;
+  const { hat, w = 8, sutun: sv = 1, colH = 5, ara = 4, zemin = R.mermer2, cati = false, yan = [-1, 1] } = p, k = P('zemin'), s = P('sutun'), c = C(k, zemin), cS = C(s, R.mermer), cR = C(s, R.kiremit), Y = ctx.Y;
   const Q = yolBoyu(hat, sv ? ara : 12);
   for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, ya = Y(a[0], a[1]) + 0.2, yb = Y(b[0], b[1]) + 0.2, hw = w / 2, g = 1.6;       // görünen döşemeyi sokak.js çizer; buradaki yüzey toprağın altında, yalnız dokununca seçilsin diye
     k.quad([a[0] + nx * hw, ya - g, a[1] + nz * hw], [b[0] + nx * hw, yb - g, b[1] + nz * hw], [b[0] - nx * hw, yb - g, b[1] - nz * hw], [a[0] - nx * hw, ya - g, a[1] - nz * hw], c, [0, 1, 0]);
-    if (sv) for (const sg of [-1, 1]) { const px = a[0] + nx * (hw + 0.5) * sg, pz = a[1] + nz * (hw + 0.5) * sg, qx = b[0] + nx * (hw + 0.5) * sg, qz = b[1] + nz * (hw + 0.5) * sg;
+    if (sv) for (const sg of yan) { const px = a[0] + nx * (hw + 0.5) * sg, pz = a[1] + nz * (hw + 0.5) * sg, qx = b[0] + nx * (hw + 0.5) * sg, qz = b[1] + nz * (hw + 0.5) * sg;
       s.cyl(px, pz, 0.34, ya - 0.5, ya + colH, cS, 5); s.quad([px, ya + colH, pz], [qx, yb + colH, qz], [qx, yb + colH + 0.6, qz], [px, ya + colH + 0.6, pz], cS, [-nx * sg, 0, -nz * sg]);
       if (cati) s.quad([px, ya + colH + 0.6, pz], [qx, yb + colH + 0.6, qz], [qx + nx * 4 * sg, yb + colH + 1.7, qz + nz * 4 * sg], [px + nx * 4 * sg, ya + colH + 1.7, pz + nz * 4 * sg], cR, [-nx * sg * 0.3, 1, -nz * sg * 0.3]); }
   }

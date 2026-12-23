@@ -3,13 +3,17 @@
 // Yapılar tarayıcıda kurulur (yapi.js kalıpları + yapilar.js listesi); her yapının yıl yıl durumu "yas" satırlarından okunur.
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { makeKit, mergeKits } from './kit.js?v=1';
-import { KUR, RENK } from './yapi.js?v=9';
-import { harabeKit } from './harabe.js?v=1';
-import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=11';
-import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=8';
-import { cevreKur, ORMAN_YOG } from './cevre.js?v=4';
-import { gorunumKur } from './gorunum.js?v=4';
+import { makeKit, mergeKits } from './kit.js?v=2';
+import { KUR, RENK } from './yapi.js?v=10';
+import './anitlar.js?v=1';
+import { detayAyar } from './detay.js?v=1';
+import { harabeKit } from './harabe.js?v=2';
+import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL, PAZAR } from './yapilar.js?v=12';
+import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=9';
+import { cevreKur, ORMAN_YOG } from './cevre.js?v=5';
+import { gorunumKur } from './gorunum.js?v=5';
+import { bitkiKur } from './bitki.js?v=1';
+import { pazarKur } from './pazar.js?v=1';
 import { sokakKur } from './sokak.js?v=2';
 import { installNotes } from './notes.js?v=1';
 
@@ -41,7 +45,7 @@ const sdYil = (yil, x, z) => { const [i, f] = kiyiAt(yil); return lerp(grid(SD[i
 // ---------- yapı tanımları, arazi düzleme ----------
 const DEFS = yapilar(D), F0 = { ox: 0, oz: 0, ux: 1, uz: 0, y0: 0 };
 const rad = (a) => (a * Math.PI) / 180;
-const kapla = (d) => { const p = d.p || {}; switch (d.kur) { case 'tiyatro': return [p.r1 + 4, p.r1 + 4]; case 'stadyum': return [p.L / 2 + 8, p.W / 2 + p.d + 3]; case 'celsus': return [14, 13]; case 'kapi': return [(p.D || 3) / 2 + 2, p.W / 2 + 2]; case 'cesme': return [p.D / 2 + 2, p.W / 2 + 2]; case 'hadrian': return [7, 7]; case 'anit': return [(p.r || 5) + 2, (p.r || 5) + 2]; case 'stjean': return [60, 38, -33]; case 'muze': return [58, 27]; case 'golet': return [66, 33]; case 'deneyim': return [33, 18]; case 'isabey': return [31, 32]; case 'koy': return [p.r, p.r]; case 'bazilika': return [(p.L + (p.atrium || 0) + (p.narteks || 0)) / 2 + 4, p.W / 2 + 3, -((p.atrium || 0) + (p.narteks || 0)) / 2]; default: return [(p.L || 12) / 2 + 3, (p.W || 12) / 2 + 3]; } };
+const kapla = (d) => { const p = d.p || {}; switch (d.kur) { case 'tiyatro': return [p.r1 + 4, p.r1 + 4]; case 'stadyum': return [p.L / 2 + 8, p.W / 2 + p.d + 3]; case 'celsus': return [14, 13]; case 'kapi': return [(p.D || 3) / 2 + 2, p.W / 2 + 2]; case 'cesme': return [p.D / 2 + 2, p.W / 2 + 2]; case 'hadrian': return [7, 7]; case 'anit': return [(p.r || 5) + 2, (p.r || 5) + 2]; case 'stjean': return [60, 38, -33]; case 'muze': return [58, 27]; case 'golet': return [66, 33]; case 'meter': return [27, 9]; case 'anitHeykel': return [8, 8]; case 'deneyim': return [33, 18]; case 'isabey': return [31, 32]; case 'koy': return [p.r, p.r]; case 'bazilika': return [(p.L + (p.atrium || 0) + (p.narteks || 0)) / 2 + 4, p.W / 2 + 3, -((p.atrium || 0) + (p.narteks || 0)) / 2]; default: return [(p.L || 12) / 2 + 3, (p.W || 12) / 2 + 3]; } };
 for (const d of DEFS) { if (d.dunya) continue; d.ux = Math.cos(rad(d.a)); d.uz = Math.sin(rad(d.a)); }
 { // düzleme: büyük avlulu yapıların altı tek kota getirilir
   for (const d of DEFS) { if (!d.duz) continue; const [L, W] = d.duz; let s = 0, n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { s += Yb(d.x + d.ux * a * L * 0.33 - d.uz * b * W * 0.33, d.z + d.uz * a * L * 0.33 + d.ux * b * W * 0.33); n++; } d.hedef = s / n; }
@@ -81,7 +85,7 @@ const SAT = 1.12, CON = 1.06;
 const SUN = new THREE.Vector3(-0.58, 0.64, 0.5).normalize(), G = gorunumKur({ THREE, SAT, CON, SUN, PHONE }), vivid = G.vivid, GOK = G.gokKur(scene, camera);
 scene.add(new THREE.HemisphereLight('#d6e6ff', '#c79a66', 1.0));
 const sun = new THREE.DirectionalLight('#ffeccb', 3.1); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
-const fill = new THREE.DirectionalLight('#ffeedd', 0.36); fill.position.set(0.6, 0.4, -0.5); scene.add(fill);
+const fill = new THREE.DirectionalLight('#ffe9cf', 0.72); fill.position.set(0.6, 0.4, -0.5); scene.add(fill);
 const SHADOW = Q.get('golge') !== '0';
 if (SHADOW) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; sun.castShadow = true; sun.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5; }
 let shT = 0;
@@ -191,13 +195,12 @@ class Yapi {
     const P = (tag, u = 0, v = 0, aci = 0) => { const a = a0 + rad(aci), Fk = { ox: F.ox + F.ux * u - F.uz * v, oz: F.oz + F.uz * u + F.ux * v, ux: Math.cos(a), uz: Math.sin(a), y0: F.y0 }, k = makeKit(Fk), lv = s.p && tag in s.p ? s.p[tag] : (s.l ?? SEV[s.s]); if (lv > 0) L.push(k); if (lv >= 1) return k;
       const h = harabeKit(k, Fk, { lv: Math.max(lv, 0.001), s: s.s, sut: s.sut, H: tag.startsWith('minare') ? 30 : d.H, duz: tag.startsWith('minare'), Y: Yb, hash2, dunya: !!d.dunya, kademe: tag === 'cavea', bugun: s.bugun, az: PHONE }); if (lv > 0) son.push(h); return h; };
     KUR[d.kur](P, d.p, ctx); for (const h of son) h.bitir(); return L; }
-  ag(s) {                              // s: {s, l, p}  → Mesh (önbellekli)
-    this.kur(); const d = this.d, tam = s.s === 't' && !s.p && (s.l ?? 1) >= 1, key = tam ? 'tam' : `${s.s}|${s.l ?? SEV[s.s]}|${s.p ? JSON.stringify(s.p) : ''}|${s.sut ?? ''}|${s.bugun ? 1 : 0}`; let m = this.m.get(key); if (m) return m;
-    let geo;
-    if (tam) geo = mergeKits(THREE, Object.values(this.parca).flat());
-    else geo = mergeKits(THREE, this.yikik(s));
+  ag(s, dt = 0) {                      // s: {s, l, p}  → Mesh (önbellekli); dt > 0: yakın plan ayrıntılı ağ
+    if (!dt) this.kur(); const d = this.d, tam = s.s === 't' && !s.p && (s.l ?? 1) >= 1, key = (tam ? 'tam' : `${s.s}|${s.l ?? SEV[s.s]}|${s.p ? JSON.stringify(s.p) : ''}|${s.sut ?? ''}|${s.bugun ? 1 : 0}`) + (dt ? '|D' : ''); let m = this.m.get(key); if (m) return m;
+    let geo; detayAyar(dt);
+    try { if (tam && !dt) geo = mergeKits(THREE, Object.values(this.parca).flat()); else geo = mergeKits(THREE, this.yikik(tam ? { s: 't', l: 1 } : s)); } finally { detayAyar(0); }
     { const p = geo.attributes.position.array, n = p.length / 3, aT = new Float32Array(n); if (d.dunya) for (let i = 0; i < n; i++) aT[i] = Yb(p[3 * i], p[3 * i + 2]) - 1; else aT.fill(d.y0 - 1); geo.setAttribute('aT', new THREE.BufferAttribute(aT, 1)); }
-    m = new THREE.Mesh(geo, (this.mat ||= anitMat())); m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.yapi = this; yapiGrup.add(m); this.m.set(key, m); return m; }
+    m = new THREE.Mesh(geo, (this.mat ||= anitMat())); m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.yapi = this; m.userData.key = key; yapiGrup.add(m); this.m.set(key, m); return m; }
 }
 const YAPI = DEFS.map((d) => new Yapi(d));
 const durum = (d, yil) => { const L = d.yas; if (yil < L[0][0]) return null; let i = 0; while (i + 1 < L.length && L[i + 1][0] <= yil) i++; const [y, s, o] = L[i]; if (s === 'y' || s === 'g') return null; if (s === 'i') { const y1 = L[i + 1] ? L[i + 1][0] : y + 10; return { s: 'i', f: clamp((yil - y) / (y1 - y), 0.02, 1), hedef: L[i + 1] ? { s: L[i + 1][1], l: L[i + 1][2]?.l, p: L[i + 1][2]?.p, sut: L[i + 1][2]?.s } : { s: 't' } }; } return { s, l: o?.l, p: o?.p, sut: o?.s, bugun: y >= 1850 || (i === L.length - 1 && s !== 't') }; };
@@ -214,11 +217,12 @@ function yapilariGuncelle(ani = false) {
       if (b > a) { vur = 'yeni'; degisim.yeni.add(y.d.g); } else if (b < a) { if (b) vur = 'yitik'; else hayal = y.ag(o.s === 'i' ? o.hedef : o); degisim.yitik.add(y.d.g); } else if (s && o && b === 2 && (o.s !== s.s) && s.s === 'h') vur = 'deg'; }
     if (s && s.s === 'i') vur = 'ins'; if (S.sec && S.sec === y.d.g && !vur && !hayal) vur = 'sec';
     const m = s ? y.ag(s.s === 'i' ? s.hedef : s) : null, insa = s && s.s === 'i' ? s.f : null;
+    if (y.dm && (m !== y.goster || insa !== null)) detayKapat(y);
     if (m !== y.goster) {                                      // geçiş: yeni biçim örülür / eskisi dökülür
       if (y.eski && y.eski !== m) y.eski.visible = false; const once = y.goster; y.eski = null;
       if (once) { if (ani || insa !== null) once.visible = false; else { y.eski = once; once.material = y.matE ||= anitMat(); once.castShadow = false; } }
       y.yon = boyu(s) >= boyu(y.durum) ? 1 : -1; y.t0 = ani || insa !== null ? -1e9 : saat; y.goster = m; if (m) { m.visible = true; m.material = y.mat; m.castShadow = true; } if (insa !== null) y.fg = ani ? insa : 0; }
-    y.insa = insa; y.durum = s; if (m) m.castShadow = insa === null || insa > 0.7;
+    y.insa = insa; y.durum = s; if (m) m.castShadow = insa === null || insa > 0.7; if (y.dm) { m.visible = false; }
     if (y.hayal && y.hayal !== hayal) { y.hayal.visible = false; y.hayal = null; } if (hayal && hayal !== y.eski) { y.hayal = hayal; hayal.material = y.matH ||= anitMat(true); hayal.visible = true; hayal.castShadow = false; hayal.renderOrder = 3; y.hk = ani ? 1 : 0; } else if (hayal) y.hayalSonra = hayal;
     if (vur) { if (vur !== y.vr) { y.vr = vur; y.vk = 0; } } y.vur = vur; if (ani) y.vk = vur ? 1 : 0;
   }
@@ -234,6 +238,19 @@ function yapiTik(dt) { let canli = false; const yak = (a, b, h) => (Math.abs(b -
     const hv = y.vur ? 1 : 0; if (y.vk !== hv) { y.vk = yak(y.vk, hv, hv ? 5 : 9); canli = true; } if (g && y.vr) { const v = VURGU[y.vr]; y.mat.emissive.copy(v.r); y.mat.emissiveIntensity = v.g * y.vk; }
     if (y.hayal) { const h1 = S.capa ? 1 : 0; if (y.hk !== h1) { y.hk = yak(y.hk ?? 0, h1, h1 ? 4 : 9); canli = true; } const v = VURGU.hayal; y.matH.emissive.copy(v.r); y.matH.emissiveIntensity = v.g; y.matH.opacity = 0.32 * y.hk; if (!h1 && y.hk === 0) { y.hayal.visible = false; y.hayal = null; } } }
   return canli; }
+
+// ---------- yakın plan: kameraya yakın yapılar ayrıntılı ağla çizilir (anitlar.js, detay.js) ----------
+// Her karede en çok bir yapı kurulur; zaman akarken kurulmaz. Uzaklaşınca sade ağa dönülür, uzun süre kullanılmayan ayrıntılı ağ bellekten atılır.
+const LOD = PHONE ? { dt: 1, ac: 170, kapa: 230, en: 7, sakla: 10 } : { dt: 2, ac: 430, kapa: 540, en: 26, sakla: 44 }, LOD_YOK = new Set(['koy', 'golet', 'rihtim']); if (Q.get('detay') === '0') LOD.ac = LOD.kapa = 0;
+let lodSon = -1, lodSira = [], lodKam = new THREE.Vector3(1e9, 0, 0); const lodSakli = [];
+function detayKapat(y) { if (!y.dm) return; y.dm.visible = false; y.dm = null; if (y.goster) y.goster.visible = true; }
+const uzaklik = (y) => { const d = y.d, c = camera.position; if (d.dunya) { const H = Array.isArray(d.p.hat[0][0]) ? d.p.hat : [d.p.hat]; let m = 1e9; for (const h of H) m = Math.min(m, hatYakin(h, c.x, c.z)); return Math.hypot(m, c.y - Yb(clamp(c.x, X0, X1), clamp(c.z, Z0, Z1))); } const [a, b, o = 0] = (y.kp ||= kapla(d)), dx = c.x - d.x, dz = c.z - d.z, u = Math.max(0, Math.abs(dx * d.ux + dz * d.uz - o) - a), v = Math.max(0, Math.abs(-dx * d.uz + dz * d.ux) - b), h = Math.max(0, c.y - d.y0 - d.H); return Math.hypot(u, v, h); };
+function lodGuncelle(zorla = false) { if (!LOD.ac || gez || S.oyna) return; const kam = camera.position; if (!zorla && lodSira.length === 0 && saat - lodSon < 0.35) return;
+  if (zorla || saat - lodSon >= 0.35) { lodSon = saat; const k = S.yuru.on ? 0.62 : 1, L = []; for (const y of YAPI) { if (!y.goster || LOD_YOK.has(y.d.kur) || (y.insa !== null && y.insa !== undefined)) { if (y.dm) detayKapat(y); continue; } const u = uzaklik(y); if (u < (y.dm ? LOD.kapa : LOD.ac) * k) L.push([u, y]); else if (y.dm) { detayKapat(y); M.__dirty = true; } }
+    L.sort((a, b) => a[0] - b[0]); L.slice(LOD.en).forEach(([, y]) => { if (y.dm) { detayKapat(y); M.__dirty = true; } }); lodSira = L.slice(0, LOD.en).filter(([, y]) => !y.dm).map(([, y]) => y); }
+  while (lodSira.length) { const y = lodSira.shift(), s = y.durum; if (!s || !y.goster || y.dm || y.eski || s.s === 'i') continue; const m = y.ag(s, LOD.dt); m.material = y.mat; m.castShadow = y.goster.castShadow; y.goster.visible = false; m.visible = true; y.dm = m; const q = lodSakli.indexOf(m); if (q >= 0) lodSakli.splice(q, 1); lodSakli.push(m); M.__dirty = true; shadowSoon(120);
+    for (let i = 0; lodSakli.length > LOD.sakla && i < lodSakli.length; ) { const e = lodSakli[i]; if (e.visible) { i++; continue; } lodSakli.splice(i, 1); e.userData.yapi.m.delete(e.userData.key); yapiGrup.remove(e); e.geometry.dispose(); }
+    if (!zorla) break; } }
 
 // ---------- yerleşim dokusu (sıradan evler) ----------
 // kapı ve pencere düzeni (gorunum.js): ara = pencere aralığı, pw × ph = pencere, py = saçaktan aşağı, sik = boş bırakılan oran, kat2 = alt katta da pencere
@@ -346,7 +363,7 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
   for (const [tn, E] of Object.entries(evler)) { const t = EVTIP[tn], k = makeKit(F0), cW = k.K(...t.duvar), cR = k.K(...t.cati);
     k.box(-0.5, 0.5, 0, 1, -0.5, 0.5, cW, 'bt'); if (t.duz) { k.box(-0.54, 0.54, 1, 1.07, -0.54, 0.54, cR, 'b'); } else { k.quad([-0.56, 1, -0.56], [0.56, 1, -0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, -1]); k.quad([-0.56, 1, 0.56], [0.56, 1, 0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, 1]); k.tri([-0.5, 1, -0.5], [-0.5, 1, 0.5], [-0.5, 1.3, 0], cW, [-1, 0, 0]); k.tri([0.5, 1, -0.5], [0.5, 1, 0.5], [0.5, 1.3, 0], cW, [1, 0, 0]); }
     E.mesh = new THREE.InstancedMesh(k.geometry(THREE), G.ev(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), tn, EVG[tn]), E.list.length); E.mesh.castShadow = E.mesh.receiveShadow = true; E.mesh.frustumCulled = false; for (let i = 0; i < E.list.length; i++) E.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); E.mesh.count = 0; scene.add(E.mesh); E.list.sort((p, q2) => p.d - q2.d); E.mesh.geometry.setAttribute('aOmur', new THREE.InstancedBufferAttribute(new Float32Array(E.list.length * 2), 2)); E.sinir = [...new Set(E.list.flatMap((e) => [e.d, e.o]))].sort((a, b) => a - b); E.dilim = -1; } }
-MEYDAN.forEach((m) => sokak.meydanEkle(m, -30, 640)); M.__sokak = sokak;
+MEYDAN.forEach((m, i) => { sokak.meydanEkle(m, -30, 640); if ([1, 3, 4].includes(i)) sokak.meydanEkle(m, i === 1 ? 1904 : 1958, 9999); }); M.__sokak = sokak;      // kazılmış meydan döşemeleri bugün de görünür
 function durumAralik(d, a, b) { const L = d.yas; return !(L[L.length - 1][0] < a && ['y', 'g'].includes(L[L.length - 1][1])) && L[0][0] < b; }
 // o yıl var olan evler çizim listesine yazılır (liste yalnız bir evin doğum ya da bitiş yılı geçilince değişir); yükselme ve inme gölgelendiricide
 function evleriGuncelle() { for (const E of Object.values(evler)) { let a = 0, b = E.sinir.length; while (a < b) { const m = (a + b) >> 1; if (E.sinir[m] <= S.yil) a = m + 1; else b = m; } if (a === E.dilim) continue; E.dilim = a; const M_ = E.mesh.instanceMatrix.array, C = E.mesh.instanceColor.array, O = E.mesh.geometry.attributes.aOmur.array; let n = 0; for (const e of E.list) { if (e.d > S.yil) break; if (e.o <= S.yil) continue; M_.set(e.m.elements, n * 16); C[3 * n] = C[3 * n + 1] = C[3 * n + 2] = e.c; O[2 * n] = e.d; O[2 * n + 1] = e.o; n++; } E.mesh.count = n; E.mesh.instanceMatrix.needsUpdate = E.mesh.instanceColor.needsUpdate = E.mesh.geometry.attributes.aOmur.needsUpdate = true; } }
@@ -354,7 +371,7 @@ function evleriGuncelle() { for (const E of Object.values(evler)) { let a = 0, b
 // ---------- bugünkü Selçuk: binalar, yollar, demiryolu ----------
 function cift(a) { const g = []; for (let i = 0; i + 1 < a.length; i += 2) g.push([a[i], a[i + 1]]); return g; }
 const selcukV = []; let binaMesh, binaYil = [];
-{ const ayri = DEFS.filter((d) => ['muze', 'deneyim'].includes(d.kur)), B = D.bina.filter((b) => { let x = 0, z = 0; const n = (b.length - 2) / 2; for (let i = 0; i < n; i++) { x += b[2 + 2 * i] / n; z += b[3 + 2 * i] / n; } return !ayri.some((d) => Math.hypot(d.x - x, d.z - z) < 16); }).map((b) => { let cx = 0, cz = 0; const n = (b.length - 2) / 2; for (let i = 0; i < n; i++) { cx += b[2 + 2 * i]; cz += b[3 + 2 * i]; } cx /= n; cz /= n; const r = hash2(Math.round(cx), Math.round(cz)), uz = Math.hypot(cx - 3900, cz + 480); return { b, cx, cz, n, yil: b[1] ? 1960 : Math.round(1925 + clamp(uz / 1500, 0, 1) * 60 + r * 28) }; });
+{ const ayri = DEFS.filter((d) => ['muze', 'deneyim'].includes(d.kur)), B = D.bina.filter((b) => { let x = 0, z = 0; const n = (b.length - 2) / 2; for (let i = 0; i < n; i++) { x += b[2 + 2 * i] / n; z += b[3 + 2 * i] / n; } return !ayri.some((d) => Math.hypot(d.x - x, d.z - z) < 16) && !engel.some((e) => { const q = durum(e.d, 2026); if (!q) return false; const dx = x - e.d.x, dz = z - e.d.z, K = e.d.kur === 'kubbeli' ? 2 : 0; return Math.abs(dx * e.d.ux + dz * e.d.uz - (e.k[2] || 0)) < e.k[0] + K && Math.abs(-dx * e.d.uz + dz * e.d.ux) < e.k[1] + K; }); }).map((b) => { let cx = 0, cz = 0; const n = (b.length - 2) / 2; for (let i = 0; i < n; i++) { cx += b[2 + 2 * i]; cz += b[3 + 2 * i]; } cx /= n; cz /= n; const r = hash2(Math.round(cx), Math.round(cz)), uz = Math.hypot(cx - 3900, cz + 480); return { b, cx, cz, n, yil: b[1] ? 1960 : Math.round(1925 + clamp(uz / 1500, 0, 1) * 60 + r * 28) }; });
   B.push(...bosSokak(B)); B.sort((p, q) => p.yil - q.yil);
   const k = makeKit(F0), duv = [[236, 230, 220], [226, 214, 196], [240, 236, 228], [214, 206, 192]].map((c) => k.K(...c)), cat = [k.K(...RENK.kiremit), k.K(...RENK.kiremit2), k.K(196, 192, 186)];
   const isaret = new Uint8Array(NV);
@@ -392,8 +409,21 @@ const ray = serit(D.ray.map((r) => ({ g: cift(r) })), () => 3.4, '#5b5148', 0.35
 
 // ---------- çevre: ağaçlar, kent dışı yollar, mezarlar, otoparklar (cevre.js) ----------
 const selcukMask = new Uint8Array(NV); for (const k of selcukV) selcukMask[k] = 1;
-const cevre = cevreKur({ THREE, scene, makeKit, F0, vivid, agacMat: (m) => G.buyu(G.agac(vivid(m))), tasMat: (m) => G.buyu(G.tas(vivid(m))), lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, surHat: DEFS.filter((d) => d.kur === 'sur' && d.id !== 'apasa_sur').flatMap((d) => d.p.hat.map((h) => ({ h: d.p.kapali ? [...h, h[0]] : h, w: d.p.w / 2 + 3 }))), hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla });
+const bitki = Q.get('detay') === '0' ? null : bitkiKur({ THREE, scene, G, vivid, PHONE, rnd, lerp, clamp }), cevre = cevreKur({ bitki, U: G.U, gizleDerin: G.gizle(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), THREE, scene, makeKit, F0, vivid, agacMat: (m) => G.gizle(G.buyu(G.agac(vivid(m)))), tasMat: (m) => G.buyu(G.tas(vivid(m))), lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, surHat: DEFS.filter((d) => d.kur === 'sur' && d.id !== 'apasa_sur').flatMap((d) => d.p.hat.map((h) => ({ h: d.p.kapali ? [...h, h[0]] : h, w: d.p.w / 2 + 3 }))), hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla });
 M.__cevre = cevre;
+// ---- pazar yerleri (pazar.js): tezgâh su üstüne, bugünün binasına ya da o yıl orada duran eve konmaz ----
+const pazarBina = D.bina.map((b) => { const P = []; for (let i = 2; i + 1 < b.length; i += 2) P.push([b[i], b[i + 1]]); return P; }).filter((P) => PAZAR.some((q) => q[4] > 3000 && Math.hypot(P[0][0] - q[1][0][0], P[0][1] - q[1][0][1]) < 260));
+const pazar = pazarKur({ THREE, scene, makeKit, F0, vivid, PAZAR, rnd, lerp, icinde, PHONE, evler: (x, z, pay) => { const L = []; for (const E of Object.values(evler)) for (const e of E.list) { const m = e.m.elements, dx = x - m[12], dz = z - m[14]; if (Math.abs(dx) > 22 || Math.abs(dz) > 22) continue; const w = Math.hypot(m[0], m[2]), dd = Math.hypot(m[8], m[10]); if (Math.abs((dx * m[0] + dz * m[2]) / w) < w / 2 + pay && Math.abs((-dx * m[2] + dz * m[0]) / w) < dd / 2 + pay) L.push([e.d, e.o]); } return L; },
+  kuru: (x, z) => Dn(x, z) > 4, yer: (x, z, tip, yapi) => { if (tip === 'rihtim') return 1.42; if (yapi) { const d = DEFS.find((e) => e.id === yapi); return d.y0 + 0.2; } return Math.min(Yc(x, z), Yc(x + 1.2, z), Yc(x - 1.2, z), Yc(x, z + 1.2), Yc(x, z - 1.2)) + 0.04; },
+  uygun: (x, z, tip, r) => !pazarBina.some((P) => icinde(P, x, z) || [0, 1, 2, 3, 4, 5].some((i) => icinde(P, x + r * Math.cos(i * 1.047), z + r * Math.sin(i * 1.047)))) });
+M.__pazar = pazar;
+// ---- ayak ucu örtüsü: hangi noktada ot, çalı, taş olur (yol, yapı, ev ve su üstüne konmaz) ----
+let ortuK = [1e9, 1e9, 1e9, NaN], ortuEv = 0, yolIz2 = null; const yolVar = (x, z) => { if (!yolIz2) { yolIz2 = new Map(); for (const y of YOL) for (const [a, b] of [...boyla(y.hat, 3)].map((p, i, L) => [p, L[i + 1]]).filter((q) => q[1])) for (let e = -y.w / 2 - 1; e <= y.w / 2 + 1; e += 2) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = Math.floor((a[0] - ((b[1] - a[1]) / l) * e) / 3) * 1e5 + Math.floor((a[1] + ((b[0] - a[0]) / l) * e) / 3), o = yolIz2.get(k); if (!o) yolIz2.set(k, [y.y0, y.y1]); else { o[0] = Math.min(o[0], y.y0); o[1] = Math.max(o[1], y.y1); } } } const o = yolIz2.get(Math.floor(x / 3) * 1e5 + Math.floor(z / 3)); return o && S.yil >= o[0] && S.yil < o[1]; };
+function ortuGuncelle(zorla) { if (!bitki) return; const c = camera.position, zy = c.y - Math.max(0, Yc(clamp(c.x, X0, X1), clamp(c.z, Z0, Z1))), on = S.yuru.on || zy < 60; if (!zorla && Math.hypot(c.x - ortuK[0], c.z - ortuK[1]) < (S.yuru.on ? 6 : 14) && on === ortuK[2] && S.yil === ortuK[3]) return; ortuK = [c.x, c.z, on, S.yil]; if (!on) { bitki.ortu(c.x, c.z, 1e4, hash2, () => null); M.__dirty = true; return; }
+  if (!evIz || Math.abs(S.yil - evIzYil) > 2) evIzKur(); const Bd = BOLGE.filter((b) => bolgeDolu(b, S.yil) > 0.12), bugun = S.yil >= 1950, yk = engel.filter((e) => { const s = durum(e.d, S.yil); return s && Math.hypot(e.d.x - c.x, e.d.z - c.z) < 420 ? ((e.har = s.s === 'r' || s.s === 'z'), true) : false; }), yh = engelHat.filter((e) => hatUzak(e.h, c.x, c.z) < 90);
+  bitki.ortu(c.x, c.z, zy, hash2, (x, z) => { if (x < X0 + 5 || x > X1 - 5 || z < Z0 + 5 || z > Z1 - 5 || Dn(x, z) < 6) return null; let kent = 0; for (const b of Bd) if (icinde(b.poly, x, z)) { kent = 1; break; } if (bugunYol(x, z) && bugun) return null; if (yolVar(x, z) || evIcinde(x, z, 0.5)) return null; for (const e of yh) if (hatUzak(e.h, x, z) < e.w - 2.5) return null;
+    let har = 0; for (const e of yk) { const dx = x - e.d.x, dz = z - e.d.z, u = Math.abs(dx * e.d.ux + dz * e.d.uz - (e.k[2] || 0)) - e.k[0], v = Math.abs(-dx * e.d.uz + dz * e.d.ux) - e.k[1]; if (u < 0 && v < 0) { if (!e.har) return null; har = 1; } else if (u < 9 && v < 9 && e.har) har = Math.max(har, 0.5); }
+    if (kent) return hash2(Math.round(x), Math.round(z)) < 0.12 ? { ot: 0.3, cali: 0, cicek: 0, tas: 0.05, kuru: 0.6, y: Yc(x, z) } : null; const n = 0.5 + 0.5 * Math.sin(x * 0.05 + 2 * Math.sin(z * 0.037)) * Math.cos(z * 0.043), yuk = Yb(x, z) > 11; return { ot: har === 1 ? 0.3 : 0.62, cali: har ? 0.015 : yuk ? 0.05 : 0.015, cicek: 0.02 + 0.09 * n * n, tas: har ? 0.1 : yuk ? 0.05 : 0.015, kuru: bugun ? 0.45 + 0.45 * n : 0.25 + 0.5 * n, y: Yc(x, z) }; }); M.__dirty = true; }
 
 // ---------- tekneler ----------
 let tekneMesh;
@@ -431,11 +461,11 @@ const yTOs = (y) => { let i = 0; while (i + 2 < DONEM.length && DONEM[i + 1].yil
 let sonArazi = -1e9;
 function haritaGuncelle(ani, son = true) { const yil = S.yil; G.U.yil.value = yil; let kiyi = false;
   if (son || ani || saat - sonArazi > (PHONE ? 0.085 : 0.03)) { sonArazi = saat; kiyi = araziGuncelle(yil); }
-  yapilariGuncelle(ani); evleriGuncelle(); sokak.guncelle(yil, kiyi); tekneGuncelle(); cevre.guncelle(yil, kiyi, saat, ani);
+  yapilariGuncelle(ani); evleriGuncelle(); sokak.guncelle(yil, kiyi); tekneGuncelle(); cevre.guncelle(yil, kiyi, saat, ani); pazar.guncelle(yil);
   { let n = 0; for (const [y, c] of binaYil) { if (y > yil) break; n = c; } binaMesh.geometry.setDrawRange(0, n); binaMesh.visible = n > 0; }
   ray.visible = yil >= 1862; pist.visible = yil >= 1995;
   if (yil >= 1934 !== akarsuGuncelle._son) { akarsuGuncelle._son = yil >= 1934; akarsuGuncelle(); }
-  M.__dirty = true; }
+  yakinZorla = true; M.__dirty = true; }
 const donemBul = (yil) => { let i = 0; while (i + 1 < DONEM.length && DONEM[i + 1].yil <= yil) i++; return i; };
 // kesin yıl: harita ve bütün yazılar. ani verilmezse geçişler sürer
 function yilAyarla(yil, capa = null, ani = true) {
@@ -506,7 +536,7 @@ function bilgiYaz() { const g = GRUP[S.sec]; if (!g) return; const ys = grupYapi
   ${g.olay.length ? `<ul class="olay">${g.olay.map((o) => `<li><b>${DIL === 'tr' ? o[0] : trYil(o[0])}</b> ${DIL === 'tr' ? o[1] : o[2]}</li>`).join('')}</ul>` : ''}
   <div class="kes k-${g.kes}">${T_(KES[g.kes])}</div><div class="kay">${DIL === 'tr' ? 'Kaynak' : 'Sources'}: ${g.kay.map((k) => (KAYNAK[k].url ? `<a href="${KAYNAK[k].url}" target="_blank" rel="noopener">${kisaKaynak(k)}</a>` : kisaKaynak(k))).join(' · ')}</div>`;
   ui.bilgi.hidden = false; $('bl-kapat').onclick = () => sec(null); }
-const kisaKaynak = (k) => ({ oeai: 'ÖAI', scherrer: 'Scherrer 2007', groh: 'Groh 2006', kraft07: 'Kraft vd. 2007', kraft11: 'Kraft vd. 2011', stock13: 'Stock vd. 2013', tdv: 'TDV İslâm Ans.', wiki: 'Wikipedia', genel: DIL === 'tr' ? 'genel yayınlar' : 'general literature', osm: 'OpenStreetMap', dem: 'Copernicus DEM' }[k] || KAYNAK[k].kisa || KAYNAK[k].ad.replace(/^[A-ZÇĞİÖŞÜ]\. (?:[A-ZÇĞİÖŞÜ]\. )?/, '').split(/ – |, “|: | \(/)[0]);
+const kisaKaynak = (k) => ({ oeai_erken: 'ÖAW Panayırdağ', meter_yay: 'Kerschner (FWF)', prytaneion_yay: 'Steskal 2010', agora_yay: 'Ancient History Sites', tiyatro_yay: 'Ancient Theatre Archive', celsus_yay: 'Duke Üniv.', traian_yay: 'Judaism and Rome', odeon_yay: 'Bier, FiE IX/5', oktogon_yay: 'Plattner', artemis_yay: 'ÖAW (Artemision)', tdv_isabey: 'TDV İslâm Ans.', foto: DIL === 'tr' ? 'kendi fotoğraflarım' : 'own photographs', oeai: 'ÖAI', scherrer: 'Scherrer 2007', groh: 'Groh 2006', kraft07: 'Kraft vd. 2007', kraft11: 'Kraft vd. 2011', stock13: 'Stock vd. 2013', tdv: 'TDV İslâm Ans.', wiki: 'Wikipedia', genel: DIL === 'tr' ? 'genel yayınlar' : 'general literature', osm: 'OpenStreetMap', dem: 'Copernicus DEM' }[k] || KAYNAK[k].kisa || KAYNAK[k].ad.replace(/^[A-ZÇĞİÖŞÜ]\. (?:[A-ZÇĞİÖŞÜ]\. )?/, '').split(/ – |, “|: | \(/)[0]);
 function sec(g, uc = false) { S.sec = g; if (!g) { ui.bilgi.hidden = true; } else { bilgiYaz(); if (uc) { const l = labels.find((q) => q.g === g); if (l) ucGit(l.p, PHONE ? 520 : 420); } } yapilariGuncelle(); M.__dirty = true; }
 // kaynaklar
 $('b-yer').onclick = () => { const k = $('kaynak'), ad = (g) => T_(GRUP[g].ad), L = Object.keys(GRUP).filter((g) => grupYapi[g]).sort((a, b) => ad(a).replace(/^[“"]/, '').localeCompare(ad(b).replace(/^[“"]/, ''), DIL));
@@ -517,7 +547,7 @@ $('b-yer').onclick = () => { const k = $('kaynak'), ad = (g) => T_(GRUP[g].ad), 
   $('yer-ara').oninput = (e) => { const q = e.target.value.toLocaleLowerCase(DIL); for (const b of $('yer-liste').children) b.style.display = b.textContent.toLocaleLowerCase(DIL).includes(q) ? '' : 'none'; };
   $('yer-liste').onclick = (e) => { const b = e.target.closest('.yr'); if (!b) return; const g = b.dataset.g; k.hidden = true; if (!grupGorunur(g)) { zamanaGit(yTOs(ilk(g))); } sec(g, true); }; };
 $('b-kaynak').onclick = () => { const k = $('kaynak'); k.hidden = false; $('ky-ic').innerHTML = `<button class="kapat" id="ky-kapat">✕</button><h2>${DIL === 'tr' ? 'Kaynaklar ve yöntem' : 'Sources and method'}</h2>
-  <p>${DIL === 'tr' ? 'Bu harita bir yeniden canlandırmadır. Yapıların yerleri ve taban ölçüleri bugünkü kalıntılardan alındı; yükseklikler, cephe düzenleri ve sıradan evler şematiktir. Kalıntıların hangi taşının nerede durduğu temsilîdir. Bugünkü Selçuk’ta haritası çizilmemiş sokaklara temsilî evler kondu. Helenistik ve Roma kentinde evler, kazı ve jeofizikle saptanan sokak ızgarasına (43,8 × 104,7 m’lik yapı adaları) göre dizildi; tek tek evlerin planı temsilîdir. Öteki dönemlerin yerleşimleri plansız köy ve kasaba dokusu olarak canlandırıldı. Kıyı çizgisi on bir ayrı yıl için yayımlanmış jeoarkeoloji haritalarına göre çizildi, aradaki yıllar bunların arasında yumuşak geçişle hesaplanır; delta önünün tam biçimi tahmindir. Her yapının kartında tarihin ne kadar güvenilir olduğu yazar.' : 'This map is a reconstruction. Building positions and footprints come from the surviving remains; heights, façade layouts and ordinary houses are schematic. The exact stones left standing in the ruins are representative. In present-day Selçuk, representative houses were added along streets whose buildings are not mapped. In the Hellenistic and Roman city the houses follow the street grid established by excavation and geophysics (blocks of 43.8 × 104.7 m); individual house plans are representative. Settlements of other periods are shown as unplanned village and town fabric. The coastline was drawn for eleven separate years from published geoarchaeological maps and is interpolated smoothly in between; the exact shape of the delta front is conjectural. Each building card states how reliable its dating is.'}</p>
+  <p>${DIL === 'tr' ? 'Bu harita bir yeniden canlandırmadır. Yapıların yerleri ve taban ölçüleri bugünkü kalıntılardan alındı. Büyük anıtların cepheleri yayımlanmış ölçülere ve fotoğraflara göre modellendi; ölçüsü yayımlanmamış yükseklikler, öteki cepheler ve sıradan evler şematiktir. Kalıntıların hangi taşının nerede durduğu, pazar tezgâhlarının ve ağaçların tek tek yerleri temsilîdir. Bugünkü Selçuk’ta haritası çizilmemiş sokaklara temsilî evler kondu. Helenistik ve Roma kentinde evler, kazı ve jeofizikle saptanan sokak ızgarasına (43,8 × 104,7 m’lik yapı adaları) göre dizildi; tek tek evlerin planı temsilîdir. Öteki dönemlerin yerleşimleri plansız köy ve kasaba dokusu olarak canlandırıldı. Kıyı çizgisi on bir ayrı yıl için yayımlanmış jeoarkeoloji haritalarına göre çizildi, aradaki yıllar bunların arasında yumuşak geçişle hesaplanır; delta önünün tam biçimi tahmindir. Her yapının kartında tarihin ne kadar güvenilir olduğu yazar.' : 'This map is a reconstruction. Building positions and footprints come from the surviving remains. The façades of the major monuments follow published measurements and photographs; unpublished heights, other façades and ordinary houses are schematic. The exact stones left standing in the ruins, and the positions of individual market stalls and trees, are representative. In present-day Selçuk, representative houses were added along streets whose buildings are not mapped. In the Hellenistic and Roman city the houses follow the street grid established by excavation and geophysics (blocks of 43.8 × 104.7 m); individual house plans are representative. Settlements of other periods are shown as unplanned village and town fabric. The coastline was drawn for eleven separate years from published geoarchaeological maps and is interpolated smoothly in between; the exact shape of the delta front is conjectural. Each building card states how reliable its dating is.'}</p>
   <ul>${Object.values(KAYNAK).map((s) => `<li>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${s.ad}</a>` : s.ad}</li>`).join('')}</ul>`; $('ky-kapat').onclick = () => { k.hidden = true; }; };
 
 // ---------- kamera: uçuş, seçim, yürüyüş ----------
@@ -526,7 +556,7 @@ function ucGit(p, uzak) { const t0 = controls.target.clone(), c0 = camera.positi
 const ray3 = new THREE.Raycaster(), fare = new THREE.Vector2(); let bas = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { bas = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => { if (!bas || Math.hypot(e.clientX - bas.x, e.clientY - bas.y) > 7 || performance.now() - bas.t > 450) return; fare.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray3.setFromCamera(fare, camera);
-  const hit = ray3.intersectObjects(YAPI.flatMap((y) => [y.goster, y.hayal]).filter((m) => m && m.visible), false)[0]; if (hit) sec(hit.object.userData.yapi.d.g); else if (S.sec) sec(null); });
+  const hit = ray3.intersectObjects(YAPI.flatMap((y) => [y.dm || y.goster, y.hayal]).filter((m) => m && m.visible), false)[0]; if (hit) sec(hit.object.userData.yapi.d.g); else if (S.sec) sec(null); });
 // yürüyüş
 const Yw = S.yuru, tus = {}, joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; tus[e.code] = true; if (Yw.on) M.__dirty = true; if (e.code === 'ArrowRight' && !Yw.on) ileri(); if (e.code === 'ArrowLeft' && !Yw.on) geri(); if (e.code === 'Escape' && Yw.on) yuruKapat(); });
@@ -552,7 +582,7 @@ function carp(x, z, dx, dz) { if (!evIz || Math.abs(S.yil - evIzYil) > 2) evIzKu
     vO.set(x, Math.max(Yc(x, z), 0) + 1.0, z); vD.set((nx - x) / l, 0, (nz - z) / l); rcY.set(vO, vD); rcY.far = l + 0.7; const h = rcY.intersectObjects(anitMesh, false)[0]; return !h || h.distance < 0.12; };
   return serbest(x + dx, z + dz) ? [dx, dz] : serbest(x + dx, z) ? [dx, 0] : serbest(x, z + dz) ? [0, dz] : [0, 0]; }
 function yuruAdim(dt) { const ileri = (tus.KeyW || tus.ArrowUp ? 1 : 0) - (tus.KeyS || tus.ArrowDown ? 1 : 0) - joy.y, yan = (tus.KeyD ? 1 : 0) - (tus.KeyA ? 1 : 0) + joy.x, don = (tus.ArrowRight ? 1 : 0) - (tus.ArrowLeft ? 1 : 0), hiz = (tus.ShiftLeft || tus.ShiftRight ? 26 : 7) * dt;
-  if (don) Yw.yaw += don * dt * 1.6; if (ileri || yan) { anitMesh = YAPI.map((y) => y.goster).filter((m) => m && m.visible && m.isMesh); const [dx, dz] = carp(Yw.x, Yw.z, (Math.sin(Yw.yaw) * ileri + Math.cos(Yw.yaw) * yan) * hiz, (-Math.cos(Yw.yaw) * ileri + Math.sin(Yw.yaw) * yan) * hiz); Yw.x = clamp(Yw.x + dx, X0 + 20, X1 - 20); Yw.z = clamp(Yw.z + dz, Z0 + 20, Z1 - 20); }
+  if (don) Yw.yaw += don * dt * 1.6; if (ileri || yan) { anitMesh = YAPI.map((y) => y.dm || y.goster).filter((m) => m && m.visible && m.isMesh); const [dx, dz] = carp(Yw.x, Yw.z, (Math.sin(Yw.yaw) * ileri + Math.cos(Yw.yaw) * yan) * hiz, (-Math.cos(Yw.yaw) * ileri + Math.sin(Yw.yaw) * yan) * hiz); Yw.x = clamp(Yw.x + dx, X0 + 20, X1 - 20); Yw.z = clamp(Yw.z + dz, Z0 + 20, Z1 - 20); }
   const y = Math.max(Yc(Yw.x, Yw.z), 0) + 1.7; camera.position.set(Yw.x, y, Yw.z); camera.lookAt(Yw.x + Math.sin(Yw.yaw) * Math.cos(Yw.pitch), y + Math.sin(Yw.pitch), Yw.z - Math.cos(Yw.yaw) * Math.cos(Yw.pitch)); if (ileri || yan || don) { M.__dirty = true; shadowSoon(400); } }
 $('b-ev').onclick = () => { if (Yw.on) yuruKapat(); ucus = { t0: controls.target.clone(), c0: camera.position.clone(), t1: new THREE.Vector3(...ACILIS.t), c1: new THREE.Vector3(...ACILIS.p), s: performance.now(), ms: 900 }; };
 
@@ -561,8 +591,9 @@ controls.addEventListener('change', () => { M.__dirty = true; shadowSoon(); });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); M.__dirty = true; });
 let son = performance.now(), sonSu = 0; const SU_ANIM = !PHONE && Q.get('su') !== '0';
 // zamanın bir adımı (denemelerde elle de çağrılır)
-function adimla(dt) { saat += dt; G.U.saat.value = saat; zamanAdim(dt); if (yapiTik(dt)) M.__dirty = true; if (cevre.tik(saat)) M.__dirty = true; }
-M.__adim = adimla; M.__pay = () => +G.U.pay.value.toFixed(3); M.__ciz = () => { GOK.izle(); renderer.render(scene, camera); etiketGuncelle(); M.__dirty = false; };
+function adimla(dt) { saat += dt; G.U.saat.value = saat; zamanAdim(dt); if (yapiTik(dt)) M.__dirty = true; if (cevre.tik(saat)) M.__dirty = true; lodGuncelle(); if (!gez && !S.oyna) { if (cevre.yakin(camera.position.x, camera.position.y - Math.max(0, Yc(clamp(camera.position.x, X0, X1), clamp(camera.position.z, Z0, Z1))), camera.position.z, yakinZorla)) M.__dirty = true; ortuGuncelle(yakinZorla); yakinZorla = false; } }
+let yakinZorla = true;
+M.__adim = adimla; M.__lod = () => { lodGuncelle(true); return YAPI.filter((y) => y.dm).map((y) => [y.d.id, y.dm.geometry.attributes.position.count / 3]); }; M.__pay = () => +G.U.pay.value.toFixed(3); M.__ciz = () => { GOK.izle(); renderer.render(scene, camera); etiketGuncelle(); M.__dirty = false; };
 function kare(t) {
   requestAnimationFrame(kare); const gd = (t - son) / 1000, dt = Math.min(0.1, gd); son = t;
 if (!M.__elle) adimla(Math.min(0.25, gd));
@@ -582,7 +613,7 @@ dilYaz();
 { const c = (Q.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)) { camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); } }
 shadowFit(); $('load').remove(); M.__ready = true; M.__evler = evler; M.yilAyarla = yilAyarla; M.donemeGit = donemeGit; M.S = S; M.sec = sec; M.yuruAc = yuruAc; M.yuruKapat = yuruKapat;
 M.__ic = { araziGuncelle, yapilariGuncelle, evleriGuncelle, sokak, cevre, arayuzGuncelle, tekneGuncelle, THREE, YAPI, DEFS, Yb, Yc, Dn, Hc, sdYil, durum, durumAralik, kapla, engel, engelHat, YOL, MEYDAN, BOLGE, NEKROPOL, DONEM, D, X0, Z0, ST, NX, NZ, icinde, hatUzak };
-M.__yuruSim = (x, z, yaw, n, adim = 0.5) => { anitMesh = YAPI.map((y) => y.goster).filter((m) => m && m.visible && m.isMesh); for (let i = 0; i < n; i++) { const [dx, dz] = carp(x, z, Math.sin(yaw) * adim, -Math.cos(yaw) * adim); x += dx; z += dz; } return [x, z]; };
+M.__yuruSim = (x, z, yaw, n, adim = 0.5) => { anitMesh = YAPI.map((y) => y.dm || y.goster).filter((m) => m && m.visible && m.isMesh); for (let i = 0; i < n; i++) { const [dx, dz] = carp(x, z, Math.sin(yaw) * adim, -Math.cos(yaw) * adim); x += dx; z += dz; } return [x, z]; };
 requestAnimationFrame(kare);
 // boş zamanlarda öteki yılların yapıları önceden kurulur (geçiş sırasında takılma olmasın); telefonda yalnız komşu dönemler
 { const kuyruk = () => { const L = [], s0 = S.s; for (const y of YAPI) { const Y_ = y.d.yas; for (let i = 0; i < Y_.length; i++) { if (['i', 'y', 'g'].includes(Y_[i][1])) continue; const son_ = Y_[i + 1] ? Y_[i + 1][0] : 2026, u = Math.max(0, yTOs(Y_[i][0]) - s0, s0 - yTOs(son_)); if (!PHONE || u < 1.6) L.push([u, y, Y_[i][0]]); } } return L.sort((a, b) => a[0] - b[0]); };

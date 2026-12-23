@@ -2,7 +2,9 @@
 // Duvarlar kısa parçalara bölünür ve her parça ayrı yükseklikte biter (taş sırası basamaklı, içi dolu); sütunların kimi ayakta, kimi kırık, kimi yalnız kaide;
 // üst kat ve çatı düşer, büyük kütlelerin yalnız duvarları kalır, döşeme yer yer eksilir, dibe taş blok ve sütun tamburu saçılır.
 // o: { lv: ayakta kalan oran, s: durum (h | r | z), sut: tam boy ayakta duran sütun oranı, H: yapının yüksekliği, Y(x,z): arazi, hash2, dunya, kademe: oturma sırası mı, bugun: kazılmış kalıntı }
+import { DT, kolon } from './detay.js?v=1';
 export function harabeKit(kit, F, o) {
+  const ink = DT > 1 ? 0.52 : DT ? 0.8 : 1, hb = {};                       // ink: yakın planda parça boyu küçülür
   const { lv, s, H, Y, hash2, dunya = false, kademe = false, bugun = false, az = false } = o, sag = s !== 'z' && lv >= 0.5, z = s === 'z';
   const lin = (v) => Math.pow(v / 255, 2.2), GRI = [lin(186), lin(172), lin(146)], TOPRAK = [lin(196), lin(170), lin(126)], CIM = [lin(140), lin(156), lin(92)], yip = sag ? 0.08 : z ? 0.3 : 0.2;
   const cl = (v, a, b) => Math.min(b, Math.max(a, v)), W = (u, v) => [F.ox + F.ux * u - F.uz * v, F.oz + F.uz * u + F.ux * v], ort = (a, b, t) => a + (b - a) * t;
@@ -24,17 +26,17 @@ export function harabeKit(kit, F, o) {
       for (let i = 0; i < S; i++) { const m = (6.2832 * (i + 0.5)) / S; kit.quad(nk(a1, i), nk(a2, i), nk(a2, i + 1), nk(a1, i + 1), c, [-dv * Math.cos(m), Math.sin(m), du * Math.cos(m)]); for (const [p, g] of [[a1, -1], [a2, 1]]) kit.tri([p[0], y, p[1]], nk(p, i), nk(p, i + 1), c, [du * g, 0, dv * g]); } } };
   const kutu = (u0, u1, y0, y1, v0, v1, c) => { const um = (u0 + u1) / 2, vm = (v0 + v1) / 2, d = ton(c, um, vm); kit.box(u0, u1, y0, y1, v0, v1, d, 'bt'); kit.quad([u0, y1, v0], [u1, y1, v0], [u1, y1, v1], [u0, y1, v1], karis(d, bugun && !sag ? (hs(um, vm, 4) < 0.4 ? CIM : TOPRAK) : [0.8, 0.76, 0.68], sag ? 0.1 : 0.3), [0, 1, 0]); };
   // uzun ince kutu → parça parça duvar
-  function duvar(u0, u1, y0, y1, v0, v1, c, carpan = 1) { const boyu = u1 - u0 >= v1 - v0, a0 = boyu ? u0 : v0, a1 = boyu ? u1 : v1, L = a1 - a0, n = cl(Math.round(L / (az ? 3.4 : 2.1)), 1, 120), um = (u0 + u1) / 2, vm = (v0 + v1) / 2; let bas = a0, onc = null;
+  function duvar(u0, u1, y0, y1, v0, v1, c, carpan = 1) { const boyu = u1 - u0 >= v1 - v0, a0 = boyu ? u0 : v0, a1 = boyu ? u1 : v1, L = a1 - a0, n = cl(Math.round(L / ((az ? 3.4 : 2.1) * ink)), 1, 320), um = (u0 + u1) / 2, vm = (v0 + v1) / 2; let bas = a0, onc = null;
     const yaz = (p, q, t) => { if (t === null) return; if (boyu) kutu(p, q, y0, t, v0, v1, c); else kutu(u0, u1, y0, t, p, q, c); };
     for (let i = 0; i < n; i++) { const m = a0 + (L * (i + 0.5)) / n, uu = boyu ? m : um, vv = boyu ? vm : m, b = taban(uu, vv); let t = Math.min(y1, b + (kes(uu, vv) - b) * carpan); if (t < Math.max(y0, b) + 0.1) t = null;
       if (t !== onc) { if (i) yaz(bas, a0 + (L * i) / n, onc); bas = a0 + (L * i) / n; onc = t; }
       const eksik = y1 - (t ?? b); if (!z && eksik > 1.2 && hs(uu, vv, 1) < (sag ? 0.1 : 0.24) * (az ? 0.6 : 1)) { const e = (hs(uu, vv, 2) < 0.5 ? -1 : 1) * (0.9 + 2.6 * hs(uu, vv, 9) + (boyu ? v1 - v0 : u1 - u0) / 2); moloz.push([boyu ? uu : um + e, boyu ? vm + e : vv, ton(c, uu, vv, 1.04), 1]); } }
     yaz(bas, a1, onc); }
   // geniş döşeme: yer yer eksik
-  function zemin(u0, u1, y, v0, v1, c) { const al = (u1 - u0) * (v1 - v0), h = Math.max(3, Math.sqrt(al / (az ? 200 : 420))), nu = Math.max(1, Math.round((u1 - u0) / h)), nv = Math.max(1, Math.round((v1 - v0) / h)), pay = sag ? 0.93 : z ? 0.24 : 0.5;
+  function zemin(u0, u1, y, v0, v1, c) { const al = (u1 - u0) * (v1 - v0), h = Math.max(3 * ink, Math.sqrt(al / (az ? 200 : 420)) * ink), nu = Math.max(1, Math.round((u1 - u0) / h)), nv = Math.max(1, Math.round((v1 - v0) / h)), pay = sag ? 0.93 : z ? 0.24 : 0.5;
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = ort(u0, u1, i / nu), b = ort(u0, u1, (i + 1) / nu), p = ort(v0, v1, j / nv), q = ort(v0, v1, (j + 1) / nv), um = (a + b) / 2, vm = (p + q) / 2, [x, yy] = W(um, vm), n = 0.75 * gur(x, yy, 13) + 0.25 * hs(um, vm, 15); if (n > pay) continue; const e = Math.max(y, yer(um, vm) + 0.05); kit.quad([a, e, p], [b, e, p], [b, e, q], [a, e, q], karis(ton(c, um, vm), TOPRAK, sag ? 0.05 : 0.18 + 0.5 * n), [0, 1, 0]); } }
   // alçak geniş kütle (podyum): kenarları kırık hücreler
-  function podyum(u0, u1, y0, y1, v0, v1, c) { const al = (u1 - u0) * (v1 - v0), h = Math.max(2.6, Math.sqrt(al / (az ? 80 : 150))), nu = Math.max(1, Math.round((u1 - u0) / h)), nv = Math.max(1, Math.round((v1 - v0) / h)), b0 = taban((u0 + u1) / 2, (v0 + v1) / 2);
+  function podyum(u0, u1, y0, y1, v0, v1, c) { const al = (u1 - u0) * (v1 - v0), h = Math.max(2.6 * ink, Math.sqrt(al / (az ? 80 : 150)) * ink), nu = Math.max(1, Math.round((u1 - u0) / h)), nv = Math.max(1, Math.round((v1 - v0) / h)), b0 = taban((u0 + u1) / 2, (v0 + v1) / 2);
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = ort(u0, u1, i / nu), b = ort(u0, u1, (i + 1) / nu), p = ort(v0, v1, j / nv), q = ort(v0, v1, (j + 1) / nv), um = (a + b) / 2, vm = (p + q) / 2, [x, yy] = W(um, vm), n = gur(x, yy, 10), kn = i === 0 || j === 0 || i === nu - 1 || j === nv - 1; let k = sag ? (n < 0.86 ? 1 : 0.6) : z ? (kn && n < 0.5 ? 0.3 : 0) : n < 0.42 ? 1 : n < (kn ? 0.8 : 0.6) ? 0.5 : 0;
       if (!k) continue; const t = b0 + (y1 - b0) * k; if (sag || !kn || (y1 - b0) * k < 0.5) { kutu(a, b, y0, t, p, q, c); continue; } kutu(a, b, y0, t - 0.12 * hs(um, vm, 17), p, q, c); } }
   // büyük kütle: sağlamsa üstü yer yer çökük, değilse yalnız çevre ve bölme duvarları
@@ -56,11 +58,12 @@ export function harabeKit(kit, F, o) {
   const kubbeVar = (u, v) => sag && hs(Math.round(u / 2) * 2, Math.round(v / 2) * 2, 21) < lv * 1.04;
   function cyl(uc, vc, r, y0, y1, c, seg = 12, cap = null) { const b = taban(uc, vc), h = y1 - y0;
     if (r < 1.3) {                                                                      // sütun
-      if (y0 - b > 3.2) { if (sag && kes(uc, vc) >= y1 - 0.4) kit.cyl(uc, vc, r, y0, y1, ton(c, uc, vc), seg, cap); return; }
+      if (y0 - b > 3.2) { if (sag && kes(uc, vc) >= y1 - 0.4) { if (DT && h > r * 5) kolon(kit, uc, vc, y0, h, r, ton(c, uc, vc), { duzen: hb.duzen }); else kit.cyl(uc, vc, r, y0, y1, ton(c, uc, vc), seg, cap); } return; }
       if (h < 1.2) { kit.cyl(uc, vc, r, y0, y1, ton(c, uc, vc), seg, cap); return; }
       const [x, y] = W(uc, vc), oran = o.sut ?? (z ? 0 : lv * 0.42), kume = 0.6 * gur(x + 300, y, 15) + 0.4 * hs(uc, vc, 22); let t = null, tam = sag ? kes(uc, vc) >= y1 - 0.6 : kume < oran * 1.15; const bas = Math.max(y0, b - 0.4);
       if (tam) t = y1; else { const q = hs(uc, vc, 23); if (z) t = q < 0.3 ? b + 0.35 : null; else if (q < 0.42) t = b + 0.5 + h * (0.12 + 0.5 * hs(uc, vc, 24)); else if (q < 0.72) t = b + 0.45; }
-      if (t !== null) { const d = ton(c, uc, vc, 1.05); kit.cyl(uc, vc, r, bas, t, d, az ? 5 : seg, tam ? cap : d); if (!az || tam) kit.box(uc - r * 1.4, uc + r * 1.4, bas - 0.3, Math.max(y0, b) + 0.22, vc - r * 1.4, vc + r * 1.4, d, 'b'); if (tam && !sag) kit.box(uc - r * 1.35, uc + r * 1.35, y1, y1 + r * 1.1, vc - r * 1.35, vc + r * 1.35, d, 'b'); }
+      if (t !== null && DT && h > r * 5) { kolon(kit, uc, vc, bas, y1 - bas, r, ton(c, uc, vc, 1.05), { duzen: hb.duzen, t: tam ? null : Math.max(t, bas + r * 1.3) }); if (hb.duzen !== 'dor') kit.box(uc - r * 1.4, uc + r * 1.4, bas - 0.5, bas, vc - r * 1.4, vc + r * 1.4, ton(c, uc, vc), 'b'); }
+      else if (t !== null) { const d = ton(c, uc, vc, 1.05); kit.cyl(uc, vc, r, bas, t, d, az ? 5 : seg, tam ? cap : d); if (!az || tam) kit.box(uc - r * 1.4, uc + r * 1.4, bas - 0.3, Math.max(y0, b) + 0.22, vc - r * 1.4, vc + r * 1.4, d, 'b'); if (tam && !sag) kit.box(uc - r * 1.35, uc + r * 1.35, y1, y1 + r * 1.1, vc - r * 1.35, vc + r * 1.35, d, 'b'); }
       if (!tam && !z && hs(uc, vc, 25) < (sag ? 0.12 : 0.2) * (az ? 0.5 : 1)) moloz.push([uc, vc, ton(c, uc, vc, 1.06), 0, r, h]); return; }
     if (y0 - b > 1.4) { if (h < 4 ? kubbeVar(uc, vc) : sag && kes(uc, vc) >= y1 * 0.8) kit.cyl(uc, vc, r, y0, y1, ton(c, uc, vc), seg, cap); return; }
     if (y1 - b < 1.2) { kit.cyl(uc, vc, r, y0, y1, ton(c, uc, vc), seg, cap && ton(cap, uc, vc)); return; }
@@ -86,9 +89,13 @@ export function harabeKit(kit, F, o) {
     O.forEach((a, i) => { if (!dur[i]) return; const s0 = (ay[i][0] + ay[i][1]) / 2, s1 = (ay[i + 1][0] + ay[i + 1][1]) / 2, sol = i && dur[i - 1] ? s0 : ay[i][0], sag_ = i + 1 < O.length && dur[i + 1] ? s1 : ay[i + 1][1], o0 = yp(sol), m = yp(a.s); asil(kit, { ...f, o: o0 }, sag_ - sol, D, y0, yt, [{ ...a, s: a.s - sol }], ton(c, m[0], m[1]), ton(cIc, m[0], m[1])); });
     ay.forEach(([p, q], i) => { if (q - p < 0.1 || (i && dur[i - 1]) || (i < O.length && dur[i])) return; const [u, v] = yp((p + q) / 2), t = Math.min(yt, kes(u, v)); if (z || t > taban(u, v) + 0.2) egikKutu(kit, f, p, q, y0, t, D, ton(c, u, v)); }); }
 
+  // yukarıdaki parça (saçaklık…): altı ayakta olan bölümleri gerçek biçimiyle çizilir
+  function parcali(u0, u1, y0, y1, v0, v1, ciz) { if (!sag && y0 - taban((u0 + u1) / 2, (v0 + v1) / 2) > 1.4) return; const boyu = u1 - u0 >= v1 - v0, L = boyu ? u1 - u0 : v1 - v0, n = cl(Math.round(L / 4), 1, 70); let bas = null; const yaz = (p, q) => (boyu ? ciz(ort(u0, u1, p), ort(u0, u1, q), v0, v1) : ciz(u0, u1, ort(v0, v1, p), ort(v0, v1, q)));
+    for (let i = 0; i <= n; i++) { const m = (i + 0.5) / n, v = i < n && kes(boyu ? ort(u0, u1, m) : (u0 + u1) / 2, boyu ? (v0 + v1) / 2 : ort(v0, v1, m)) >= y0 + (y1 - y0) * 0.6; if (v && bas === null) bas = i; if (!v && bas !== null) { yaz(bas / n, i / n); bas = null; } } }
   // sonda: dökülen taşlar ve sütunlar (yalnız yere oturanlar)
   function bitir() { for (const m of moloz) { if (m[3]) blokTas(m[0], m[1], m[2]); else devrik(m[0], m[1], m[4], m[5] * 0.7, m[2]); } }
-  return { ...kit, box, cyl, dome, frustum, prism, quad, tri, hb: { lv, s, sag, z, bugun, kes, ton, karis, taban, yer, W, gur, hs, kemerli, duvar, blokTas, devrik, CIM, TOPRAK, kit }, bitir };
+  Object.assign(hb, { parcali, H, duzen: 'kor', lv, s, sag, z, bugun, kes, ton, karis, taban, yer, W, gur, hs, kemerli, duvar, blokTas, devrik, CIM, TOPRAK, kit });
+  return { ...kit, box, cyl, dome, frustum, prism, quad, tri, hb, bitir };
 }
 // duvar düzlemi f boyunca (p..q), içeri doğru D kalınlığında kutu
 export function egikKutu(k, f, p, q, y0, y1, D, c, cUst = c) { const P = (s, t) => [f.o[0] + f.d[0] * s - f.n[0] * t, f.o[1] + f.d[1] * s - f.n[1] * t], A = P(p, 0), B = P(q, 0), C = P(q, D), E = P(p, D), y = (r, h) => [r[0], h, r[1]];
