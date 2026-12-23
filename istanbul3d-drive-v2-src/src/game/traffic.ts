@@ -4,15 +4,17 @@
 // polis, ambulans, itfaiye sirenle geçer, ötekiler sağa çekilir. Yayalar kaldırımda yürür, arabadan kaçar,
 // kaçamazsa düşer ve kalkar, kornaya döner, kazaya bakar. Hepsi yalnızca oyuncunun çevresinde yaşar.
 import * as THREE from 'three';
+import { lightAdd } from '../world/night';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Roads, Way } from '../world/roads';
 import type { Ground } from '../world/ground';
 import type { Signals } from './signals';
 import { glowTexture } from '../world/props';
 import { obbHit, type Obstacle } from './car';
-import { sedanBody, wheelGeom, lampGeom, paintMaterial, tag, MATS, CAR } from './carmodel';
-import { vanGeom, busGeom, truckGeom, motoGeom, ambulanceGeom, fireTruckGeom, garbageTruckGeom, fleetMaterial, fxPatch } from './vehicles';
-import { bodyGeom, armGeom, legGeom, PED, staticPerson } from './people';
+import { sedanBody, wheelGeom, markAxle, lampGeom, paintMaterial, tag, MATS, CAR, LITE } from './carmodel';
+import { sedanInterior } from './interior';
+import { vanGeom, busGeom, truckGeom, motoGeom, ambulanceGeom, fireTruckGeom, garbageTruckGeom, fxPatch, type Rig } from './vehicles';
+import { bodyGeom, armGeom, legGeom, bendPatch, bendDepth, JOINT, PED, staticPerson } from './people';
 
 const SPEED: Record<number, number> = { 1: 16, 2: 13.5, 3: 11.5, 4: 10, 5: 10, 6: 8, 7: 5, 9: 9.5 };
 const PAINT = ['#f4f4f2', '#f4f4f2', '#d0d2d4', '#2a2c30', '#1f3b70', '#8a1c1c', '#7d8a93', '#4a5a3a', '#c9b48a', '#9a9ea3'];
@@ -50,6 +52,8 @@ export interface Agent {
   occupied: boolean; fare: number; siren: boolean; beacon: boolean; smoke: boolean; life: number; id: number; passed: boolean; pk: boolean; passL: number; pool: boolean;
   /** neden yavaş/duruyor (deneme için): 0 serbest, 1 ışık/kavşak/durak tavanı, 2 öndeki araç, 3 oyuncu, 4 yaya/tramvay, 5 olay yeri/park, 6 bekleme */
   why: number; lead: number; gap: number;
+  /** tekerlek dönüşü için gidilen yol (m), ön tekerlek açısı, önceki yön */
+  odo: number; str: number; yp: number;
   /** önü dolaşılabilir bir engelle (ya da onun arkasındaki kuyrukla) kapalı: arkadakiler de şerit değiştirmeyi düşünür */
   blk: boolean;
 }
@@ -76,11 +80,14 @@ const BEACON: Record<number, { p: number[][]; c: number[][] }> = {
   9: { p: [[0, 2.82, 2.4], [0, 2.82, 2.4]], c: [[1, 0.6, 0.1], [0, 0, 0]] },
 };
 
+/** kameradan yüksek araçların boyu (m) */
+const TALL: Record<number, number> = { 1: 3.3, 3: 2.3, 4: 2.5, 7: 2.7, 8: 3.1, 9: 3.1 };
+
 export class Traffic {
   private cars: Agent[] = []; private peds: Ped[] = [];
-  private carMesh: THREE.InstancedMesh; private kindMesh: THREE.InstancedMesh[] = []; private headMesh: THREE.InstancedMesh; private tailMesh: THREE.InstancedMesh; private beamMesh!: THREE.InstancedMesh; private beamMat!: THREE.MeshBasicMaterial;
+  private carMesh: THREE.InstancedMesh; private kindMesh: THREE.InstancedMesh[] = []; private kindR: number[] = []; private parkGeom!: THREE.BufferGeometry; private headMesh: THREE.InstancedMesh; private tailMesh: THREE.InstancedMesh; private beamMesh!: THREE.InstancedMesh; private beamMat!: THREE.MeshBasicMaterial;
   private blinkMesh: THREE.InstancedMesh; private beaconMesh: THREE.InstancedMesh; private flashMesh: THREE.InstancedMesh; private flashMat: THREE.MeshBasicMaterial;
-  private pedBodies: THREE.InstancedMesh[] = []; private pedLimbs: THREE.InstancedMesh[] = []; // kol sol/sağ, bacak sol/sağ
+  private pedBodies: THREE.InstancedMesh[] = []; private pedLimbs: THREE.InstancedMesh[] = []; private bend: THREE.InstancedBufferAttribute[] = []; // kol sol/sağ, bacak sol/sağ
   obstacles: Obstacle[] = [];
   /** trafiğin yanından dolaşacağı alanlar (olaylar ekler) */
   zones: Zone[] = [];
@@ -121,38 +128,42 @@ export class Traffic {
   private rl = [0, 0];
   constructor(private R: Roads, private G: Ground, private sig: Signals, scene: THREE.Scene, private nCar: number, private nPed: number, private nPark = 90) {
     // otomobiller oyuncununkiyle aynı modelin hafif hâli (parlak boya, örnek rengiyle boyanır)
-    const wheels = (zs: number[], xw: number, y: number, sc = 1) => zs.flatMap((z) => [-xw, xw].map((x) => wheelGeom(0, x > 0 ? 1 : -1).scale(sc, sc, sc).translate(x, y, z)));
+    const wheels = (zs: number[], xw: number, y: number, sc = 1) => zs.flatMap((z, i) => [-xw, xw].map((x) => markAxle(wheelGeom(0, x > 0 ? 1 : -1).scale(sc, sc, sc).translate(x, y, z), i)));
     const tb = (w: number, h: number, l: number, x: number, y: number, z: number, c: string, m = MATS.plate) => tag(new THREE.BoxGeometry(w, h, l).translate(x, y, z), new THREE.Color(c), m);
-    const sedanW = (taxi = false) => [sedanBody('#ffffff', 0, taxi), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
+    const sedanW = (taxi = false, shirt = '#5a6470', driver = true) => [sedanBody('#ffffff', 0, taxi), ...(LITE.on ? [] : [sedanInterior(true, driver, shirt)]), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
     this.carMesh = new THREE.InstancedMesh(mergeGeometries(sedanW())!, paintMaterial(), nCar + 8);
-    const fleet = fleetMaterial(), cap = (f: number) => Math.max(4, Math.ceil(nCar * f) + 4);
-    const taxi = new THREE.InstancedMesh(mergeGeometries(sedanW(true))!, this.carMesh.material, cap(0.3));
+    const cap = (f: number) => Math.max(4, Math.ceil(nCar * f) + 4);
+    const taxi = new THREE.InstancedMesh(mergeGeometries(sedanW(true, '#8a6a3a'))!, this.carMesh.material, cap(0.3)); this.parkGeom = mergeGeometries(sedanW(false, '', false))!;
     // polis otosu: beyaz sedan, mavi kuşak, tepe lambası
     const BLUE = '#1d3f8f', BAR = '#22252a';
-    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(), tb(0.014, 0.17, 1.55, 0.912, 0.68, -0.1, BLUE), tb(0.014, 0.17, 1.55, -0.912, 0.68, -0.1, BLUE), tb(1.1, 0.07, 0.3, 0, 1.49, -0.35, BAR, MATS.gloss), tb(0.5, 0.11, 0.26, 0.29, 1.57, -0.35, '#16306e', MATS.gloss), tb(0.5, 0.11, 0.26, -0.29, 1.57, -0.35, '#6e1616', MATS.gloss)])!, this.carMesh.material, 4);
+    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(false, '#1c2a44'), tb(0.014, 0.17, 1.55, 0.912, 0.68, -0.1, BLUE), tb(0.014, 0.17, 1.55, -0.912, 0.68, -0.1, BLUE), tb(1.1, 0.07, 0.3, 0, 1.49, -0.35, BAR, MATS.gloss), tb(0.5, 0.11, 0.26, 0.29, 1.57, -0.35, '#16306e', MATS.gloss), tb(0.5, 0.11, 0.26, -0.29, 1.57, -0.35, '#6e1616', MATS.gloss)])!, this.carMesh.material, 4);
     // çöp kamyonunun arka basamağında iki görevli
     const crew = [-0.72, 0.72].flatMap((x) => staticPerson('#f47b20', '#3a3f46', 0).map((g) => g.translate(x, 0.54, -3.95)));
-    this.kindMesh = [this.carMesh, new THREE.InstancedMesh(busGeom(), fleet, cap(0.14)), taxi, new THREE.InstancedMesh(vanGeom(), fleet, cap(0.22)), new THREE.InstancedMesh(truckGeom(), fleet, cap(0.18)), new THREE.InstancedMesh(motoGeom(), fleet, cap(0.22)),
-      police, new THREE.InstancedMesh(ambulanceGeom(), fleet, 4), new THREE.InstancedMesh(fireTruckGeom(), fleet, 3), new THREE.InstancedMesh(garbageTruckGeom(crew), fleet, 3)];
+    const rig = (r: Rig, n: number) => { this.kindR[this.kindMesh.length] = r.ax.r; const m = new THREE.InstancedMesh(r.geom, paintMaterial(false, r.ax), n); this.kindMesh.push(m); }, add = (m: THREE.InstancedMesh) => { this.kindR[this.kindMesh.length] = CAR.wheelR; this.kindMesh.push(m); };
+    add(this.carMesh); rig(busGeom(), cap(0.14)); add(taxi); rig(vanGeom(), cap(0.22)); rig(truckGeom(), cap(0.18)); rig(motoGeom(), cap(0.22)); add(police); rig(ambulanceGeom(), 4); rig(fireTruckGeom(), 3); rig(garbageTruckGeom(crew), 3);
+    // araç başına canlı değerler: fren ışığı, tekerlek açısı, direksiyon
+    for (const m of this.kindMesh) { const d = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3); d.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aDyn', d); m.receiveShadow = true; }
     const NL = nCar + 16;
     this.headMesh = new THREE.InstancedMesh(lampGeom(true), new THREE.MeshBasicMaterial({ color: '#fff4d6' }), NL);
     this.tailMesh = new THREE.InstancedMesh(lampGeom(false), new THREE.MeshBasicMaterial({ color: '#ffffff' }), NL);
     // gece: her aracın önünde yola düşen far ışığı
-    this.beamMat = new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 });
+    this.beamMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }));
     this.beamMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(5, 11).rotateX(-Math.PI / 2).translate(0, 0.14, 7), this.beamMat, NL); this.beamMesh.count = 0; this.beamMesh.frustumCulled = false; this.beamMesh.renderOrder = 4; this.beamMesh.visible = false; scene.add(this.beamMesh);
     // sinyal lambaları (yanıp söner): bir yanın ön ve arka köşesi; öbür yan aynalanarak çizilir
     const bg = mergeGeometries([new THREE.BoxGeometry(0.2, 0.09, 0.1).translate(0.8, 0.72, 2.16), new THREE.BoxGeometry(0.2, 0.1, 0.1).translate(0.8, 0.84, -2.17), new THREE.BoxGeometry(0.05, 0.06, 0.12).translate(0.93, 0.8, 1.2)])!;
     this.blinkMesh = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 0.95, 0.1), side: THREE.DoubleSide, toneMapped: false }), 2 * NL + 40);
     // tepe lambaları: yanan mercek ve yola vuran renkli ışık
     this.beaconMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.13, 0.28), new THREE.MeshBasicMaterial({ toneMapped: false }), 24);
-    this.flashMat = new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 });
+    this.flashMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 }));
     this.flashMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(22, 22).rotateX(-Math.PI / 2).translate(0, 0.16, 0), this.flashMat, 12); this.flashMesh.renderOrder = 4;
     for (const mm of [this.blinkMesh, this.beaconMesh, this.flashMesh]) { mm.count = 0; mm.frustumCulled = false; scene.add(mm); }
     // yayalar: üç gövde tipi + sallanan kollar ve bacaklar
     const pm = fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true }));
     this.pedBodies = ([0, 1, 2] as const).map((v) => new THREE.InstancedMesh(bodyGeom(v), pm, nPed));
-    this.pedLimbs = [armGeom(), armGeom(), legGeom(), legGeom()].map((g) => new THREE.InstancedMesh(g, pm, nPed));
-    for (const m of [...this.kindMesh, this.headMesh, this.tailMesh, ...this.pedBodies, ...this.pedLimbs]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.headMesh && m !== this.tailMesh; scene.add(m); }
+    // kollar ve bacaklar: dirsek ve diz köşe gölgelendiricide bükülür (kişi başına açı)
+    const lmA = bendPatch(fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.elbow), lmL = bendPatch(fxPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.knee), dA = bendDepth(JOINT.elbow), dL = bendDepth(JOINT.knee);
+    this.pedLimbs = [armGeom(), armGeom(), legGeom(), legGeom()].map((g, i) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(nPed), 1); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', b); this.bend.push(b); const m = new THREE.InstancedMesh(g, i < 2 ? lmA : lmL, nPed); m.customDepthMaterial = i < 2 ? dA : dL; return m; });
+    for (const m of [...this.kindMesh, this.headMesh, this.tailMesh, ...this.pedBodies, ...this.pedLimbs]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.headMesh && m !== this.tailMesh; if (m.castShadow) m.receiveShadow = true; scene.add(m); }
   }
   private rnd<T>(a: T[]) { return a[Math.floor(Math.random() * a.length)]; }
   private sound(type: string, a: { x: number; z: number }, v = 1) { this.onSound?.(type, a.x, a.z, v); }
@@ -185,6 +196,7 @@ export class Traffic {
     const laneB = this.laneOff(w) + (kind === 5 ? 0.45 : 0);
     Object.assign(a, { way: w, dir, s, v: 0, lane: laneB, laneT: laneB, laneB, kind, col: new THREE.Color(hex), stun: 0, honk: 0, honkCd: Math.random() * 3, len: K.len, hw: K.hw, mass: K.mass, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ox: 0, oz: 0, brk: 0, acc: 0,
       pedWait: 0, sf: (0.85 + Math.random() * 0.3) * K.sf, nx: null, left: false, turn: 0, nd: 1, yieldT: 0, faceT: 0, stuckT: 0, ghostT: 0, atRed: false, free: false, fvx: 0, fvz: 0, fw: 0, restT: 0, hurt: 0, smokeT: 0, pushAcc: 0, crashT: 0, down: 0,
+      odo: Math.random() * 3, str: 0, yp: NaN,
       blink: 0, role: 0, svc: kind === 1 ? 1 : kind === 2 ? 3 : kind === 3 && (hex === '#2f6db3' || hex === '#e2b021') ? 2 : 0, plan: null, passRef: null, passT: 0, blockT: 0, patience: 1.2 + Math.random() * 2.8, curveT: Math.random() * 0.3, vCurve: 99, pullT: 0, hurry: 0,
       occupied: kind === 2 && Math.random() < 0.5, fare: 150 + Math.random() * 450, siren: false, beacon: false, smoke: false, life: 0, id: this.nextId++, passed: false, pk: false, passL: 0, why: 0, lead: 0, gap: 0, blk: false });
     if (!into) a.pool = false;
@@ -273,7 +285,7 @@ export class Traffic {
   }
   private dropPlan(a: Agent) { const p = a.plan; if (p && p.ped && p.ped.ref === a) { if (p.ped.alive && (p.ped.st === 5 || p.ped.st === 7)) this.toWalk(p.ped); p.ped.ref = null; } a.plan = null; }
   /** kapı yeri (aracın sağ yanı) */
-  private door(a: Agent, i = 0): [number, number] { const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), off = a.kind === 1 ? (i % 2 ? -0.4 : 3.3) : a.kind === 3 ? 0.6 : -0.35, lat = a.hw + 0.6; return [a.x - fz * lat + fx * off, a.z + fx * lat + fz * off]; }
+  private door(a: Agent, i = 0): [number, number] { const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), off = a.kind === 1 ? (i % 2 ? 0.2 : 4.72) : a.kind === 3 ? 0.6 : -0.35, lat = a.hw + 0.6; return [a.x - fz * lat + fx * off, a.z + fx * lat + fz * off]; }
   private arrive(a: Agent) {
     const p = a.plan!; p.st = 1; const near = Math.hypot(a.x - this.px, a.z - this.pz) < 150;
     if (p.kind === 0) { p.t = a.kind === 1 ? 7 + Math.random() * 3 : 4 + Math.random() * 2; if (near) { this.sound(a.kind === 1 ? 'door' : 'bip', a); const n = a.kind === 1 ? 1 + Math.floor(Math.random() * 3) : Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) this.alight(a, i); this.board(a, p.stop); } }
@@ -686,6 +698,8 @@ export class Traffic {
       if (a.free) this.freeStep(a, dt);
       else if (a.role === 2) { a.v = 0; a.ob.vx = a.ob.vz = 0; a.ob.w = 0; a.brk = 0; if (a.crashT > 0) a.crashT -= dt; a.pushAcc = Math.max(0, a.pushAcc - dt * 0.6); }
       else if (!this.drive(a, dt, car)) continue;
+      { const vf = a.free ? a.fvx * Math.sin(a.yaw) + a.fvz * Math.cos(a.yaw) : a.v; a.odo += vf * dt; let dy = a.yaw - a.yp; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yp = a.yaw;
+        const t = !(Math.abs(dy) < 0.5) || a.free ? 0 : vf > 0.6 ? clamp(Math.atan((-dy * a.len * 0.6) / (vf * dt)), -0.55, 0.55) : a.str; a.str += (t - a.str) * Math.min(1, dt * 6); }
       if (a.siren) this.sirens.push({ x: a.x, z: a.z, vx: a.ob.vx, vz: a.ob.vz, type: a.kind - 6 });
       // hasarlı araç: kaputtan duman
       if ((a.smoke || a.hurt > 0.55) && this.onPuff && Math.abs(a.x - px) < 120 && Math.abs(a.z - pz) < 120) { a.smokeT += dt * (4 + a.hurt * 8); if (a.smokeT > 1) { a.smokeT = 0; const k = a.len / 2 - 0.6; this.onPuff(a.x + Math.sin(a.yaw) * k + (Math.random() - 0.5) * 0.4, a.y + 1 + (a.kind === 0 || a.kind === 2 ? 0 : 0.4), a.z + Math.cos(a.yaw) * k + (Math.random() - 0.5) * 0.4, a.hurt > 0.8 ? 0.2 : 0.5); } }
@@ -695,6 +709,9 @@ export class Traffic {
     this.draw(night, car);
     this.updatePeds(dt, car);
   }
+  /** kameranın yeri: takip kamerası arkadaki otobüs ya da kamyonun içine girerse o araç çizilmez (görüntüyü kapatmasın) */
+  eye = { x: 1e9, y: 0, z: 1e9 };
+  private hides(a: Agent) { const h = TALL[a.kind]; if (!h || this.eye.y > a.y + h + 0.3) return false; const dx = this.eye.x - a.x, dz = this.eye.z - a.z, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); return Math.abs(dx * fx + dz * fz) < a.len / 2 + 0.7 && Math.abs(-dx * fz + dz * fx) < a.hw + 0.5; }
   private draw(night: number, car: PlayerLike) {
     let nl = 0, nb = 0, nc = 0, nf = 0; const cnt = new Array(NK).fill(0); const m = this.tmpM, q = this.q, P = this.P, S = this.S, C = this.C, L = this.tmpL;
     const blinkOn = (this.t * 1.45) % 1 < 0.5, cap = this.blinkMesh.instanceMatrix.count;
@@ -702,7 +719,8 @@ export class Traffic {
     for (const a of this.cars) {
       if (!a.alive) continue;
       this.e.set(-a.pitch, a.yaw, -a.roll - (a.down > 0 ? Math.min(1, a.down * 2) * 1.35 : 0), 'YXZ'); q.setFromEuler(this.e); P.set(a.x, a.y + (a.down > 0 ? Math.min(1, a.down * 2) * 0.22 : 0), a.z); m.compose(P, q, S);
-      const me = this.kindMesh[a.kind]; if (cnt[a.kind] >= me.instanceMatrix.count) continue;
+      const me = this.kindMesh[a.kind]; if (cnt[a.kind] >= me.instanceMatrix.count || this.hides(a)) continue;
+      (me.geometry.attributes.aDyn as THREE.InstancedBufferAttribute).setXYZ(cnt[a.kind], a.brk > 0.3 ? 1 : 0, (a.odo / this.kindR[a.kind]) % 6.28319, a.str);
       me.setMatrixAt(cnt[a.kind], m); me.setColorAt(cnt[a.kind]++, a.col);
       const sedan = a.kind === 0 || a.kind === 2 || a.kind === 6;
       if (nl < this.beamMesh.instanceMatrix.count && !(a.role === 2 && a.hurt > 0.5)) { this.beamMesh.setMatrixAt(nl, m); if (sedan) { this.headMesh.setMatrixAt(nl, m); this.tailMesh.setMatrixAt(nl, m); this.tailMesh.setColorAt(nl, a.brk > 0.3 ? BRAKEC : TAILC); } else { this.headMesh.setMatrixAt(nl, ZERO); this.tailMesh.setMatrixAt(nl, ZERO); } nl++; }
@@ -717,7 +735,7 @@ export class Traffic {
     }
     // park etmiş arabanın alarmı: dörtlüler
     if (blinkOn) for (const p of this.parkedL) if (p.alarm > 0) { this.e.set(-p.pitch, p.yaw, 0, 'YXZ'); q.setFromEuler(this.e); P.set(p.x, p.y, p.z); m.compose(P, q, S); blink(1, 0.9, 4.4, 0); blink(-1, 0.9, 4.4, 0); }
-    this.kindMesh.forEach((me, i) => { me.count = cnt[i]; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true; });
+    this.kindMesh.forEach((me, i) => { me.count = cnt[i]; me.instanceMatrix.needsUpdate = true; me.geometry.attributes.aDyn.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true; });
     this.headMesh.count = this.tailMesh.count = this.beamMesh.count = nl; this.beamMat.opacity = night * 0.3; this.beamMesh.visible = night > 0.05;
     for (const mm of [this.headMesh, this.tailMesh, this.beamMesh]) mm.instanceMatrix.needsUpdate = true; if (this.tailMesh.instanceColor) this.tailMesh.instanceColor.needsUpdate = true;
     this.blinkMesh.count = nb; this.blinkMesh.instanceMatrix.needsUpdate = true;
@@ -875,7 +893,7 @@ export class Traffic {
         p.y = this.G.H(p.x, p.z) + 0.05;
       }
       if (n >= this.nPed) continue;
-      const sw = walking ? Math.sin(p.ph) * (0.5 + 0.35 * p.run) : 0, bob = walking ? Math.abs(Math.cos(p.ph)) * 0.035 * p.sc : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), y = p.y + bob;
+      const sw = walking ? Math.sin(p.ph) * (0.5 + 0.35 * p.run) : 0, bob = walking ? (Math.cos(p.ph) * Math.cos(p.ph) * 0.05 - 0.03) * (1 + p.run * 0.5) * p.sc : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), y = p.y + bob;
       if (p.st === 0 || (p.st === 7 && !tilt)) {
         e.set(walking ? 0.05 + 0.12 * p.run : 0, p.yaw, 0, 'YXZ'); q.setFromEuler(e); P.set(p.x, y, p.z); m.compose(P, q, S);
         const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); B.setColorAt(nb[p.variant]++, p.col);
@@ -883,6 +901,9 @@ export class Traffic {
           const arm = li < 2, sx = (li % 2 ? 1 : -1) * (arm ? PED.shoulderX : PED.hipX) * p.sc, hy = (arm ? PED.shoulder : PED.hip) * p.sc, ang = (li % 2 ? 1 : -1) * (arm ? -sw * 0.8 : sw);
           if (!arm && p.variant === 2) { e.set(ang * 0.35, p.yaw, 0, 'YXZ'); } else e.set(ang, p.yaw, 0, 'YXZ');
           q.setFromEuler(e); P.set(p.x + cy * sx, y + hy, p.z - sy * sx); m.compose(P, q, S);
+          // yürüyüş: öne savrulan bacakta diz bükülür (ayak yere sürtmez), basan bacak hafif kırık; kol öne giderken dirsek kapanır, koşarken 90°
+          const side = li % 2 ? 1 : -1, c = Math.cos(p.ph) * side, fwd = Math.sin(p.ph) * side;
+          this.bend[li].setX(n, !walking ? (arm ? -0.18 : 0.04) : arm ? -(0.28 + 0.24 * Math.max(0, fwd) + 1.05 * p.run) : (p.variant === 2 ? 0.35 : 1) * (0.1 + (0.85 + 0.75 * p.run) * Math.pow(Math.max(0, -c * 0.94 + fwd * 0.34), 1.4)));
           const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, m); Lm.setColorAt(n, arm ? p.col : p.col2);
         }
       } else {
@@ -892,14 +913,16 @@ export class Traffic {
         const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); B.setColorAt(nb[p.variant]++, p.col);
         const t = this.t + p.ph;
         for (let li = 0; li < 4; li++) {
-          const arm = li < 2; let ang = 0;
+          const arm = li < 2; let ang = 0, bd = arm ? -0.2 : 0.03;
           if (arm && !tilt) {
-            if (p.st === 5) ang = li === 0 ? -2.1 + Math.sin(t * 4) * 0.18 : 0;
-            else if (p.arm === 3) ang = li === 0 ? -2.5 + Math.sin(t * 13) * 0.32 : -0.2;
-            else if (p.arm === 2) ang = li === 0 ? -1.75 : -0.15;
-            else if (p.arm === 1) ang = -0.95 + Math.sin(t * 5 + li * 2.4) * 0.55;
+            if (p.st === 5) { ang = li === 0 ? -2.3 + Math.sin(t * 4) * 0.12 : 0; if (li === 0) bd = -0.35 - Math.abs(Math.sin(t * 4)) * 0.4; }
+            else if (p.arm === 3) { ang = li === 0 ? -1.75 + Math.sin(t * 13) * 0.18 : -0.2; if (li === 0) bd = -1.35 + Math.sin(t * 13) * 0.3; } // yumruk sallar
+            else if (p.arm === 2) { ang = li === 0 ? -0.75 : -0.15; if (li === 0) bd = -2.25; }                                          // telefonu kulağında tutar
+            else if (p.arm === 1) { ang = -0.35 + Math.sin(t * 2.5 + li * 2.4) * 0.2; bd = -1.25 + Math.sin(t * 5 + li * 2.4) * 0.45; }  // konuşurken elleriyle anlatır
             else ang = Math.sin(t * 0.9 + li) * 0.04;
-          } else if (arm) ang = -0.5 - li * 0.7;
+          } else if (arm) { ang = -0.5 - li * 0.7; bd = -0.6 - li * 0.5; }
+          else if (tilt) bd = 0.35 + (li - 2) * 0.55;
+          this.bend[li].setX(n, bd);
           this.qa.setFromAxisAngle(this.P.set(1, 0, 0), ang); this.P.set((li % 2 ? 1 : -1) * (arm ? PED.shoulderX : PED.hipX), arm ? PED.shoulder : PED.hip, 0); L.compose(this.P, this.qa, this.ONE); M2.multiplyMatrices(m, L);
           const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, M2); Lm.setColorAt(n, arm ? p.col : p.col2);
         }
@@ -907,6 +930,7 @@ export class Traffic {
       n++;
     }
     this.pedBodies.forEach((B, i) => { B.count = nb[i]; B.instanceMatrix.needsUpdate = true; if (B.instanceColor) B.instanceColor.needsUpdate = true; });
+    for (const b of this.bend) b.needsUpdate = true;
     for (const Lm of this.pedLimbs) { Lm.count = n; Lm.instanceMatrix.needsUpdate = true; if (Lm.instanceColor) Lm.instanceColor.needsUpdate = true; }
     this.updateCats(px, pz, sp);
   }
@@ -954,7 +978,7 @@ export class Traffic {
   private parkMatrix(p: Parked) { this.e.set(-p.pitch, p.yaw, 0, 'YXZ'); this.q.setFromEuler(this.e); this.P.set(p.x, p.y, p.z); this.tmpM.compose(this.P, this.q, this.ONE); this.parkMesh!.setMatrixAt(p.idx, this.tmpM); }
   private updateParked(px: number, pz: number, dt: number) {
     if (!this.parkMesh) {
-      this.parkMesh = new THREE.InstancedMesh(this.carMesh.geometry, this.carMesh.material, this.nPark); this.parkMesh.castShadow = true; this.parkMesh.frustumCulled = false; this.parkMesh.count = 0; this.carMesh.parent!.add(this.parkMesh);
+      this.parkMesh = new THREE.InstancedMesh(this.parkGeom, this.carMesh.material, this.nPark); this.parkMesh.castShadow = this.parkMesh.receiveShadow = true; this.parkMesh.frustumCulled = false; this.parkMesh.count = 0; this.carMesh.parent!.add(this.parkMesh);
     }
     if (Math.hypot(px - this.parkAt[0], pz - this.parkAt[1]) > 50 && !this.parkedL.some((p) => p.act)) {
       this.parkAt = [px, pz]; const R = 230, list: [number, number, number, number, number, number][] = []; // x, z, yaw, renk, uzaklık, anahtar

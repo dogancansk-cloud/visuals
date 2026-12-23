@@ -1,5 +1,6 @@
 // Ağaçlar ve sokak lambaları: tek çizimde çok kopya (instancing), sadece arabanın çevresinde.
 import * as THREE from 'three';
+import { lightAdd } from './night';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
 import type { PropHit } from '../game/car';
@@ -132,13 +133,13 @@ export class Props {
     const bulbMat = new THREE.MeshLambertMaterial({ color: '#d8d4c8', emissive: '#ffcf86', emissiveIntensity: 0 });
     bulbMat.onBeforeCompile = (sh) => { sh.uniforms.uNight = lampUniform.uNight; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = vec3(1.0, 0.82, 0.55) * uNight * 2.2;'); };
     this.bulbMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.15, 0.3).translate(1.3, 6.9, 0), bulbMat, maxLamps);
-    this.poolMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12, fog: true });
+    this.poolMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12, fog: true }));
     this.poolMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2), this.poolMat, maxLamps); this.poolMesh.renderOrder = 4;
     this.group.add(this.poolMesh); this.poolMesh.count = 0; this.poolMesh.frustumCulled = false;
     // şehir ışıkları: haritadaki bütün sokak lambaları (ve köprü lambaları) uzaktan da ışık noktası olarak görünür
     { const cp: number[] = []; for (const L of lamps) { const a = L[2] ?? 0; cp.push(L[0] + Math.cos(a) * 1.3, G.H(L[0], L[1]) + 6.85, L[1] - Math.sin(a) * 1.3); } cp.push(...extraLights);
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
-      this.cityMat = new THREE.PointsMaterial({ map: glowTexture(), size: 4.2, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      this.cityMat = lightAdd(new THREE.PointsMaterial({ map: glowTexture(), size: 4.2, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       const pts = new THREE.Points(cg, this.cityMat); pts.frustumCulled = false; pts.renderOrder = 5; pts.visible = false; this.group.add(pts); this.cityPts = pts; }
     for (const m of [this.treeMesh, this.treeNear, this.pineMesh, this.lampMesh, this.bulbMesh]) { m.count = 0; m.castShadow = m !== this.bulbMesh; m.frustumCulled = false; this.group.add(m); }
   }

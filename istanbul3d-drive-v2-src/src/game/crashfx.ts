@@ -1,5 +1,6 @@
 // Çarpışma efektleri: kopan parçalar (boya rengi sac, plastik, cam kırığı), kıvılcım. İkisi de sabit boyutlu halka tampondur.
 import * as THREE from 'three';
+import { lightAdd } from '../world/night';
 
 const ND = 90, NS = 140;
 export class CrashFx {
@@ -17,7 +18,7 @@ export class CrashFx {
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,220,150,0.8)'); gr.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, 32, 32);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.sp, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.sc, 3));
     for (let i = 0; i < NS; i++) this.sp[i * 3 + 1] = -999;
-    this.sparks = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: 0.3, sizeAttenuation: true, transparent: true, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.sparks = new THREE.Points(g, lightAdd(new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: 0.3, sizeAttenuation: true, transparent: true, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     this.sparks.frustumCulled = false; this.sparks.renderOrder = 7; this.group.add(this.sparks);
   }
   /** tek parça: konum, hız, boyut (m), renk */

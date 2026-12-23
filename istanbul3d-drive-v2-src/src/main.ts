@@ -13,6 +13,8 @@ import { Input } from './game/input';
 import { Notes } from './game/notes';
 import { Audio } from './game/audio';
 import { Car, Walls, type PropHit } from './game/car';
+import { COCKPIT } from './game/interior';
+import { LITE } from './game/carmodel';
 import { CrashFx } from './game/crashfx';
 import { StreetEvents } from './game/events';
 import { Signals } from './game/signals';
@@ -96,7 +98,7 @@ async function main() {
 
   // ---------- dünya ----------
   const G = new Ground(meta.grid, groundBuf);
-  groundFx.on = FX;
+  groundFx.on = FX; LITE.on = !FX;
   const groundView = new GroundView(G); scene.add(groundView.group);
   const roads = new Roads(roadsData, G); scene.add(roads.group);
   groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy())); groundView.res = [Q.mask, 192];
@@ -124,7 +126,7 @@ async function main() {
   car.extraGround = (x, z) => shore.topAt(x, z);
   const signals = new Signals(roads, G, scene);
   const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park);
-  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G);
+  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G); car.dash.setNav($<HTMLCanvasElement>('minimap'));
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
   const carFerry = new CarFerry(cfTerms, ferries, (x, z) => Math.max(G.H(x, z), shore.topAt(x, z))); scene.add(carFerry.group);
   carFerry.onToast = toast; carFerry.onHorn = () => audio.ferryHorn(0.9);
@@ -275,11 +277,14 @@ async function main() {
     const [fx, fz] = car.rfwd; const v = car.speed; const cx = car.rx, cy = car.ry, cz = car.rz;
     let dist = 6.3, h = 2.05, look = 1.1; // alçak ve yakın takip: yol kameranın altından akar, hız hissedilir
     if (camMode === 1) { dist = 14; h = 5.5; look = 1.2; }
+    car.inside = camMode === 2 && !carFerry.active; { const nr = car.inside ? 0.1 : 0.3; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } }
     const tallScreen = camera.aspect < 0.8; if (tallScreen) { dist *= 1.25; h *= 1.25; } // dik telefon: biraz geriden, geniş açı
     vSm += (v - vSm) * (1 - Math.exp(-dt * 3)); aSm += (car.aLong - aSm) * (1 - Math.exp(-dt * 3.5));
     if (camMode === 2) {
-      // sürücü gözü: ön camın hemen arkasından, kaput görünür; gaz ve frende baş hafifçe geri/ileri gider
-      const nod = THREE.MathUtils.clamp(aSm * 0.012, -0.09, 0.07); camPos.set(cx + fx * (0.62 - nod), cy + 1.13 + Math.abs(nod) * 0.15, cz + fz * (0.62 - nod)); camLook.set(cx + fx * 20, cy + 1.02 + Math.sin(car.rpitch) * 20 - nod * 4, cz + fz * 20); camInit = false;
+      // sürücü gözü: soldaki koltuktan, ön panel ve direksiyonla birlikte. Gövdeyle birlikte eğilir; gaz ve frende baş hafifçe geri/ileri gider
+      const nod = THREE.MathUtils.clamp(aSm * 0.01, -0.08, 0.06), E = COCKPIT.eye; car.obj.updateMatrixWorld(true);
+      camPos.set(E[0], E[1] + Math.abs(nod) * 0.1, E[2] - nod); car.shellToWorld(camPos); camLook.set(E[0] - laS * 0.55, E[1] - 1.05 - nod * 5, E[2] + 20); car.shellToWorld(camLook);
+      { const la = THREE.MathUtils.clamp(car.yawRate * 9, -7, 7) * Math.min(1, v / 6); laS += (la - laS) * (1 - Math.exp(-dt * 4)); } camInit = false;
     } else {
       // arkadan takip: kamera arabaya sabit uzaklıkta kalır, yalnız yönü gecikmeyle döner (araba ekranda ileri geri oynamaz)
       const useV = car.vLong > 0 ? 0.5 * THREE.MathUtils.smoothstep(v, 3, 9) : 0, vy = Math.atan2(car.vx, car.vz);
@@ -311,7 +316,7 @@ async function main() {
     // sarsıntı: çarpma (söner) + yol dışında hafif titreme (rastgele değil, dalgalı: görüntü kırpışmaz)
     shake *= Math.exp(-dt * 5); shakeT += dt; const buzz = THREE.MathUtils.smoothstep(v, 16, 46) * (car.airborne ? 0 : 1), sk = shake * 0.22 + car.offroad * Math.min(1, v / 10) * 0.02 + buzz * 0.011; // hız arttıkça yol titreşimi kameraya geçer
     if (sk > 0.002) { camera.position.x += Math.sin(shakeT * 53) * sk * 0.5; camera.position.y += Math.sin(shakeT * 41 + 1.3) * sk * 0.5; camera.rotation.z += Math.sin(shakeT * 37 + 0.6) * sk * 0.03; }
-    const fov = (camMode === 2 ? 68 : 55) + (tallScreen ? 16 : 0) + Math.min(19, vSm * 0.4) + THREE.MathUtils.clamp(aSm * 0.3, -2.2, 3); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+    const fov = (camMode === 2 ? 60 : 55) + (tallScreen ? 16 : 0) + Math.min(19, vSm * 0.4) + THREE.MathUtils.clamp(aSm * 0.3, -2.2, 3); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   };
 
   // ---------- döngü ----------
@@ -340,7 +345,7 @@ async function main() {
       const h = env.hour, bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(h - c) / w), day = THREE.MathUtils.smoothstep(h, 5.5, 8) * (1 - THREE.MathUtils.smoothstep(h, 20.5, 24));
       traffic.dens.car = Math.min(1, 0.3 + 0.52 * day + 0.22 * Math.max(bump(8.5, 1.6), bump(18, 2))); traffic.dens.ped = Math.min(1, 0.2 + 0.8 * THREE.MathUtils.smoothstep(h, 6.5, 10) * (1 - THREE.MathUtils.smoothstep(h, 21, 24.5))); }
     if (input.c.horn && !riding) { hornHold -= dt; if (hornHold <= 0) { hornHold = 0.7; traffic.horn(car); } } else hornHold = 0;
-    events.update(dt, car); traffic.update(dt, car, env.night);
+    events.update(dt, car); traffic.eye.x = car.inside ? 1e9 : camera.position.x; traffic.eye.y = camera.position.y; traffic.eye.z = camera.position.z; traffic.update(dt, car, env.night);
     { // en yakın siren: uzaklığa göre ses, yaklaşırken tizleşir, uzaklaşırken pesleşir
       let best = -1, bd = 1e9; traffic.sirens.forEach((q, i) => { const d = Math.hypot(q.x - car.x, q.z - car.z); if (d < bd) { bd = d; best = i; } });
       if (best >= 0 && bd < 330) { const q = traffic.sirens[best], ux = (car.x - q.x) / Math.max(1, bd), uz = (car.z - q.z) / Math.max(1, bd), vr = (q.vx - car.vx) * ux + (q.vz - car.vz) * uz; audio.siren(q.type, Math.pow(1 - bd / 330, 1.5), 1 + THREE.MathUtils.clamp(vr / 340, -0.08, 0.08), t); } else audio.siren(0, 0, 1, t); } gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night);
@@ -382,7 +387,7 @@ async function main() {
       const nr = roads.nearest(car.x, car.z, 12, undefined, car.y); streetEl.textContent = carFerry.active ? carFerry.label : nr?.w.name || '';
       { const pr = carFerry.prompt; if (ferryBtn.hidden !== !pr) ferryBtn.hidden = !pr; if (pr && ferryBtn.dataset.t !== pr.label) { ferryBtn.dataset.t = pr.label; ferryBtn.firstChild!.textContent = pr.label; } }
     }
-    if (post) { const N = env.night; post.bloomThreshold = 1.3 - 0.8 * N; post.bloomStrength = 0.05 + 0.05 * N + 0.02 * env.wet; }
+    if (post) { const N = env.night; post.bloomThreshold = 1.3 - 0.8 * N; post.bloomStrength = 0.05 + 0.05 * N + 0.02 * env.wet; post.wet = env.wet; }
     draw();
     // telefon akıcılığı: kare süresine göre çözünürlük
     ftAvg += (dtRaw * 1000 - ftAvg) * 0.05; adaptT += dtRaw; raiseT += dtRaw;

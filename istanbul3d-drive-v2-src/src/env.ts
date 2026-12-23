@@ -38,7 +38,7 @@ export class Env {
     const ext = (this.ext = opts.shadowExt ?? 90);
     if (shadows) {
       this.sun.castShadow = true; const s = this.sun.shadow, ms = opts.shadowMap ?? (phone ? 1024 : 2048); s.mapSize.set(ms, ms);
-      const cam = s.camera as THREE.OrthographicCamera; cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 700; s.bias = -0.0015; s.normalBias = 0.9 * Math.max(1, (ext / 90) * (2048 / ms));
+      const cam = s.camera as THREE.OrthographicCamera; cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 700; s.bias = -0.0002; s.normalBias = 1.1 * ((2 * ext) / ms); /* gölge pikseli kadar: küçük tutulur ki gölge cismin dibinden kopmasın */
     }
     scene.add(this.sun, this.sun.target);
     this.skyMat = new THREE.ShaderMaterial({
@@ -94,7 +94,9 @@ export class Env {
     this.rainN = phone ? 700 : 2200; this.rainPos = new Float32Array(this.rainN * 6);
     for (let i = 0; i < this.rainN; i++) this.respawnDrop(i, new THREE.Vector3(), true);
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(this.rainPos, 3));
-    this.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xaab4c0, transparent: true, opacity: 0.4, fog: false })); this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
+    { const m = new THREE.LineBasicMaterial({ color: 0xaab4c0, transparent: true, opacity: 0.4, fog: false }); // uzaktaki damlalar söner: ufukta perde gibi yığılmasın
+      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDst;').replace('#include <project_vertex>', '#include <project_vertex>\n vDst = -mvPosition.z;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDst;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a *= clamp(1.15 - vDst / 26.0, 0.06, 1.0);'); };
+      this.rain = new THREE.LineSegments(rg, m); }; this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
   }
   private respawnDrop(i: number, c: THREE.Vector3, any: boolean) {
     const x = c.x + (Math.random() - 0.5) * 70, z = c.z + (Math.random() - 0.5) * 70, y = c.y + (any ? Math.random() * 40 - 10 : 30);

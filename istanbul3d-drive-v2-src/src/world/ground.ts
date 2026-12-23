@@ -51,6 +51,45 @@ export const groundUniforms = { uWet: { value: 0 }, uTime: { value: 0 } };
 export const groundFx = { on: false };
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 
+const NOISE = `float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`;
+/** asfalt rengi (vWP, px hazır olmalı): taneler, lekeler, onarım yamaları, kılcal çatlaklar */
+const ASPHALT = `    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.xz * 0.11) + 0.12 * vn(vWP.xz * 0.9));
+    asph *= 1.0 - 0.16 * smoothstep(0.6, 0.82, vn(vWP.xz * 0.31 + 11.0));                                   // yağ ve aşınma lekeleri
+    { vec2 pc = floor(vWP.xz / vec2(6.0, 3.4)), pf = fract(vWP.xz / vec2(6.0, 3.4)); float pr = hsh(pc + 3.7);     // onarım yamaları: kenarları belirgin, tonu farklı dikdörtgenler
+      vec2 lo = vec2(0.08 + 0.25 * hsh(pc + 1.3), 0.1 + 0.2 * hsh(pc + 2.1)), hi = vec2(0.6 + 0.3 * hsh(pc + 5.9), 0.62 + 0.3 * hsh(pc + 8.2));
+      float inP = step(0.9, pr) * step(lo.x, pf.x) * step(pf.x, hi.x) * step(lo.y, pf.y) * step(pf.y, hi.y) * (1.0 - smoothstep(0.1, 0.5, px));
+      asph *= 1.0 + inP * (hsh(pc + 9.1) > 0.5 ? -0.2 : 0.14); }
+    { float cr = abs(vn(vWP.xz * 0.75 + 4.0) - 0.5) + 0.04 * vn(vWP.xz * 6.0);                              // kılcal çatlaklar
+      asph *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.008 + px * 0.6, cr - 0.012)) * smoothstep(0.6, 0.68, vn(vWP.xz * 0.09 + 21.0)) * (1.0 - smoothstep(0.02, 0.14, px)); }
+    asph *= 1.0 + (hsh(floor(vWP.xz * 85.0)) - 0.5) * 0.5 * (1.0 - smoothstep(0.004, 0.028, px)) + (hsh(floor(vWP.xz * 27.0) + 5.1) - 0.5) * 0.22 * (1.0 - smoothstep(0.012, 0.08, px)); // mıcır taneleri
+`;
+/** yatık bakışta parlama ve ıslakken gökyüzü yansıması (gSpec hazır olmalı) */
+const REFLECT = `  { vec3 Vv = normalize(vViewPosition); float fr = pow(1.0 - max(dot(normal, Vv), 0.0), 5.0), F = 0.04 + 0.96 * fr;
+    vec3 Rw = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); Rw.y = abs(Rw.y);
+    float tR = pow(1.0 - clamp(Rw.y, 0.0, 1.0), 3.4), muR = max(dot(Rw, uSunDir), 0.0);
+    vec3 skyR = mix(uZen, uHor, tR) + uGlow * (pow(muR, 5.0) * 0.16 + pow(muR, 40.0) * 0.5) * (0.35 + 0.65 * tR);
+    outgoingLight = mix(outgoingLight, skyR, F * gSpec) + uSunCol * uSunAmt * pow(muR, mix(60.0, 600.0, gSpec)) * mix(0.6, 5.0, gSpec) * F * gSpec; }
+`;
+const SKYU = ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const, SKYDECL = 'uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uSunAmt; float gSpec = 0.0;';
+/** ıslak yüzey işareti: saydamlık kanalına 1'in üstünde yazılır; kamera efektleri (post.ts) buraya arabaların, lambaların, binaların yansımasını çizer */
+const WETMARK = '#include <opaque_fragment>\n gl_FragColor.a = 1.0 + max(0.0, gSpec - 0.24) * 1.3 * uWet;';
+/** köprü asfaltı ve yol çizgileri (roads.ts): zemindekiyle aynı doku ve ıslaklık. mark: çizgi boyası (aşınmış) */
+export function roadPatch(m: THREE.MeshLambertMaterial, mark: boolean) {
+  if (!groundFx.on) return;
+  m.defines = { ...(m.defines || {}), GROUND_FX: 1 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWet = groundUniforms.uWet; for (const k of SKYU) sh.uniforms[k] = skyU[k];
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uWet; ${SKYDECL}\n${NOISE}`)
+      .replace('#include <color_fragment>', mark ? `#include <color_fragment>
+        { float px = length(fwidth(vWP.xz)); float worn = smoothstep(0.35, 0.75, vn(vWP.xz * 1.9) * 0.6 + vn(vWP.xz * 7.0) * 0.4); diffuseColor.rgb *= mix(1.0, 0.72, worn * (1.0 - smoothstep(0.02, 0.2, px))) * (1.0 - 0.25 * uWet); gSpec = 0.12 + uWet * 0.5; }`
+        : `#include <color_fragment>\n { float px = length(fwidth(vWP.xz));\n${ASPHALT}\n asph *= 1.0 - uWet * 0.3; float pud = smoothstep(0.5, 0.64, vn(vWP.xz * 0.17 + 2.0) * 0.8 + vn(vWP.xz * 0.61) * 0.3) * uWet; gSpec = mix(0.22 + uWet * 0.5, 1.0, pud); diffuseColor.rgb = asph * (1.0 - 0.3 * pud); }`)
+      .replace('#include <envmap_fragment>', `${REFLECT}\n#include <envmap_fragment>`).replace('#include <opaque_fragment>', WETMARK);
+  };
+  m.customProgramCacheKey = () => 'roadfx-v1' + (mark ? 'm' : '');
+}
+
 function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   sh.uniforms.uWet = groundUniforms.uWet; sh.uniforms.uTime = groundUniforms.uTime;
   for (const k of ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const) sh.uniforms[k] = skyU[k];
@@ -104,16 +143,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   vec3 pave = vec3(0.30, 0.265, 0.23) * (0.88 + 0.2 * vn(vWP.xz * 1.3)) * mix(1.0, 0.8 + 0.2 * (1.0 - smoothstep(0.38, 0.48, max(cb.x, cb.y))), 1.0 - smoothstep(0.015, 0.06, px));
   // asfalt: nötr koyu gri, hafif lekeler ve ince pürüz
   #ifdef GROUND_FX
-    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.xz * 0.11) + 0.12 * vn(vWP.xz * 0.9));
-    asph *= 1.0 - 0.16 * smoothstep(0.6, 0.82, vn(vWP.xz * 0.31 + 11.0));                                   // yağ ve aşınma lekeleri
-    { vec2 pc = floor(vWP.xz / vec2(6.0, 3.4)), pf = fract(vWP.xz / vec2(6.0, 3.4)); float pr = hsh(pc + 3.7);     // onarım yamaları: kenarları belirgin, tonu farklı dikdörtgenler
-      vec2 lo = vec2(0.08 + 0.25 * hsh(pc + 1.3), 0.1 + 0.2 * hsh(pc + 2.1)), hi = vec2(0.6 + 0.3 * hsh(pc + 5.9), 0.62 + 0.3 * hsh(pc + 8.2));
-      float inP = step(0.9, pr) * step(lo.x, pf.x) * step(pf.x, hi.x) * step(lo.y, pf.y) * step(pf.y, hi.y) * (1.0 - smoothstep(0.1, 0.5, px));
-      asph *= 1.0 + inP * (hsh(pc + 9.1) > 0.5 ? -0.2 : 0.14); }
-    { float cr = abs(vn(vWP.xz * 0.75 + 4.0) - 0.5) + 0.04 * vn(vWP.xz * 6.0);                              // kılcal çatlaklar
-      asph *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.008 + px * 0.6, cr - 0.012)) * smoothstep(0.6, 0.68, vn(vWP.xz * 0.09 + 21.0)) * (1.0 - smoothstep(0.02, 0.14, px)); }
-    asph *= 1.0 + (hsh(floor(vWP.xz * 85.0)) - 0.5) * 0.5 * (1.0 - smoothstep(0.004, 0.028, px)) + (hsh(floor(vWP.xz * 27.0) + 5.1) - 0.5) * 0.22 * (1.0 - smoothstep(0.012, 0.08, px)); // mıcır taneleri
-  #else
+${ASPHALT}  #else
     vec3 asph = vec3(0.082, 0.09, 0.108) * (0.86 + 0.22 * vn(vWP.xz * 0.11) + 0.1 * vn(vWP.xz * 3.0) * (1.0 - smoothstep(0.02, 0.2, px)));
   #endif
   asph *= 1.0 - uWet * 0.3;
@@ -128,20 +158,16 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   #endif
   diffuseColor.rgb = gc;`)
     .replace('#include <envmap_fragment>', `#ifdef GROUND_FX
-  { vec3 Vv = normalize(vViewPosition); float fr = pow(1.0 - max(dot(normal, Vv), 0.0), 5.0), F = 0.04 + 0.96 * fr;
-    vec3 Rw = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); Rw.y = abs(Rw.y);
-    float tR = pow(1.0 - clamp(Rw.y, 0.0, 1.0), 3.4), muR = max(dot(Rw, uSunDir), 0.0);
-    vec3 skyR = mix(uZen, uHor, tR) + uGlow * (pow(muR, 5.0) * 0.16 + pow(muR, 40.0) * 0.5) * (0.35 + 0.65 * tR);
-    outgoingLight = mix(outgoingLight, skyR, F * gSpec) + uSunCol * uSunAmt * pow(muR, mix(60.0, 600.0, gSpec)) * mix(0.6, 5.0, gSpec) * F * gSpec; }
-  #endif
-  #include <envmap_fragment>`);
+${REFLECT}  #endif
+  #include <envmap_fragment>`)
+    .replace('#include <opaque_fragment>', groundFx.on ? WETMARK : '#include <opaque_fragment>');
 }
 
 /** karo malzemesi: hepsi aynı programı paylaşır, yalnız yol maskesi dokusu farklıdır */
 function tileMaterial(mask: THREE.Texture | null) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: mask || blank });
   if (groundFx.on) m.defines = { GROUND_FX: 1 };
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v4' + (groundFx.on ? 'fx' : '');
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v5' + (groundFx.on ? 'fx' : '');
   return m;
 }
 
@@ -169,6 +195,7 @@ export class GroundView {
       col.push(c.r, c.g, c.b); kw.push(k === KIND_PARK ? 1 : 0, k === KIND_PLAZA ? 1 : 0, k === KIND_WATER ? 1 : 0);
     }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+    const nTop = idx.length;
     // etek
     const ring: number[] = [];
     for (let i = 0; i < n; i++) ring.push(i);
@@ -182,7 +209,9 @@ export class GroundView {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('kw', new THREE.Float32BufferAttribute(kw, 3));
-    geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+    // normaller yalnız üst yüzeyden: etek katılınca kenardaki normaller birbirini götürüp sıfıra iniyor, ışık hesabı bozuk (NaN) nokta veriyordu
+    geo.setIndex(idx.slice(0, nTop)); geo.computeVertexNormals(); { const N = geo.attributes.normal; ring.forEach((r, k) => N.setXYZ(base + k, N.getX(r), N.getY(r), N.getZ(r))); }
+    geo.setIndex(idx); geo.computeBoundingSphere();
     const mask = this.painter ? this.painter(x0, z0, TILE, res) : null;
     const m = new THREE.Mesh(geo, tileMaterial(mask)); m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `ground_${ti}_${tj}_${lod}`;
     return { mesh: m, lod, mask, res, x0, z0 };

@@ -1,7 +1,7 @@
 // Yollar: yol ağı verisi, şerit çizgileri ve köprü güverteleri. Zemindeki asfalt ve kaldırım burada çizilmez; zemin dokusuna boyanır (roadpaint.ts).
 // Ayrıca yol ağı (kavşaklar) ve "bu noktada hangi yol var" araması.
 import * as THREE from 'three';
-import type { Ground } from './ground';
+import { roadPatch, type Ground } from './ground';
 
 export interface Way { i: number; code: number; width: number; lanes: number; oneway: boolean; bridge: boolean; pts: Float32Array; ys: Float32Array | null; hw: Float32Array | null; len: number; cum: Float32Array; name?: string; a: number; b: number }
 export interface Node { id: number; x: number; z: number; ways: { w: number; end: 0 | 1 }[] }
@@ -162,7 +162,7 @@ export class Roads {
     const walkM = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const markM = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
     const deckM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    this.roadMat = this.asphalt; this.markMat = markM; this.walkMat = walkM;
+    this.roadMat = this.asphalt; this.markMat = markM; this.walkMat = walkM; roadPatch(this.asphalt, false); roadPatch(markM, true);
     for (const [k, b] of buckets) {
       const [i, j] = k.split(',').map(Number); const grp = new THREE.Group(); grp.name = `roads_${k}`;
       for (const m of [mk(b.road, this.asphalt, 2), mk(b.mark, markM, 3), mk(b.deck, deckM, 0, true)]) if (m) grp.add(m);

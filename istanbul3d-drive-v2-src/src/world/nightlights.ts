@@ -2,6 +2,7 @@
 // kandillerle yazılan yazı), 15 Temmuz Şehitler Köprüsü'nün halatlarında renk değiştiren ışıklar.
 // Yerler hazırlıkta (tools/prep.mjs → nightlights.json) çıkarılır; burada yalnız çizilir. Gündüz görünmez.
 import * as THREE from 'three';
+import { lightAdd } from './night';
 import { glowTexture } from './props';
 
 export interface NightData { minarets: number[]; mahya: number[][]; bridge: number[] }
@@ -47,14 +48,14 @@ export class NightLights {
     const pts = (pos: number[], mat: THREE.PointsMaterial) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const p = new THREE.Points(g, mat); p.frustumCulled = false; p.renderOrder = 5; this.group.add(p); };
     // uzaktan da seçilsin diye noktalar ekranda belli bir boydan küçülmez, yakında da top gibi büyümez
     const clampSize = (m: THREE.PointsMaterial, lo: number, hi: number) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = clamp(gl_PointSize, ${lo.toFixed(1)}, ${hi.toFixed(1)});\n#include <logdepthbuf_vertex>`); }; m.customProgramCacheKey = () => `pts${lo}-${hi}`; return m; };
-    this.ringMat = new THREE.PointsMaterial({ map: glowTexture(false), size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); pts(rp, clampSize(this.ringMat, 2.2, 26));
-    this.bridgeMat = new THREE.PointsMaterial({ map: glowTexture(false), size: 5, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); if (d.bridge.length) pts(d.bridge, clampSize(this.bridgeMat, 4.5, 34));
+    this.ringMat = lightAdd(new THREE.PointsMaterial({ map: glowTexture(false), size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); pts(rp, clampSize(this.ringMat, 2.2, 26));
+    this.bridgeMat = lightAdd(new THREE.PointsMaterial({ map: glowTexture(false), size: 5, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); if (d.bridge.length) pts(d.bridge, clampSize(this.bridgeMat, 4.5, 34));
     // mahya: iki minarenin şerefeleri arasına asılı kandil yazısı (bir yandan düz, öbür yandan ters okunur — gerçekte de öyle)
     d.mahya.forEach(([x1, z1, x2, z2, y], n) => {
       const span = Math.hypot(x2 - x1, z2 - z1) - 5; if (span < 14) return;
       const fit = TEXTS.filter((t) => (t.length * 6 - 1) * 0.42 <= span); if (!fit.length) return; // harfler okunacak kadar iri kalsın
       const text = fit[fit.length - 1 - (n % Math.min(3, fit.length))], { tex, cols } = mahyaTexture(text), sp = Math.min(0.75, span / cols), w = cols * sp, h = 9 * sp;
-      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); this.mahyaMats.push(mat);
+      const mat = lightAdd(new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); this.mahyaMats.push(mat);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set((x1 + x2) / 2, y - h / 2 - 0.4, (z1 + z2) / 2); m.rotation.y = Math.atan2(-(z2 - z1), x2 - x1); m.renderOrder = 5; this.group.add(m);
       this.mahyas.push([m.position.x, m.position.z, text]);
     });
