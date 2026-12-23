@@ -58,35 +58,14 @@ function gullGeo(perched){const k=TKit();{const g=new THREE.SphereGeometry(1,9,6
   for(const s of[-1,1]){q([.42,.2*s],[.62,1.6*s],[-.38,.2*s],[-.2,1.6*s],'#c2cbd1','#aeb9c1');q([.62,1.6*s],[.22,2.7*s],[-.2,1.6*s],[-.3,2.7*s],'#aeb9c1','#99a5ae');q([.22,2.7*s],[-.42,3.5*s],[-.3,2.7*s],[-.62,3.45*s],'#2a2f33','#15181a')}
   const b=k.geo(),n0=b.attributes.position.count,n=n0+P.length/3,pos=new Float32Array(n*3),col=new Float32Array(n*3),nor=new Float32Array(n*3),wg=new Float32Array(n);pos.set(b.attributes.position.array);pos.set(P,n0*3);col.set(b.attributes.color.array);col.set(C,n0*3);nor.set(b.attributes.normal.array);for(let i=n0;i<n;i++)nor[i*3+1]=1;wg.set(W,n0);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('aTint',new THREE.BufferAttribute(new Float32Array(n),1));g.setAttribute('aW',new THREE.BufferAttribute(wg,1));return g}
-/* uçan martılar: gerçek martı modeli (v3_gull_data.js; proje notu claude/marti-modeli.md). Yakındakiler ayrıntılı kopyayla, uzaktakiler hafif kopyayla çizilir.
-   Kanat çırpma (omuz ve bilek açısı, her martıya ayrı) ve kanat/kuyruk renk düzeltmesi ekran kartında yapılır; modelde iskelet yok. Tünemiş martılar eski yalın modelle kalır (gullGeo). */
-const GUL={m:null,m2:null,n:0,n2:0,cap:0,cap2:0,f:null,f2:null,S:7,R2:0};
-function gullModel(d){const b=s=>{const r=atob(s),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a.buffer},p=new Int16Array(b(d.p)),n=new Int8Array(b(d.n)),u=new Uint16Array(b(d.u)),P=new Float32Array(p.length),N=new Float32Array(n.length),U=new Float32Array(u.length);
-  for(let i=0;i<p.length;i++)P[i]=p[i]/65534;for(let i=0;i<n.length;i++)N[i]=n[i]/127;for(let i=0;i<u.length;i++)U[i]=u[i]/65535;
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b(d.i)),1));return g}
-function buildGulls3(){const tex=new THREE.Texture();tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;const im=new Image();im.onload=()=>{tex.image=im;tex.needsUpdate=true};im.src=GULLD.t;
-  const M=envMat(new THREE.MeshLambertMaterial({color:'#ffffff',map:tex,side:THREE.DoubleSide}),{snow:0,fac:3,
-    vpars:`attribute vec2 aFl;varying vec3 vO;varying vec3 vON;
-      vec2 grt(vec2 p,vec2 c,float a){p-=c;float k=cos(a),n=sin(a);return c+vec2(p.x*k-p.y*n,p.x*n+p.y*k);}
-      void gwing(inout vec3 p,inout vec3 n){float sd=p.z<0.?-1.:1.,z=abs(p.z);vec2 q=vec2(z,p.y),m=vec2(n.z*sd,n.y);float b=aFl.y*smoothstep(.17,.31,z),a=aFl.x*smoothstep(.03,.105,z);
-        q=grt(q,vec2(.23,.02),b);m=grt(m,vec2(0.),b);q=grt(q,vec2(.05,.02),a);m=grt(m,vec2(0.),a);p=vec3(p.x,q.y,q.x*sd);n=vec3(n.x,m.y,m.x*sd);}`,
-    vmain:'transformed=gp;',fpars:'varying vec3 vO;varying vec3 vON;',
-    fmain:`{vec3 c=diffuseColor.rgb;float z=abs(vO.z),up=smoothstep(-.05,.35,vON.y),l=dot(c,vec3(.3,.59,.11));
-        float w=smoothstep(.055,.10,z)*up;vec3 grey=vec3(.31,.34,.385)*(.72+.62*l);c=mix(c,grey,w*.8);
-        float edge=.362+.055*smoothstep(.0,.12,vO.x)+.012*sin(vO.x*160.),tip=smoothstep(edge,edge+.02,z);
-        float spot=2.-smoothstep(.007,.013,length(vec2(vO.x-.142,z-.478)))-smoothstep(.005,.009,length(vec2(vO.x-.118,z-.452)));
-        c=mix(c,mix(vec3(.018,.019,.022),vec3(.85),clamp(spot,0.,1.)),tip*up);
-        float tail=(1.-smoothstep(-.17,-.135,vO.x))*(1.-smoothstep(.115,.14,z))*step(-.2,vON.y);c=mix(c,vec3(.80,.81,.82)*(.72+.45*sqrt(l)),tail*.85);
-        diffuseColor.rgb=c;evE+=c*uSkyC*.24*(1.-smoothstep(-.5,.35,evN.y));}`}); // son satır: denizden yansıyan ışık, kanat altı kararmasın
-  const ob=M.onBeforeCompile;M.onBeforeCompile=s=>{ob(s);s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 gp=position,objectNormal=normal;vO=position;vON=normal;gwing(gp,objectNormal);')};M.customProgramCacheKey=()=>'env|gull3';
-  const mk=(d,cap)=>{const g=gullModel(d),f=new THREE.InstancedBufferAttribute(new Float32Array(cap*2),2);f.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aFl',f);return[inst(g,M,cap,0),f]};
-  GUL.cap=TOUCH?60:96;GUL.cap2=TOUCH?10:16;GUL.R2=Math.pow(TOUCH?55:75,2);[GUL.m,GUL.f]=mk(GULLD.f,GUL.cap);[GUL.m2,GUL.f2]=mk(GULLD.n,GUL.cap2)}
-// y, yön, yatış, ölçek; ph: evre, act: kanat çırpma isteği (0 süzülür, 1 çırpar). Saniyede yaklaşık 2 çırpış
-function gullPut(x,y,z,yawA,rl,sc,ph,act){if(!GUL.m)return;const dx=x-camera.position.x,dy=y-camera.position.y,dz=z-camera.position.z,near=dx*dx+dy*dy+dz*dz<GUL.R2&&GUL.n2<GUL.cap2;if(!near&&GUL.n>=GUL.cap)return;
-  const M=near?GUL.m2:GUL.m,F=near?GUL.f2:GUL.f,i=near?GUL.n2++:GUL.n++,b=clamp(act+Math.sin(time*.55+ph*3)*.9-.15,0,1),w=time*(12.5+Math.sin(ph)*1.5)+ph*5,a=b*b,s=sc*GUL.S;
-  _le.set(rl,yawA,Math.sin(time*.8+ph)*.06*(1-a),'YXZ');_lq.setFromEuler(_le);_lm.compose(_lv.set(x,y-a*.028*s*Math.sin(w-.25),z),_lq,_ls.set(s,s,s));M.setMatrixAt(i,_lm);
-  F.setXY(i,.07+a*(.10+.50*Math.sin(w)),-.05+a*(-.16+.34*Math.sin(w-1.15)))}
-function gullsDone(){if(!GUL.m)return;for(const[M,F,n]of[[GUL.m,GUL.f,GUL.n],[GUL.m2,GUL.f2,GUL.n2]]){M.count=n;M.visible=n>0;if(n){M.instanceMatrix.needsUpdate=true;F.needsUpdate=true}}GUL.n=GUL.n2=0}
+const GUL={m:null,n:0,cap:0,f:null};
+function buildGulls3(){const cap=TOUCH?60:96,g=gullGeo(false);GUL.f=new THREE.InstancedBufferAttribute(new Float32Array(cap*2),2);GUL.f.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aFl',GUL.f);
+  const M=envMat(new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,emissive:'#5b6066'}),{tint:1,snow:0,fac:2,vpars:'attribute float aW;attribute vec2 aFl;',vmain:`if(abs(aW)>.01){float r=abs(aW),sg=sign(aW),a1=aFl.x,a2=aFl.y;if(r<=1.6){transformed.y+=(r-.2)*sin(a1);transformed.z=sg*(.2+(r-.2)*cos(a1));}else{transformed.y+=1.4*sin(a1)+(r-1.6)*sin(a2);transformed.z=sg*(.2+1.4*cos(a1)+(r-1.6)*cos(a2));}}`});
+  GUL.m=inst(g,M,cap,0);GUL.cap=cap}
+// y, yön, yatış, ölçek; ph: evre, act: kanat çırpma isteği (0 süzülür, 1 çırpar)
+function gullPut(x,y,z,yawA,rl,sc,ph,act){if(!GUL.m||GUL.n>=GUL.cap)return;const i=GUL.n++,b=clamp(act+Math.sin(time*.55+ph*3)*.9-.15,0,1),w=time*(7.2+Math.sin(ph)*.8)+ph*5,a=b*b;
+  _le.set(rl,yawA,Math.sin(time*.8+ph)*.06*(1-a),'YXZ');_lq.setFromEuler(_le);_lm.compose(_lv.set(x,y+Math.sin(w)*-.16*a,z),_lq,_ls.set(sc,sc,sc));GUL.m.setMatrixAt(i,_lm);GUL.f.setXY(i,.13+Math.sin(w)*.62*a,-.1+Math.sin(w-.95)*.78*a)}
+function gullsDone(){if(!GUL.m)return;GUL.m.count=GUL.n;GUL.m.visible=GUL.n>0;if(GUL.n){GUL.m.instanceMatrix.needsUpdate=true;GUL.f.needsUpdate=true}GUL.n=0}
 function gullsStep(dt,day){const gk=still||day>=.85||WFX.storm>.5?0:1-Math.max(0,day-.45);if(gk>0)GULLS.forEach((g,i)=>{let gx,gy,sp=g.spd||.3;
     if(g.mode===1){gx=g.x+Math.sin(time*sp+g.p)*g.rx;gy=g.y+Math.sin(2*time*sp+g.p)*g.ry*.55}
     else if(g.mode===2){const t2=(time*sp*42+g.p*200);gx=g.x+Math.sin(t2*.02+g.p)*g.rx*.4;gy=g.y+((t2*g.dir)%400+400)%400-200}

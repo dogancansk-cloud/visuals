@@ -544,7 +544,6 @@ function buildKizBeam(){const g=new THREE.ConeGeometry(14,120,24,6,true);g.trans
 /*@include v3_fx.js*/
 /*@include v3_extra.js*/
 /*@include v3_sea.js*/
-/*@include v3_gull_data.js*/
 /*@include v3_life.js*/
 
 /* tur işlerinde gezilecek yerler: halka + fotoğraf makinesi */
