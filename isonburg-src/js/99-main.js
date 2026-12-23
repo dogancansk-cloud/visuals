@@ -41,7 +41,7 @@ function toTitle(){
 // haritayı baştan üretir; zemin parça parça boyanırken yükleme çubuğu dolar
 function worldGen(id,done){
   mapId=id; try{ localStorage.setItem(MAP_KEY,mapK()); }catch(e){}
-  setPal(); genMap(); poiDefault=placeMore(placePOIs(),null); setPOIs(poiDefault); buildStatics(); groundFields(); makeTrails(); chunks={}; chunkN=0; job=null; lowStart();
+  setPal(); genMap(); poiDefault=placeMore(placePOIs(),null); setPOIs(poiDefault); poiDefault=placeRivals(poiDefault,null); setPOIs(poiDefault); buildStatics(); groundFields(); makeTrails(); chunks={}; chunkN=0; job=null; lowStart();
   (function paint(){ var ok=lowStep(24); $('load').firstChild.style.width=Math.round(lowRow/GH*100)+'%'; if(!ok){ setTimeout(paint,0); return; } done(); })();
 }
 /* ---------- başlat ---------- */
@@ -62,6 +62,6 @@ img.onload=function(){
 img.src=ATLAS_SRC;
 
 // test için
-window.ISO={taxNow:taxNow,MAPS:MAPS,mapId:function(){ return mapId; },pickMap:pickMap,workMul:workMul,planWave:planWave,path:function(sx,sy,tx,ty){ var r=bfs(sx,sy,function(x,y){ return x===tx&&y===ty; },1); return r.length?pathTo(r[0]):null; },moveOn:function(v,rem){ return moveOn(v,rem,walk); },roadAt:roadAt,ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
+window.ISO={taxNow:taxNow,RIV:RIV,rvS:rvS,rvLv:rvLv,myPower:myPower,rivalDay:rivalDay,rivalRaid:rivalRaid,poiOf:poiOf,MAPS:MAPS,mapId:function(){ return mapId; },pickMap:pickMap,workMul:workMul,planWave:planWave,path:function(sx,sy,tx,ty){ var r=bfs(sx,sy,function(x,y){ return x===tx&&y===ty; },1); return r.length?pathTo(r[0]):null; },moveOn:function(v,rem){ return moveOn(v,rem,walk); },roadAt:roadAt,ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
   G:function(){ return G; },booted:function(){ return booted; },toScreen:toScreen,pick:pick,check:check,sel:function(){return sel;},card:function(){return cardSel;},play:play,toTitle:toTitle,runEvent:runEvent,build:build,refresh:refreshUI,
   revealAll:function(){ explored.fill(1); recalcWalk(); fogNow(); },setPhase:function(p){ G.t=(dayNo()-1)*RULES.day+p*RULES.day; },tick:function(s){ step(s); updateBar(); },phase:phase,day:dayNo,save:save,costOf:costOf,upCost:upCost,upgrade:upgrade,openTrade:openTrade,openStock:openStock,ayarPut:ayarPut,ayarText:ayarText,openAyar:openAyar,cutD:cutD,treeN:treeN,statics:statics,cap:function(){ return cap; },mask:wallMask,lostV:function(){ return lostV; },draw:function(){ var t=performance.now(); draw(t); return performance.now()-t; }};

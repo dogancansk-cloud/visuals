@@ -298,6 +298,8 @@ def boat(ghost):
     return P
 add('ghostboat',boat(True),(-30,34,-20,30),outline=(24,84,112,255))
 add('flag',[Box(.49,.49,.515,.515,0,20,TIM(1)),Box(.515,.495,.80,.51,12,19,M('cloth_r',m_soft,-.6)),Ball(.5,.5,20.5,.03,1,M('gold',m_flat,1))],SBb if False else (-14,24,-26,18))
+def banner(c): return [Box(.485,.485,.52,.52,0,30,TIM(1)),Box(.47,.495,.83,.51,27,28.2,TIM(.6)),Box(.52,.495,.80,.51,13,27,M(c,m_soft,-.3)),Box(.57,.493,.75,.512,18,23,M('gold',m_flat,.6)),Ball(.5,.5,30.5,.035,1.2,M('gold',m_flat,1))]
+add('rban0',banner('cloth_p'),(-14,24,-36,18)); add('rban1',banner('cloth_t'),(-14,24,-36,18))
 
 # ---------- İKİNCİ KADEME: tüccar evi, hızar, değirmen, meyve bahçesi, han ----------
 def house3(axis,roofr,side):

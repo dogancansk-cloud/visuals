@@ -242,7 +242,7 @@ function dailyTurn(){ // her sabah
   var need=Math.ceil(villagers.length*RULES.food), had=res.wheat+res.fish+res.fruit+res.bread*RULES.breadFood, tax=taxNow(), pay=0, h2=0; buildings.forEach(function(b){ if(b.t==='house'&&b.lv>1) h2++; });
   if(villagers.length&&tax) give('gold',tax);
   if(!free()) soldiers.forEach(function(s){ if(res.gold>=RULES.soldierPay){ res.gold-=RULES.soldierPay; pay+=RULES.soldierPay; } else { s.hidden=true; s.wait=RULES.day; } }); if(pay) flow('gold',-pay);
-  G.morn={tax:tax,eat:free()?0:Math.min(need,had),need:need,pay:pay,short:!free()&&soldiers.some(function(s){ return s.hidden&&s.wait>=RULES.day; })};
+  G.morn={route:rivalDay(),tax:tax,eat:free()?0:Math.min(need,had),need:need,pay:pay,short:!free()&&soldiers.some(function(s){ return s.hidden&&s.wait>=RULES.day; })};
   if(!free()&&villagers.length){
     var fu=Math.min(res.fruit,h2); res.fruit-=fu; flow('fruit',-fu); G.fruitOk=h2>0&&fu>=h2;   // büyük evler günde bir meyve ve bir ekmek ister
     var left=need, br=Math.min(res.bread,Math.ceil(left/RULES.breadFood)); left=Math.max(0,left-br*RULES.breadFood); res.bread-=br; flow('bread',-br); G.breadOk=h2>0&&br>=h2;

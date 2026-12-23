@@ -153,7 +153,10 @@ function placeMore(base,blocked){
   });
   return out;
 }
-function setPOIs(list){ pois.length=0; poiMap.fill(0); list.forEach(function(p){ pois.push(p); poiMap[p.y*N+p.x]=pois.length; }); }
+function setPOIs(list){ pois.length=0; poiMap.fill(0); list.forEach(function(p){ pois.push(p); poiMap[p.y*N+p.x]=pois.length;
+  if(isRiv(p.k)) for(var ay=-1;ay<=1;ay++)for(var ax=-1;ax<=1;ax++){ var i=(p.y+ay)*N+p.x+ax; if(tileAt(p.x+ax,p.y+ay)===-1) continue; poiMap[i]=pois.length; if(map[i]===T.FOREST||map[i]===T.ROCK) map[i]=T.GRASS; }
+  if(isRiv(p.k)) for(ay=-2;ay<=2;ay++)for(ax=-2;ax<=2;ax++){ if(Math.abs(ax)<2&&Math.abs(ay)<2) continue; if(tileAt(p.x+ax,p.y+ay)===T.FOREST&&h2(p.x+ax,p.y+ay,181)<0.8) map[(p.y+ay)*N+p.x+ax]=T.GRASS; }   // çevresi açıklık
+  }); }
 function poiOf(k){ for(var i=0;i<pois.length;i++) if(pois[i].k===k) return pois[i]; return null; }
 
 /* ---------- ağaç, kaya, çiçek ---------- */

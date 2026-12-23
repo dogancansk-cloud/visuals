@@ -80,6 +80,7 @@ function simEvents(dt){
 
 /* ---------- keşif noktaları ---------- */
 function discover(po){
+  if(isRiv(po.k)){ meetRival(po); return; }
   if(found[po.k]) return; found[po.k]=1; snd('mystery'); toast('newfound',true); puff(po.x+0.5,po.y+0.5,16,'#ffe08a',10);
   if(!free()||REWARD[po.k].gold) giveAll(REWARD[po.k],po.x+0.5,po.y+0.5); save();
 }
@@ -102,6 +103,7 @@ var GOALS=[
   ['pop10',function(){return [villagers.length,10];}],['wave3',function(){return [G.cleared,3];},'defend'],['grow',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>1;}).length,1];}],['up1',function(){return [buildings.some(function(b){return b.t!=='house'&&b.lv>1;})?1:0,1];}],['store',function(){return [cntB('store'),1];}],
   ['poi5',function(){return [Object.keys(found).length,5];}],['pop25',function(){return [villagers.length,25];}],['wave10',function(){return [G.cleared,10];},'defend'],['ev5',function(){return [Object.keys(G.seen).length,5];}],
   ['pop40',function(){return [villagers.length,40];}],['poi14',function(){return [Object.keys(found).length,POIK.length];}],['wave20',function(){return [G.cleared,20];},'defend']];
+GOALS.push(['rvmeet',function(){return [RIV.filter(function(k){ return poiOf(k)&&rvS(k).met; }).length,1];}],['rvroute',function(){return [RIV.filter(function(k){ return poiOf(k)&&rvS(k).route; }).length,1];}],['rvtop',function(){ var m=0; RIV.forEach(function(k){ if(poiOf(k)) m=Math.max(m,rvS(k).pw); }); return [Math.min(myPower(),Math.ceil(m)+1),Math.ceil(m)+1]; }]);
 GOALS.push(['road',function(){return [cntB('road'),10];}],['saw',function(){return [cntB('saw'),1];}],['mill',function(){return [cntB('mill'),1];}],['orchard',function(){return [cntB('orchard'),1];}],['inn',function(){return [cntB('inn'),1];}],['rich',function(){return [buildings.filter(function(b){return b.t==='house'&&b.lv>2;}).length,1];}],['pop60',function(){return [villagers.length,60];}]);
 function curGoal(){ while(G.goal<GOALS.length&&GOALS[G.goal][2]&&GOALS[G.goal][2]!==G.mode) G.goal++; return G.goal<GOALS.length?GOALS[G.goal]:null; }
 function goalTick(){

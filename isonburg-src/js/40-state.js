@@ -64,7 +64,7 @@ function rebuild(){
   var i,b,d,s,dx,dy;
   for(i=0;i<buildings.length;i++){ b=buildings[i]; s=DEF[b.t].s; for(dy=0;dy<s;dy++)for(dx=0;dx<s;dx++) occ[(b.y+dy)*N+b.x+dx]=i+1; }
   for(i=0;i<statics.length;i++){ var o=statics[i]; if(!(o.deco&&occ[o.y*N+o.x])) objs.push(o); }
-  for(i=0;i<pois.length;i++){ var p=pois[i]; objs.push({x:p.x,y:p.y,d:p.x+p.y+0.5,n:p.k,jx:0,jy:0,poi:p}); }
+  for(i=0;i<pois.length;i++){ var p=pois[i]; if(isRiv(p.k)) rivObjs(p,objs); else objs.push({x:p.x,y:p.y,d:p.x+p.y+0.5,n:p.k,jx:0,jy:0,poi:p}); }
   for(i=0;i<buildings.length;i++){
     b=buildings[i]; d=DEF[b.t]; s=d.s;
     if(b.t==='wall') b.m=wallMask(b.x,b.y);
@@ -133,7 +133,7 @@ function reveal(cx,cy,r){
   return ch;
 }
 function nextPoi(x,y){ // en yakın bulunmamış ve sisteki gizem
-  var best=null,bd=1e9; pois.forEach(function(p){ if(found[p.k]||explored[p.y*N+p.x]) return; var d=Math.hypot(p.x-x,p.y-y); if(d<bd){ bd=d; best=p; } }); return best;
+  var best=null,bd=1e9; pois.forEach(function(p){ if(isRiv(p.k)||found[p.k]||explored[p.y*N+p.x]) return; var d=Math.hypot(p.x-x,p.y-y); if(d<bd){ bd=d; best=p; } }); return best;
 }
 
 /* ---------- kayıt ---------- */
@@ -150,7 +150,7 @@ function unpackEx(s){
   }
   return true;
 }
-var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan','fl','fy','traded','breadOk','fruitOk'];
+var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','used','once','lastEv','evDay','evNight','waveDay','plan','fl','fy','traded','breadOk','fruitOk','rv'];
 function snapshot(){
   var g={}; GK.forEach(function(k){ if(G[k]!==undefined) g[k]=G[k]; });
   var w=[], tr=[]; for(var i=0;i<N*N;i++){ if(wear[i]>0.1) w.push(i,Math.round(wear[i]*100)); if(treeN[i]||cutD[i]) tr.push(i,treeN[i],cutD[i]); }
@@ -184,9 +184,10 @@ function clearWorld(mode){
 }
 function openWorld(mode,d){
   clearWorld(mode);
-  if(d&&Array.isArray(d.p)&&d.p.length) setPOIs(d.p.filter(function(p){ return POIK.indexOf(p[0])>=0&&tileAt(p[1],p[2])!==-1; }).map(function(p){ return {k:p[0],x:p[1],y:p[2]}; }));
+  if(d&&Array.isArray(d.p)&&d.p.length) setPOIs(d.p.filter(function(p){ return (POIK.indexOf(p[0])>=0||isRiv(p[0]))&&tileAt(p[1],p[2])!==-1; }).map(function(p){ return {k:p[0],x:p[1],y:p[2]}; }));
   else if(d){ var bl2=new Uint8Array(N*N); d.b.forEach(function(e){ if(!Array.isArray(e)||!DEF.hasOwnProperty(e[0])) return; for(var a=0;a<DEF[e[0]].s;a++)for(var c=0;c<DEF[e[0]].s;c++) if(tileAt(e[1]+c,e[2]+a)!==-1) bl2[(e[2]+a)*N+e[1]+c]=1; }); setPOIs(placeMore(poiDefault.slice(0,6),bl2)); }
   else setPOIs(poiDefault);
+  if(d&&!poiOf('riv0')&&!poiOf('riv1')){ var bl3=new Uint8Array(N*N); d.b.forEach(function(e){ if(!Array.isArray(e)||!DEF.hasOwnProperty(e[0])) return; for(var a=-2;a<DEF[e[0]].s+2;a++)for(var c=-2;c<DEF[e[0]].s+2;c++) if(tileAt(e[1]+c,e[2]+a)!==-1) bl3[(e[2]+a)*N+e[1]+c]=1; }); setPOIs(placeRivals(pois.slice(),bl3)); }   // eski kayıtlara beylikler sonradan eklenir
   buildStatics();
   var had=d&&unpackEx(d.ex); if(!had) explored.fill(0);
   reveal(N/2-0.5,N/2-0.5,START_REVEAL);

@@ -99,6 +99,7 @@ function cardUI(){
     if(b.t==='market') btn(bt,tx('tradeB'),openTrade,'on');
     if(b.t==='barracks') btn(bt,tx('flag'),function(){ rallyB=b; sel='rally'; cardSel=null; openCat=null; refreshUI(); },'on');
     btn(bt,tx('demolish'),function(){ demolish(b); },'red');
+  } else if(p&&isRiv(p.k)){ rivalCard(p,bt);
   } else if(p){
     setPic($('cico'),p.k); $('cname').textContent=tx('p_'+p.k); $('cdesc').textContent=tx('t_'+p.k); var a=poiAction(p.k);
     if(a) { var q=btn(bt,tx(a.l),function(){ if(!a.f) return; if(a.c&&!canPay(a.c)){ toast('e_poor'); return; } if(a.c) payC(a.c); var r=a.f(); cardSel=null; showMsg(tx('p_'+p.k),tx(r.m),p.k); if(r.p) flyTo(r.p.x+0.5,r.p.y+0.5,2.2); save(); refreshUI(); },a.f?'on':'dis'); }
@@ -177,11 +178,11 @@ function openStock(){
   var b=openPanel(), h=el('h2','',b); h.appendChild(pic('store')); el('span','',h,tx('stock')); btn(h,tx('close'),closePanel); var s=el('div','scroll',b), y=G.fy||{i:{},o:{}}, t=G.fl||{i:{},o:{}}, g=el('div','sg',s);
   ['','stock','st_day','st_now'].forEach(function(k){ el('span','sh',g,k?tx(k):''); });
   RES.forEach(function(k){ var a=el('span','sn',g); a.appendChild(pic('i_'+k)); el('span','sv',g,free()&&k!=='gold'?'∞':res[k]+(k==='gold'?'':' / '+cap)); [y,t].forEach(function(f){ var c=el('span','sv',g); el('i','up',c,'+'+(f.i[k]||0)); el('i','dn',c,'−'+(f.o[k]||0)); }); });
-  var w=villagers.filter(function(v){ return v.job; }).length, l=el('div','sl',s); [[tx('cl1'),villagers.filter(function(v){ return v.home.lv===1; }).length],[tx('cl2'),villagers.filter(function(v){ return v.home.lv===2; }).length],[tx('cl3'),villagers.filter(function(v){ return v.home.lv===3; }).length],[tx('st_work'),w],[tx('st_idle'),villagers.length-w],[tx('st_eat'),Math.ceil(villagers.length*RULES.food)],[tx('st_tax'),'+'+taxNow()]].concat(soldiers.length?[[tx('st_pay'),'−'+soldiers.length*RULES.soldierPay]]:[]).forEach(function(q){ var d=el('span','',l,q[0]+' '); el('b','',d,q[1]); });
+  var w=villagers.filter(function(v){ return v.job; }).length, l=el('div','sl',s); [[tx('rv_pw'),myPower()+RIV.filter(function(k){ return poiOf(k)&&rvS(k).met; }).map(function(k){ return ' · '+tx('p_'+k).split(' ')[0]+' '+Math.round(rvS(k).pw); }).join('')],[tx('cl1'),villagers.filter(function(v){ return v.home.lv===1; }).length],[tx('cl2'),villagers.filter(function(v){ return v.home.lv===2; }).length],[tx('cl3'),villagers.filter(function(v){ return v.home.lv===3; }).length],[tx('st_work'),w],[tx('st_idle'),villagers.length-w],[tx('st_eat'),Math.ceil(villagers.length*RULES.food)],[tx('st_tax'),'+'+taxNow()]].concat(soldiers.length?[[tx('st_pay'),'−'+soldiers.length*RULES.soldierPay]]:[]).forEach(function(q){ var d=el('span','',l,q[0]+' '); el('b','',d,q[1]); });
 }
 function morning(grew){
   var m=G.morn, a=[]; if(!villagers.length||G.mode==='demo') return; snd('morning');
-  if(m.tax) a.push(tx('m_tax')+' +'+m.tax); if(m.eat) a.push(tx('m_eat')+' −'+m.eat); if(m.pay) a.push(tx('m_pay')+' −'+m.pay); if(grew) a.push(tx('grew')); if(m.short) a.push(tx('m_short')); if(!G.foodOk&&dayNo()>2) a.push(tx('nofood'));
+  if(m.tax) a.push(tx('m_tax')+' +'+m.tax); if(m.route) a.push(tx('m_route')+' +'+m.route); if(m.eat) a.push(tx('m_eat')+' −'+m.eat); if(m.pay) a.push(tx('m_pay')+' −'+m.pay); if(grew) a.push(tx('grew')); if(m.short) a.push(tx('m_short')); if(!G.foodOk&&dayNo()>2) a.push(tx('nofood'));
   if(a.length) banner('morn',a.join(' · '),'i_sun',null,!G.foodOk&&dayNo()>2||m.short);
 }
 

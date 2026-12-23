@@ -1,5 +1,5 @@
 /* ---------- sabitler ---------- */
-var VER='0.9';
+var VER='0.10';
 var N=80;                       // harita 80x80 kare
 var HW=16, HH=8;                // kare yarı genişlik / yarı yükseklik (dünya pikseli)
 var AD=2;                       // 1 dünya pikselinde görsel pikseli
@@ -35,6 +35,7 @@ var BICON={house:'house0',field:'field3',wall:'wall5',gate:'gate0',road:'road5'}
 var RES=['wood','stone','plank','wheat','fish','bread','fruit','gold'], T2=['plank','bread','fruit'], PROD={plank:'saw',bread:'mill',fruit:'orchard'};
 var RULES={start:{wood:40,stone:10,plank:0,wheat:0,fish:0,bread:0,fruit:0,gold:0},baseCap:50,storeCap:100,refund:0.5,
   breadFood:2,growPlank:10,richDays:2,inpKeep:20,taxMul:[1,1.5,2.5],innR:14,          // ekmek kaç kişi doyurur; tüccar evine büyümenin keresteci; sınıfa göre vergi; hanın ulaştığı uzaklık
+  rvGift:15,rvGiftRel:12,rvRoute:40,rvRouteRel:60,rvRouteBase:4,rvRouteLv:3,rvAidRel:80,rvAidDays:5,rvAid:15,rvGrow:2,rvGrowDay:0.25,rvRaid:2,   // komşu beylikler
   roadSpeed:1.5,          // yolda yürüme hızı çarpanı
   costUp:0.05,                                             // aynı binanın her yenisi bu oranda pahalanır
   speed:1.6,work:{wood:4,wheat:4,stone:5,fish:4.5,plank:5,bread:5,fruit:6},errandChance:0.2,

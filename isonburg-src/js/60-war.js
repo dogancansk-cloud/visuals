@@ -24,10 +24,10 @@ function planWave(){ // sabah: gece nereden gelecekleri belli olur
 var _ow=new Uint8Array(N*N);
 function openW(){ for(var i=0;i<N*N;i++){ var t=map[i]; _ow[i]=(t===T.GRASS||t===T.SAND||t===T.FOREST)?1:0; } return _ow; }
 function startWave(){
-  var p=G.plan, n=p.n, cnt=Math.round(RULES.waveBase+n*RULES.waveAdd), i, t=0; G.waveDay=dayNo(); G.waveOn=true; spawnQ.length=0; snd('horn');
+  var p=G.plan, n=p.n, rr=rivalRaid(), cnt=Math.max(1,Math.round(RULES.waveBase+n*RULES.waveAdd)+rr.n), i, t=0; G.waveDay=dayNo(); G.waveOn=true; spawnQ.length=0; snd('horn');
   if(n%5===0) spawnQ.push({k:'chief',t:3});
   for(i=0;i<cnt;i++){ spawnQ.push({k:(n>=4&&h2(n,i,8)<0.3)?'axer':'bandit',t:t}); t+=0.7+h2(n,i,9)*0.8; }
-  G.speed=1; banner('wavecome',tx('wave')+' '+n+' · '+dirPhrase(p.a),'i_bandit',{x:p.x,y:p.y,w:1},true); refreshUI();
+  G.speed=1; banner('wavecome',tx('wave')+' '+n+' · '+dirPhrase(p.a)+(rr.who&&rr.n>0?' · '+tx('p_'+rr.who)+' '+tx('rv_raid'):''),'i_bandit',{x:p.x,y:p.y,w:1},true); refreshUI();
 }
 function dirPhrase(a){ return dirName(a); }
 function addFoe(k,x,y){

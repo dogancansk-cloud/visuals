@@ -54,6 +54,7 @@ RAMP={k:hexs(v) for k,v in dict(
  dry=['#5a4526','#7b6236','#9b8049','#b89c60','#cfb67c','#e2cf9c'],
  cloth_r=['#5e1a1c','#8a2727','#b33a33','#d1564a','#e67c6c','#f4a898'],
  cloth_b=['#17305a','#23477f','#3463a4','#4e82c2','#76a5da','#a8c9ec'],
+ cloth_t=['#0f3d3a','#175752','#22746c','#35938a','#58b3a8','#8bd3c8'],
  cloth_y=['#7a5412','#a6781c','#cf9f2c','#e8c04a','#f6da78','#fdeeae'],
  cloth_w=['#8a8474','#aaa492','#c8c3b2','#e0dccd','#f1eee3','#fcfaf4'],
  cloth_p=['#331a4a','#4b286a','#673b8a','#8656a8','#a97cc6','#cdaae0'],

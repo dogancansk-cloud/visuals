@@ -119,7 +119,7 @@ function draw(now){
     if(DEF[sel]&&(sel==='well'||sel==='market'||sel==='tower')&&hover) ring(hover.fx,hover.fy,sel==='well'?RULES.wellR:(sel==='market'?RULES.marketR:RULES.towerRange));
   }
   // sisin kenarındaki ağaçlar sisin altında kalır
-  for(i=0;i<objs.length;i++){ var o=objs[i]; if(!o.n||o.poi||explored[o.y*N+o.x]||!fringe(o.x,o.y)) continue; wx=(o.x-o.y)*HW; wy=(o.x+o.y)*HH; if(wx<L-48||wx>Rr+48||wy<Tp-24||wy>B+56) continue; S(o.n,wx+o.jx,wy+o.jy); }
+  for(i=0;i<objs.length;i++){ var o=objs[i]; if(!o.n||o.poi||o.rv||explored[o.y*N+o.x]||!fringe(o.x,o.y)) continue; wx=(o.x-o.y)*HW; wy=(o.x+o.y)*HH; if(wx<L-48||wx>Rr+48||wy<Tp-24||wy>B+56) continue; S(o.n,wx+o.jx,wy+o.jy); }
   // sis (kare uzayında çizilir)
   ctx.imageSmoothingEnabled=true; ctx.save(); ctx.transform(HW/FS,HH/FS,-HW/FS,HH/FS,0,0); ctx.drawImage(fogCv,-FM*FS,-FM*FS); ctx.restore(); ctx.imageSmoothingEnabled=smooth;
 
@@ -145,7 +145,7 @@ function draw(now){
       if(b.hp<DEF[b.t].hp-1&&(foes.length||cardSel&&cardSel.b===b)) marks.push(b);
     } else {
       var k=o.n; if(night>0.35&&AT[k+'~l']) k+='~l'; S(k,wx+o.jx,wy+o.jy);
-      if(o.poi){ if(night>0.3) poiLamp(o.poi.k,wx,wy,now); if(!found[o.poi.k]&&G.mode!=='demo') SQ('qmark',wx,wy-AT[o.n][5]/AD-14+bob); }
+      if(o.poi){ if(night>0.3) poiLamp(o.poi.k,wx,wy,now); if(!knownPoi(o.poi.k)&&G.mode!=='demo') SQ('qmark',wx,wy-AT[o.n][5]/AD-14+bob); }
       else if(o.ev&&o.ev.k==='star'){ if(night>0.2) lit(wx,wy+4,46,'c',1); SQ('qmark',wx,wy-22+bob); }
     }
   }
@@ -198,7 +198,7 @@ function lampOf(b,wx,wy,now){
   switch(b.t){ case 'house': lit(wx,wy+6,b.lv>1?46:38,'w',0.95); break; case 'market': lit(wx,wy+6,74,'w',fl); break; case 'tower': lit(wx,wy-10,46,'o',fl); break; case 'barracks': lit(wx-9,wy+20,58,'o',fl); lit(wx+6,wy+6,30,'w',0.6); break; case 'store': case 'wood': case 'fisher': lit(wx,wy+7,26,'w',0.6); break; }
 }
 function poiLamp(k,wx,wy,now){
-  var pu=0.8+Math.sin(now/700)*0.2;
+  var pu=0.8+Math.sin(now/700)*0.2; if(isRiv(k)){ lit(wx-10,wy+4,64,'w',0.85); lit(wx+12,wy+10,52,'o',0.8); return; }
   if(k==='hermit') lit(wx+4,wy+6,44,'w',0.95); else if(k==='mring') lit(wx,wy+6,46,'c',pu); else if(k==='rune') lit(wx,wy-2,44,'c',pu); else if(k==='gwell') lit(wx,wy+2,50,'g',pu); else if(k==='cave') lit(wx-2,wy+10,32,'o',0.9); else if(k==='galata') lit(wx,wy-8,40,'w',0.9); else if(k==='circle') lit(wx,wy+8,44,'c',pu*0.7); else if(k==='otower') lit(wx-6,wy-8,18,'g',0.8);
 }
 function smoke(b,wx,wy,now,night){ if(((now/520+b.v)|0)!==b.smk){ b.smk=(now/520+b.v)|0; if((b.smk+b.v)%3===0&&puffs.length<200){ var h=b.lv>1?39:29, c=(b.v%3)===0?[0.68,0.30]:[0.30,0.32]; puffs.push({x:b.x+c[0],y:b.y+c[1],z:h-3,vx:0.10,vy:-0.06,vz:5,l:0,m:2.6,c:'#d8d6d0',r:1.1,a:0.42}); } } }
