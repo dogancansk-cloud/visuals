@@ -1,0 +1,128 @@
+// Everything that is not the 3D picture: screens, numbers, buttons
+import { LANG, T, num, setLang } from './dil.js';
+const $ = (id) => document.getElementById(id),
+  SCREENS = ['load', 'menu', 'pause', 'end'];
+
+export function makeUI() {
+  const handlers = {};
+  let shown = '',
+    muted = false,
+    best = null,
+    endTimer = 0,
+    toastTimer = 0;
+  for (const [id, ev] of [
+    ['go', 'start'],
+    ['resume', 'resume'],
+    ['again', 'again'],
+    ['snd', 'mute'],
+  ])
+    $(id).addEventListener('click', (e) => {
+      handlers[ev]?.();
+      e.currentTarget.blur();
+    });
+  const ui = {
+    on(ev, f) {
+      handlers[ev] = f;
+    },
+    // phones have no keyboard: say so before anything is downloaded
+    gate: () =>
+      matchMedia('(hover:none) and (pointer:coarse)').matches
+        ? new Promise((ok) => {
+            $('load').classList.add('gate');
+            $('any').addEventListener(
+              'click',
+              () => {
+                $('load').classList.remove('gate');
+                ok();
+              },
+              { once: true },
+            );
+          })
+        : null,
+    progress(p) {
+      $('bar').style.width = Math.round(p * 100) + '%';
+      $('pct').textContent = T('load', Math.round(p * 100));
+    },
+    fail() {
+      $('pct').textContent = T('fail');
+    },
+    show(name) {
+      clearTimeout(endTimer);
+      for (const s of SCREENS) $(s).hidden = s !== name;
+      $('hud').hidden = name === 'load' || name === 'menu';
+      $('bl').hidden = name === 'end' || name === 'pause';
+      if (name === 'menu') $('go').focus({ preventScroll: true });
+    },
+    best(t) {
+      best = t;
+      $('best').textContent = t ? T('best', num(t)) : '';
+    },
+    mute(on) {
+      muted = !on;
+      $('snd').textContent = T(on ? 'son' : 'soff');
+      $('snd').setAttribute('aria-pressed', String(!on));
+    },
+    toast(text) {
+      const e = $('toast');
+      e.textContent = text;
+      e.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => e.classList.remove('on'), 1300);
+    },
+    count(text) {
+      if (text === shown) return;
+      shown = text;
+      const e = $('count');
+      e.textContent = text;
+      e.classList.remove('pop');
+      void e.offsetWidth;
+      if (text) e.classList.add('pop');
+    },
+    hud(h) {
+      const t = Math.max(0, h.time),
+        k = h.deep > 0.1 ? 'deep' : h.snow > 0.5 ? 'ice' : 'grip',
+        put = (id, v) => {
+          const e = $(id);
+          if (e.textContent !== v) e.textContent = v;
+        };
+      put('time', num(t));
+      $('time').classList.toggle('low', t < 12);
+      put('spd', String(Math.round(h.v)));
+      put('grip', T(k));
+      $('grip').className = k;
+      put('where', T('s' + h.scene) + (h.gust > 0.45 ? ' · ' + T('gust') : ''));
+      $('fill').style.width = Math.min(100, Math.max(0, h.s * 100)).toFixed(1) + '%';
+      $('j1').style.left = h.joins[0] * 100 + '%';
+      $('j2').style.left = h.joins[1] * 100 + '%';
+    },
+    end(r) {
+      $('etitle').textContent = T(r.ok ? (r.rec ? 'rec' : 'done') : 'late');
+      $('ebig').textContent = r.ok ? T('sec', num(r.t)) : T('left', Math.round(r.left));
+      $('e1').textContent = Math.round(r.avg) + ' ' + T('kmh');
+      $('e2').textContent = String(r.falls);
+      $('e3').textContent = T('pc', Math.round(r.snow * 100));
+      $('e4').textContent = r.best ? T('sec', num(r.best)) : '–';
+      endTimer = setTimeout(
+        () => {
+          ui.show('end');
+          $('again').focus({ preventScroll: true });
+        },
+        r.ok ? 1100 : 300,
+      );
+    },
+  };
+  const paint = () => {
+    document.documentElement.lang = LANG();
+    for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
+    ui.mute(!muted);
+    ui.best(best);
+  };
+  paint();
+  $('lang').addEventListener('click', (e) => {
+    setLang(LANG() === 'tr' ? 'en' : 'tr');
+    paint();
+    handlers.lang?.();
+    e.currentTarget.blur();
+  });
+  return ui;
+}

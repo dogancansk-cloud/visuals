@@ -1,0 +1,85 @@
+// node build.mjs            → out/ (tek dosyalık sürüm: karli-yol.html, karli-yol-kaykay.html)
+// node build.mjs site <dir> → <dir> (site sürümü: index.html, game.js, assets/)
+import { build } from 'esbuild';
+import fs from 'fs';
+import path from 'path';
+import { createHash } from 'crypto';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+process.chdir(here);
+fs.mkdirSync('out', { recursive: true });
+const SITE = process.argv[2] === 'site' ? path.resolve(process.argv[3] || '../karli-yol-kaykay') : null,
+  AS = fs.existsSync('assets') ? 'assets' : '../karli-yol-kaykay/assets';
+await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', outfile: 'out/game.js', target: 'es2022', legalComments: 'none' });
+const js = fs.readFileSync('out/game.js', 'utf8').replaceAll('</script', '<\\/script'),
+  page = fs.readFileSync('page.html', 'utf8'),
+  ver = (b) => createHash('sha1').update(b).digest('hex').slice(0, 8);
+const files = fs.readdirSync(AS).filter((f) => !f.startsWith('.')),
+  real = (f) => (f === 'sk.bin' ? 'sk.gz' : f); // sk.gz is published as sk.bin so no server unpacks it on the way
+const fill = (o) =>
+  page
+    .replaceAll('<!--BACK-->', o.back || '')
+    .replace('<!--GO-->', o.go || '')
+    .replace('<!--LIC-->', o.lic || '')
+    .replace('<!--SCRIPTS-->', () => o.scripts);
+if (!SITE) {
+  fs.writeFileSync(
+    'dev.html',
+    '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+      fill({ scripts: `<script>window.__dbgMode=+new URLSearchParams(location.search).get('dbg')</script><script src="out/game.js"></script>` }),
+  );
+  const A = {};
+  for (const f of files) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
+  const inner = fill({ scripts: `<script>window.__A=${JSON.stringify(A)}</script>\n<script>${js}</script>` });
+  fs.writeFileSync('out/karli-yol.html', inner);
+  fs.writeFileSync(
+    'out/karli-yol-kaykay.html',
+    '<!doctype html>\n<html lang="tr">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n' + inner,
+  );
+  console.log('page MB', (inner.length / 1e6).toFixed(2), 'js KB', (js.length / 1e3) | 0);
+} else {
+  fs.mkdirSync(SITE + '/assets', { recursive: true });
+  const F = {};
+  for (const f of files) {
+    const b = fs.readFileSync(`${AS}/${f}`),
+      out = real(f) === 'sk.gz' ? 'sk.bin' : f;
+    if (path.resolve(AS, f) !== path.resolve(SITE, 'assets', out)) fs.writeFileSync(`${SITE}/assets/${out}`, b);
+    F[real(f)] = { file: out, size: b.length, v: ver(b) };
+  }
+  fs.writeFileSync(SITE + '/game.js', js);
+  const url = 'https://dogancansk.com/visuals/karli-yol-kaykay/',
+    d =
+      'Karlı bir dağ yolunda, bilgisayarda klavyeyle oynanan 3B kaykay oyunu. 70 saniyede bitişe ulaş: gri asfalt tutar, beyaz kar kaydırır. Türkçe ve İngilizce.',
+    t = 'Karlı Yol · Snow Road';
+  const head = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fb4da">
+<meta name="description" content="${d}">
+<link rel="canonical" href="${url}">
+<meta property="og:title" content="${t}">
+<meta property="og:description" content="${d}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${url}og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238fb4da'/%3E%3Cpath d='M0 24 11 8l7 9 4-5 10 12v1a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%23f4f8fc'/%3E%3Cpath d='M14 32l1.4-11h1.2L18 32z' fill='%23c4212d'/%3E%3C/svg%3E">
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+`;
+  const poster = `<style>#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),linear-gradient(transparent 45%,rgba(22,34,46,.55)),url(kapak.jpg?v=${ver(fs.readFileSync(SITE + '/kapak.jpg'))}) center/cover #8fb4da}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}</style>\n`;
+  const p2 = fill({
+    back: '<a class="vback" href="../?b=oyunlar" data-t="back">← Projeler</a>',
+    go: ' data-goatcounter-click="karli-yol-basla" data-goatcounter-title="Karlı Yol: Başla"',
+    lic: ' <a href="lisanslar.txt" style="color:inherit" data-t="lic">Lisanslar</a>',
+    scripts: `<script>window.__F=${JSON.stringify(F)}</script>\n<script src="game.js?v=${ver(js)}"></script>`,
+  })
+    .replace(/<title>.*?<\/title>/, `<title>${t}</title>`)
+    .replace(/<meta name="claude:[^>]*>\n/g, '')
+    .replace('<canvas id="c"', () => poster + '</head>\n<body>\n<canvas id="c"');
+  fs.writeFileSync(SITE + '/index.html', head + p2 + '</body>\n</html>\n');
+  console.log('site', SITE, 'MB', (Object.values(F).reduce((s, f) => s + f.size, 0) / 1e6).toFixed(1));
+}
