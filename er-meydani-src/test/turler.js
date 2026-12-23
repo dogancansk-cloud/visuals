@@ -1,0 +1,3 @@
+// her türe bağlı oynayan bir oyuncu ortalama kaçıncı olur?
+const fs=require('fs'),path=require('path');const O=new Function(fs.readFileSync(path.join(__dirname,'../js/0-kurallar.js'),'utf8')+';return Oyun')();
+const N=+process.argv[2]||200;for(const t of['',...O.TUR.slice(0,7)]){let s=0,b=0,n=0,g=0,mm=0;for(let i=0;i<N;i++){const G=O.yeni(i*131+7);O.basla(G,G.secenek[0],{hepsi:1,bec:1});G.oy[0].tutku=t;while(!G.bitti&&G.tur<40){O.turuBitir(G);if(!G.bitti)O.turBasla(G)}const p=G.oy[0];s+=p.sira;b+=p.sira===1;const m=p.masa.filter(u=>O.K[u.k].tur===t);n+=m.length;g+=p.masa.reduce((a,u)=>a+u.a+u.c,0);}console.log((t||'(serbest)').padEnd(10),'sıra',(s/N).toFixed(2),'birinci %'+(b/N*100).toFixed(0),'türden kart',(n/N).toFixed(1),'masa gücü',(g/N).toFixed(0))}

@@ -1,0 +1,2 @@
+Kart resimleri buraya: <kart-kimliği>.jpg (örnek: pehlivan.jpg, tepegoz.jpg, dedekorkut.jpg). Dikey 4:5, en az 480×600.
+Kimlikler js/0-kurallar.js içindeki kart('kimlik', ...) ve H={kimlik:...} adlarıdır. build.py bulduğunu oyuna gömer, bulamadığında kodla çizilen geçici portre kalır.
