@@ -31,7 +31,7 @@ Object.assign(THREE.ShaderChunk,{
     gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
   #endif`});
 
-const ENVU={uSnow:{value:0},uWet:{value:0},uNight:{value:0},uEvT:{value:0},uWindA:{value:new THREE.Vector3(1,0,0)},uSkyC:{value:new THREE.Color('#cfe6f2')},uSunD:{value:new THREE.Vector3(0,1,0)},uSunE:{value:new THREE.Color('#fff')},uFlash3:{value:0}};
+const ENVU={uSnow:{value:0},uWet:{value:0},uNight:{value:0},uEvT:{value:0},uWindA:{value:new THREE.Vector3(1,0,0)},uSkyC:{value:new THREE.Color('#cfe6f2')},uSunD:{value:new THREE.Vector3(0,1,0)},uSunE:{value:new THREE.Color('#fff')},uFlash3:{value:0},uSatK:{value:.8}};
 const NOISE3=`float eh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float en(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(eh(i),eh(i+vec2(1,0)),f.x),mix(eh(i+vec2(0,1)),eh(i+vec2(1,1)),f.x),f.y);}`;
 function envMat(m,o={}){const key='env|'+['tint','sway','flood','tile','ground','fac'].map(k=>o[k]?k+o[k]:'').join('|')+'|'+(o.snow==null?1:o.snow);
@@ -56,7 +56,7 @@ function envMat(m,o={}){const key='env|'+['tint','sway','flood','tile','ground',
           vec2 sv=uWindA.xy*uWindA.z*(.55+.45*sin(uEvT*(1.6+uWindA.z)+ph))+vec2(sin(uEvT*1.1+ph),cos(uEvT*.9+ph*1.3))*.06;evP.xz+=sv*sw*1.5;}`:''}
         vEvW=evP.xyz;vec4 mvPosition=viewMatrix*evP;gl_Position=projectionMatrix*mvPosition;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vEvW;varying float vEvY;uniform float uSnow,uWet,uNight,uEvT,uFlash3;uniform vec3 uSkyC,uSunD,uSunE;
+      varying vec3 vEvW;varying float vEvY;uniform float uSnow,uWet,uNight,uEvT,uFlash3,uSatK;uniform vec3 uSkyC,uSunD,uSunE;
       ${NOISE3}
       ${o.fpars||''}`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -66,6 +66,7 @@ function envMat(m,o={}){const key='env|'+['tint','sway','flood','tile','ground',
         ${o.tile?`{float q=vEvW.y*2.1,fw=fwidth(q),l=abs(fract(q)-.5)*2.;diffuseColor.rgb*=1.-.2*smoothstep(.55,1.,l)*(1.-smoothstep(.25,.9,fw));
           diffuseColor.rgb*=.9+.2*en(vEvW.xz*.9);}`:''}
         ${o.fmain||''}
+        diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,uSatK); // boya renkleri gerçekte bu kadar canlı değildir
         diffuseColor.rgb*=1.-.3*uWet*(.55+.45*clamp(evN.y,0.,1.));
         if(uSnow>.004){float sn=uSnow*${(+(o.snow==null?1:o.snow)).toFixed(2)}*smoothstep(.25,.7,evN.y+(en(vEvW.xz*.35)-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.955,.98),clamp(sn,0.,.94));}
         ${o.flood?`{float up=exp(-max(vEvY,0.)*.028);evE+=diffuseColor.rgb*vec3(1.,.6,.27)*uNight*(.1+.5*up)*(.55+.45*clamp(1.-evN.y,0.,1.));}`:''}`)

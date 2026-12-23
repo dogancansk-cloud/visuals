@@ -127,10 +127,10 @@ rep("horn(kind){if(!ok())return;const n=ac.currentTime,big=kind!=='ferry',f=lp(b
 # iskeleden ayrılış: 3B'de tekne iskelenin ucunun ilerisine süzülür (2B'deki nokta 3B iskelenin üstüne denk geliyor)
 rep("gx=fp?p.ox:p.wx,gy=fp?p.oy:p.wy","gx=fp?p.ox:(p.u3?p.u3[0]:p.wx),gy=fp?p.oy:(p.u3?p.u3[1]:p.wy)")
 # GPS oku ayarı (yalnızca 3B)
-rep("let ECO=false;","let ECO=false;let CAMD=2;try{const v=localStorage.getItem('bt3d-cam');if(v!=null)CAMD=Math.max(0,Math.min(2,+v|0))}catch(_){}")
-rep("""   <div class="ns-row"><span>${t('Dil','Language')}</span>""","""   <div class="ns-row"><span>${t('Kamera','Camera')}</span>${seg('cam',[[0,t('Yakın','Near')],[1,t('Orta','Mid')],[2,t('Uzak','Far')]],CAMD)}</div>
+rep("let ECO=false;","let ECO=false;let CAMD=3;try{const v=localStorage.getItem('bt3d-cam2');if(v!=null)CAMD=Math.max(0,Math.min(3,+v|0))}catch(_){}")
+rep("""   <div class="ns-row"><span>${t('Dil','Language')}</span>""","""   <div class="ns-row"><span>${t('Kamera','Camera')}</span>${seg('cam',[[3,t('Alçak','Low')],[0,t('Yakın','Near')],[1,t('Orta','Mid')],[2,t('Uzak','Far')]],CAMD)}</div>
    <div class="ns-row"><span>${t('Dil','Language')}</span>""")
-rep("  if(a==='lang')setLang(b.dataset.v);","  if(a==='cam'){CAMD=+b.dataset.v;try{localStorage.setItem('bt3d-cam',String(CAMD))}catch(_){}resize()}\n  if(a==='lang')setLang(b.dataset.v);")
+rep("  if(a==='lang')setLang(b.dataset.v);","  if(a==='cam'){CAMD=+b.dataset.v;try{localStorage.setItem('bt3d-cam2',String(CAMD))}catch(_){}resize()}\n  if(a==='lang')setLang(b.dataset.v);")
 rep("let ECO=false;","let ECO=false;let GPS=true;try{GPS=localStorage.getItem('bt3d-gps')!=='0'}catch(_){}")
 rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   <div class="ns-row"><span>${t('GPS oku','GPS arrow')}</span><button class="ns-sw" type="button" data-s="gps" aria-pressed="${GPS}" aria-label="${t('GPS oku','GPS arrow')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Müzik','Music')}</span>""")
