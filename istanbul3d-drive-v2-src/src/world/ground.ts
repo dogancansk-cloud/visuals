@@ -51,10 +51,10 @@ export const groundUniforms = { uWet: { value: 0 }, uTime: { value: 0 } };
 export const groundFx = { on: false };
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 
-const NOISE = `float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+export const NOISE = `float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`;
 /** asfalt rengi (vWP, px hazır olmalı): taneler, lekeler, onarım yamaları, kılcal çatlaklar */
-const ASPHALT = `    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.xz * 0.11) + 0.12 * vn(vWP.xz * 0.9));
+export const ASPHALT = `    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.xz * 0.11) + 0.12 * vn(vWP.xz * 0.9));
     asph *= 1.0 - 0.16 * smoothstep(0.6, 0.82, vn(vWP.xz * 0.31 + 11.0));                                   // yağ ve aşınma lekeleri
     { vec2 pc = floor(vWP.xz / vec2(6.0, 3.4)), pf = fract(vWP.xz / vec2(6.0, 3.4)); float pr = hsh(pc + 3.7);     // onarım yamaları: kenarları belirgin, tonu farklı dikdörtgenler
       vec2 lo = vec2(0.08 + 0.25 * hsh(pc + 1.3), 0.1 + 0.2 * hsh(pc + 2.1)), hi = vec2(0.6 + 0.3 * hsh(pc + 5.9), 0.62 + 0.3 * hsh(pc + 8.2));
@@ -65,15 +65,15 @@ const ASPHALT = `    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.
     asph *= 1.0 + (hsh(floor(vWP.xz * 85.0)) - 0.5) * 0.5 * (1.0 - smoothstep(0.004, 0.028, px)) + (hsh(floor(vWP.xz * 27.0) + 5.1) - 0.5) * 0.22 * (1.0 - smoothstep(0.012, 0.08, px)); // mıcır taneleri
 `;
 /** yatık bakışta parlama ve ıslakken gökyüzü yansıması (gSpec hazır olmalı) */
-const REFLECT = `  { vec3 Vv = normalize(vViewPosition); float fr = pow(1.0 - max(dot(normal, Vv), 0.0), 5.0), F = 0.04 + 0.96 * fr;
+export const REFLECT = `  { vec3 Vv = normalize(vViewPosition); float fr = pow(1.0 - max(dot(normal, Vv), 0.0), 5.0), F = 0.04 + 0.96 * fr;
     vec3 Rw = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); Rw.y = abs(Rw.y);
     float tR = pow(1.0 - clamp(Rw.y, 0.0, 1.0), 3.4), muR = max(dot(Rw, uSunDir), 0.0);
     vec3 skyR = mix(uZen, uHor, tR) + uGlow * (pow(muR, 5.0) * 0.16 + pow(muR, 40.0) * 0.5) * (0.35 + 0.65 * tR);
     outgoingLight = mix(outgoingLight, skyR, F * gSpec) + uSunCol * uSunAmt * pow(muR, mix(60.0, 600.0, gSpec)) * mix(0.6, 5.0, gSpec) * F * gSpec; }
 `;
-const SKYU = ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const, SKYDECL = 'uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uSunAmt; float gSpec = 0.0;';
+export const SKYU = ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const, SKYDECL = 'uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uSunAmt; float gSpec = 0.0;';
 /** ıslak yüzey işareti: saydamlık kanalına 1'in üstünde yazılır; kamera efektleri (post.ts) buraya arabaların, lambaların, binaların yansımasını çizer */
-const WETMARK = '#include <opaque_fragment>\n gl_FragColor.a = 1.0 + max(0.0, gSpec - 0.24) * 1.3 * uWet;';
+export const WETMARK = '#include <opaque_fragment>\n gl_FragColor.a = 1.0 + max(0.0, gSpec - 0.24) * 1.3 * uWet;';
 /** köprü asfaltı ve yol çizgileri (roads.ts): zemindekiyle aynı doku ve ıslaklık. mark: çizgi boyası (aşınmış) */
 export function roadPatch(m: THREE.MeshLambertMaterial, mark: boolean) {
   if (!groundFx.on) return;

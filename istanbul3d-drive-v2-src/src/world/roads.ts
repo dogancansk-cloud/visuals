@@ -22,7 +22,7 @@ export class Roads {
   /** kaynak (OSM) yol başına parça sayısı: yollar kavşaklarda bölünmeden önceki numaralardan yeni numaralara geçiş için */
   parts: number[] | null;
 
-  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][]; parts?: number[] }, private G: Ground) {
+  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][]; parts?: number[] }, private G: Ground, private noMark: (x: number, z: number) => boolean = () => false) {
     this.names = data.names; this.lamps = data.lamps; this.parts = data.parts ?? null;
     const nodeKey = new Map<string, number>();
     const nodeOf = (x: number, z: number) => {
@@ -114,7 +114,7 @@ export class Roads {
         const ta = Math.max(0, (s0 - sa) / (sb - sa || 1)), tb = Math.min(1, (s1 - sa) / (sb - sa || 1));
         const pa = [P[2 * k] + (P[2 * k + 2] - P[2 * k]) * ta, P[2 * k + 1] + (P[2 * k + 3] - P[2 * k + 1]) * ta];
         const pb = [P[2 * k] + (P[2 * k + 2] - P[2 * k]) * tb, P[2 * k + 1] + (P[2 * k + 3] - P[2 * k + 1]) * tb];
-        const na = side(k), nb = side(k + 1);
+        const na = side(k), nb = side(k + 1); if (target === 'mark' && !w.bridge && this.noMark((pa[0] + pb[0]) / 2 + na[0] * off, (pa[1] + pb[1]) / 2 + na[1] * off)) continue; // tramvay yatağının üstüne çizgi çizilmez
         const ya = w.ys ? this.yAt(w, k) * (1 - ta) + this.yAt(w, k + 1) * ta : null, yb = w.ys ? this.yAt(w, k) * (1 - tb) + this.yAt(w, k + 1) * tb : null;
         const pt = (p: number[], nn: number[], o: number, yy: number | null) => { const x = p[0] + nn[0] * o, z = p[1] + nn[1] * o; return [x, (yy ?? this.G.H(x, z)) + lift, z]; };
         const b = bucket(pa[0], pa[1]);
@@ -178,8 +178,11 @@ export class Roads {
       for (const s of [-1, 1]) {
         const ax = P[2 * k] + nx * hw * s, az = P[2 * k + 1] + nz * hw * s, bx = P[2 * k + 2] + nx * hw * s, bz = P[2 * k + 3] + nz * hw * s;
         // korkuluk (1 m) ve güverte kenarı (1 m aşağı)
-        const q = [[ax, ya - 1, az], [bx, yb - 1, bz], [ax, ya + 1, az], [bx, yb + 1, bz]];
-        arr[0].push(...q[0], ...q[1], ...q[2], ...q[1], ...q[3], ...q[2]); for (let i = 0; i < 6; i++) arr[1].push(c.r, c.g, c.b);
+        // ortada tramvay varsa (Galata Köprüsü) o yanda yüksek korkuluk yerine alçak beton bordür olur
+        const mx = (ax + bx) / 2 + nx * s, mz = (az + bz) / 2 + nz * s, low = this.noMark(mx, mz) || this.noMark(mx + nx * s, mz + nz * s), up = low ? 0.34 : 1;
+        const q = [[ax, ya - 1, az], [bx, yb - 1, bz], [ax, ya + up, az], [bx, yb + up, bz]];
+        if (low) { const ox = nx * s * 0.24, oz = nz * s * 0.24, T = [q[2], q[3], [ax + ox, ya + up, az + oz], [bx + ox, yb + up, bz + oz], [ax + ox, ya - 1, az + oz], [bx + ox, yb - 1, bz + oz]]; for (const [i0, i1, i2, i3] of [[0, 1, 2, 3], [2, 3, 4, 5]]) { arr[0].push(...T[i0], ...T[i1], ...T[i2], ...T[i1], ...T[i3], ...T[i2]); for (let i = 0; i < 6; i++) arr[1].push(0.36, 0.345, 0.32); } }
+        arr[0].push(...q[0], ...q[1], ...q[2], ...q[1], ...q[3], ...q[2]); for (let i = 0; i < 6; i++) if (low) arr[1].push(0.36, 0.345, 0.32); else arr[1].push(c.r, c.g, c.b);
       }
       // ayak: her ~45 m, su ya da zemine kadar
       if (Math.floor(w.cum[k] / 45) !== Math.floor(w.cum[k + 1] / 45)) {

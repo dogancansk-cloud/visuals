@@ -1,4 +1,4 @@
-// Trafik araçları (kodla üretilir): minibüs, otobüs, kamyonet, motokurye, tramvay vagonu.
+// Trafik araçları (kodla üretilir): minibüs, otobüs, kamyonet, motokurye.
 // Hepsi tek malzemeyi paylaşır: beyaz (1,1,1) boyalı yüzeyler araç rengine boyanır, farlar ve levhalar gece ışır.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -213,23 +213,6 @@ export function motoGeom(): Rig {
   p.push(...figure('rider', 0, 0.81, -0.2), orb(0.128, 0.14, 0.15, 0, 1.6, 0.01, PAINT, M.paint, 14), tag(new THREE.SphereGeometry(1, 12, 5, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.36, Math.PI * 0.26).scale(0.132, 0.144, 0.156).translate(0, 1.6, 0.012), DK, M.gloss));
   return { geom: mergeGeometries(p)!, ax };
 }
-/** tramvay vagonu (9,4 m): beyaz gövde, kırmızı şerit, koyu cam bandı; uçlar daralır */
-/** İstiklal'in nostaljik tramvayı: tek vagon, altı kırmızı üstü krem, fenerli çatı, iki ucu açık sahanlık */
-export function nostalgicTramGeom() {
-  const L = 3.9, RED = new THREE.Color('#b3221c'), DARK = new THREE.Color('#5c1512'), ROOF = new THREE.Color('#d9d2bd');
-  const parts = [shell(L, 1.08, 0.36, [[-L, 2.75], [-L + 0.45, 2.98], [L - 0.45, 2.98], [L, 2.75]], 16, 7, [1.5, 2.35], { low: RED, roof: ROOF, stripe: [1.34, 1.5, CREAM], every: 2 }, 0.14)];
-  for (const s of [-1, 1]) parts.push(boxp(1.9, 0.95, 0.06, 0, 0.86, s * L, RED), boxp(1.7, 0.9, 0.05, 0, 1.95, s * (L - 0.02), GLASSD), boxp(0.22, 0.22, 0.06, 0, 0.8, s * (L + 0.04), s > 0 ? HEAD : TAIL), boxp(2.0, 0.1, 0.5, 0, 0.36, s * (L + 0.2), DARK));
-  parts.push(boxp(1.1, 0.22, 5.6, 0, 3.08, 0, ROOF), boxp(1.14, 0.1, 5.7, 0, 3.02, 0, GLASSD), boxp(0.05, 0.05, 3.4, 0, 3.6, -0.9, DARK), boxp(0.06, 0.5, 0.06, 0, 3.35, 0.8, DARK)); // fenerli çatı ve akım çubuğu
-  return finish(parts);
-}
-export function tramCarGeom() {
-  const L = 4.7, RED = new THREE.Color('#c23a2c'), GREY = new THREE.Color('#8f959c');
-  const parts = [shell(L, 1.22, 0.32, [[-L, 3.1], [-L + 0.5, 3.3], [L - 0.5, 3.3], [L, 3.1]], 20, 9, [1.4, 2.6], { low: CREAM, roof: GREY, stripe: [1.02, 1.4, RED], every: 4 }, 0.16)];
-  for (const s of [-1, 1]) parts.push(boxp(2.0, 2.7, 0.05, 0, 1.7, s * (L - 0.01), GLASSD), boxp(2.05, 0.5, 0.06, 0, 0.6, s * L, CREAM), boxp(0.3, 0.12, 0.05, -0.7, 0.86, s * (L + 0.03), s > 0 ? HEAD : TAIL), boxp(0.3, 0.12, 0.05, 0.7, 0.86, s * (L + 0.03), s > 0 ? HEAD : TAIL));
-  parts.push(boxp(1.6, 0.25, 2.2, 0, 3.4, 0, GREY)); // çatı donanımı
-  return finish(parts);
-}
-
 /** ambulans (5,4 m): yüksek tavanlı beyaz panelvan, kırmızı şerit, tepe lambası. Beyaz yüzeyler örnek rengiyle boyanır (beyaz verilir) */
 export function ambulanceGeom(): Rig {
   const L = 2.7, roof = 2.56, B = vanShape(L, 1.0, roof), b = buf(), ax: Axles = { z: [1.7, -1.62], r: 0.36, arch: 0.44, x: 0.6 }, RED = RGB(0.62, 0.02, 0.015);

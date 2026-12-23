@@ -259,8 +259,10 @@ export class Car {
   }
   /** rıhtım üstü (shore.ts): zemin oranın altında kalır, araba taşın üstünde gitmeli */
   extraGround: ((x: number, z: number) => number) | null = null;
+  /** tramvay köprüsünün tabliyesi (tramline.ts) */
+  tramDeck: ((x: number, z: number, ref: number) => number | null) | null = null;
   groundY(x: number, z: number, ref: number) {
-    let g = this.G.H(x, z); if (this.extraGround && g < 4) g = Math.max(g, this.extraGround(x, z)); const d = this.R.deckAt(x, z, ref);
+    let g = this.G.H(x, z); if (this.extraGround && g < 4) g = Math.max(g, this.extraGround(x, z)); const d = this.R.deckAt(x, z, ref), t = this.tramDeck?.(x, z, ref) ?? null; if (t !== null && t > g) g = t;
     return d !== null && d > g - 0.5 ? d + 0.05 : g;
   }
   // ---------- hasar: bölge, göçük, kırılan parçalar ----------
