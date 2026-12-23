@@ -6,12 +6,12 @@ import type { Ground } from '../world/ground';
 import type { PropHit } from './car';
 import type { Traffic, Agent, Zone, PlayerLike } from './traffic';
 import { coneGeom, barrierGeom, triangleGeom, fxPatch } from './vehicles';
+import { pickModel } from './fleet';
 
 interface Prop { type: number; x: number; z: number; y: number; yaw: number; vx: number; vz: number; fall: number; fdx: number; fdz: number; down: boolean }
 interface Scene { kind: number; x: number; z: number; cars: Agent[]; people: (object | null)[]; props: Prop[]; zone: Zone; gawkT: number }
 // çarpışma: [yarıçap, yavaşlatma, hasar]
 const SPEC = [[0.2, 0.02, 0.3], [0.5, 0.06, 1.5], [0.2, 0.01, 0]];
-const CARCOL = ['#f4f4f2', '#d0d2d4', '#2a2c30', '#1f3b70', '#8a1c1c', '#7d8a93', '#c9b48a'];
 
 export class StreetEvents {
   readonly group = new THREE.Group();
@@ -53,14 +53,18 @@ export class StreetEvents {
       const sc: Scene = { kind, x: c.x, z: c.z, cars: [], people: [], props: [], zone: { x: c.x, z: c.z, yaw, hl: 8, hw: 1.3 }, gawkT: 2 };
       const prop = (type: number, ds: number, lat: number, dyaw = 0) => { const p = at2(ds, lat); sc.props.push({ type, x: p.x, z: p.z, y: this.G.H(p.x, p.z) + 0.04, yaw: yaw + dyaw, vx: 0, vz: 0, fall: 0, fdx: 0, fdz: 1, down: false }); };
       const who = (ds: number, lat: number, face: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number; role?: 'worker' | 'police' } = {}) => { const p = at2(ds, lat); sc.people.push(T.addStander(p.x, p.z, face, o)); };
-      const rc = () => CARCOL[Math.floor(Math.random() * CARCOL.length)];
       if (kind === 0) {
         // kaza: arkadan çarpma. Öndeki araç çapraz durmuş, arkadaki burnunu ona dayamış; sürücüler kenarda tartışıyor
-        const a = at2(1.6, L + 0.25), b = at2(-2.9, L - 0.1);
-        sc.cars.push(T.addFixed(Math.random() < 0.3 ? 3 : 0, a.x, a.z, yaw + 0.3, rc(), { blink: 3, hurt: 0.3 }), T.addFixed(Math.random() < 0.25 ? 2 : 0, b.x, b.z, yaw - 0.1, rc(), { blink: 3, smoke: true, hurt: 0.62 }));
+        const kA = Math.random(), mA = pickModel(kA < 0.55 ? 0 : kA < 0.75 ? 2 : 3), mB = pickModel(Math.random() < 0.3 ? 2 : 0), bike = Math.random() < 0.28;
+        if (bike) { // motosikletli kaza: araç durmuş, motosiklet önünde yatıyor, sürücüsü ayakta
+          const a = at2(-1.4, L + 0.1), b = at2(-1.4 + mA.len / 2 + 1.3, L - 0.35); sc.cars.push(T.addFixed(mA.kind, a.x, a.z, yaw + 0.08, null, { blink: 3, hurt: 0.25, model: mA.id, dents: [[0.35, 1, 0.13]] }), T.addFixed(5, b.x, b.z, yaw + 1.1, null, { hurt: 0.5, fallen: true }));
+        } else {
+          const a = at2(-0.65 + mA.len / 2 - 0.1, L + 0.25), b = at2(-0.65 - mB.len / 2 + 0.12, L - 0.1);
+          sc.cars.push(T.addFixed(mA.kind, a.x, a.z, yaw + 0.3, null, { blink: 3, hurt: 0.3, model: mA.id, dents: [[0.3, -1, 0.2]] }), T.addFixed(mB.kind, b.x, b.z, yaw - 0.1, null, { blink: 3, smoke: true, hurt: 0.62, model: mB.id, dents: [[0.15, 1, 0.32], [-0.8, 0.85, 0.14]] }));
+        }
         prop(2, -16, L); who(0.2, L + 2.3, yaw + Math.PI, { gest: 1 }); who(-1.3, L + 2.2, yaw, { gest: 1 });
         const g = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < g; i++) { const p = at2(-3 + i * 2.4 + Math.random(), curb + Math.random() * 1.2); who(-3 + i * 2.4, curb + 0.4 + Math.random() * 1.2, Math.atan2(c.x - p.x, c.z - p.z), { gest: i === 0 ? 2 : 0 }); }
-        if (Math.random() < 0.6) { const pc = at2(-9.5, L + 0.2); sc.cars.push(T.addFixed(6, pc.x, pc.z, yaw + 0.06, '#ffffff', { beacon: true })); who(-5.5, L + 2.2, yaw + 0.4, { role: 'police' }); }
+        if (Math.random() < 0.6) { const pc = at2(-9.5, L + 0.2); sc.cars.push(T.addFixed(6, pc.x, pc.z, yaw + 0.06, null, { beacon: true })); who(-5.5, L + 2.2, yaw + 0.4, { role: 'police' }); }
         const z = at2(-6, L); sc.zone = { x: z.x, z: z.z, yaw, hl: 11.5, hw: 1.75 };
       } else if (kind === 1) {
         // yol çalışması: şerit konilerle kapatılmış, iki ucunda bariyer, içeride kazılmış zemin ve işçiler
@@ -73,7 +77,7 @@ export class StreetEvents {
         sc.zone = { x: c.x, z: c.z, yaw, hl: half + 5.5, hw: 1.6 };
       } else {
         // arızalı araç: dörtlüler yanıyor, kaputtan duman, arkada reflektör, sürücü kenarda telefonda
-        const a = at2(0, L + 0.35); sc.cars.push(T.addFixed([0, 0, 3, 4][Math.floor(Math.random() * 4)], a.x, a.z, yaw + (Math.random() - 0.5) * 0.08, rc(), { blink: 3, smoke: true, hurt: 0.7 }));
+        const a = at2(0, L + 0.35); sc.cars.push(T.addFixed([0, 0, 3, 4][Math.floor(Math.random() * 4)], a.x, a.z, yaw + (Math.random() - 0.5) * 0.08, null, { blink: 3, smoke: true, hurt: 0.7 }));
         prop(2, -13, L + 0.3); who(2.6, L + 2.4, yaw - 1.2, { gest: 2 });
         const z = at2(-5, L + 0.3); sc.zone = { x: z.x, z: z.z, yaw, hl: 9.5, hw: 1.3 };
       }

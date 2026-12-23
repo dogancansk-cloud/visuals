@@ -15,6 +15,8 @@ import { Audio } from './game/audio';
 import { Car, Walls, type PropHit } from './game/car';
 import { COCKPIT } from './game/interior';
 import { LITE } from './game/carmodel';
+import { carU } from './game/carmat';
+import { fleetRemote } from './game/fleetload';
 import { facadeFx } from './world/buildings';
 import { CrashFx } from './game/crashfx';
 import { StreetEvents } from './game/events';
@@ -24,7 +26,8 @@ import { Crowd } from './game/crowd';
 import { loadFigures } from './game/figures';
 import { Spots } from './game/spots';
 import { Minimap } from './game/minimap';
-import { SkidFx } from './game/fx';
+import { SkidFx, Spray } from './game/fx';
+import { RearView } from './game/herocar';
 import { Explore } from './game/explore';
 import { CarFerry, type Terminal } from './game/carferry';
 import { CityLife, type CityData } from './world/citylife';
@@ -136,7 +139,7 @@ async function main() {
   const car = new Car(G, roads, walls, Q.lights); scene.add(car.obj, car.groundFx);
   car.extraGround = (x, z) => shore.topAt(x, z);
   const signals = new Signals(roads, G, scene);
-  const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park);
+  const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park, HI, fleetRemote('data/people/figures.bin')); traffic.cam = camera;
   const texReady = loadFacadeTextures(MAP, renderer, PHONE);
   // insanlar: iskeletli gerçekçi modeller. Yürüyenler trafikte, yerinde duranlar (satıcı, oltacı, oturan) spots'ta
   const seatN = PHONE ? 22 : qName === 'dusuk' ? 26 : HI ? 80 : 50, crowd = new Crowd({ phone: PHONE, low: !PHONE && qName === 'dusuk', hi: HI, base: 'data/people/', basis: MAP + 'basis/', after: texReady, rows: Q.peds + seatN + 8 }, renderer), spots = new Spots(crowd, seatN, HI ? 170 : PHONE ? 90 : 130); scene.add(crowd.group);
@@ -148,11 +151,11 @@ async function main() {
   city.onToast = toast; city.onRepair = () => { car.repair(); audio.chime(true); }; const mapPins = carFerry.pins.concat(city.pins);
   $('b-ferry').onclick = () => { audio.start(); carFerry.board(car); };
   let shake = 0, camKx = 0, camKz = 0; // çarpınca kamera sarsılır ve darbenin yönünde itilir
-  const skid = new SkidFx(); scene.add(skid.group);
+  const skid = new SkidFx(); scene.add(skid.group); const spray = new Spray(PHONE ? 160 : FX ? 520 : 260); scene.add(spray.points); let rear: RearView | null = null; // dikiz aynası (bilgisayarda, sürücü kamerasında)
   const groundAt = (x: number, z: number) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; };
   const crashFx = new CrashFx((x, z) => { const g = groundAt(x, z), d = roads.deckAt(x, z, car.y + 1); return d !== null && d > g - 0.5 ? d : g; }); scene.add(crashFx.group);
   const buzz = (ms: number) => { try { if (document.body.classList.contains('touch')) navigator.vibrate?.(ms); } catch { /* */ } };
-  const CAR_PAINT = '#1b4f8f';
+  const CAR_PAINT = '#24497f';
   car.onHit = (p, info) => {
     shake = Math.min(1, shake + 0.3 + p * 0.8);
     if (!info) { audio.bump(p); return; }
@@ -167,7 +170,7 @@ async function main() {
     buzz(Math.round(20 + p * 90));
   };
   car.onPart = (what, x, y, z, dx, dz) => {
-    if (what === 'mirror') crashFx.piece(x, y, z, dx * 2.5 + car.vx * 0.6, 1.2, dz * 2.5 + car.vz * 0.6, 0.15, 0.09, 0.1, CAR_PAINT, 8);
+    if (what !== 'lamp') crashFx.part(what, x, y, z, dx * 2.5 + car.vx * 0.55, 1.4, dz * 2.5 + car.vz * 0.55, car.yaw + (dx * car.fwd[0] + dz * car.fwd[1] < 0 ? Math.PI : 0), what === 'hub' ? 0x9a9da2 : CAR_PAINT);
     else for (let i = 0; i < 5; i++) crashFx.piece(x, y, z, dx * 2 + (Math.random() - 0.5) * 3 + car.vx * 0.5, 1 + Math.random() * 2, dz * 2 + (Math.random() - 0.5) * 3 + car.vz * 0.5, 0.05, 0.03, 0.05, 0xe9e2cf, 4);
     audio.clatter(0.8);
   };
@@ -183,8 +186,8 @@ async function main() {
     if (type === 'honk') audio.honk(0, heard(x, z, 150)); else if (type === 'honk1') audio.honk(1, heard(x, z, 170)); else if (type === 'bip') audio.honk(2, heard(x, z, 120)); else if (type === 'air') audio.honk(3, heard(x, z, 200));
     else if (type === 'door') audio.door(heard(x, z, 60) * v); else if (type === 'alarm') audio.alarm(heard(x, z, 110)); else if (type === 'shout') audio.shout(heard(x, z, 45), v); else if (type === 'crash') { const k = heard(x, z, 160); if (k > 0.02) audio.crash(k * v); }
   };
-  traffic.onCrash = (x, y, z, nx, nz, power, col, glass) => { if (Math.hypot(x - car.x, z - car.z) > 160) return; crashFx.burst(x, y, z, nx, nz, power, col, glass); if (glass) audio.glass(heard(x, z, 90)); if (power > 0.3) for (let i = 0; i < 2; i++) skid.puff(x + (Math.random() - 0.5), y + 0.3, z + (Math.random() - 0.5), 0.62); };
-  traffic.onPuff = (x, y, z, shade) => skid.puff(x, y, z, shade);
+  traffic.onCrash = (x, y, z, nx, nz, power, col, glass) => { if (Math.hypot(x - car.x, z - car.z) > 160) return; crashFx.burst(x, y, z, nx, nz, power, col, glass); if (glass) audio.glass(heard(x, z, 90)); if (power > 0.6 && glass) crashFx.part('bumper', x, y - 0.1, z, nx * 3, 1.6, nz * 3, Math.atan2(nx, nz), col); if (power > 0.3) for (let i = 0; i < 2; i++) skid.puff(x + (Math.random() - 0.5), y + 0.3, z + (Math.random() - 0.5), 0.62); };
+  traffic.onPuff = (x, y, z, shade) => skid.puff(x, y, z, shade); traffic.onSpray = (x, y, z, vx, vz, kind, amt) => spray.emit(x, y, z, vx, vz, kind, amt * (PHONE ? 0.35 : 0.7));
   // sokak olayları: kaza, yol çalışması, arızalı araç
   const events = new StreetEvents(roads, G, traffic, Q.cars > 30 ? 2 : 1); scene.add(events.group);
   props.onLamp = (x, z) => { audio.crash(0.85); audio.clatter(1); crashFx.spark(x, G.H(x, z) + 0.6, z, car.vx, car.vz, 18, 6); };
@@ -355,14 +358,14 @@ async function main() {
     if (riding) { acc = 0; if (carFerry.phase === 'sail') env.hour = (env.hour + dt * (14 / 60) / 24) % 24; } // yol gerçekte 20 dakika sürer: saat de ilerler
     else { while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
       if (n === 12) acc = 0; car.interp(Math.min(1, acc / FIX)); }
-    car.wet = env.wet;
+    car.wet = env.wet; car.rain = env.rainAmt; skid.amb = spray.amb = 1 - 0.86 * env.night;
     if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs, tramLine.segs]); wallsDirty = false; }
     signals.update(dt, car);
     trams.update(dt, car.x, car.z, PHONE ? Math.min(Q.far, 800) : Q.far); city.update(dt, car); traffic.blockers = trams.carPos; { // saate göre yoğunluk: sabah ve akşam kalabalık, gece yarısı tenha
       const h = env.hour, bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(h - c) / w), day = THREE.MathUtils.smoothstep(h, 5.5, 8) * (1 - THREE.MathUtils.smoothstep(h, 20.5, 24));
       traffic.dens.car = Math.min(1, 0.3 + 0.52 * day + 0.22 * Math.max(bump(8.5, 1.6), bump(18, 2))); traffic.dens.ped = Math.min(1, 0.2 + 0.8 * THREE.MathUtils.smoothstep(h, 6.5, 10) * (1 - THREE.MathUtils.smoothstep(h, 21, 24.5))); }
     if (input.c.horn && !riding) { hornHold -= dt; if (hornHold <= 0) { hornHold = 0.7; traffic.horn(car); } } else hornHold = 0;
-    events.update(dt, car); traffic.eye.x = car.inside ? 1e9 : camera.position.x; traffic.eye.y = camera.position.y; traffic.eye.z = camera.position.z; traffic.rain = env.rainAmt; traffic.update(dt, car, env.night); spots.update(dt, car.x, car.z, car, traffic.dens.ped, env.rainAmt, traffic.actors);
+    events.update(dt, car); traffic.eye.x = car.inside ? 1e9 : camera.position.x; traffic.eye.y = camera.position.y; traffic.eye.z = camera.position.z; traffic.rain = env.rainAmt; traffic.wet = env.wet; traffic.cam2 = car.inside && rear ? rear.cam : null; traffic.update(dt, car, env.night); spots.update(dt, car.x, car.z, car, traffic.dens.ped, env.rainAmt, traffic.actors);
     { // en yakın siren: uzaklığa göre ses, yaklaşırken tizleşir, uzaklaşırken pesleşir
       let best = -1, bd = 1e9; traffic.sirens.forEach((q, i) => { const d = Math.hypot(q.x - car.x, q.z - car.z); if (d < bd) { bd = d; best = i; } });
       if (best >= 0 && bd < 330) { const q = traffic.sirens[best], ux = (car.x - q.x) / Math.max(1, bd), uz = (car.z - q.z) / Math.max(1, bd), vr = (q.vx - car.vx) * ux + (q.vz - car.vz) * uz; audio.siren(q.type, Math.pow(1 - bd / 330, 1.5), 1 + THREE.MathUtils.clamp(vr / 340, -0.08, 0.08), t); } else audio.siren(0, 0, 1, t); } gulls.update(dt, t, car.x, car.z, env.night); pigeons.update(dt, t, car, env.night); pigeons2.update(dt, t, car, env.night);
@@ -382,6 +385,8 @@ async function main() {
       wl[1] = car.groundY(wl[0], wl[2], car.y); wr[1] = car.groundY(wr[0], wr[2], car.y);
       skid.update(dt, amt * (1 - car.offroad), [wl, wr], rx, rz);
     }
+    { // su, toz: arka tekerleklerin ardında
+      const v = car.speed, [fx, fz] = car.rfwd, x = car.rx - fx * 1.9, z = car.rz - fz * 1.9; if (!car.airborne && !riding) { if (car.offroad > 0.4 && v > 4 && env.wet < 0.4) spray.emit(x, car.ry + 0.15, z, car.vx, car.vz, 2, dt * 46 * Math.min(1, v / 14) * car.offroad); else if (env.wet > 0.2 && v > 5) spray.emit(x, car.ry + 0.15, z, car.vx, car.vz, 0, dt * 80 * env.wet * Math.min(1.4, v / 14)); } spray.update(dt); }
     furniture.tick(dt, car.x, car.z); props.tick(dt); tramLine.tick(dt, car.x, car.z, Q.far, renderer);
     // duvara sürtünme: kıvılcım
     if (car.scrape > 0.2) { sparkT += dt * car.scrape * 60; while (sparkT > 1) { sparkT -= 1; crashFx.spark(car.scrapeX, car.y + 0.35 + Math.random() * 0.5, car.scrapeZ, -car.vx, -car.vz, 1, 2 + car.speed * 0.25); } }
@@ -396,7 +401,7 @@ async function main() {
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
     lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); tramLine.update(car.x, car.z, Q.far, renderer); }
-    roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t;
+    roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t; carU.uWet.value = env.wet; carU.uTime.value = t;
     audio.update({ rpm: car.rpm, throttle: ctl.throttle, load: Math.max(0, Math.min(1, ctl.throttle * (0.45 + car.aLong * 0.12))), scrape: riding ? 0 : car.scrape, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {
       hudT = 0; { const dm = Math.round(car.damage); if (dm > 0) { dmgEl.hidden = false; dmgEl.textContent = `🔧 ${dm}%`; dmgEl.classList.toggle('bad', dm >= 70); } else dmgEl.hidden = true; }
@@ -406,6 +411,7 @@ async function main() {
       { const pr = carFerry.prompt; if (ferryBtn.hidden !== !pr) ferryBtn.hidden = !pr; if (pr && ferryBtn.dataset.t !== pr.label) { ferryBtn.dataset.t = pr.label; ferryBtn.firstChild!.textContent = pr.label; } }
     }
     if (post) { const N = env.night; post.bloomThreshold = 1.3 - 0.8 * N; post.bloomStrength = 0.05 + 0.05 * N + 0.02 * env.wet; post.wet = env.wet; }
+    if (HI && (car.inside || rear)) { rear ??= new RearView(car.hero, car.obj); rear.render(renderer, scene, car.inside); }
     camera.updateMatrixWorld(); crowd.draw(traffic.actors, camera, crowdFar);
     draw();
     // telefon akıcılığı: kare süresine göre çözünürlük

@@ -11,7 +11,7 @@ export class CrashFx {
   private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private P = new THREE.Vector3(); private S = new THREE.Vector3(); private A = new THREE.Vector3(); private C = new THREE.Color();
   /** groundY: parçaların düşeceği zemin yüksekliği */
   constructor(private groundY: (x: number, z: number) => number) {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), ND); this.mesh.count = ND; this.mesh.frustumCulled = false; this.mesh.castShadow = false;
+    { const g = new THREE.BoxGeometry(1, 1, 1, 3, 1, 3), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i); q.setXYZ(i, x * (0.72 + 0.4 * Math.abs(Math.sin(z * 9.1 + 1))), q.getY(i) + Math.sin(x * 4.2) * 1.4 + Math.cos(z * 5.3 + x * 3) * 0.9, z * (0.7 + 0.42 * Math.abs(Math.cos(x * 7.7)))); } g.computeVertexNormals(); this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide }), ND); } // yırtık, bükülmüş sac parçası this.mesh.count = ND; this.mesh.frustumCulled = false; this.mesh.castShadow = false;
     const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < ND; i++) { this.mesh.setMatrixAt(i, Z); this.mesh.setColorAt(i, this.C.set(0x888888)); }
     this.group.add(this.mesh);
     const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d')!; const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -27,6 +27,16 @@ export class CrashFx {
     this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.v[o] = vx; this.v[o + 1] = vy; this.v[o + 2] = vz; this.sz[o] = sx; this.sz[o + 1] = sy; this.sz[o + 2] = sz;
     const a = Math.random() * 6.283, b = Math.random() * 2 - 1, s = Math.sqrt(1 - b * b); this.ax[o] = Math.cos(a) * s; this.ax[o + 1] = b; this.ax[o + 2] = Math.sin(a) * s;
     this.ang[i] = Math.random() * 6; this.spin[i] = 4 + Math.random() * 14; this.life[i] = life + Math.random(); this.mesh.setColorAt(i, this.C.set(color)); if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; this.live = 1;
+  }
+  // büyük parçalar: tampon, jant kapağı, ayna. Havada döner, yerde sürüklenip kalır (en çok 10 tane; en eskisi kaybolur)
+  private bigs: { m: THREE.Mesh; v: THREE.Vector3; w: THREE.Vector3; rest: number; h: number }[] = []; private geos: Record<string, THREE.BufferGeometry> | null = null; private mats = new Map<string, THREE.MeshStandardMaterial>();
+  part(kind: 'bumper' | 'hub' | 'mirror', x: number, y: number, z: number, vx: number, vy: number, vz: number, yaw: number, color: THREE.ColorRepresentation) {
+    if (!this.geos) { // tampon: üstten kavisli, kesiti kıvrık levha
+      const b = new THREE.PlaneGeometry(1.66, 0.3, 20, 5), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.83, t = q.getY(i) / 0.15; q.setXYZ(i, u * 0.83, t * 0.15, 0.1 * (1 - t * t) - 0.3 * Math.pow(Math.abs(u), 3.2) + Math.sin(u * 9) * 0.012); } b.computeVertexNormals();
+      this.geos = { bumper: b, hub: new THREE.LatheGeometry([[0, 0.03], [0.1, 0.026], [0.19, 0.012], [0.205, 0]].map(([a, h]) => new THREE.Vector2(a, h)), 22), mirror: new THREE.SphereGeometry(0.1, 12, 8).scale(1, 0.62, 0.6) };
+    }
+    const key = String(new THREE.Color(color).getHex()); let mt = this.mats.get(key); if (!mt) this.mats.set(key, (mt = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: kind === 'hub' ? 0.8 : 0.3, side: THREE.DoubleSide }))); if (this.mats.size > 30) this.mats.delete(this.mats.keys().next().value as string);
+    const m = new THREE.Mesh(this.geos[kind], mt); m.position.set(x, y, z); m.rotation.set(0, yaw, 0); m.castShadow = true; this.group.add(m); this.bigs.push({ m, v: new THREE.Vector3(vx, vy, vz), w: new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4), rest: 0, h: kind === 'bumper' ? 0.07 : 0.03 }); if (this.bigs.length > 10) this.group.remove(this.bigs.shift()!.m);
   }
   /** çarpma: (nx, nz) parçaların savrulacağı ana yön; power 0-1; paint: gövde rengi; glass: cam kırığı da saçılsın */
   burst(x: number, y: number, z: number, nx: number, nz: number, power: number, paint: THREE.ColorRepresentation, glass: boolean) {
@@ -50,6 +60,10 @@ export class CrashFx {
     this.sLive = 1;
   }
   update(dt: number) {
+    for (const b of this.bigs) {
+      if (b.rest > 1) continue; const p = b.m.position; b.v.y -= 9.81 * dt; p.addScaledVector(b.v, dt); b.m.rotation.x += b.w.x * dt; b.m.rotation.y += b.w.y * dt; b.m.rotation.z += b.w.z * dt; const g = this.groundY(p.x, p.z) + b.h;
+      if (p.y < g) { p.y = g; b.v.y = b.v.y < -1.4 ? b.v.y * -0.3 : 0; const f = Math.max(0, 1 - dt * 3.4); b.v.x *= f; b.v.z *= f; b.w.multiplyScalar(Math.max(0, 1 - dt * 7)); const flat = (a: number, t: number) => a + (t - a) * Math.min(1, dt * 7), R = b.m.rotation, lie = b.m.geometry === this.geos!.bumper ? Math.PI / 2 : 0; R.x = flat(R.x, Math.round((R.x - lie) / Math.PI) * Math.PI + lie); R.z = flat(R.z, Math.round(R.z / Math.PI) * Math.PI); if (Math.hypot(b.v.x, b.v.z) < 0.08) b.rest += dt; }
+    }
     if (this.live) {
       let any = 0; const Z = this.M;
       for (let i = 0; i < ND; i++) {
