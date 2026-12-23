@@ -1,14 +1,16 @@
 // Sonradan eklenen elle modellerin listesi. Açılıştan sonra yüklenir; her model kamera yaklaşınca kurulur (main.js: yapiPump), açılışı yavaşlatmaz.
 // build(THREE, D, ground): D = data/yapi.json (taban çizgileri, tools/yapi_patch.py). far: bundan uzakta çizilmez (verilmezse simge yapı uzaklığı).
-import { buildHisar, buildKuleli, buildCevahir, buildAkmerkez, buildAdliye, buildLevent } from './kuzey.js?v=20261223c';
-import { buildPasajlar, buildSaraylar, buildTophane } from './pera2.js?v=20261223c';
-import { buildKislalar, buildTaksimOteller, buildSahilSaraylari } from './taksim2.js?v=20261223c';
-import { buildHaydarpasa, buildUniversite, buildDolmaKapilar, buildTurbeler, buildSurKapilari, buildGulhane, buildDenizMuzesi } from './tarihi2.js?v=20261223c';
-import { buildBeylerbeyi, buildFenerLisesi, buildPostane, buildDivanhane, buildIbrahimPasa, buildCemberlitas, buildAlmanCesmesi, buildTekfur, buildTibbiye } from './tarihi3.js?v=20261223c';
-import { buildOsmanli, buildHurrem, MERKEZ } from './osmanli.js?v=20261223c';
-import { buildYildiz, buildMisir, buildAlman, buildSureyya, buildSepetciler, buildSultanahmetKamu, buildAdile, buildKempinski } from './kosk.js?v=20261223c';
+import { buildHisar, buildKuleli, buildCevahir, buildAkmerkez, buildAdliye, buildLevent } from './kuzey.js?v=20261223d';
+import { buildPasajlar, buildSaraylar, buildTophane } from './pera2.js?v=20261223d';
+import { buildKislalar, buildTaksimOteller, buildSahilSaraylari } from './taksim2.js?v=20261223d';
+import { buildHaydarpasa, buildUniversite, buildDolmaKapilar, buildTurbeler, buildSurKapilari, buildGulhane, buildDenizMuzesi } from './tarihi2.js?v=20261223d';
+import { buildBeylerbeyi, buildFenerLisesi, buildPostane, buildDivanhane, buildIbrahimPasa, buildCemberlitas, buildAlmanCesmesi, buildTekfur, buildTibbiye } from './tarihi3.js?v=20261223d';
+import { buildOsmanli, buildHurrem, MERKEZ } from './osmanli.js?v=20261223d';
+import { buildYildiz, buildMisir, buildAlman, buildSureyya, buildSepetciler, buildSultanahmetKamu, buildAdile, buildKempinski } from './kosk.js?v=20261223d';
+import { buildTopkapi } from './topkapi.js?v=20261223d';
 const at = (id, fn) => ({ ad: id, id, build: (T, D, g) => fn(T, D[id], g) });
 export const LISTE = [
+  { ad: 'topkapi', x: 430, z: 1180, build: (T) => buildTopkapi(T) },      // ../../topkapi/ sayfasının modeli
   { ad: 'hisar', x: 6480, z: -6780, build: (T, D, g) => buildHisar(T, g) },
   at('kuleli', buildKuleli), at('cevahir', buildCevahir), at('akmerkez', buildAkmerkez), at('adliye', buildAdliye),
   { ad: 'levent', x: 2400, z: -6600, build: (T, D) => buildLevent(T, D) },

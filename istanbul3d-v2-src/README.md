@@ -316,3 +316,7 @@ Rumeli Hisarı – Perili Köşk kıyı şeridi kum renginden doğal zemin rengi
 **Telefon yükü** (yazılım çizicisi, 390 × 844, 2×; ölçümler ±%15 oynuyor): gündüz eskisiyle aynı aralıkta (açılış 397–402 → 385–451 ms, yakın 348–392 → 325–440 ms, Boğaz 520–702 → 531–648 ms);
 gece Boğaz görünümü gündüzden ≈ %20–30 ağır. Üçgen sayısı aynı. Gerçek telefonda ölçülmedi.
 **Açılış**: yükleme sırasında her gelen parça için yeniden çizim yapılmıyor (450 ms'de bir; dokununca hemen). Bu ortamda (telefon ölçüsü, 20 Mbit) ilk görünüm ortalama 9,3 → 7,0 sn; indirme 9,3 → 9,6 MB.
+
+**Topkapı Sarayı baştan (23 Aralık 2026)**: karolardaki eski saray modeli (22.851 üçgen) çıkarıldı; yerine `../topkapi/` sayfasının modeli geldi (`src/topkapi.js`, 106 bin üçgen, kamera yaklaşınca bir kez kurulur).
+Araç: `node tools/topkapi2_dok.mjs /tmp/t.bin && python3 tools/topkapi2_patch.py /tmp/t.bin` (yinelenebilir): karolar, arazi (sur dışı doğal hâline döndü, sur içi döşemelerin altına indi), 12 bina, saray ağaçları ve `agac_model_yukseklik.png`.
+`topkapi_terrain_patch.py` eski modele göredir, artık çalıştırılmaz.

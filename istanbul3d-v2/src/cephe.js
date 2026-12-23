@@ -4,7 +4,7 @@
 //  - Her öğe kutu süzgeciyle (band) çizilir: pikselden küçülünce ortalama tona karışır, kırpışmaz. Hücre pikselden küçülünce tamamı ortalamaya döner.
 //  - Gece: pencerelerin uLit oranı yanar, dükkânlar aydınlıktır, sokak lambaları cephenin altını ısıtır.
 //  - Telefonda (phone): orta kayıt, denizlik, balkon korkuluğu, ince sıva dokusu ve kiremit sıraları çizilmez.
-import { ISIK } from './atmosfer.js?v=20261223c';
+import { ISIK } from './atmosfer.js?v=20261223d';
 export function cepheKur(m, detTex, phone) {
   const prev = m.onBeforeCompile, D = (s) => (phone ? '' : s);
   m.onBeforeCompile = (sh, r) => {

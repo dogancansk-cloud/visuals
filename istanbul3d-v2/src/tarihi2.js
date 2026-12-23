@@ -1,7 +1,7 @@
 // Tarihî yapılar, ikinci grup: Haydarpaşa Garı, İstanbul Üniversitesi kapısı, Dolmabahçe'nin kara kapıları ve bahçe duvarı, padişah / vezir türbeleri,
 // kara suru kapıları (Mevlanakapı, Silivrikapı, Belgradkapı), Topkapı'nın güneydoğusundaki üç büyük yapı, Deniz Müzesi'nin yeni salonu.
 // Taban çizgileri data/yapi.json'dan; yükseklikler ve cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223c';
+import { makeKit, mergeKits } from './kit.js?v=20261223d';
 const G = [54, 66, 86];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(116, 126, 140), ...o });
 

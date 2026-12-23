@@ -3,7 +3,7 @@
 //   Soğukçeşme Kapısı (surda üstü açık kalan boşluk), Aya İrini (eski: iki kubbeli düz kutu),
 //   İstanbul Arkeoloji Müzeleri: ana bina (iki alınlıklı sütunlu giriş), Çinili Köşk, Eski Şark Eserleri Müzesi.
 // Yer, yön ve taban ölçüleri veriden (eski model + bina taban alanları); cephe düzenleri sadeleştirilmiş. Veri düzeltmesi: tools/notes3_patch.py
-import { makeKit, mergeKits } from './kit.js?v=20261223c';
+import { makeKit, mergeKits } from './kit.js?v=20261223d';
 export const SULT = { ox: 170, oz: 1600 }, MUZE = { ox: 180, oz: 1310 };
 
 // ---------- Bab-ı Hümayun: u = sur boyunca, +v = dış yüz (çeşme tarafı) ----------

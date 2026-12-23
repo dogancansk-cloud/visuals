@@ -1,6 +1,6 @@
 // Üst çubuktaki düğmeler ve panelleri: yer listesi (src/yerler.js) ve günün saati (src/isik.js). Aynı anda tek panel açıktır.
-import { yerPaneli } from './yerler.js?v=20261223c';
-import { SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261223c';
+import { yerPaneli } from './yerler.js?v=20261223d';
+import { SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261223d';
 const yaz = (h) => { const m = Math.round(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const simge = (h) => (h < 6.2 || h >= 19.6 ? '🌙' : h < 7.6 ? '🌅' : h < 18 ? '☀️' : '🌇');
 const HAZIR = [['Sabah', 8], ['Öğle', 13], ['İkindi', SAAT0], ['Gün batımı', 18.75], ['Gece', 21]];

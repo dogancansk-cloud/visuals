@@ -1,6 +1,6 @@
 // Kız Kulesi — elle modellenmiş: kayalık adacık ve rıhtım, iki katlı beyaz gövde (kurşun çatı), kare kule, ahşap balkon,
 // üst kat, soğan biçimli kurşun külah ve bayrak direği. Yerel eksen: u doğu-batı, v kuzey-güney; y deniz seviyesinden.
-import { makeKit } from './kit.js?v=20261223c';
+import { makeKit } from './kit.js?v=20261223d';
 export const KIZ = { ox: 2108, oz: 265, ux: 0.9553, uz: 0.2955, y0: 0 };
 export function buildKizKulesi(THREE) {
   const T = makeKit(KIZ), { K, box, frustum, hip, prism, wq, band, winWall, faces, quad } = T;

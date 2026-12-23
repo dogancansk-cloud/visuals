@@ -1,6 +1,6 @@
 // Köşk, saray ve kamu yapıları, son grup: Yıldız (Şale Kasrı, Büyük Mabeyn), Bebek Mısır Başkonsolosluğu, Almanya Başkonsolosluğu, Süreyya Operası, Sepetçiler Kasrı,
 // Sultanahmet'teki eski Ticaret Mektebi (Cumhuriyet Müzesi), Sanasaryan Han, Adile Sultan Kasrı, Çırağan'ın yanındaki otel binası. Cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223c';
+import { makeKit, mergeKits } from './kit.js?v=20261223d';
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(54, 66, 86), ROOF: K(...roof), LEAD: K(116, 126, 140), ...o });
 const columns = (T, f, s0, s1, n, t, r, y0, y1, k) => { for (let i = 0; i < n; i++) { const p = T.FP(f, s0 + ((s1 - s0) * i) / Math.max(1, n - 1), 0, t); T.cyl(p[0], p[2], r, y0, y1, k, 8); } };
 const cone = (T, u, v, r, y, h, k, n = 8) => { for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, m = (a + b) / 2; T.tri([u + r * Math.cos(a), y, v + r * Math.sin(a)], [u + r * Math.cos(b), y, v + r * Math.sin(b)], [u, y + h, v], k, [Math.cos(m), 0.6, Math.sin(m)]); } };

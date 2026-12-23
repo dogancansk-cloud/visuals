@@ -1,0 +1,5 @@
+// Topkapı modelini (istanbul3d-v2/src/topkapi.js) üçgen ve ağaç listesi olarak döker: topkapi2_patch.py okur.   node topkapi2_dok.mjs cikti.bin
+import fs from 'fs'; import * as THREE from '../../istanbul3d-v2/lib/three.module.min.js'; import { topkapiGeo } from '../../istanbul3d-v2/src/topkapi.js'; import { agacYerleri } from '../../topkapi/src/agaclar_yer.js'; import { SARAY } from '../../topkapi/src/kit.js';
+const { P, I } = topkapiGeo(THREE), F = new Float32Array(I.length * 3); I.forEach((i, n) => { F[n * 3] = P[i * 3]; F[n * 3 + 1] = P[i * 3 + 1]; F[n * 3 + 2] = P[i * 3 + 2]; });
+const a = (SARAY.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), T = agacYerleri({ yer: () => -99 }, true).filter((t) => t[3] > 30 && t[0] !== 3).map(([t, u, v, y, o]) => [t, SARAY.ox + u * c - v * s, y + 0.1, SARAY.oz + u * s + v * c, o]);
+const h = Buffer.from(JSON.stringify({ ucgen: F.length / 9, agac: T })), b = Buffer.alloc(4); b.writeUInt32LE(h.length); fs.writeFileSync(process.argv[2], Buffer.concat([b, h, Buffer.from(F.buffer)])); console.log('üçgen', F.length / 9, 'ağaç', T.length);

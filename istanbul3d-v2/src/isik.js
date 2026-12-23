@@ -2,7 +2,7 @@
 //  - Güneşin yolu İstanbul enleminde (41°) bir eylül sonu gününe göredir: doğuş ≈ 06:50, batış ≈ 19:05. 15:30, haritanın açılış ışığıdır.
 //  - Renkler güneşin yüksekliğine bağlı duraklardan (DURAK) ara değerle bulunur; son durak (38°) gündüz görünümüdür.
 //  - Gece: uGece 0 → 1. Pencereler (src/cephe.js), anıtlar ve yollar (geceli) kendiliğinden yanar; ayrı ışık kaynağı yoktur, telefona ek yük binmez.
-import { ISIK } from './atmosfer.js?v=20261223c';
+import { ISIK } from './atmosfer.js?v=20261223d';
 const RAD = Math.PI / 180, FI = 41.02 * RAD, DEKL = 2.4 * RAD, OGLE = 12.95;
 export const SAAT0 = 15.5, SAAT_MIN = 5, SAAT_MAX = 24;
 
