@@ -1120,18 +1120,18 @@ addEventListener('orientationchange', () => { for (const ms of [60, 250, 600]) s
 window.visualViewport?.addEventListener('resize', resize);
 
 let last = performance.now(), lastRaw = last, time = 0, pausedCls = false;
-// otomatik kalite: yarışta kare hızı düşerse çözünürlük kademeli iner, en sonda parlama kapanır
-const Q_LEVELS = [PR, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < PR);
-let qLevel = 0, qAcc = 0, qN = 0;
+// otomatik kalite: çözünürlük hiç düşmez (Doğancan'ın tercihi). Yarış yavaşlarsa sırayla köşe gölgesi, sonra parlama kapanır;
+// yine yetişmezse kare hızı sabitlenir (120 Hz ekranda 40, 60 Hz ekranda 30): dalgalanan hızdan daha düzgün görünür
+let qAcc = 0, qN = 0, qSlow = 0, capFps = 60;
 function qualityTick(raw: number) {
   if (state !== 'race' || paused || raw > 0.2) return;
   qAcc += raw; qN++;
   if (qN < 100) return;
   const avg = qAcc / qN; qAcc = 0; qN = 0;
-  if (avg > 1 / 43 && (qLevel < Q_LEVELS.length - 1 || ink.bloom)) {
-    if (qLevel < Q_LEVELS.length - 1) PR = Q_LEVELS[++qLevel]; else if (NEW && (ink as Painted).ao) (ink as Painted).ao = false; else ink.bloom = false;
-    resize();
-  }
+  if (capFps < 60) return;
+  if (avg <= 1 / 43) { qSlow = 0; return; }
+  qSlow++;
+  if (NEW && (ink as Painted).ao) { (ink as Painted).ao = false; qSlow = 0; } else if (ink.bloom) { ink.bloom = false; qSlow = 0; } else if (qSlow >= 3) capFps = 40;
 }
 const ts = Number(Q.get('t') || 1), fast = Number(Q.get('fast') || 0), noRender = Q.has('norender'); // yalnızca test: hızlı benzetim
 // kare sınırı: 120 Hz ekranlarda bile yarış en çok 60 (pil tasarrufunda 30), menüler 30 kare/sn
@@ -1140,7 +1140,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   if (!fast) {
     const racing = (state === 'race' || state === 'count') && !paused;
-    const minMs = racing ? (saver() ? 1000 / 30 : 1000 / 60) : 1000 / 30;
+    const minMs = 1000 / (racing ? (saver() ? 30 : capFps) : 30);
     if (now - lastDraw < minMs - 2) return;
     lastDraw = now;
   }
@@ -1230,7 +1230,7 @@ if (Q.has('sel')) { audio.start(); showSelect(); } else if (cup) showCupIntro();
 if (Q.has('oda') && myName()) void (async () => { try { const n = await within(ensureNet()), r = await within(Room.join(n, Q.get('oda')!, { name: myName(), char: charIdx, t: 0, look: myLook() })); if (r instanceof Room) { ev('room_link'); enterRoom(r); } else showOnline(r === 'full' ? 'Oda dolu (8 kişi).' : 'Bu kodla bir oda yok.'); } catch { showOnline('Bağlanılamadı. İnternetini kontrol edip tekrar dene.'); } })();
 if (Q.has('skip')) { audio.muted = true; startCountdown(); }
 requestAnimationFrame(frame);
-(window as unknown as Record<string, unknown>).__bd = { items, ink, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; }, get srKart() { return srKart; }, get podium() { return podium; }, weather, get cup() { return cup; },
+(window as unknown as Record<string, unknown>).__bd = { items, ink, get q() { return { capFps, PR }; }, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; }, get srKart() { return srKart; }, get podium() { return podium; }, weather, get cup() { return cup; },
   /** yalnızca test: kareleri durdurup oyunu n adım elle ilerletir (hızlı benzetim) */
   sim(n: number, dt = 1 / 60) { simHold = true; for (let i = 0; i < n; i++) advance(dt, dt); }, simEnd() { simHold = false; last = lastRaw = performance.now(); }, render() { ink.render(scene, camera); },
   /** yalnızca test: ekrandaki bir noktanın (−1..1) altındaki ilk nesneler */
