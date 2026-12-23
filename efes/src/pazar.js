@@ -1,6 +1,6 @@
 // Pazar yerleri: agorada, rıhtımda, Artemision önünde, Ayasuluk çarşısında tezgâhlar; bugün Selçuk pazarı ve ören yeri girişindeki hediyelikçiler.
 // Pazarların varlığı belgeli; tek tek tezgâhların yeri ve malları temsilîdir. Yer listesi: yapilar.js PAZAR.
-import { doner } from './detay.js?v=2';
+import { doner } from './detay.js?v=3';
 
 export function pazarKur({ THREE, scene, makeKit, F0, vivid, PAZAR, rnd, lerp, icinde, PHONE, YER: Y, sokaklar, otoparkta, yer, kuru }) {
   const S = PHONE ? 5 : 9, KIT = () => { const k = makeKit(F0); return [k, (r, g, b) => k.K(r, g, b)]; };

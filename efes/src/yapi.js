@@ -1,8 +1,8 @@
 // Efes yapılarını kuran parametrik kalıplar. Her kalıp `P(etiket, u, v, aci)` ile parça kiti alır (etiket: yıkım düzeyi parça parça
 // verilebilsin diye: 'govde', 'cephe', 'cavea', 'sahne', 'cati' …). Yerel eksen: u = yapının "a" açısı yönü, v = ona dik (sağ el: a = 0 iken u doğu, v güney).
 // Ölçüler metre. Renkler 0–255 sRGB; kit bunları doğrusal uzaya çevirir.
-import { egikKutu } from './harabe.js?v=3';
-import { DT, kolon, sacaklik, isle, antefiks, kapiCer, pencere, kaideli, koy } from './detay.js?v=2';
+import { egikKutu } from './harabe.js?v=4';
+import { DT, kolon, sacaklik, isle, antefiks, kapiCer, pencere, kaideli, koy } from './detay.js?v=3';
 export const RENK = {
   mermer: [238, 232, 218], mermer2: [222, 214, 196], kirec: [216, 202, 172], tas: [196, 184, 160], tasK: [168, 156, 136], moloz: [176, 162, 140],
   kiremit: [193, 115, 88], kiremit2: [178, 108, 85], tugla: [186, 126, 100], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],

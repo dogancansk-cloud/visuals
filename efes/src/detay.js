@@ -1,7 +1,7 @@
 // Yakın plan ayrıntı: sütun düzenleri, saçaklık, alınlık, heykel, kapı ve pencere çerçevesi, delikli duvar, tezgâh.
 // DT ayrıntı düzeyidir: 0 uzak (sade kalıp), 1 telefon yakını, 2 bilgisayar yakını. main.js yapıyı kurmadan önce detayAyar(n) çağırır.
 // Yüzey işareti (k.mod): 0 kesme taş örgü, 1 düz mermer (derzsiz), 2 tuğla, 3 moloz taş, 4 ahşap / maden, 5 karanlık açıklık. Deseni gorunum.js çizer.
-import { egikKutu } from './harabe.js?v=3';
+import { egikKutu } from './harabe.js?v=4';
 export let DT = 0;
 export const detayAyar = (n) => { DT = n; };
 export const koy = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
@@ -81,7 +81,7 @@ export function heykel(k, u, v, y, h, c, yon = 0, o = {}) {
     if (DT > 1) for (const s of [-1, 1]) { const p = at(h * 0.02, s * h * 0.15), q = at(h * (s > 0 ? 0.15 : 0.05), s * h * 0.13), w = h * 0.03; k.box(p[0] - w, p[0] + w, y + h * 0.52, y + h * 0.78, p[1] - w, p[1] + w, d, ''); if (s > 0) k.box(Math.min(p[0], q[0]) - w * 0.8, Math.max(p[0], q[0]) + w * 0.8, y + h * 0.5, y + h * 0.56, Math.min(p[1], q[1]) - w * 0.8, Math.max(p[1], q[1]) + w * 0.8, c, ''); } });
 }
 // Yazıtlı kaidesiyle heykel (cadde boylarında, meydanlarda)
-export function kaideli(k, u, v, y, c, o = {}) { const { h = 2, kh = 1.3, w = 0.42, yon = 0, cH = c, bos = false } = o, yb = k.hb; if (yb) k = yb.kit; isle(k, 1, () => { k.box(u - w * 1.2, u + w * 1.2, y - 0.4, y + 0.16, v - w * 1.2, v + w * 1.2, c, 'b'); k.box(u - w, u + w, y + 0.16, y + kh - 0.14, v - w, v + w, c, 'b'); k.box(u - w * 1.2, u + w * 1.2, y + kh - 0.14, y + kh, v - w * 1.2, v + w * 1.2, c, ''); }); if (!bos && !(yb && !yb.sag && yb.hs(u, v, 91) > 0.12)) heykel(k, u, v, y + kh, h, cH, yon, { mod: o.mod }); }
+export function kaideli(k, u, v, y, c, o = {}) { const { h = 2, kh = 1.3, w = 0.42, yon = 0, cH = c, bos = false } = o, yb = k.hb; if (yb && yb.yolda(u, v)) return; if (yb) k = yb.kit; isle(k, 1, () => { k.box(u - w * 1.2, u + w * 1.2, y - 0.4, y + 0.16, v - w * 1.2, v + w * 1.2, c, 'b'); k.box(u - w, u + w, y + 0.16, y + kh - 0.14, v - w, v + w, c, 'b'); k.box(u - w * 1.2, u + w * 1.2, y + kh - 0.14, y + kh, v - w * 1.2, v + w * 1.2, c, ''); }); if (!bos && !(yb && !yb.sag && yb.hs(u, v, 91) > 0.12)) heykel(k, u, v, y + kh, h, cH, yon, { mod: o.mod }); }
 
 // Kapı: söve, lento, korniş; içi karanlık ya da kanatlı. s: orta, w × h: açıklık
 // pencere ve kapı: arkasındaki duvar parçası gerçekten o yükseklikte mi (harabe.js çizdiği parçaları hb.dolu ile bildirir)

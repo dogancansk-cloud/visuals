@@ -2,7 +2,7 @@
 // çoğu OpenStreetMap'teki kalıntı izlerinden (efes-src/ham/obb.json); açılar derece (u ekseninin x ile açısı).
 // Ömür satırı: [yıl, durum, ayar]. Durum: 'i' inşa ediliyor (bir sonraki satıra kadar yükselir), 't' tam, 'h' hasarlı, 'r' harabe,
 // 'z' yalnız temel izi, 'g' toprak altında, 'y' yok. ayar.l: ayakta kalan oran; ayar.p: parça parça oran (cephe, govde, cavea, sahne …).
-import { RENK as R } from './yapi.js?v=11';
+import { RENK as R } from './yapi.js?v=12';
 
 // Roma kentindeki bir yapının sık görülen ömrü: yapım → 262 depremi/Got baskını → onarım → 7. yy'da terk → gömülme → kazı
 const omur = (y0, y1, o = {}) => {
@@ -10,7 +10,7 @@ const omur = (y0, y1, o = {}) => {
   if (o.d262 !== false && y1 < 262) L.push([262, 'h', { l: o.h262 ?? 0.85 }], [o.onarim ?? 320, 't']);
   if (o.ara) L.push(...o.ara);
   L.push([o.terk ?? 620, 'r', { l: o.rl ?? 0.32 }]);
-  if (o.gorunur) L.push([o.iz ?? 1300, 'r', { l: o.bl ?? 0.18, p: o.bp, s: o.bs }]);            // hep yer üstünde kalmış büyük kalıntılar
+  if (o.gorunur) L.push([o.iz ?? 1300, 'r', { l: o.bl ?? 0.18, p: o.bp, s: o.bs }], ...(o.son ? [] : [[1905, 'r', { l: o.bl ?? 0.18, p: o.bp, s: o.bs }]]));            // hep yer üstünde kalmış büyük kalıntılar
   else L.push([o.iz ?? 1150, 'z'], [o.gomu ?? 1400, 'g'], [o.kazi ?? 1905, 'r', { l: o.bl ?? 0.16, p: o.bp, s: o.bs }]);
   if (o.son) L.push(...o.son);
   return L;
@@ -62,7 +62,7 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   { id: 'mazeus', g: 'mazeus', x: 1408, z: 634, a: -75, kur: 'kapi', p: { W: 16.5, H: 9.5, D: 3.2, n: 3, ust: 3.2, tip: 'mazeus' }, yas: [[-5, 'i'], [-3, 't'], [1000, 'r', { l: 0.25 }], [1300, 'g'], [1903, 'r', { l: 0.2 }], [1988, 't']], H: 13 },
   { id: 'pollio_kemer', g: 'pollio_kemer', dunya: 1, kur: 'kemer', p: { hat: [[[3776, 4985], [3866, 4969]]], h: 16, aralik: 9, kalin: 3 }, yas: [[4, 'i'], [14, 't'], [700, 'h', { l: 0.9 }], [1500, 'h', { l: 0.8 }]], H: 16 },
   // ---- Roma İmparatorluk ----
-  { id: 'domitian_teras', g: 'domitian', x: 1545.5, z: 941.5, a: 12.7, kur: 'basit', p: { tip: 'teras', L: 88, W: 50, h: 6, tas: R.kirec, cati: R.mermer2 }, yas: omur(82, 89, { d262: false, terk: 620, gorunur: 1, bl: 0.75 }), dy: -4, H: 6 },
+  { id: 'domitian_teras', g: 'domitian', x: 1545.5, z: 941.5, a: 12.7, kur: 'basit', p: { tip: 'teras', L: 88, W: 50, h: 6, tas: R.kirec, cati: R.mermer2 }, yas: omur(82, 89, { d262: false, terk: 620, rl: 0.75, gorunur: 1, bl: 0.75 }), dy: -4, H: 6 },
   { id: 'domitian', g: 'domitian', x: 1545.5, z: 941.5, a: 192.7, kur: 'tapinak', p: { L: 34, W: 24, nL: 13, nW: 8, colH: 11, pod: 1.6, bas: 4 }, yas: omur(82, 90, { d262: false, terk: 400, rl: 0.12, kazi: 1930, bl: 0.05, bs: 0.05 }), dy: 2, H: 18 },
   { id: 'hydrekdocheion', g: 'pollio', x: 1611, z: 983, a: 195, kur: 'cesme', p: { W: 14, D: 9, H: 9, kat: 2 }, yas: omur(78, 80, { d262: false, kazi: 1958, bl: 0.25 }), H: 9 },
   { id: 'pollio', g: 'pollio', x: 1618, z: 918, a: 195, kur: 'cesme', p: { W: 16, D: 8, H: 8.5, kat: 1, apsis: true, tip: 'pollio' }, yas: omur(93, 97, { d262: false, kazi: 1958, bl: 0.45 }), H: 9 },

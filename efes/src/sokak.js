@@ -3,6 +3,8 @@
 // aYol = (boyuna metre, enine metre, yarım genişlik ya da tohum, tür). Türler:
 export const TUR = { tas: 0, kaldirim: 1, toprak: 2, basamak: 3, avlu: 4, bahce: 5, asfalt: 6, meydan: 7, cadde: 8, otopark: 9 };
 
+// çizgiyi 35 cm'den az oynatan ara noktalar atılır (Douglas–Peucker): görünüş aynı, üçgen az
+export const sade = (h, e = 0.35) => { if (h.length < 3) return h; const tut = new Uint8Array(h.length); tut[0] = tut[h.length - 1] = 1; const Y_ = [[0, h.length - 1]]; while (Y_.length) { const [i, j] = Y_.pop(), a = h[i], b = h[j], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; let m = e, k = -1; for (let q = i + 1; q < j; q++) { const px = h[q][0] - a[0], pz = h[q][1] - a[1], t = l2 ? Math.min(1, Math.max(0, (px * dx + pz * dz) / l2)) : 0, u = Math.hypot(px - dx * t, pz - dz * t); if (u > m) { m = u; k = q; } } if (k > 0) { tut[k] = 1; Y_.push([i, k], [k, j]); } } return h.filter((p, i) => tut[i]); };
 export function sokakKur({ THREE, scene, G, vivid, lin, Yb, sdYil, Dn, Hc, NX, NZ, X0, Z0, ST, clamp }) {
   const RENK = { tas: [214, 206, 190], kaldirim: [186, 174, 152], toprak: [190, 164, 122], basamak: [208, 199, 182], avlu: [212, 198, 172], bahce: [128, 146, 82], sikToprak: [198, 174, 134], meydan: [212, 200, 176], cadde: [230, 224, 210], yanKal: [206, 194, 170] };
   for (const k in RENK) RENK[k] = RENK[k].map(lin);
@@ -61,8 +63,8 @@ export function sokakKur({ THREE, scene, G, vivid, lin, Yb, sdYil, Dn, Hc, NX, N
   const yollar = ag(2), bugun = ag(2), cadde = [], kir = [], yeni = []; let imzaY = '', imzaB = '';
   // ana cadde: ortası büyük levhalı döşeme, iki yanında kaldırım. acik(yil): o yıl görünür mü
   function caddeEkle(h, w, kal, acik) { cadde.push({ h, w, kal, acik }); }
-  function kirYolu(h, w, y0, y1, tur) { kir.push({ h, w, y0, y1, tur }); }                 // kent dışı yol
-  function yeniYol(h, w, y0, tur, r) { yeni.push({ h, w, y0, tur, r: r.map(lin) }); }       // bugünün yolları, patikalar
+  function kirYolu(h, w, y0, y1, tur) { kir.push({ h: sade(h), w, y0, y1, tur }); }                 // kent dışı yol
+  function yeniYol(h, w, y0, tur, r) { yeni.push({ h: sade(h), w, y0, tur, r: r.map(lin) }); }       // bugünün yolları, patikalar
   // bugünün otoparkları: çokgen, en uzun kenarı boyunca çizgili
   function yeniAlan(G, y0, r) { let a = 0, el = 0; for (let i = 0; i < G.length; i++) { const p = G[i], q = G[(i + 1) % G.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > el) { el = L; a = Math.atan2(q[1] - p[1], q[0] - p[0]); } } const ca = Math.cos(a), sa = Math.sin(a), yer = (p) => [(p[0] - G[0][0]) * ca + (p[1] - G[0][1]) * sa, -(p[0] - G[0][0]) * sa + (p[1] - G[0][1]) * ca, 0], V = G.map((p) => new THREE.Vector2(p[0], p[1])), v = [];
     for (const t of THREE.ShapeUtils.triangulateShape(V, [])) { const [p, q, c] = t.map((i) => G[i]); v.push(...parcala([p, q, c, c], yer(p), yer(q), yer(c))); } yeni.push({ v, y0, tur: 'otopark', r: r.map(lin), w: 5 }); }

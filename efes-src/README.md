@@ -143,6 +143,9 @@ Her yapının iki ağı var. Uzakta `yapi.js` içindeki sade `KUR` kalıbı, kam
 - `arazi_yama.js`: `node efes-src/tools/arazi_yama.cjs` üretir (yerel sunucu 8765'te açık olmalı). 32 m'lik arazi ağının köşelerini yapı döşemelerinin altına indirir ve her yapının ölçülen ayak izini (`AYAK`) verir. **Yapı yeri, boyu ya da kotu değişince yeniden çalıştırılır**, `?v=` artırılır.
 - `destek.js`: yıkıntı ağında yere ya da yere bağlı bir parçaya değmeyen taş, mazgal, çatı parçası atılır.
 - `sokak.js`: sokaklar yapıda ve revakta kesilir, bağı olmayan parça o yıl çizilmez, kaldırım başka caddeyi kesmez.
+- Temel izleri (`z`): `harabe.js` `temelIzi` yalnız en alt sırayı, araziye oturan dolu taş olarak çizer. Toprak dolgulu teras (`dolgu`): çevrede istinat duvarı, içi toprak (Domitianus terası).
+- Bugünün otoparkına, hediyelikçi yoluna ve (alçak kalıntılarda) gezi patikasına taş konmaz: `yikik()` içindeki `yolda`.
+- Yol ve dere çizgileri `sade()` ile sadeleşir (35–45 cm); 1934 öncesi ve sonrası aynı ırmak yatağı iki kez çizilmez (`y1`).
 - Rıhtım yaşarken (10–600) kıyı çizgisi rıhtımın dış yüzünden geçer (`rhH`, `rhK`); havuz 565'e kadar açık.
 - Akarsular araziye oturan şerit: uçları incelir, bugünün binalarının altında kapalı akar, eski yol geçişinde korkuluk var.
 - Pazar tezgâhları: `orta` sokağın iki kenarında, yüzü sokağa dönük; `yol` + `w` verilen çizginin iki kenarında; `alan` düzgün sıralar.

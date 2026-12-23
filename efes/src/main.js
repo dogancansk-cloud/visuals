@@ -4,20 +4,20 @@
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { makeKit, mergeKits } from './kit.js?v=2';
-import { KUR, RENK } from './yapi.js?v=11';
-import './anitlar.js?v=3';
-import { detayAyar } from './detay.js?v=2';
-import { harabeKit } from './harabe.js?v=3';
-import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL, PAZAR } from './yapilar.js?v=14';
+import { KUR, RENK } from './yapi.js?v=12';
+import './anitlar.js?v=4';
+import { detayAyar } from './detay.js?v=3';
+import { harabeKit } from './harabe.js?v=4';
+import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL, PAZAR } from './yapilar.js?v=15';
 import { YAMA, AYAK } from './arazi_yama.js?v=1';
 import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=9';
 import { cevreKur, ORMAN_YOG } from './cevre.js?v=6';
 import { gorunumKur } from './gorunum.js?v=6';
 import { bitkiKur } from './bitki.js?v=1';
-import { pazarKur } from './pazar.js?v=2';
+import { pazarKur } from './pazar.js?v=3';
 import { desteksizAt } from './destek.js?v=1';
 import { yerKur } from './yer.js?v=1';
-import { sokakKur } from './sokak.js?v=4';
+import { sokakKur, sade } from './sokak.js?v=5';
 import { installNotes } from './notes.js?v=1';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -190,18 +190,19 @@ const boyla = (P, adim) => { const out = [P[0]]; for (let i = 0; i + 1 < P.lengt
 // ---- akarsular: araziye tam oturan şerit (sokak.js parcala), iki yanında kıyı bandı; uçları incelir, bugünün binalarının altında kapalı akar; yol geçen yerde korkuluklu köprü ----
 const akarsu = (() => { const birles = (L) => { const O = []; for (const g of L.map((g) => g.map((p) => p.slice()))) { const o = O.find((e) => Math.hypot(e[e.length - 1][0] - g[0][0], e[e.length - 1][1] - g[0][1]) < 45); if (o) o.push(...g); else O.push(g); } return O; };
   const yuvarla = (h) => h.flatMap((b, i, L) => { const a = L[i - 1], c = L[i + 1]; if (!a || !c) return [b]; const la = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, lc = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, t = Math.min(40, la * 0.45, lc * 0.45), p = [b[0] + ((a[0] - b[0]) / la) * t, b[1] + ((a[1] - b[1]) / la) * t], q = [b[0] + ((c[0] - b[0]) / lc) * t, b[1] + ((c[1] - b[1]) / lc) * t]; return [0, 0.33, 0.67, 1].map((s_) => [(1 - s_) ** 2 * p[0] + 2 * s_ * (1 - s_) * b[0] + s_ * s_ * q[0], (1 - s_) ** 2 * p[1] + 2 * s_ * (1 - s_) * b[1] + s_ * s_ * q[1]]); });
-  const kur = (g, w, y0) => { const h = boyla(yuvarla(g), 14).filter((p, i, L) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 0.8), n = h.length; let s_ = [0]; for (let i = 1; i < n; i++) s_.push(s_[i - 1] + Math.hypot(h[i][0] - h[i - 1][0], h[i][1] - h[i - 1][1])); const T = s_[n - 1];
-    const nr = h.map((p, i) => { const a = h[Math.max(0, i - 1)], b = h[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), wd = h.map((p, i) => w * (0.82 + 0.36 * hash2(Math.round(p[0] / 40), Math.round(p[1] / 40))) * Math.min(1, 0.12 + s_[i] / 90, 0.12 + (T - s_[i]) / 90)); return { h, nr, wd, w, y0, kapali: null }; };
-  return [...birles(D.dere).map((g) => kur(g, g.length > 60 ? 14 : 6, -9999)), ...birles(D.nehir).map((g) => kur(g, 18, 1934))]; })();
+  const kur = (g, w, y0) => { const h = boyla(sade(yuvarla(g), 0.45), 30).filter((p, i, L) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 0.8), n = h.length; let s_ = [0]; for (let i = 1; i < n; i++) s_.push(s_[i - 1] + Math.hypot(h[i][0] - h[i - 1][0], h[i][1] - h[i - 1][1])); const T = s_[n - 1];
+    const nr = h.map((p, i) => { const a = h[Math.max(0, i - 1)], b = h[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), wd = h.map((p, i) => w * (0.82 + 0.36 * hash2(Math.round(p[0] / 40), Math.round(p[1] / 40))) * Math.min(1, 0.12 + s_[i] / 90, 0.12 + (T - s_[i]) / 90)); return { h, nr, wd, w, y0, y1: 9999, kapali: null }; };
+  const N = birles(D.nehir), ayni = (g) => N.some((n) => g.filter((p) => n.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 6)).length > g.length * 0.8);       // 1934'te düzeltilen ırmak yatağı iki kez çizilmesin
+  return [...birles(D.dere).map((g) => ({ ...kur(g, g.length > 60 ? 14 : 6, -9999), y1: ayni(g) ? 1934 : 9999 })), ...N.map((g) => kur(g, 18, 1934))]; })();
 const aGeo = new THREE.BufferGeometry(), aMesh = new THREE.Mesh(aGeo, G.su(vivid(new THREE.MeshLambertMaterial({ color: '#2ba6cc', polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 })))), kGeo = new THREE.BufferGeometry(), kMesh = new THREE.Mesh(kGeo, vivid(new THREE.MeshLambertMaterial({ color: '#c0b088', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
 for (const m of [aMesh, kMesh]) { m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 let akHazir = false, akGecit = null;
 function akarsuGuncelle() { if (!akHazir) return; const kp = [];
   if (!akGecit) { akGecit = []; for (const r of akarsu) { r.kapali = r.h.map((p, i) => { const q = r.h[i + 1]; if (!q) return 1e9; const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, S_ = YER.ara(YER.kutu((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (q[0] - p[0]) / l, (q[1] - p[1]) / l, l / 2, r.w * 0.35), 0, (e) => e.tip === 'bina' || e.tip === 'otopark'); return S_.reduce((m, e) => Math.min(m, e.y0), 1e9); });
       for (let i = 1; i < r.kapali.length; i++) { if (r.kapali[i] < 1e9 || r.kapali[i - 1] === 1e9) continue; let j = i; while (j < r.kapali.length && r.kapali[j] === 1e9) j++; if (j < r.kapali.length && j - i < 6) for (let q = i; q < j; q++) r.kapali[q] = Math.max(r.kapali[i - 1], r.kapali[j]); i = j; }      // iki bina arasında kalan kısa parça da kapalı akar
-      for (const y of YOL.map((y) => ({ h: y.hat, w: y.w, y0: y.y0, y1: y.y1 }))) for (let j = 0; j + 1 < y.h.length; j++) { const c = y.h[j], e = y.h[j + 1]; for (let i = 0; i + 1 < r.h.length; i++) { const a = r.h[i], b = r.h[i + 1]; if (Math.max(a[0], b[0]) < Math.min(c[0], e[0]) || Math.min(a[0], b[0]) > Math.max(c[0], e[0]) || Math.max(a[1], b[1]) < Math.min(c[1], e[1]) || Math.min(a[1], b[1]) > Math.max(c[1], e[1])) continue; const x1 = b[0] - a[0], z1 = b[1] - a[1], x2 = e[0] - c[0], z2 = e[1] - c[1], q = x1 * z2 - z1 * x2; if (Math.abs(q) < 1e-6) continue; const t = ((c[0] - a[0]) * z2 - (c[1] - a[1]) * x2) / q, u = ((c[0] - a[0]) * z1 - (c[1] - a[1]) * x1) / q; if (t < 0 || t > 1 || u < 0 || u > 1) continue; const L = Math.hypot(x2, z2), sn = Math.abs(q) / (L * Math.hypot(x1, z1)); akGecit.push({ x: a[0] + x1 * t, z: a[1] + z1 * t, ux: x2 / L, uz: z2 / L, w: y.w, b: Math.min(40, r.wd[i] / Math.max(0.35, sn) + 5), y0: Math.max(y.y0, r.y0), y1: y.y1, r, i }); } } } }
+      for (const y of YOL.map((y) => ({ h: y.hat, w: y.w, y0: y.y0, y1: y.y1 }))) for (let j = 0; j + 1 < y.h.length; j++) { const c = y.h[j], e = y.h[j + 1]; for (let i = 0; i + 1 < r.h.length; i++) { const a = r.h[i], b = r.h[i + 1]; if (Math.max(a[0], b[0]) < Math.min(c[0], e[0]) || Math.min(a[0], b[0]) > Math.max(c[0], e[0]) || Math.max(a[1], b[1]) < Math.min(c[1], e[1]) || Math.min(a[1], b[1]) > Math.max(c[1], e[1])) continue; const x1 = b[0] - a[0], z1 = b[1] - a[1], x2 = e[0] - c[0], z2 = e[1] - c[1], q = x1 * z2 - z1 * x2; if (Math.abs(q) < 1e-6) continue; const t = ((c[0] - a[0]) * z2 - (c[1] - a[1]) * x2) / q, u = ((c[0] - a[0]) * z1 - (c[1] - a[1]) * x1) / q; if (t < 0 || t > 1 || u < 0 || u > 1) continue; const L = Math.hypot(x2, z2), sn = Math.abs(q) / (L * Math.hypot(x1, z1)); akGecit.push({ x: a[0] + x1 * t, z: a[1] + z1 * t, ux: x2 / L, uz: z2 / L, w: y.w, b: Math.min(40, r.wd[i] / Math.max(0.35, sn) + 5), y0: Math.max(y.y0, r.y0), y1: Math.min(y.y1, r.y1), r, i }); } } } }
   const N_ = [0, 0], par = [];
-  for (const r of akarsu) { if (S.yil < r.y0) continue; for (let i = 0; i + 1 < r.h.length; i++) { const a = r.h[i], b = r.h[i + 1]; if (r.kapali[i] <= S.yil || a[0] < X0 + 4 || a[0] > X1 - 4 || a[1] < Z0 + 4 || a[1] > Z1 - 4 || b[0] < X0 + 4 || b[0] > X1 - 4 || b[1] < Z0 + 4 || b[1] > Z1 - 4 || Dn(a[0], a[1]) < 3 || Dn(b[0], b[1]) < 3) continue;
+  for (const r of akarsu) { if (S.yil < r.y0 || S.yil >= r.y1) continue; for (let i = 0; i + 1 < r.h.length; i++) { const a = r.h[i], b = r.h[i + 1]; if (r.kapali[i] <= S.yil || a[0] < X0 + 4 || a[0] > X1 - 4 || a[1] < Z0 + 4 || a[1] > Z1 - 4 || b[0] < X0 + 4 || b[0] > X1 - 4 || b[1] < Z0 + 4 || b[1] > Z1 - 4 || Dn(a[0], a[1]) < 3 || Dn(b[0], b[1]) < 3) continue;
       const m = (r.ag ||= [])[i] || (r.ag[i] = [0, 1.2 + r.w * 0.22].map((e) => { const p = (g, n, w) => [g[0] + (n[0] * w) / 2, g[1] + (n[1] * w) / 2], A = r.wd[i] + e, B = r.wd[i + 1] + e, v = sokak.parcala([p(a, r.nr[i], -A), p(b, r.nr[i + 1], -B), p(b, r.nr[i + 1], B), p(a, r.nr[i], A)], [0, 0, 0], [0, 0, 0], [0, 0, 0]), o = new Float32Array((v.length / 5) * 2); for (let q = 0, k = 0; q < v.length; q += 5) { o[k++] = v[q]; o[k++] = v[q + 1]; } return o; })); par.push(m); N_[0] += m[0].length / 2; N_[1] += m[1].length / 2; } }
   for (const g of akGecit) { if (S.yil < g.y0 || S.yil >= g.y1 || g.r.kapali[g.i] <= S.yil || Dn(g.x, g.z) < 5) continue; for (const s_ of [-1, 1]) { const o = s_ * (g.w / 2 + 0.3), n = 4; for (let q = 0; q < n; q++) { const f = (t, e) => [g.x + g.ux * g.b * (t - 0.5) - g.uz * (o + e), g.z + g.uz * g.b * (t - 0.5) + g.ux * (o + e)], A = f(q / n, -0.3), B = f((q + 1) / n, -0.3), C_ = f((q + 1) / n, 0.3), E = f(q / n, 0.3), tA = Yc(...f(q / n, 0)) + 0.9, tB = Yc(...f((q + 1) / n, 0)) + 0.9, ym = Math.min(Yc(...A), Yc(...B)) - 1.4, dv = (P, Q_, tp, tq) => { const l = Math.hypot(Q_[0] - P[0], Q_[1] - P[1]) || 1; kp.push([[P[0], ym, P[1], Q_[0], ym, Q_[1], Q_[0], tq, Q_[1], P[0], ym, P[1], Q_[0], tq, Q_[1], P[0], tp, P[1]], [-(Q_[1] - P[1]) / l, 0, (Q_[0] - P[0]) / l]]); }; dv(B, A, tB, tA); dv(C_, B, tB, tB); dv(E, C_, tA, tB); dv(A, E, tA, tA); kp.push([[A[0], tA, A[1], C_[0], tB, C_[1], B[0], tB, B[1], A[0], tA, A[1], E[0], tA, E[1], C_[0], tB, C_[1]], [0, 1, 0]]); } } }
   [[aGeo, 0, 0.05], [kGeo, 1, 0.03]].forEach(([geo, w, dy]) => { const n = N_[w] + (w ? kp.length * 6 : 0), P = new Float32Array(n * 3), N3 = new Float32Array(n * 3); let k = 0; for (const m of par) { const v = m[w]; for (let q = 0; q < v.length; q += 2, k += 3) { P[k] = v[q]; P[k + 1] = sokak.Yt(v[q], v[q + 1]) + dy; P[k + 2] = v[q + 1]; N3[k + 1] = 1; } } if (w) for (const [v, nr] of kp) for (let q = 0; q < 18; q++) { P[k] = v[q]; N3[k++] = nr[q % 3]; }
@@ -223,7 +224,7 @@ class Yapi {
   yikik(s) {                           // yıkıntı: aynı kalıp bu kez harabe kitiyle kurulur (harabe.js)
     const d = this.d, F = d.dunya ? F0 : { ox: d.x, oz: d.z, ux: d.ux, uz: d.uz, y0: d.y0 }, a0 = d.dunya ? 0 : rad(d.a), L = [], son = [];
     const P = (tag, u = 0, v = 0, aci = 0) => { const a = a0 + rad(aci), Fk = { ox: F.ox + F.ux * u - F.uz * v, oz: F.oz + F.uz * u + F.ux * v, ux: Math.cos(a), uz: Math.sin(a), y0: F.y0 }, k = makeKit(Fk), lv = s.p && tag in s.p ? s.p[tag] : (s.l ?? SEV[s.s]); if (lv > 0) L.push(k); if (lv >= 1) return k;
-      const h = harabeKit(k, Fk, { lv: Math.max(lv, 0.001), s: s.s, sut: s.sut, H: tag.startsWith('minare') ? 30 : d.H, duz: tag.startsWith('minare'), Y: Yb, hash2, dunya: !!d.dunya, kademe: tag === 'cavea', bugun: s.bugun, az: PHONE, yolda: s.bugun ? (x, z) => gezi.some((g) => hatYakin(g.yol, x, z) < g.w / 2 + 4.6) : null }); if (lv > 0) son.push(h); return h; };
+      const h = harabeKit(k, Fk, { lv: Math.max(lv, 0.001), s: s.s, sut: s.sut, H: tag.startsWith('minare') ? 30 : d.H, duz: tag.startsWith('minare'), Y: Yb, hash2, dunya: !!d.dunya, kademe: tag === 'cavea', bugun: s.bugun, az: PHONE, yolda: s.bugun ? (x, z) => gezi.some((g) => hatYakin(g.yol, x, z) < g.w / 2 + 6.2) || otoparkta(x, z, 1.6) || (s.s === 'r' && lv <= 0.4 && patikada(x, z)) : null }); if (lv > 0) son.push(h); return h; };
     KUR[d.kur](P, d.p, ctx); for (const h of son) h.bitir(); return L; }
   ag(s, dt = 0) {                      // s: {s, l, p}  → Mesh (önbellekli); dt > 0: yakın plan ayrıntılı ağ
     if (!dt) this.kur(); const d = this.d, tam = s.s === 't' && !s.p && (s.l ?? 1) >= 1, key = (tam ? 'tam' : `${s.s}|${s.l ?? SEV[s.s]}|${s.p ? JSON.stringify(s.p) : ''}|${s.sut ?? ''}|${s.bugun ? 1 : 0}`) + (dt ? '|D' : ''); let m = this.m.get(key); if (m) return m;
@@ -233,6 +234,8 @@ class Yapi {
     m = new THREE.Mesh(geo, (this.mat ||= anitMat())); m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.yapi = this; m.userData.key = key; yapiGrup.add(m); this.m.set(key, m); return m; }
 }
 const YAPI = DEFS.map((d) => new Yapi(d));
+// bugünün gezi patikaları (1,5 m'lik hücreler): alçak kalıntıların taşı ve döşemesi patikanın üstüne gelmez
+let patIz = null; const patikada = (x, z) => { if (!patIz) { patIz = new Set(); for (const a of D.patika) for (let i = 0; i + 3 < a.length; i += 2) { const dx = a[i + 2] - a[i], dz = a[i + 3] - a[i + 1], n = Math.ceil(Math.hypot(dx, dz) / 1.2) || 1; for (let q = 0; q <= n; q++) for (let e = -2; e <= 2; e++) for (let f = -2; f <= 2; f++) if (e * e + f * f < 6) patIz.add(Math.floor((a[i] + (dx * q) / n + e) / 1.5) * 1e5 + Math.floor((a[i + 1] + (dz * q) / n + f) / 1.5)); } } return patIz.has(Math.floor(x / 1.5) * 1e5 + Math.floor(z / 1.5)); };
 const gezi = PAZAR.filter((p) => p.tip === 'hediye');      // bugünün gezi yolu ve hediyelikçileri: kalıntı parçası buraya konmaz
 const durum = (d, yil) => { const L = d.yas; if (yil < L[0][0]) return null; let i = 0; while (i + 1 < L.length && L[i + 1][0] <= yil) i++; const [y, s, o] = L[i]; if (s === 'y' || s === 'g') return null; if (s === 'i') { const y1 = L[i + 1] ? L[i + 1][0] : y + 10; return { s: 'i', f: clamp((yil - y) / (y1 - y), 0.12, 1), hedef: L[i + 1] ? { s: L[i + 1][1], l: L[i + 1][2]?.l, p: L[i + 1][2]?.p, sut: L[i + 1][2]?.s } : { s: 't' } }; } return { s, l: o?.l, p: o?.p, sut: o?.s, bugun: y >= 1850 || (i === L.length - 1 && s !== 't') }; };
 const sinif = (s) => (!s ? 0 : s.s === 'r' || s.s === 'z' ? 1 : 2);            // 0 yok, 1 harabe, 2 ayakta
@@ -404,7 +407,8 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
     (b.tip === 'roma' && !b.dok ? planli : organik)(b, bi, L, onceki, oncekiB); });
   // ---- son denetim: yer dizini (yer.js). Hiçbir ev yapının, caddenin, surun ya da yolun üstüne taşmaz: taşan kanat kısaltılır, olmuyorsa kaldırılır ----
   for (const d of DEFS) { const y0 = d.yas[0][0], y1 = bitisYil(d), p = d.p; if (d.kur === 'koy') { YER.ekle(YER.kutu(d.x, d.z, d.ux, d.uz, p.r * 0.94, p.r * 0.94, y0, y1, 'yapi', d.id)); continue; } if (d.kur === 'golet') continue; if (!d.dunya) { const k = ayakIzi(d); YER.ekle(YER.kutu(d.x + d.ux * k[2] - d.uz * k[3], d.z + d.uz * k[2] + d.ux * k[3], d.ux, d.uz, k[0], k[1], y0, y1, 'yapi', d.id)); continue; }
-    for (const h0 of Array.isArray(p.hat[0][0]) ? p.hat : [p.hat]) { const h = p.kapali ? [...h0, h0[0]] : h0; YER.hat(h, d.kur === 'sur' ? p.w + (p.kuleAra === 0 ? 1.2 : 7) : d.kur === 'cadde' ? (p.w || 8) + (p.sutun === 0 ? 1 : p.cati ? 12.5 : 5) : (p.w || 6) + 1, y0, y1, d.kur === 'sur' ? 'sur' : d.kur === 'cadde' ? 'cadde' : 'yapi', d.id); } }
+    for (const h0 of Array.isArray(p.hat[0][0]) ? p.hat : [p.hat]) { const h = p.kapali ? [...h0, h0[0]] : h0; YER.hat(h, d.kur === 'sur' ? p.w + (p.kuleAra === 0 ? 1.2 : 8) : d.kur === 'cadde' ? (p.w || 8) + (p.sutun === 0 ? 1 : p.cati ? 12.5 : 5) : (p.w || 6) + 1, y0, y1, d.kur === 'sur' ? 'sur' : d.kur === 'cadde' ? 'cadde' : 'yapi', d.id); }
+    for (const h of p.ek || []) YER.hat(h, p.w + 2.4, y0, (d.yas.find((y) => y[1] !== 'i' && y[1] !== 't') || [y1])[0], 'sur', d.id); }
   { const cad = DEFS.filter((d) => d.kur === 'cadde'); ctx.dolu = (x, z, pay, kim) => YER.ara(YER.kutu(x, z, 1, 0, pay, pay), 0, (e) => e.tip === 'yapi' && e.kim !== kim && e.kim !== 'rihtim').length > 0 || cad.some((d) => d.p.hat !== kim && hatUzak(d.p.hat, x, z, d.p.w / 2 + pay) < d.p.w / 2 + pay); }
   for (const y of YOL) YER.hat(y.hat, y.w + 0.6, y.y0, y.y1, 'yol', '');
   { // tek başına kalmış parseller (çevresinde üçten az komşu): sokağı bir yere varmayan evler ayıklanır
@@ -462,7 +466,7 @@ const otoparkDisi = (h) => { const P = boyla(h, 3), O = []; let c = null; for (c
 for (const p of D.patika) for (const h of otoparkDisi(cift(p))) sokak.yeniYol(h, 3, 1960, 'toprak', [222, 206, 170]);
 sokak.yeniYol([[3753.5, -420.5], [3776, -398], [3772, -352]], 4.5, 1964, 'kaldirim', [206, 196, 176]);        // müzenin ön yolu
 for (const o of CV.otopark) sokak.yeniAlan(o.g, 1975, [128, 127, 124]);
-for (const r of akarsu) YER.hat(r.h.filter((p, i, L) => i % 3 === 0 || i === L.length - 1), r.w + 3, r.y0, 9999, 'dere', '');
+for (const r of akarsu) YER.hat(r.h, r.w + 3, r.y0, r.y1, 'dere', '');
 for (const y of D.yol) YER.hat(cift(y.slice(1)), y[0] === 3 ? 10 : y[0] === 2 ? 6.5 : 4.6, y[0] >= 2 ? 1955 : 1975, 9999, 'asfalt', ''); for (const p of D.patika) YER.hat(cift(p), 2.6, 1960, 9999, 'patika', ''); for (const r_ of D.ray) YER.hat(cift(r_), 5, 1862, 9999, 'ray', '');
 const opK = CV.otopark.map((o) => [Math.min(...o.g.map((p) => p[0])), Math.max(...o.g.map((p) => p[0])), Math.min(...o.g.map((p) => p[1])), Math.max(...o.g.map((p) => p[1]))]), otoparkta = (x, z, pay = 0) => CV.otopark.some((o, n) => x > opK[n][0] - pay && x < opK[n][1] + pay && z > opK[n][2] - pay && z < opK[n][3] + pay && (icinde(o.g, x, z) || (pay && [0, 1, 2, 3, 4, 5, 6, 7].some((i) => icinde(o.g, x + pay * Math.cos(i * 0.785), z + pay * Math.sin(i * 0.785))))));
 for (const y of YOL) sokak.kirYolu(boyla(y.hat, 30), y.w, y.y0, y.y1, y.tip === 'tas' ? 'tas' : 'toprak');
