@@ -152,7 +152,7 @@ function decide(v){
 }
 function arrive(v){
   var a=v.arr; v.path=null;
-  if(a==='gather'){ v.state='work'; v.t=RULES.work[v.job?DEF[v.job.t].job:'wood']*(0.8+Math.random()*0.4)*((v.job&&v.job.t==='field'&&G.drought)?2:1);
+  if(a==='gather'){ v.state='work'; v.t=RULES.work[v.job?DEF[v.job.t].job:'wood']*workMul(v.job?DEF[v.job.t].job:'wood')*(0.8+Math.random()*0.4)*((v.job&&v.job.t==='field'&&G.drought)?2:1);
     if(v.job&&DEF[v.job.t].at){ var jb=v.job, js=DEF[jb.t].s; faceTo(v,jb.x+js/2,jb.y+js/2); }
     else if(v.job&&v.job.t!=='field'){ var need=v.job.t==='wood'?T.FOREST:(v.job.t==='quarry'?T.ROCK:T.WATER), x=Math.floor(v.x), y=Math.floor(v.y); // işine dönük dursun
       [[1,0,1,false],[0,1,-1,false],[-1,0,-1,true],[0,-1,1,true]].some(function(q){ if(tileAt(x+q[0],y+q[1])===need){ v.face=q[2]; v.back=q[3]; return true; } }); } }
@@ -220,7 +220,7 @@ function simPeople(dt){
 
 /* ---------- orman: kesilen ağaç kütük olur, birkaç günde yeniden büyür ---------- */
 var treeN=new Uint8Array(N*N), cutD=new Uint16Array(N*N);
-function treesLook(){ for(var i=0;i<statics.length;i++){ var o=statics[i], k=o.y*N+o.x; if(map[k]!==T.FOREST) continue; if(!o.n0) o.n0=o.n; o.n=!cutD[k]?o.n0:(dayNo()-cutD[k]>=RULES.regrow-1&&RULES.regrow>1?'bush':'stump'); } dirty=true; }
+function treesLook(){ for(var i=0;i<statics.length;i++){ var o=statics[i], k=o.y*N+o.x; if(map[k]!==T.FOREST) continue; if(!o.n0) o.n0=o.n; o.n=!cutD[k]?o.n0:(dayNo()-cutD[k]>=RULES.regrow-1&&RULES.regrow>1?(mapK()==='frost'?'sbush':'bush'):'stump'); } dirty=true; }
 function chop(k,n){ if(map[k]!==T.FOREST||cutD[k]) return; treeN[k]=Math.min(250,treeN[k]+n); if(treeN[k]>=RULES.treeWood){ treeN[k]=0; cutD[k]=dayNo(); puff((k%N)+0.5,((k/N)|0)+0.5,12,'#5f9a4a',12); treesLook(); } }
 function regrow(){ for(var i=0;i<N*N;i++) if(cutD[i]&&dayNo()-cutD[i]>=RULES.regrow) cutD[i]=0; treesLook(); }
 function wellNear(x,y){ for(var i=0;i<buildings.length;i++){ var b=buildings[i]; if(b.t==='well'&&Math.hypot(b.x-x,b.y-y)<=RULES.wellR+(b.lv-1)*3) return true; } return false; }

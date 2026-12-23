@@ -148,17 +148,17 @@ function openBook(){
 function langRow(p,again){ var r=el('div','row',p); el('span','',r,tx('langn')); var q=el('div','',r); q.style.display='flex'; q.style.gap='5px'; ['tr','en'].forEach(function(l){ btn(q,l.toUpperCase(),function(){ lang=l; try{ localStorage.setItem(LANG_KEY,l); }catch(e){} goalTx=waveTx=''; refreshUI(); titleUI(); again(); },l===lang?'on':''); }); }
 function sesRow(p,again){ var r=el('div','row',p); if(again) el('span','',r,tx('snd')); var q=again?el('div','',r):p; if(again){ q.style.display='flex'; q.style.gap='5px'; } [['fx','snd_fx'],['mu','snd_mu']].forEach(function(k){ btn(q,tx(k[1]),function(){ sesSet(k[0],!ses[k[0]]); if(again) again(); else titleUI(); },ses[k[0]]?'on':''); }); if(!again) p.removeChild(r); }
 function openMenu(){
-  save(); var b=openPanel(true), h=el('h2','',b); el('span','',h,tx('m_'+modeKey(G.mode))); btn(h,tx('resume'),closePanel,'on');
+  save(); var b=openPanel(true), h=el('h2','',b); el('span','',h,tx('m_'+modeKey(G.mode))+' · '+tx('map_'+mapK())); btn(h,tx('resume'),closePanel,'on');
   langRow(b,openMenu); sesRow(b,openMenu);
   if(G.mode!=='sand'){ var r=el('div','row',b); el('span','',r,tx('free')); btn(r,tx(G.free?'on':'off'),function(){ G.free=!G.free; save(); refreshUI(); openMenu(); },G.free?'on':''); }
   var c=el('div','col',b); if(DEV) btn(c,tx('ayar'),function(){ closePanel(); openAyar(true); });
-  btn(c,tx('newgame'),function(){ var x=openPanel(true); el('h2','',x,tx('newgame')); el('p','',x,tx('sure')); var y=el('div','col',x); btn(y,tx('yes'),function(){ var m=G.mode; G.playing=false; try{ localStorage.removeItem(SAVE_PRE+m); localStorage.removeItem(SAVE_PRE+m+'.dawn'); }catch(e){} closePanel(); play(m,true); },'red'); btn(y,tx('no'),openMenu); });
+  btn(c,tx('newgame'),function(){ var x=openPanel(true); el('h2','',x,tx('newgame')); el('p','',x,tx('sure')); var y=el('div','col',x); btn(y,tx('yes'),function(){ var m=G.mode; G.playing=false; try{ localStorage.removeItem(saveKey(m)); localStorage.removeItem(saveKey(m)+'.dawn'); }catch(e){} closePanel(); play(m,true); },'red'); btn(y,tx('no'),openMenu); });
   btn(c,tx('tomenu'),function(){ save(); closePanel(); toTitle(); }); el('div','',b,'ISONBURG '+VER).style.cssText='font-size:11px;opacity:.6;margin-top:10px;text-align:center';
 }
 function showEnd(k){
   snd(k==='win'?'fanfare':'lose'); var b=openPanel(true); el('h2','',b,tx(k)); el('p','',b,tx(k+'t')); var c=el('div','col',b);
   if(k==='win') btn(c,tx('keep'),function(){ closePanel(); },'on');
-  else { var d=null; try{ d=JSON.parse(localStorage.getItem(SAVE_PRE+G.mode+'.dawn')||'null'); }catch(e){} if(d) btn(c,tx('retry'),function(){ closePanel(); play(d.mode,false,d); },'on'); btn(c,tx('newgame'),function(){ var m=G.mode; try{ localStorage.removeItem(SAVE_PRE+m); }catch(e){} closePanel(); play(m,true); }); }
+  else { var d=null; try{ d=JSON.parse(localStorage.getItem(saveKey(G.mode)+'.dawn')||'null'); }catch(e){} if(d) btn(c,tx('retry'),function(){ closePanel(); play(d.mode,false,d); },'on'); btn(c,tx('newgame'),function(){ var m=G.mode; try{ localStorage.removeItem(saveKey(m)); }catch(e){} closePanel(); play(m,true); }); }
   btn(c,tx('tomenu'),function(){ closePanel(); toTitle(); });
 }
 
@@ -188,8 +188,12 @@ function morning(grew){
 /* ---------- açılış ekranı ---------- */
 var MODES=['build','defend','sand'], MPIC={build:'big0',defend:'tower',sand:'galata'};
 function modeKey(m){ return m==='defend'?'def':m; }
+function pickMap(i){ if(!booted||i===mapId) return; snd('tap'); booted=false; titleUI(); setTimeout(function(){ worldGen(i,function(){ booted=true; toTitle(); lastNow=0; }); },30); }
 function titleUI(){
-  $('tsub').textContent=tx('sub'); var m=$('modes'); m.innerHTML=''; $('loadt').textContent=booted?'':tx('loading'); $('load').style.display=booted?'none':''; $('loadt').style.display=booted?'none':''; m.style.display=booted?'':'none'; $('tfoot').innerHTML=''; if(!booted) return;
+  $('tsub').textContent=tx('sub'); var m=$('modes'); m.innerHTML=''; $('loadt').textContent=booted?'':tx('loading'); $('load').style.display=booted?'none':''; $('loadt').style.display=booted?'none':''; m.style.display=booted?'':'none'; $('tfoot').innerHTML=''; if(!booted){ $('mapsel').style.display='none'; return; }
+  var ms=$('mapsel'); ms.innerHTML=''; ms.style.display='';
+  btn(ms,'◀',function(){ pickMap((mapId+MAPS.length-1)%MAPS.length); },'mar'); var mi=el('div','mi wood',ms); el('b','',mi,tx('map_'+mapK())); el('span','',mi,tx('mapd_'+mapK())); var dots=el('i','',mi); MAPS.forEach(function(q,i){ el('u',i===mapId?'on':'',dots); });
+  btn(ms,'▶',function(){ pickMap((mapId+1)%MAPS.length); },'mar');
   MODES.forEach(function(k){ var d=readSave(k), c=el('div','mode wood',m), p=el('div','pic',c); p.appendChild(pic(MPIC[k])); el('div','n',c,tx('m_'+modeKey(k))); el('div','d',c,tx('md_'+modeKey(k)));
     var day=d&&d.g&&d.g.t?Math.floor(d.g.t/RULES.day)+1:1; btn(c,d?tx('cont')+' · '+tx('day')+' '+day:tx('start'),function(){ play(k,!d); },d?'on':''); });
   var f=$('tfoot'); ['tr','en'].forEach(function(l){ btn(f,l.toUpperCase(),function(){ lang=l; try{ localStorage.setItem(LANG_KEY,l); }catch(e){} goalTx=waveTx=''; titleUI(); refreshUI(); },l===lang?'on':''); }); sesRow(f,null); var bk=el('span','',f,tx('version')+' '+VER); bk.style.cssText='opacity:.75;margin-left:4px;text-shadow:0 1px 3px #000';

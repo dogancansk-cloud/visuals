@@ -9,7 +9,7 @@ function step(dt){ // oyun zamanı (saniye)
     needsT-=d; if(needsT<=0){ needsT=1; updateNeeds(); }
   }
 }
-function newDay(){ dailyTurn(); planWave(); save(); if(G.mode==='defend') try{ localStorage.setItem(SAVE_PRE+G.mode+'.dawn',JSON.stringify(snapshot())); }catch(e){} refreshUI(); }
+function newDay(){ dailyTurn(); planWave(); save(); if(G.mode==='defend') try{ localStorage.setItem(saveKey(G.mode)+'.dawn',JSON.stringify(snapshot())); }catch(e){} refreshUI(); }
 function frame(now){
   requestAnimationFrame(frame);
   var dt=lastNow?Math.min(0.1,(now-lastNow)/1000):0; lastNow=now; if(!booted) return;
@@ -38,8 +38,14 @@ function toTitle(){
   $('hud').classList.add('off'); $('title').classList.add('show'); titleUI();
 }
 
+// haritayı baştan üretir; zemin parça parça boyanırken yükleme çubuğu dolar
+function worldGen(id,done){
+  mapId=id; try{ localStorage.setItem(MAP_KEY,mapK()); }catch(e){}
+  setPal(); genMap(); poiDefault=placeMore(placePOIs(),null); setPOIs(poiDefault); buildStatics(); groundFields(); makeTrails(); chunks={}; chunkN=0; job=null; lowStart();
+  (function paint(){ var ok=lowStep(24); $('load').firstChild.style.width=Math.round(lowRow/GH*100)+'%'; if(!ok){ setTimeout(paint,0); return; } done(); })();
+}
 /* ---------- başlat ---------- */
-if(/[?&]reset\b/.test(location.search)){ try{ [OLD_KEY,LAST_KEY].concat(MODES.map(function(m){ return SAVE_PRE+m; }),MODES.map(function(m){ return SAVE_PRE+m+'.dawn'; })).forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} }
+if(/[?&]reset\b/.test(location.search)){ try{ var rk=[OLD_KEY,LAST_KEY,MAP_KEY]; MAPS.forEach(function(q,i){ MODES.forEach(function(m){ var k=SAVE_PRE+m+(i?'.'+q.k:''); rk.push(k,k+'.dawn'); }); }); rk.forEach(function(k){ localStorage.removeItem(k); }); mapId=0; }catch(e){} }
 migrate(); resize(); titleUI();
 window.addEventListener('resize',resize);
 window.addEventListener('orientationchange',function(){ setTimeout(resize,200); });
@@ -50,13 +56,12 @@ img.onload=function(){
   atlas=mk(img.width,img.height); atlas.getContext('2d').drawImage(img,0,0);
   atlasH=mk(Math.ceil(img.width/2),Math.ceil(img.height/2)); (function(g){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(img,0,0,img.width/2,img.height/2); })(atlasH.getContext('2d'));
   mkGlow('w',255,196,110); mkGlow('o',255,150,70); mkGlow('c',150,232,255); mkGlow('g',130,255,180); mkGlow('y',220,255,120); makeCloud();
-  genMap(); poiDefault=placeMore(placePOIs(),null); setPOIs(poiDefault); buildStatics(); groundFields(); makeTrails(); fogInit(); lowStart();
-  (function paint(){ var ok=lowStep(24); $('load').firstChild.style.width=Math.round(lowRow/GH*100)+'%'; if(!ok){ setTimeout(paint,0); return; }
-    buildUI(); booted=true; toTitle(); if(DEV&&/[?&]ayar\b/.test(location.search)) openAyar(true); lastNow=0; requestAnimationFrame(frame); })();
+  fogInit(); worldGen(mapId,function(){
+    buildUI(); booted=true; toTitle(); if(DEV&&/[?&]ayar\b/.test(location.search)) openAyar(true); lastNow=0; requestAnimationFrame(frame); });
 };
 img.src=ATLAS_SRC;
 
 // test için
-window.ISO={taxNow:taxNow,path:function(sx,sy,tx,ty){ var r=bfs(sx,sy,function(x,y){ return x===tx&&y===ty; },1); return r.length?pathTo(r[0]):null; },moveOn:function(v,rem){ return moveOn(v,rem,walk); },roadAt:roadAt,ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
+window.ISO={taxNow:taxNow,MAPS:MAPS,mapId:function(){ return mapId; },pickMap:pickMap,workMul:workMul,planWave:planWave,path:function(sx,sy,tx,ty){ var r=bfs(sx,sy,function(x,y){ return x===tx&&y===ty; },1); return r.length?pathTo(r[0]):null; },moveOn:function(v,rem){ return moveOn(v,rem,walk); },roadAt:roadAt,ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
   G:function(){ return G; },booted:function(){ return booted; },toScreen:toScreen,pick:pick,check:check,sel:function(){return sel;},card:function(){return cardSel;},play:play,toTitle:toTitle,runEvent:runEvent,build:build,refresh:refreshUI,
   revealAll:function(){ explored.fill(1); recalcWalk(); fogNow(); },setPhase:function(p){ G.t=(dayNo()-1)*RULES.day+p*RULES.day; },tick:function(s){ step(s); updateBar(); },phase:phase,day:dayNo,save:save,costOf:costOf,upCost:upCost,upgrade:upgrade,openTrade:openTrade,openStock:openStock,ayarPut:ayarPut,ayarText:ayarText,openAyar:openAyar,cutD:cutD,treeN:treeN,statics:statics,cap:function(){ return cap; },mask:wallMask,lostV:function(){ return lostV; },draw:function(){ var t=performance.now(); draw(t); return performance.now()-t; }};

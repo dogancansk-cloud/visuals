@@ -154,7 +154,7 @@ var GK=['t','goal','cleared','foodOk','drought','plague','won','free','seen','us
 function snapshot(){
   var g={}; GK.forEach(function(k){ if(G[k]!==undefined) g[k]=G[k]; });
   var w=[], tr=[]; for(var i=0;i<N*N;i++){ if(wear[i]>0.1) w.push(i,Math.round(wear[i]*100)); if(treeN[i]||cutD[i]) tr.push(i,treeN[i],cutD[i]); }
-  return {v:3,mode:G.mode,g:g,day:RULES.day,
+  return {v:3,mode:G.mode,map:mapK(),g:g,day:RULES.day,
     b:buildings.map(function(b){ return [b.t,b.x,b.y,Math.round(b.hp),b.lv,b.ok||0,b.rally||0,b.crop?1:0]; }),
     cam:[Math.round(cam.x),Math.round(cam.y),Math.round(cam.z*100)/100],
     ex:packEx(), f:Object.keys(found), r:res, p:pois.map(function(p){ return [p.k,p.x,p.y]; }), w:w,tr:tr,
@@ -162,11 +162,11 @@ function snapshot(){
 }
 function save(){
   if(!G.playing||G.over) return;
-  try{ localStorage.setItem(SAVE_PRE+G.mode,JSON.stringify(snapshot())); localStorage.setItem(LAST_KEY,G.mode); }catch(e){}
+  try{ localStorage.setItem(saveKey(G.mode),JSON.stringify(snapshot())); localStorage.setItem(LAST_KEY,G.mode); }catch(e){}
 }
 function readSave(mode){
-  var d=null; try{ d=JSON.parse(localStorage.getItem(SAVE_PRE+mode)||'null'); }catch(e){}
-  return (d&&d.v===3&&Array.isArray(d.b))?d:null;
+  var d=null; try{ d=JSON.parse(localStorage.getItem(saveKey(mode))||'null'); }catch(e){}
+  return (d&&d.v===3&&Array.isArray(d.b)&&(d.map||'green')===mapK())?d:null;
 }
 function migrate(){ // 0.2 / 0.3 kaydı: sınırsız kaynak açıksa Serbest'e, değilse Kurucu'ya
   try{

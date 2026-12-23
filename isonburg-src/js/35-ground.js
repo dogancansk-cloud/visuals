@@ -19,6 +19,15 @@ var GP={
   path:ramp(['#7d6a44','#8f7a4e','#a08a59','#b19a67','#c0a975','#cdb884']),
   soil:ramp(['#3a261b','#4c3325','#5f4230','#74523c','#89654a','#9d785a'])
 };
+// harita temaları: yalnız değişen renk dizileri yazılır
+var GP0={grass:GP.grass,forest:GP.forest,rock:GP.rock,sand:GP.sand,water:GP.water}, noFl=false, PAL={
+  iron:{grass:['#5c7239','#6a8040','#798e48','#899c52','#9aaa5e','#acb96d'],forest:['#3c5a30','#486a37','#557a3f','#648a48','#749952','#86a85e'],rock:['#51433b','#665349','#7c6558','#937968','#aa8f7b','#c0a790'],sand:['#8f7a5a','#a58f6b','#b9a47d','#cbb890','#dbcba6','#e9dcbd']},
+  ash:{grass:['#5d6630','#6b7437','#7a833f','#8a9249','#9ba155','#adb064'],forest:['#4b3f24','#5a4b2a','#6a5831','#7b6639','#8d7643','#9f8750'],water:['#1b3f5e','#22496b','#2b577a','#37688c','#4a7d9f','#6596b3','#88b1c7']},
+  salt:{grass:['#55803a','#629143','#70a14c','#7fb157','#90c064','#a4cf74'],sand:['#bfa878','#d2bc8a','#e2cf9e','#eeddb2','#f6e9c7','#fbf3dc'],water:['#17587c','#1e6b90','#277fa4','#3594b6','#4dabc6','#70c2d3','#9cd8e0']},
+  frost:{noFl:true,grass:['#aab9cc','#bccada','#cdd8e4','#dce5ee','#eaf0f5','#f8fbfd'],forest:['#8698ad','#98a9bc','#a9b9c9','#bbc8d6','#ccd7e2','#dde5ed'],rock:['#565c66','#6a717b','#808791','#979ea8','#b2b9c2','#d0d6dd'],sand:['#93a6ba','#a8b9ca','#bccad8','#cfdae5','#e0e8f0','#eef3f8'],water:['#17384f','#1e4860','#275a73','#346e88','#49859d','#6a9fb5','#9bc1d2']},
+  river:{grass:['#3f7a37','#4c8c40','#5a9d49','#69ae53','#7bbd5f','#90cc6f'],water:['#1c5273','#236386','#2c7598','#3989aa','#4e9fbb','#6fb7cb','#98cfdb']}
+};
+function setPal(){ var p=PAL[mapK()]||{}; for(var k in GP0) GP[k]=p[k]?ramp(p[k]):GP0[k]; noFl=!!p.noFl; }
 var FOAM=ramp(['#dff2f4'])[0], FL=ramp(['#f6e07a','#fbf6ea','#e88f7c','#b79ae0','#fbf6ea']);
 var gSD=new Float32Array(N*N), gFO=new Float32Array(N*N), gRO=new Float32Array(N*N);
 function groundFields(){
@@ -67,7 +76,7 @@ function gcol(X,Y){
   if(P!==GP.rock){ // ot tutamları ve çiçekler
     var cx=X>>2, cy=Y>>2, h=NT[((cy*31+cx*7)&255)*NTS+((cx*17+cy*3)&255)], mx=X&3, my=Y&3;
     if(h>0.86){ if((mx===1&&my<3)||(mx===2&&my>0&&my<3)||(mx===0&&my===1)) L+=1.35; if(my===3&&mx<3) L-=1.1; }
-    else if(h<0.007&&P===GP.grass&&mx<2&&my<2) return FL[((cx*5+cy)&255)%5];
+    else if(h<0.007&&P===GP.grass&&mx<2&&my<2&&!noFl) return FL[((cx*5+cy)&255)%5];
   }
   return P[L<0?0:(L>5?5:L|0)];
 }

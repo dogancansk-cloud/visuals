@@ -102,7 +102,10 @@ body.ayarOn #hud{right:calc(306px + var(--sr))}body.ayarOn #top>.grp:first-child
 #title.show,#panel.show{display:flex}
 #title{flex-direction:column;gap:4px;padding:var(--st) max(14px,var(--sr)) var(--sb) max(14px,var(--sl));box-sizing:border-box;background:linear-gradient(180deg,rgba(14,18,28,.62),rgba(14,18,28,.12) 45%,rgba(14,18,28,.55))}
 #title h1{margin:0;font-size:min(clamp(40px,11.5vh,64px),11.5vw);letter-spacing:.14em;margin-right:-.14em;color:#f8e2a0;text-shadow:0 3px 0 #8a5a22,0 6px 0 #2a170c,0 10px 22px rgba(0,0,0,.55);line-height:1}
-#title .sb{font-size:15px;color:#f6ead0;text-shadow:0 1px 3px #000;margin:8px 0 14px;text-align:center}
+#title .sb{font-size:15px;color:#f6ead0;text-shadow:0 1px 3px #000;margin:8px 0 10px;text-align:center}
+#mapsel{display:flex;align-items:stretch;gap:6px;margin-bottom:10px;pointer-events:auto}#mapsel .mar{width:42px;height:auto;min-height:40px;font-size:17px;padding:0}
+#mapsel .mi{min-width:250px;max-width:62vw;display:flex;flex-direction:column;align-items:center;text-align:center;color:#f6ead0;line-height:1.25;padding:4px 14px 6px;box-sizing:border-box}#mapsel .mi b{font-size:18px;color:#ffd98a}#mapsel .mi span{font-size:12.5px}
+#mapsel .mi i{display:flex;gap:5px;margin-top:4px}#mapsel .mi u{width:6px;height:6px;border-radius:50%;background:rgba(246,234,208,.35)}#mapsel .mi u.on{background:#ffd98a}
 #modes{display:flex;gap:11px;align-items:stretch;justify-content:center}
 .mode{width:210px;display:flex;flex-direction:column;align-items:center;padding:11px 12px 12px;box-sizing:border-box;text-align:center}
 .mode .pic{height:62px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:5px}.mode .pic canvas{max-height:62px}
@@ -140,6 +143,7 @@ body.ayarOn #hud{right:calc(306px + var(--sr))}body.ayarOn #top>.grp:first-child
   .jg{grid-template-columns:1fr}
 }
 @media (max-height:400px) and (min-width:601px){#card .hd canvas{max-height:32px}#card p{margin-top:5px}#card .bt .btn{height:31px}#card .bt{margin-top:6px}#card{padding:8px 11px}}
+@media (max-height:420px){#title .sb{display:none}#title h1{margin-bottom:6px;font-size:min(36px,11.5vw)}#mapsel{margin-bottom:6px}#mapsel .mi{padding:2px 14px 4px}#mapsel .mi i{margin-top:2px}}
 @media (max-height:350px){.mode .pic{height:44px}.mode .pic canvas{max-height:44px}#title .sb{margin:4px 0 8px}#tfoot{margin-top:7px}}
 @media (pointer:coarse) and (orientation:portrait){#rot.show{display:block}}
 </style>
@@ -158,7 +162,7 @@ body.ayarOn #hud{right:calc(306px + var(--sr))}body.ayarOn #top>.grp:first-child
   <div id="banner" class="wood"><span id="bico"></span><div><div class="t"></div><div class="s"></div></div><button class="btn"></button></div>
   <div id="dock"><div id="rot" class="tag"></div><div id="hint" class="tag"></div><div id="sub" class="wood"></div><div id="bar" class="wood"></div></div>
 </div>
-<div id="title" class="show"><h1>ISONBURG</h1><div class="sb" id="tsub"></div><div id="modes"></div><div id="load" class="wood"><i></i></div><div id="loadt"></div><div id="tfoot"></div></div>
+<div id="title" class="show"><h1>ISONBURG</h1><div class="sb" id="tsub"></div><div id="mapsel"></div><div id="modes"></div><div id="load" class="wood"><i></i></div><div id="loadt"></div><div id="tfoot"></div></div>
 <div id="ayar"></div>
 <div id="panel"><div id="box" class="wood"></div></div>
 <script>

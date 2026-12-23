@@ -13,6 +13,11 @@ function planWave(){ // sabah: gece nereden gelecekleri belli olur
       if(explored[i]&&x>1&&y>1&&x<N-2&&y<N-2) return false; var d=Math.abs(Math.atan2(y-C,x-C)-a); d=Math.min(d,Math.PI*2-d); return d<tol&&Math.hypot(x-hub.x,y-hub.y)>9; },6,openW());
     if(f.length){ best=f[f.length-1]; return true; }
   });
+  if(best===null){ // her yer keşfedildiyse ya da ada ise: köyden uzak bir kıyıya ya da açıklığa çıkarlar
+    var far=bfs(hub.x,hub.y,function(x,y){ return Math.hypot(x-hub.x,y-hub.y)>13&&(tileAt(x,y)===T.SAND||x<2||y<2||x>N-3||y>N-3); },40,openW());
+    if(!far.length) far=bfs(hub.x,hub.y,function(x,y){ return Math.hypot(x-hub.x,y-hub.y)>11; },40,openW());
+    if(far.length){ var bd=9, fi; for(fi=0;fi<far.length;fi++){ var fx=far[fi]%N, fy=(far[fi]/N)|0, dd=Math.abs(Math.atan2(fy-C,fx-C)-a); dd=Math.min(dd,Math.PI*2-dd); if(dd<bd){ bd=dd; best=far[fi]; } } }
+  }
   if(best===null) return;
   var bx=best%N, by=(best/N)|0; G.plan={n:n,x:bx,y:by,a:Math.atan2(by-hub.y,bx-hub.x)};
 }

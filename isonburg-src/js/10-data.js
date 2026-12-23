@@ -1,12 +1,18 @@
 /* ---------- sabitler ---------- */
-var VER='0.8';
+var VER='0.9';
 var N=80;                       // harita 80x80 kare
 var HW=16, HH=8;                // kare yarı genişlik / yarı yükseklik (dünya pikseli)
 var AD=2;                       // 1 dünya pikselinde görsel pikseli
 var T={GRASS:0,FOREST:1,ROCK:2,WATER:3,SAND:4};
-var SAVE_PRE='isonburg.save.v3.', OLD_KEY='isonburg.save.v2', LANG_KEY='isonburg.lang', LAST_KEY='isonburg.last';
+var MAP_KEY='isonburg.map', SAVE_PRE='isonburg.save.v3.', OLD_KEY='isonburg.save.v2', LANG_KEY='isonburg.lang', LAST_KEY='isonburg.last';
 var BG='#1d2a38';
 var START_REVEAL=10;
+// haritalar: work = iş süresi çarpanı (1'den küçük daha hızlı). İlki eski harita, kayıtları aynı anahtarda durur.
+var MAPS=[{k:'green'},{k:'iron',work:{stone:0.7,wheat:1.3}},{k:'ash',work:{wood:0.7,plank:0.8}},{k:'salt',work:{fish:0.65}},{k:'frost',work:{wheat:1.5,fruit:1.5,stone:0.85}},{k:'river',work:{wheat:0.7,fruit:0.8}}], mapId=0;
+(function(){ try{ var k=localStorage.getItem(MAP_KEY); MAPS.forEach(function(m,i){ if(m.k===k) mapId=i; }); }catch(e){} })();
+function mapK(){ return MAPS[mapId].k; }
+function saveKey(mode){ return SAVE_PRE+mode+(mapId?'.'+mapK():''); }
+function workMul(job){ var w=MAPS[mapId].work; return (w&&w[job])||1; }
 
 /* ---------- binalar ---------- */
 // s: kapladığı kare; flat: yassı; rev: sisi açma yarıçapı; near: yanında olması gereken zemin; sand: kuma da kurulur; hp: dayanıklılık
