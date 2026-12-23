@@ -64,6 +64,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** tepe lambasının yola vuran rengi (türe göre) */
 const FLASH: Record<number, number[][]> = { 6: [[0.15, 0.4, 1], [1, 0.12, 0.1]], 7: [[0.15, 0.4, 1], [0.15, 0.4, 1]], 8: [[0.15, 0.4, 1], [1, 0.12, 0.1]], 9: [[1, 0.6, 0.1]] };
 
+/** tepe lambasının yere vuran ışığı: ortası yere yakın (tekerleklerin üstüne binmesin), kenarı yüksek (eğimde yere gömülmesin) */
+function flashDisc() { const g = new THREE.PlaneGeometry(22, 22, 10, 10).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.03 + 0.17 * Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / 11) ** 2); return g; }
 export class Traffic {
   private cars: Agent[] = []; private peds: Ped[] = [];
   readonly fleet: Fleet; private beamMesh!: THREE.InstancedMesh; private beamMat!: THREE.MeshBasicMaterial; private flashMesh: THREE.InstancedMesh; private flashMat: THREE.MeshBasicMaterial;
@@ -117,7 +119,7 @@ export class Traffic {
     this.beamMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(5, 11).rotateX(-Math.PI / 2).translate(0, 0.14, 7.6), this.beamMat, NL); this.beamMesh.count = 0; this.beamMesh.frustumCulled = false; this.beamMesh.renderOrder = 4; this.beamMesh.visible = false; scene.add(this.beamMesh);
     // tepe lambasının yola vuran renkli ışığı
     this.flashMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 }));
-    this.flashMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(22, 22).rotateX(-Math.PI / 2).translate(0, 0.16, 0), this.flashMat, 12); this.flashMesh.renderOrder = 4;
+    this.flashMesh = new THREE.InstancedMesh(flashDisc(), this.flashMat, 12); this.flashMesh.renderOrder = 4;
     this.flashMesh.count = 0; this.flashMesh.frustumCulled = false; scene.add(this.flashMesh);
   }
   private rnd<T>(a: T[]) { return a[Math.floor(Math.random() * a.length)]; }
