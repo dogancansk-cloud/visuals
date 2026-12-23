@@ -1,9 +1,9 @@
 // Kent içi zemin: döşeli ızgara sokakları, yamaçta basamaklı sokaklar, plansız mahallelerin yolları, avlu zeminleri ve meydanlar.
 // Her parça arazi ağının üçgenleriyle kesilir ve ona tam oturur; taş, basamak, toprak ve bahçe deseni gölgelendiricide çizilir (gorunum.js, G.zemin).
 // aYol = (boyuna metre, enine metre, yarım genişlik ya da tohum, tür). Türler:
-export const TUR = { tas: 0, kaldirim: 1, toprak: 2, basamak: 3, avlu: 4, bahce: 5, asfalt: 6, meydan: 7, cadde: 8 };
+export const TUR = { tas: 0, kaldirim: 1, toprak: 2, basamak: 3, avlu: 4, bahce: 5, asfalt: 6, meydan: 7, cadde: 8, otopark: 9 };
 
-export function sokakKur({ THREE, scene, G, vivid, lin, Yb, Dn, Hc, NX, NZ, X0, Z0, ST, clamp }) {
+export function sokakKur({ THREE, scene, G, vivid, lin, Yb, sdYil, Dn, Hc, NX, NZ, X0, Z0, ST, clamp }) {
   const RENK = { tas: [214, 206, 190], kaldirim: [186, 174, 152], toprak: [190, 164, 122], basamak: [208, 199, 182], avlu: [212, 198, 172], bahce: [128, 146, 82], sikToprak: [198, 174, 134], meydan: [212, 200, 176], cadde: [230, 224, 210], yanKal: [206, 194, 170] };
   for (const k in RENK) RENK[k] = RENK[k].map(lin);
   const hucre = new Map(), hat = [], avlu = [], meydan = [];
@@ -45,23 +45,35 @@ export function sokakKur({ THREE, scene, G, vivid, lin, Yb, Dn, Hc, NX, NZ, X0, 
         const a = 3 * k0, ax = pos[a + 3] - pos[a], ay = pos[a + 4] - pos[a + 1], az = pos[a + 5] - pos[a + 2], bx = pos[a + 6] - pos[a], by = pos[a + 7] - pos[a + 1], bz = pos[a + 8] - pos[a + 2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; for (let e = 0; e < 3; e++) { nor[a + 3 * e] = nx; nor[a + 3 * e + 1] = ny; nor[a + 3 * e + 2] = nz; } }
       for (const [ad, v, b] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['aYol', yol, 4]]) geo.setAttribute(ad, new THREE.BufferAttribute(v, b)); mesh.visible = n > 0; };
     return { geo, mesh, kur }; };
-  const kent = ag(2), yollar = ag(2), bugun = ag(2), cadde = [], kir = [], yeni = []; let imza = '', imzaY = '', imzaB = '';
+  const yollar = ag(2), bugun = ag(2), cadde = [], kir = [], yeni = []; let imzaY = '', imzaB = '';
   // ana cadde: ortası büyük levhalı döşeme, iki yanında kaldırım. acik(yil): o yıl görünür mü
   function caddeEkle(h, w, kal, acik) { cadde.push({ h, w, kal, acik }); }
   function kirYolu(h, w, y0, y1, tur) { kir.push({ h, w, y0, y1, tur }); }                 // kent dışı yol
   function yeniYol(h, w, y0, tur, r) { yeni.push({ h, w, y0, tur, r: r.map(lin) }); }       // bugünün yolları, patikalar
+  // bugünün otoparkları: çokgen, en uzun kenarı boyunca çizgili
+  function yeniAlan(G, y0, r) { let a = 0, el = 0; for (let i = 0; i < G.length; i++) { const p = G[i], q = G[(i + 1) % G.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > el) { el = L; a = Math.atan2(q[1] - p[1], q[0] - p[0]); } } const ca = Math.cos(a), sa = Math.sin(a), yer = (p) => [(p[0] - G[0][0]) * ca + (p[1] - G[0][1]) * sa, -(p[0] - G[0][0]) * sa + (p[1] - G[0][1]) * ca, 0], V = G.map((p) => new THREE.Vector2(p[0], p[1])), v = [];
+    for (const t of THREE.ShapeUtils.triangulateShape(V, [])) { const [p, q, c] = t.map((i) => G[i]); v.push(...parcala([p, q, c, c], yer(p), yer(q), yer(c))); } yeni.push({ v, y0, tur: 'otopark', r: r.map(lin), w: 5 }); }
   const yan = (h, u) => h.map((p, i) => { const a = h[Math.max(0, i - 1)], b = h[Math.min(h.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - ((b[1] - a[1]) / L) * u, p[1] + ((b[0] - a[0]) / L) * u]; });
+  // ---- kentin bütün parçaları (her dönem) tek ağda durur: köşe başına doğum ve bitiş yılı (aOmur) vardır, gölgelendirici parçayı o yıllarda yumuşakça açıp kapatır.
+  // Yıl değişince yalnız çizilecek üçgenlerin listesi (index) yazılır; ağ yeniden kurulmaz.
+  let kent = null;
+  function kentKur() { const O = [], ekle = (e, v, r, dy, t, d, o, ac = null) => { if (v.length) O.push({ e, v, r, dy, t, d, o, ac, a: 0, n: v.length / 5 }); };
+    for (const e of avlu) { const t = e.r < 0.46 ? 'avlu' : e.r < 0.78 ? 'bahce' : null; if (!t) continue; const ca = Math.cos(e.P.a), sa = Math.sin(e.P.a), p = (u, v) => [e.P.x + u * ca - v * sa, e.P.z + u * sa + v * ca], { hu, hv } = e, s = (e.r * 7.31) % 1; ekle(e, parcala([p(-hu, -hv), p(hu, -hv), p(hu, hv), p(-hu, hv)], [-hu, -hv, s], [hu, -hv, s], [-hu, hv, s]), RENK[t], 0.06, TUR[t], e.d, e.o); }
+    for (const e of hucre.values()) ekle(e, seritParca(e.P[0], e.P[1], e.w + 0.5, e.s0), null, 0.09, e.dik ? 'basamak' : 'tas', e.d, e.o);
+    for (const e of hat) ekle(e, hatParca(e.h, e.w), RENK[e.tur], 0.1, TUR[e.tur], e.d, e.o);
+    for (const e of meydan) ekle(e, e.L.flatMap(([a, b, c, d]) => [...parcala([a, b, c, c], [a[0], a[1], 0], [b[0], b[1], 0], [c[0], c[1], 0]), ...parcala([a, c, d, d], [a[0], a[1], 0], [c[0], c[1], 0], [d[0], d[1], 0])]), RENK.meydan, 0.12, TUR.meydan, e.d, e.o);
+    for (const e of cadde) { ekle(e, hatParca(e.h, e.w), null, 0.18, 'cadde', -99999, 99999, e.acik); if (e.kal) { const u = e.w / 2 + e.kal / 2 - 0.15; ekle(e, [...hatParca(yan(e.h, u), e.kal + 0.3), ...hatParca(yan(e.h, -u), e.kal + 0.3)], RENK.yanKal, 0.26, TUR.meydan, -30, 99999, e.acik); } }
+    let N = 0; for (const p of O) { p.a = N; N += p.n; } const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), yol = new Float32Array(N * 4), om = new Float32Array(N * 2), idx = new Uint32Array(N);
+    for (const p of O) { let en = -1e9; for (let q = 0; q < p.n; q++) { const k = p.a + q, o = q * 5; pos[3 * k] = p.v[o]; pos[3 * k + 2] = p.v[o + 1]; yol[4 * k] = p.v[o + 2]; yol[4 * k + 1] = p.v[o + 3]; yol[4 * k + 2] = p.v[o + 4]; if (p.r) { col.set(p.r, 3 * k); yol[4 * k + 3] = p.t; } om[2 * k] = p.d; om[2 * k + 1] = p.o; const x = p.v[o], z = p.v[o + 1], yb = Yb(x, z); en = Math.max(en, yb - (0.18 + 0.2 * sdYil(Math.max(p.d, -1400), x, z))); } p.kiyi = en > -0.05; p.v = null; }      // kiyi: kıyı çizgisi oynadıkça yüksekliği değişebilen parça
+    const geo = new THREE.BufferGeometry(); for (const [ad, v, b] of [['position', pos, 3], ['color', col, 3], ['aYol', yol, 4], ['aOmur', om, 2]]) geo.setAttribute(ad, new THREE.BufferAttribute(v, b)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, 0);
+    const mesh = new THREE.Mesh(geo, G.zemin(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), true)); mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); kent = { O, geo, mesh, pos, col, yol, idx, imza: '', doseli: null, ilk: true }; }
   function guncelle(yil, kiyiDegisti) {
-    const H = [...hucre.values()].filter((e) => e.d <= yil && e.o > yil), T = hat.filter((e) => e.d <= yil && e.o > yil), A = avlu.filter((e) => e.d <= yil && e.o > yil), M = meydan.filter((e) => e.d <= yil && e.o > yil), Cd = cadde.filter((e) => e.acik(yil)), doseli = yil >= -30;       // döşeli sokaklar Augustus dönemiyle yaygınlaşır (Groh 2006, s. 114); öncesi toprak
-    const im = [H.length, T.length, A.length, M.length, Cd.map((c) => cadde.indexOf(c)), doseli].join(); if (im !== imza || kiyiDegisti) { imza = im; const L = [];
-      for (const e of A) { const t = e.r < 0.46 ? 'avlu' : e.r < 0.78 ? 'bahce' : null; if (!t) continue; if (!e.v) { const ca = Math.cos(e.P.a), sa = Math.sin(e.P.a), p = (u, v) => [e.P.x + u * ca - v * sa, e.P.z + u * sa + v * ca], { hu, hv } = e, s = (e.r * 7.31) % 1; e.v = parcala([p(-hu, -hv), p(hu, -hv), p(hu, hv), p(-hu, hv)], [-hu, -hv, s], [hu, -hv, s], [-hu, hv, s]); } L.push({ v: e.v, r: RENK[t], dy: 0.06, t: TUR[t] }); }
-      for (const e of H) { e.v ||= seritParca(e.P[0], e.P[1], e.w + 0.5, e.s0); const t = e.dik && doseli ? 'basamak' : doseli ? 'tas' : 'toprak'; L.push({ v: e.v, r: RENK[t], dy: 0.09, t: TUR[t] }); }
-      for (const e of T) { e.v ||= hatParca(e.h, e.w, (x, z) => Dn(x, z) > 3); L.push({ v: e.v, r: RENK[e.tur], dy: 0.1, t: TUR[e.tur] }); }
-      for (const e of M) { e.v ||= e.L.flatMap(([a, b, c, d]) => [...parcala([a, b, c, c], [a[0], a[1], 0], [b[0], b[1], 0], [c[0], c[1], 0]), ...parcala([a, c, d, d], [a[0], a[1], 0], [c[0], c[1], 0], [d[0], d[1], 0])]); L.push({ v: e.v, r: RENK.meydan, dy: 0.12, t: TUR.meydan }); }
-      for (const e of Cd) { e.v ||= hatParca(e.h, e.w); L.push({ v: e.v, r: doseli ? RENK.cadde : RENK.toprak, dy: 0.18, t: doseli ? TUR.cadde : TUR.toprak }); if (e.kal && doseli) { const u = e.w / 2 + e.kal / 2 - 0.15; e.k ||= [...hatParca(yan(e.h, u), e.kal + 0.3), ...hatParca(yan(e.h, -u), e.kal + 0.3)]; L.push({ v: e.k, r: RENK.yanKal, dy: 0.26, t: TUR.avlu }); } }
-      kent.kur(L); }
+    if (!kent) kentKur(); const doseli = yil >= -30, g = kent.geo.attributes;       // döşeli sokaklar Augustus dönemiyle yaygınlaşır (Groh 2006, s. 114); öncesi toprak
+    if (doseli !== kent.doseli) { kent.doseli = doseli; for (const p of kent.O) { if (p.r) continue; const t = doseli ? p.t : 'toprak', r = RENK[t]; for (let k = p.a; k < p.a + p.n; k++) { kent.col.set(r, 3 * k); kent.yol[4 * k + 3] = TUR[t]; } } g.color.needsUpdate = g.aYol.needsUpdate = true; }
+    if (kiyiDegisti || kent.ilk) { let deg = false; for (const p of kent.O) { if (!p.kiyi && !kent.ilk) continue; if (!kent.ilk && (yil < p.d || yil >= p.o)) continue; for (let k = p.a; k < p.a + p.n; k++) kent.pos[3 * k + 1] = (p.kiyi ? Yt(kent.pos[3 * k], kent.pos[3 * k + 2]) : Yb(kent.pos[3 * k], kent.pos[3 * k + 2])) + p.dy; deg = true; } if (deg) g.position.needsUpdate = true; kent.ilk = false; }
+    { let n = 0, im = 0; for (let i = 0; i < kent.O.length; i++) { const p = kent.O[i]; p.gor = p.d <= yil && p.o > yil && (!p.ac || p.ac(yil)); if (p.gor) { n += p.n; im = (im * 31 + i * 7 + 1) | 0; } } if (im !== kent.imza) { kent.imza = im; let q = 0; for (const p of kent.O) { if (!p.gor) continue; if (p.kiyi) for (let k = p.a; k < p.a + p.n; k++) kent.pos[3 * k + 1] = Yt(kent.pos[3 * k], kent.pos[3 * k + 2]) + p.dy; for (let k = 0; k < p.n; k++) kent.idx[q++] = p.a + k; } kent.geo.setDrawRange(0, n); kent.geo.index.needsUpdate = true; g.position.needsUpdate = true; kent.mesh.visible = n > 0; } }
     const K = kir.filter((e) => yil >= e.y0 && yil < e.y1), iy = K.map((e) => kir.indexOf(e)).join(); if (iy !== imzaY || kiyiDegisti) { imzaY = iy; yollar.kur(K.map((e) => ({ v: hatParca(e.h, e.w, (x, z) => Dn(x, z) > 7), r: RENK[e.tur], dy: 0.08, t: TUR[e.tur] }))); }
     const B = yeni.filter((e) => yil >= e.y0), ib = B.length + ''; if (ib !== imzaB || (kiyiDegisti && B.length)) { imzaB = ib; bugun.kur(B.map((e) => ({ v: (e.v ||= hatParca(e.h, e.w)), r: e.r, dy: e.w > 9 ? 0.16 : 0.12, t: TUR[e.tur] }))); } }
-  const ucgen = () => [kent, yollar, bugun].reduce((n, a) => n + (a.mesh.visible ? a.geo.attributes.position.count / 3 : 0), 0);
-  return { parsel, avluEkle, yolEkle, meydanEkle, caddeEkle, kirYolu, yeniYol, guncelle, sayi: () => ({ hucre: hucre.size, hat: hat.length, avlu: avlu.length, ucgen: ucgen() }) };
+  const ucgen = () => (kent && kent.mesh.visible ? kent.geo.drawRange.count / 3 : 0) + [yollar, bugun].reduce((n, a) => n + (a.mesh.visible ? a.geo.attributes.position.count / 3 : 0), 0);
+  return { parsel, avluEkle, yolEkle, meydanEkle, caddeEkle, kirYolu, yeniYol, yeniAlan, guncelle, sayi: () => ({ hucre: hucre.size, hat: hat.length, avlu: avlu.length, kose: kent ? kent.idx.length : 0, ucgen: ucgen() }) };
 }

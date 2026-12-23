@@ -83,6 +83,28 @@ Doku dosyası yok; hepsi parça gölgelendiricide işlemsel çizilir ve uzaklaş
 - Renk ayarı (23 Aralık, canlı palet): `SAT 1.12`, `CON 1.06`; güneş `#ffeccb` 3.1, gök ışığı `#d6e6ff / #c79a66` 1.0, dolgu `#ffeedd` 0.36. Arazi renkleri `main.js` `PAL`, çatı `yapi.js` `RENK.kiremit`, deniz `#2ba6cc`, gök `gokKur`.
   Canlılık asıl olarak renklerin kendisinden gelir; `SAT` 1.2'yi geçince yeşiller neona, çatılar turuncuya döner (denendi).
 
+## Kalıntılar (`../efes/src/harabe.js`, 23 Aralık akşam)
+Harabe hâli ayrı model değildir: `yapi.js` kalıbı bu kez **harabe kitiyle** çalıştırılır (`Yapi.yikik`). Kit aynı `box / cyl / quad …` çağrılarını alır, yıkıntı olarak yazar:
+- duvar → ≈ 2 m'lik parçalar, her biri ayrı yükseklikte ve içi dolu; büyük kütle → yalnız çevre ve bölme duvarları; döşeme → yer yer eksik levhalar; sütun → ayakta / kırık / yalnız kaide; çatı ve üst kat düşer; dibe taş blok ve sütun tamburu saçılır.
+- Ömür satırında `l`: ayakta kalan oran, `p`: parça parça oran, `s`: **ayağa kaldırılmış (tam boy) sütun oranı**. `l ≥ 0,5` "hasarlı" gibi davranır (gövde sağlam, çatı yer yer çökük).
+- Hangi taşın nerede durduğu temsilîdir (gürültü fonksiyonu); her açılışta aynı çıkar.
+- Özel harabeler: stadyum (otlu toprak set), St. Jean (ayağa kaldırılmış sütunlar, mezar platformu), Artemision (`golet`: su dolu kazı çukuru, temel taşları, tek sütun).
+
+## Surlar (`KUR.sur`, 23 Aralık akşam)
+Üst çizgi yamaçta basamak basamak iner çıkar (0,6 m'lik kademeler, düz yerde ≈ 7 m, dik yamaçta ≈ 3,6 m'de bir); taban her parçada araziye oturur. Mazgallar dış yüzde (`ic`: içeride kalan nokta). Yolların surdan geçtiği yerlere kendiliğinden kapı açılır (`gecit`, main.js); biçimleri temsilî. `ek`: planda çizilmemiş kısa aralıklar, yalnız sur ayaktayken kapalı gösterilir.
+Düzeltilen hatlar: Magnesia Kapısı çevresi (sur Doğu Gymnasionu'nun içinden geçiyordu), Bizans suru (Arkadiane'nin ve tiyatronun üstünden geçiyordu).
+Panayırdağ'ın kuzeyinde, stadyum ve Vedius yanında sur çizilmedi: elimizdeki planda o bölümün hattı yok.
+
+## Zaman geçişi (`main.js`: `zamanaGit`, `cubukla`, `zamanAdim`, `yapiTik`; `gorunum.js`: `anit`, `buyu`, `yukselen`)
+Düğme ya da çubuk yılı birden değiştirmez, yıllar akar (dönem başına ≈ 1–3 sn). Yapı alttan yukarı örülür, yıkılırken üstten dökülür (0,75 sn); ev topraktan yükselir; ağaç büyür / küçülür; sokak döşenir; kıyı kayar; vurgu renkleri dönemde durunca yumuşak gelir. `M.donemeGit(i, true)` ve `M.yilAyarla(yil)` geçişsizdir (denemeler için). Cihazda "hareketi azalt" açıksa geçiş yapılmaz.
+Akış takılmasın diye: arazi renk döngüsü hızlandırıldı (18 → 8 ms), kent zemini tek ağda durur ve yalnız çizim listesi değişir, harabe geometrileri boş zamanda önceden kurulur (telefonda yalnız komşu dönemler).
+
+## Çakışma denetimi (23 Aralık akşam)
+Bütün dönemler sayısal olarak tarandı (ev–ev, ev–yapı, ev–yol, yapı–yapı, havada / gömülü ev). MS 150'de: sokağa taşan ev alanı ≈ 8200 → ≈ 330 m² (kalanı meydan kenarı), birbirine giren ev 39 → 13 (en çok 2,5 m), havada kalan 77 → 0, gömülü 37 → 0. Yükseklik artık arazi ağının üçgenlerinden okunur (`gridU`); yapıların taşması bundan kaynaklanıyordu.
+
+## Bugünkü Selçuk ve müzeler
+`KUR.muze`: Efes Müzesi, OSM'deki gerçek taban çizgisiyle (eskiden yanlış yerde, genel bir avluydu). `KUR.deneyim`: Efes Deneyim Müzesi. OSM'de evleri çizilmemiş sokaklara ≈ 1800 temsilî ev konur (`bosSokak`). Dört köşeli evlere kırma kiremit çatı (`kirmaCati`).
+
 ## Yürüyüşte çarpışma (`main.js`, `carp`)
 Sıradan evler taban dikdörtgeniyle (24 m'lik ızgarada aranır), anıtlar bel hizasından (zeminden 1 m) atılan ışınla durdurur; duvara çarpınca duvar boyunca kayılır.
 Kapıdan ve sütun arasından geçilir. Yürüyüş bir evin içinde başlarsa dışarı çıkana kadar engellenmez.
