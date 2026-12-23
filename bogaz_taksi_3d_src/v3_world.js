@@ -2,7 +2,7 @@
 // s: asma köprü (y: Yavuz Sultan Selim, eğik halatlı), g: alçak köprü, h: Haliç köprüsü, m: metro köprüsü (yalnızca görsel)
 const BRS=BRIDGES.map((b,i)=>({n:b.n,p:b.p,k:i<3?'s':i<5?'g':'h',y:i===0})).concat([{n:METRO_BR.n,p:METRO_BR.p,k:'m'}]);
 const BRLAB=[];let TRAIN=null;
-function buildBridges(){const K=Kit(),HG=[],steel='#d9d4c8',dark='#5e5a55',road='#46423e';
+function buildBridges(){const K=Kit(),HG=[],steel='#c9cbc8',dark='#6b6862',road='#4a4a49';
   for(const b of BRS){
     const [x0,z0,x1,z1]=b.p,L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,phi=Math.atan2(uz,ux);
     const W2L=(s,zl)=>[x0+s*ux-zl*uz,z0+s*uz+zl*ux];
@@ -12,7 +12,7 @@ function buildBridges(){const K=Kit(),HG=[],steel='#d9d4c8',dark='#5e5a55',road=
     let H;
     if(b.k==='s'){
       H=46;const ext=90,TL=H+(b.y?62:44),tw=[8,L-8];
-      box(L+2*ext,2.2,18,L/2,H,0,road);box(L+2*ext,3,15,L/2,H-2.4,0,steel);
+      box(L+2*ext,2.2,18,L/2,H,0,road);box(L+2*ext,3,15,L/2,H-2.4,0,steel);for(const s of[-1,1])box(L+2*ext,2,.5,L/2,H-.15,s*9.1,steel);
       for(const s of[-1,1])box(L+2*ext,1.1,.5,L/2,H+1.7,s*8.8,steel); // korkuluk
       for(const tx of tw){const [wx,wz]=W2L(tx,0),base=Math.min(0,hgt(wx,wz))-4;
         if(b.y){ // A biçimli kule: iki bacak tepede birleşir
@@ -44,7 +44,7 @@ function buildBridges(){const K=Kit(),HG=[],steel='#d9d4c8',dark='#5e5a55',road=
       T.rotation.y=-phi;T.visible=false;scene.add(T);TRAIN={g:T,gl,x0,z0,ux,uz,L,H:H+1.2};
     }else{
       H=b.k==='h'?15:9;const ext=22,Wd=b.k==='g'?24:18;
-      box(L+2*ext,2.4,Wd,L/2,H,0,road);box(L+2*ext,1.2,Wd+1.5,L/2,H-1.6,0,'#8c867c');
+      box(L+2*ext,2.4,Wd,L/2,H,0,road);box(L+2*ext,1.2,Wd+1.5,L/2,H-1.6,0,'#8c867c');for(const s of[-1,1])box(L+2*ext,2.2,.4,L/2,H-.15,s*(Wd/2+.1),'#a9a69e');
       for(const s of[-1,1])box(L+2*ext,1,.6,L/2,H+1.6,s*(Wd/2-.3),steel);
       for(let s=20;s<L-10;s+=34){const [wx,wz]=W2L(s,0);if(sdf(wx,wz)>-2||sdf(wx,wz)<-16)continue; // ayaklar yalnızca kıyıya yakın: tekne köprü altından rahat geçer
         for(const zl of[-Wd/3,Wd/3]){add(new THREE.CylinderGeometry(1.8,2.2,H+6,8),dark,s,H/2-3,zl);const [ox,oz]=W2L(s,zl);OBST.push({x:ox,z:oz,r:5})}}
@@ -69,7 +69,7 @@ function pierSign(name){const c=document.createElement('canvas'),x=c.getContext(
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function buildSigns(){const g=new THREE.PlaneGeometry(8.3,1.82);for(const s of SIGNS){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pierSign(s.p.name),side:THREE.DoubleSide}));m.position.set(s.x,s.y,s.z);m.rotation.y=s.ry;scene.add(m)}}
 function buildPiers3(){
-  const K=Kit(),wood='#8f6f4c',wood2='#7b5d3f',post='#4f3d2c',kiosk='#f3efe6',roof='#2f5f7a';
+  const K=Kit(),KB=Kit(),wood='#84705a',wood2='#6e5c48',post='#4b4035',kiosk='#ebe3d2',roof='#66747f',dk='#3b4652';
   const beamG=new THREE.CylinderGeometry(9,9,160,20,1,true);beamG.translate(0,80,0);
   PIERS.forEach((p,i)=>{
     const ox=-p.dx,oz=-p.dy,ry=-Math.atan2(oz,ox),at=(lx,lz)=>[p.x+ox*lx-oz*lz,p.y+oz*lx+ox*lz]; // yerel +x: denize doğru
@@ -83,7 +83,11 @@ function buildPiers3(){
     for(let s=tAlong-5;s<=Math.min(tAlong+5.1,JL-1);s+=5){const g=new THREE.TorusGeometry(.55,.24,6,10);g.rotateY(Math.PI/2);const[x,z]=at(s,ts*3.45);K.add(g,'#1c2226',x,1.05,z,ry)} // usturmaça lastikleri
     cyl(.14,.18,4.2,'#39424a',3,3.7,-ts*2.7);{const[x,z]=at(3,-ts*2.7);K.add(new THREE.SphereGeometry(.5,8,6),'#ffe9b0',x,5.9,z)}
     const kh=Math.max(hgt(p.x+p.dx*8,p.y+p.dy*8),1);
-    box(8,5.5,9,kiosk,-8,kh+2.4,0);box(8.2,1.6,6,'#2a4152',-8,kh+3.4,0);{const[x,z]=at(-8,0);K.cone(6.6,3,roof,x,kh+6.6,z,4,ry+Math.PI/4)}
+    { // gişe: taş kaide, köşe pilastrları, kemerli pencereler, saçaklı kurşun çatı
+      const b2=(w,h,d,c,lx,y,lz)=>{const[x,z]=at(lx,lz);KB.box(w,h,d,c,x,y,z,ry)},wn=(w,h,d,lx,y,lz)=>{const[x,z]=at(lx,lz);KB.win(w,h,d,dk,x,y,z,ry)};
+      b2(8.3,3,9.3,'#bdb3a0',-8,kh-1,0);b2(8,5.2,9,kiosk,-8,kh+2.55,0);b2(8.5,.45,9.5,'#d8cfbb',-8,kh+4.95,0);b2(9.6,.3,10.6,'#e6dfcf',-8,kh+5.3,0);for(const a of[-1,1])for(const b of[-1,1])b2(.7,5.2,.7,'#f3ede0',-8+a*3.85,kh+2.55,b*4.35);
+      for(const zz of[-2.7,0,2.7]){wn(.3,zz?2.5:3.2,1.5,-3.95,kh+(zz?2.35:2),zz);wn(.3,2.5,1.5,-12.05,kh+2.35,zz)}for(const xx of[-10.2,-8,-5.8])for(const zz of[-4.52,4.52])wn(1.4,2.5,.3,xx,kh+2.35,zz);
+      const[x,z]=at(-8,0);KB.cone(7.3,2.5,roof,x,kh+6.7,z,4,ry+Math.PI/4);KB.cone(.16,1.3,'#d9b54a',x,kh+8.4,z,5)}
     box(5,.5,6.6,'#b4aea2',-3.5,1.3,0); // kıyı ile iskele arası
     {const[sx,sz]=at(-3.05,0);for(const zz of[-3.9,3.9]){const[qx,qz]=at(-3.05,zz);K.cyl(.1,.1,2.2,'#39424a',qx,kh+6.1,qz,5)}SIGNS.push({p,x:sx,y:kh+6.35,z:sz,ry:Math.atan2(ox,oz)})} // gişenin önünde iskele tabelası
     if(p.fuel){const fz=-ts*1.9; // yakıt istasyonu: kırmızı saçak, iki pompa, uzun direkte ışıklı tabela
@@ -94,4 +98,4 @@ function buildPiers3(){
     const lb=noMir(label((p.fuel?'⛽ ':'')+(p.yard?'⚓ ':'')+p.name,'pier'));lb.position.set(p.x+p.dx*4,kh+17,p.y+p.dy*4);lb.visible=false;scene.add(lb);PLAB.push(lb);
     const bm=noMir(new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false})));bm.position.set(p.wx,0,p.wy);bm.visible=false;scene.add(bm);BEAMS.push(bm);
   });
-  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m);buildSigns()}
+  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m);const m2=KB.mesh(LMATF);m2.castShadow=m2.receiveShadow=SHADOWS;scene.add(m2);buildSigns()}

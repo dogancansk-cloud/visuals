@@ -183,14 +183,14 @@ function buildBoat3(){
       [[.5,.62,.5],[.38,.55,.88],[.26,.5,1.22]].forEach(([r,h,o])=>add(new THREE.ConeGeometry(r,h,8),gr,tx,ty+o,0));add(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:'#facc15'}),tx,ty+1.56,0);
       [['#ef4444',.34,.45,0],['#facc15',-.2,.62,.25],['#38bdf8',.05,.92,-.24],['#ef4444',-.16,1.08,.12]].forEach(([cc,dx,dy,dz])=>add(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:cc}),tx+dx,ty+dy,dz))}}
   // yolcular ve kasalar
-  {const np=Math.min(used('pax'),6),nc=Math.min(used('cargo'),5),SK=['#e8c4a0','#c99a72','#f1d2b6'],CL=['#c8372d','#2b6cb0','#2f855a','#d69e2e','#6b46c1','#dd6b20'];
+  {const np=Math.min(used('pax'),6),nc=Math.min(used('cargo'),5),SK=['#e8c4a0','#c99a72','#f1d2b6'],CL=['#a8443a','#3c6288','#4a7359','#b98f4a','#5f557f','#a96a3f'],HR=['#2e221b','#5a3d28','#1d1a19','#8a7a68'],TR=['#2a323b','#3b4658','#4a4238','#23272c'];
     if(TX){ // yolcular havuzluktaki sıralarda oturur, kasalar kıç güvertede durur
       const S=TX.seats,n=S.length;
-      for(let k=0;k<np;k++){const q=S[k<n?k:Math.max(0,n-2+(k%2))]||[0,deckY,0],dx=k<n?0:.42*(1+((k-n)>>1));add(new THREE.CapsuleGeometry(.29,.42,3,8),lamb(CL[k]),q[0]+dx,q[1]+.38,q[2]);add(new THREE.SphereGeometry(.25,10,8),lamb(SK[k%3]),q[0]+dx,q[1]+1.08,q[2])}
+      for(let k=0;k<np;k++){const q=S[k<n?k:Math.max(0,n-2+(k%2))]||[0,deckY,0],dx=k<n?0:.42*(1+((k-n)>>1));const z0=Math.abs(q[2]),side=z0>.45&&n>=4&&!S.some(s=>Math.abs(s[0]-q[0])<.2&&Math.abs(s[2])<.1),m=add(figGeo({sit:1,col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGMAT,q[0]+dx,q[1]+.02,q[2]);m.rotation.y=side?Math.sign(q[2])*Math.PI/2+(k%2?.25:-.2):0;m.scale.setScalar(1.04)}
       for(let k=0;k<nc;k++){const q=TX.crates(k);box(.78,.66,.78,crateM(),q[0],q[1]+.33,q[2])}}
     else{
     for(let k=0;k<np;k++){const x=clamp((C?cabFront+.75:-.6)+(k>>1)*1.15,-hl*.7,hl*.72),u=x/hl,z=(k%2?1:-1)*Math.min(.85,Math.max(.25,wA(u)-.55)),y=yT(u);
-      add(new THREE.CapsuleGeometry(.3,.5,3,8),new THREE.MeshLambertMaterial({color:CL[k]}),x,y+.55,z);add(new THREE.SphereGeometry(.26,8,6),new THREE.MeshLambertMaterial({color:SK[k%3]}),x,y+1.3,z)}
+      add(figGeo({col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGMAT,x,y+.02,z)}
     for(let k=0;k<nc;k++){const x=-hl*.72+((k/3)|0)*1.15,u=clamp(x/hl,-1,1);box(.9,.75,.9,std(k%2?'#9a6a3a':'#8a5a2b',.85),x,yT(u)+.4,(k%3-1)*Math.min(1.1,wA(u)*.6))}}}
   // gece farı: pruvada parlak nokta (ışığın kendisi suya çizilir)
   const bm=noMir(new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshBasicMaterial({color:'#fff6cf',fog:false})));if(g.userData.lamp){bm.position.fromArray(g.userData.lamp);bm.scale.setScalar(.5)}else bm.position.set(hl*.86,(H.yTop?H.yTop(.86):deckY)+.25,0);bm.visible=false;hull.add(bm);BEAM=bm;
@@ -214,11 +214,12 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   if(BOAT.userData.glow)ringOnWater(boat.x,boat.y,L*.95,BOAT.userData.glow,.5+.12*Math.sin(time*4),-1000);
   const stx=boat.x-ca*L*.5,stz=boat.y-sa*L*.5,wk=(WAKES[(st.cos&&st.cos.w)|0]||WAKES[0])[2],U=BWAKE.m.material.uniforms;
   if(wk==='rb'){U.uRb.value=1}else{U.uRb.value=0;U.uTint.value.set(wk||'#f2f7fa')}
-  wakeStep(BWAKE,stx,stz,boat.a,sp,dt,moored<0&&Math.abs(boat.v)>4);
+  if(FOAM.on){BWAKE.m.visible=false;const T=FOAM.tint.value;if(wk==='rb')T.w=1;else{T.w=0;_rc.set(wk||'#ffffff');T.x=_rc.r;T.y=_rc.g;T.z=_rc.b}if(dt>0)foamStep(dt,sp,sA)}else wakeStep(BWAKE,stx,stz,boat.a,sp,dt,moored<0&&Math.abs(boat.v)>4);
   // pruva serpintisi; dalgaya sert inişte su sıçrar
   const S=SPRAY;S.t-=dt;BD.slam-=dt;const bx=boat.x+ca*L*.34,bz=boat.y+sa*L*.34;
-  if(sp>.35&&S.t<=0&&moored<0){S.t=.03;for(const sd of[-1,1]){const w=S.list[S.i];S.i=(S.i+1)%S.N;
-      w.l=1;w.x=bx-sa*sd*Wd*.4;w.z=bz+ca*sd*Wd*.4;w.y=BD.y+.5;w.vx=-sa*sd*(4+sA*7)+ca*sA*9;w.vz=ca*sd*(4+sA*7)+sa*sA*9;w.vy=2.5+sA*5;w.s=.45+Math.random()*.55}}
+  if(sp>.3&&S.t<=0&&moored<0){S.t=ECO?.03:TOUCH?.024:.016;const q=clamp((sp-.3)/.5,0,1)*(.45+.55*sA);for(const sd of[-1,1]){ // pruvanın iki yanında açılan su perdesi: önde alçak, omuzda en yüksek
+      const u=(Math.random()-.2)*L*.24,o=Wd*(.40+.06*Math.random()),r=Math.random(),out=(3.2+r*6.5)*(.55+.6*sA);if(Math.random()<.35+.65*q)sprayPut(bx+ca*u-sa*sd*o,BD.y+.25+r*.3,bz+sa*u+ca*sd*o,-sa*sd*out+ca*boat.v*.5,(1.3+r*r*5.2)*(.45+.75*sA)+BD.vp*-1.2,ca*sd*out+sa*boat.v*.5,(.32+.5*r)*(.6+.6*sA),.75+.3*r)}
+    if(Math.random()<q){const o=(Math.random()-.5)*Wd*.5;sprayPut(stx-sa*o,BD.y+.2,stz+ca*o,-ca*2+(Math.random()-.5)*3,1.4+Math.random()*2.6*sA,-sa*2+(Math.random()-.5)*3,.35+.5*Math.random(),.6)}}
   if(BD.vp<-.5&&sA>.35&&BD.slam<=0&&moored<0){BD.slam=.7;splash(bx,bz,16,6+sA*6)}
   // tornistanda pervane suyu kıçta köpürür; dönüşte yana kayan gövde dış yana su savurur
   if(moored<0&&(boat.th||0)<-.25&&spd>3&&(BD.ch=(BD.ch||0)-dt)<=0){BD.ch=.045;for(let i=0;i<2;i++){const w=S.list[S.i];S.i=(S.i+1)%S.N;const o=(Math.random()-.5)*Wd*.7,f=3+Math.random()*5;

@@ -52,30 +52,34 @@ function buildWater(){
       uDeep:{value:new THREE.Color(COL.deep)},uShal:{value:new THREE.Color(COL.shal)},uHor:{value:new THREE.Color(COL.hor)},uTop:{value:new THREE.Color(COL.top)},
       uFog:{value:new THREE.Color(COL.fog)},uFogD:{value:scene.fog.density},uMir:{value:null},uMirOn:{value:0},uTexM:{value:MIR.tm},
       uW:{value:WVS.map(w=>new THREE.Vector4(w.dx,w.dz,w.k,w.a))},uWQ:{value:WVS.map(w=>new THREE.Vector2(w.om,w.q))},
-      tA:SKY.U.tA,tB:SKY.U.tB,uSkyK:SKY.U.uSkyK,tW:{value:waveTex()},uSunG:{value:24},uShad:{value:arr(6,V4)},uShadR:{value:arr(6,()=>new THREE.Vector2(1,0))},uShK:{value:.4},uRain:{value:0},uHQ:{value:ECO?0:1},uShpA:{value:arr(4,V4)},uShpB:{value:arr(4,V4)},uRing:{value:arr(6,V4)},uRingC:{value:arr(6,V4)}},
+      tA:SKY.U.tA,tB:SKY.U.tB,uSkyK:SKY.U.uSkyK,tW:{value:waveTex()},uSunG:{value:24},tFoam:FOAM.tex,uFoamO:FOAM.O,uOwn:FOAM.own,uOwnB:FOAM.ownB,uFoamT:FOAM.tint,tNz:ENVU.tNz,uShad:{value:arr(6,V4)},uShadR:{value:arr(6,()=>new THREE.Vector2(1,0))},uShK:{value:.4},uRain:{value:0},uHQ:{value:ECO?0:1},uShpA:{value:arr(4,V4)},uShpB:{value:arr(4,V4)},uRing:{value:arr(6,V4)},uRingC:{value:arr(6,V4)}},
     vertexShader:`uniform float uTime,uAmp,uCellK,uQS;uniform sampler2D uDepth;uniform vec4 uExt;uniform vec4 uW[6];uniform vec2 uWQ[6];uniform mat4 uTexM;
       varying vec3 vW;varying vec2 vP;varying float vCrest,vDep;varying vec4 vMC;uniform vec4 uShpA[4];uniform vec4 uShpB[4];
       float shw(vec2 p){float h=0.;for(int i=0;i<4;i++){vec4 A=uShpA[i],B=uShpB[i];if(B.z<=0.)continue;vec2 d=p-A.xy;float b=B.x*.9-dot(d,A.zw);if(b<=0.||b>B.w*2.6)continue;float u=abs(-d.x*A.w+d.y*A.z)-(B.y*.42+b*.33);if(u>26.)continue;
         float w=5.5+b*.045,e=exp(-(u*u)/(w*w)),fd=smoothstep(0.,14.,b)*exp(-b/B.w);h+=B.z*fd*e*cos(u*.37);float bs=b-B.x*1.9;if(bs>0.&&u<0.)h+=B.z*.38*smoothstep(0.,10.,bs)*exp(-bs/(B.w*.6))*smoothstep(0.,8.,-u)*sin(bs*.42);}return h;}
+      uniform vec4 uOwn,uOwnB;
+      float ownw(vec2 p){if(uOwnB.z<=.01)return 0.;vec2 d=p-uOwn.xy;float b=uOwnB.x*.7-dot(d,uOwn.zw);if(b<=0.||b>uOwnB.w*2.4)return 0.;float ly=abs(-d.x*uOwn.w+d.y*uOwn.z),u=ly-(uOwnB.y*.4+b*.29);if(u>9.)return 0.;float w=1.7+b*.05,e=exp(-u*u/(w*w)),fd=smoothstep(0.,4.,b)*exp(-b/uOwnB.w);
+        float h=uOwnB.z*fd*e*cos(u*1.25),bs=b-uOwnB.x*1.7;if(bs>0.)h+=uOwnB.z*.7*exp(-bs/(uOwnB.w*.45))*sin(bs*.62+.6)*(1.-smoothstep(uOwnB.y*.3,uOwnB.y*.62+bs*.24,ly));return h;}
       void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 p=w.xz;vP=p;
         vec2 uv=(p-uExt.xy)/uExt.zw;float dep=1.;if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.)dep=texture2D(uDepth,uv).r;vDep=dep;
         float amp=uAmp*(.3+.7*smoothstep(0.,.45,dep)),cell=length(p-cameraPosition.xz)*uCellK+1.25;
         vec3 d=vec3(0.);float cr=0.;
         for(int i=0;i<6;i++){float k=uW[i].z,L=6.2832/k,a=uW[i].w*amp*(1.-smoothstep(L*.22,L*.45,cell)); // ızgaranın çözemeyeceği küçük dalga uzakta söner
           float th=k*dot(uW[i].xy,p)-uWQ[i].x*uTime,c=cos(th),s=sin(th);d.xz+=uWQ[i].y*uQS*a*uW[i].xy*c;d.y+=a*s;cr+=uWQ[i].y*k*a*s;}
-        d.y+=shw(p)*(1.-smoothstep(4.,8.,cell));w.xyz+=d;vW=w.xyz;vCrest=cr;vMC=uTexM*vec4(p.x,0.,p.y,1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+        d.y+=shw(p)*(1.-smoothstep(4.,8.,cell))+ownw(p)*(1.-smoothstep(1.6,2.6,cell));w.xyz+=d;vW=w.xyz;vCrest=cr;vMC=uTexM*vec4(p.x,0.,p.y,1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:`uniform float uTime,uFogD,uAmp,uLum,uMirOn,uSunK,uWind,uShK,uQS,uFlowS,uFlowK;uniform vec2 uFlowD,uWindD,uWindO;uniform vec3 uObs[4];uniform sampler2D uMir;uniform vec3 uSun,uSunC,uDeep,uShal,uHor,uTop,uFog;
-      uniform vec4 uW[6];uniform vec2 uWQ[6];uniform vec4 uShad[6];uniform vec2 uShadR[6];uniform float uRain,uSunG;uniform sampler2D tW;uniform vec4 uShpA[4];uniform vec4 uShpB[4];uniform vec4 uRing[6];uniform vec4 uRingC[6];
+      uniform vec4 uW[6];uniform vec2 uWQ[6];uniform vec4 uShad[6];uniform vec2 uShadR[6];uniform float uRain,uSunG;uniform sampler2D tW,tFoam,tNz;uniform vec4 uFoamO,uOwn,uOwnB,uFoamT;
+      float vn1(vec2 p){return texture2D(tNz,p*.015625).r;}uniform vec4 uShpA[4];uniform vec4 uShpB[4];uniform vec4 uRing[6];uniform vec4 uRingC[6];
       varying vec3 vW;varying vec2 vP;varying float vCrest,vDep;varying vec4 vMC;
       float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       // değer gürültüsü ve türevi (x: değer, yz: eğim)
       vec3 vnd(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);float a=h21(i),b=h21(i+vec2(1,0)),c=h21(i+vec2(0,1)),d=h21(i+vec2(1,1));
         return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx));}
       // akıntı / rüzgâr yönünde uzamış ince köpük çizgileri (q: x = enine, y = boyuna)
-      float streak(vec2 q){return smoothstep(.66,.84,vnd(vec2(q.x*.8,q.y*.06)).x*.62+vnd(vec2(q.x*2.1+7.,q.y*.13)).x*.38);}
+      float streak(vec2 q){return smoothstep(.66,.84,vn1(vec2(q.x*.8,q.y*.06))*.62+vn1(vec2(q.x*2.1+7.,q.y*.13))*.38);}
       // dantel köpük: ince, dallı, delikli çizgiler (leke değil)
       uniform float uHQ;
-      float lace(vec2 p){if(uHQ<.5)return smoothstep(.45,.8,vnd(p*1.7).x);float a=1.-abs(vnd(p).x*2.-1.),b=1.-abs(vnd(p*2.3+5.7).x*2.-1.),c=1.-abs(vnd(p*5.1+1.3).x*2.-1.);return smoothstep(.72,.98,a*.5+b*.32+c*.18);}
+      float lace(vec2 p){if(uHQ<.5)return smoothstep(.45,.8,vn1(p*1.7));float a=1.-abs(vn1(p)*2.-1.),b=1.-abs(vn1(p*2.3+5.7)*2.-1.),c=1.-abs(vn1(p*5.1+1.3)*2.-1.);return smoothstep(.72,.98,a*.5+b*.32+c*.18);}
       // yağmur damlası halkaları
       vec3 rip(vec2 p,float t){vec2 i=floor(p),f=fract(p)-.5,o=(vec2(h21(i),h21(i+7.3))-.5)*.5,d=f-o;float ph=fract(t*(1.1+.7*h21(i+3.1))+h21(i+1.7)),l=length(d),q=l-ph*.42,w=sin(q*58.)*(1.-smoothstep(0.,.085,abs(q)))*(1.-ph);return vec3(d/(l+.001)*w,(1.-smoothstep(.0,.1,l))*(1.-smoothstep(0.,.16,ph)));}
       uniform sampler2D tA,tB;uniform float uSkyK;
@@ -94,26 +98,32 @@ function buildWater(){
         // akıntı: yüzey Boğaz'da akıntı yönünde sürekli akar (iki evreli kaydırma: desen uzamaz, hiç durmaz). Haliç'te ve Marmara'da akıntı yok
         float fm=smoothstep(770.,880.,vP.x)*(1.-smoothstep(2580.,2780.,vP.y)),pa=fract(uTime*.2),pb=fract(uTime*.2+.5),wa=1.-abs(2.*pa-1.);
         vec2 fv=uFlowD*(uFlowS*5.*fm),pA=vP-fv*pa,pB=vP-fv*pb+vec2(37.,19.),wp=vP-uWindO;
+        // teknenin kendi dalgasının eğimi
+        if(uOwnB.z>.01){vec2 d=vP-uOwn.xy;float b=uOwnB.x*.7-dot(d,uOwn.zw);if(b>0.&&b<uOwnB.w*2.4){float ly=-d.x*uOwn.w+d.y*uOwn.z,sg=ly<0.?-1.:1.,u=abs(ly)-(uOwnB.y*.4+b*.29);if(u<9.){float w=1.7+b*.05,e=exp(-u*u/(w*w)),fd=uOwnB.z*smoothstep(0.,4.,b)*exp(-b/uOwnB.w);vec2 pr=vec2(-uOwn.w,uOwn.z)*sg+uOwn.zw*.29;
+          g+=pr*fd*e*(-sin(u*1.25)*1.25-2.*u/(w*w)*cos(u*1.25));float bs=b-uOwnB.x*1.7;if(bs>0.)g-=uOwn.zw*uOwnB.z*.7*exp(-bs/(uOwnB.w*.45))*cos(bs*.62+.6)*.62*(1.-smoothstep(uOwnB.y*.3,uOwnB.y*.62+bs*.24,abs(ly)));}}}
+        vec4 fo=vec4(0.);if(uFoamO.w>.5){vec2 fq=(vP-uFoamO.xy)*uFoamO.z+.5,fe=smoothstep(vec2(.5),vec2(.44),abs(fq-.5));if(fe.x*fe.y>0.)fo=texture2D(tFoam,fq)*fe.x*fe.y;}
         // ince dalgacıklar: açılışta üretilen eğim dokusu dört ölçekte, farklı yönlere kayarak okunur (uzakta kendiliğinden yumuşar)
         vec2 w1=(texture2D(tW,pA*.0173+uTime*vec2(.0105,.0066)).rg*wa+texture2D(tW,pB*.0173+uTime*vec2(.0105,.0066)).rg*(1.-wa))*2.-1.,w2=texture2D(tW,wp.yx*.047-uTime*vec2(.0125,.019)).rg*2.-1.,
           w3=texture2D(tW,wp*.131+uTime*vec2(.031,-.024)).rg*2.-1.,w4=texture2D(tW,wp.yx*.41-uTime*vec2(.05,.041)).rg*2.-1.;
-        float gp=1.+uWind*(vnd(wp*.018).x*1.7-.55); // rüzgârda suyun üstünden geçen sağanak lekeleri
+        float gp=1.+uWind*(vn1(wp*.018)*1.7-.55); // rüzgârda suyun üstünden geçen sağanak lekeleri
         vec2 dg=(w1*.34+w2*.3+w3*.26*(1.-smoothstep(150.,520.,cd))+w4*.2*(1.-smoothstep(25.,120.,cd)))*(.62+.5*uWind)*gp*(.45+.55*smoothstep(0.,.3,dep));
+        dg*=1.+fo.g*1.1;
         float rsp=0.;if(uRain>.02&&cd<150.){float rf=(1.-smoothstep(50.,150.,cd))*uRain;vec3 a1=rip(vP*.62,uTime*1.25),a2=rip(vP*1.05+13.7,uTime*1.55);dg+=(a1.xy*.32+a2.xy*.26)*rf;rsp=(a1.z+a2.z*.7)*rf*.55;}
         vec3 n=normalize(vec3(-(g.x+dg.x),ny,-(g.y+dg.y)));
         float far=smoothstep(120.,900.,cd);vec3 nf=normalize(mix(n,vec3(0.,1.,0.),far*.85)); // uzakta yüzey düzleşir: yansıma çizgi çizgi olmaz
         float ndv=max(dot(nf,v),0.),fr=.03+.97*pow(1.-ndv,4.5);
         // suyun kendi rengi: derinde koyu, sığda açık, kıyıda kum
-        vec3 body=mix(uShal,uDeep,smoothstep(0.,.55,dep));body=mix(vec3(dot(body,vec3(.3,.5,.2))),body,.86)*.6;body*=.9+.2*vnd(vP*.0045+vec2(uTime*.012,0.)).x; // gerçek deniz koyudur; rengi çoğunlukla gökyüzünün yansımasından gelir
-        body=mix(mix(vec3(.74,.7,.52)*uLum,uShal,.45),body,smoothstep(0.,.07,dep));
+        vec3 body=mix(uShal,uDeep,smoothstep(0.,.55,dep));body=mix(vec3(dot(body,vec3(.3,.5,.2))),body,.86)*.6;body*=.9+.2*vn1(vP*.0045+vec2(uTime*.012,0.)); // gerçek deniz koyudur; rengi çoğunlukla gökyüzünün yansımasından gelir
+        body=mix(mix(vec3(.3,.29,.2)*uLum,uShal,.55),body,smoothstep(0.,.05,dep));
         vec2 sf=normalize(uSun.xz+vec2(1e-4));float sss=pow(max(dot(v.xz,-sf),0.),3.)*clamp(vW.y/max(uAmp,.6)*.7+.25,0.,1.)*smoothstep(0.,.2,uSun.y);
         body+=vec3(.03,.2,.17)*sss*uLum*.26; // güneşe karşı dalga sırtından geçen ışık
         body=mix(body,uShal*.8,clamp(vCrest*.8+vW.y*.09,0.,.42)*(.2+.36*uSunK)*smoothstep(.1,.4,dep)); // dalga tepeleri ışık geçirir
+        body=mix(body,vec3(.085,.2,.2)*uLum,clamp(fo.g*.75+fo.r*.2,0.,.8)); // kabarcıklı su açık yeşile döner
         // yansıma: ayna dokusu (yoksa gökyüzü rengi)
-        vec3 r=reflect(-v,nf);r.y=abs(r.y);vec3 refl=skyc(r);
+        vec3 r=reflect(-v,nf);r.y=abs(r.y);vec3 refl=uMirOn<1.?skyc(r):vec3(0.);
         // dalgacıklar yansımayı bakış yönünde (ekranda yukarı aşağı) uzatır
         if(uMirOn>0.){vec2 vh=normalize(v.xz+1e-4);float ma=(.004+2.6/(cd+14.))*(1.-far*.7);vec2 muv=vMC.xy/vMC.w+vec2((n.x*vh.y-n.z*vh.x)*.55,-(n.x*vh.x+n.z*vh.y)*1.7)*ma;refl=mix(refl,texture2D(uMir,clamp(muv,.002,.998)).rgb,uMirOn);}
-        vec3 c=mix(body,refl,fr);
+        vec3 c=mix(body,refl,fr*(1.-.45*clamp(fo.g+fo.r*.5,0.,1.)));
         // güneş (gece: ay) parıltısı
         vec3 n2=normalize(vec3(-(g.x+dg.x*1.9),ny,-(g.y+dg.y*1.9)));float sp=max(dot(reflect(-v,n2),uSun),0.);
         c+=uSunC*(pow(sp,mix(900.,130.,smoothstep(40.,1300.,cd)))*uSunG+pow(sp,26.)*.16)*uSunK*smoothstep(-.03,.1,uSun.y); // güneş yolu: gerçek parlaklığında, film eğrisi ve parlama yumuşatır
@@ -121,7 +131,7 @@ function buildWater(){
         float shd=0.;for(int i=0;i<6;i++){vec4 s=uShad[i];if(s.z>0.){vec2 q=vP-s.xy,l=vec2(q.x*uShadR[i].x+q.y*uShadR[i].y,-q.x*uShadR[i].y+q.y*uShadR[i].x)/s.zw;shd=max(shd,1.-smoothstep(.5,1.25,length(l)));}}
         c*=1.-shd*uShK;
         // köpük: kıyıya vuran şeritler + rüzgârda dalga başlıkları
-        float nz=vnd(vP*.21+vec2(uTime*.05,0.)).x,ft=smoothstep(.28,.72,vnd(wp*1.3+uTime*.22).x*.6+vnd(wp*3.3-uTime*.3).x*.4);
+        float nz=vn1(vP*.21+vec2(uTime*.05,0.)),ft=smoothstep(.28,.72,vn1(wp*1.3+uTime*.22)*.6+vn1(wp*3.3-uTime*.3)*.4);
         float band=sin(dep*64.-uTime*1.15+nz*5.5);
         float shore=(1.-smoothstep(0.,.03,dep))*(.5+.5*smoothstep(-.3,.5,band))+(1.-smoothstep(.02,.1,dep))*smoothstep(.5,.97,band)*.5*ft;
         float wc=smoothstep(mix(.4,.27,uWind),mix(.62,.5,uWind),vCrest)*(1.-smoothstep(220.,760.,cd));if(wc>.01)wc*=cd<140.?mix(ft,.25+.75*lace(wp*.95+uTime*.1),1.-smoothstep(40.,140.,cd)):ft;
@@ -131,10 +141,13 @@ function buildWater(){
         vec2 wq=vec2(dot(wp,wpp),dot(wp,uWindD));float wl=0.;if(uWind*sfd>.01){wl=streak(wq*vec2(1.2,1.5));if(wl>.01)wl*=(.25+.75*lace(wq*vec2(1.1,.42)))*uWind*sfd*.42;}
         // şamandıraların akıntı aşağısında bıraktığı iz
         float ow=0.;for(int i=0;i<4;i++){vec3 o=uObs[i];if(o.z>0.){vec2 q=vP-o.xy;float t=dot(q,uFlowD),s=dot(q,fpp);if(t>0.&&t<40.){float w2=o.z+t*.17;ow=max(ow,(1.-smoothstep(w2*.4,w2,abs(s)))*(1.-t/40.)*(.3+.7*ft));}}}
-        c=mix(c,vec3(.94,.96,.96)*uLum,clamp(shore*(.55+.45*ft)+wc+fl+wl+(shf>.01?shf*(.1+.9*lace(vP*.85)):0.)+rsp+ow*uFlowK*fm*.75,0.,1.)*.85);
+        c=mix(c,vec3(.94,.96,.96)*uLum,clamp(shore*(.12+.75*smoothstep(.38,.72,texture2D(tNz,vP*.21+uTime*.004).b*.6+texture2D(tNz,vP*.63).g*.45))+wc+fl+wl+(shf>.01?shf*(.1+.9*lace(vP*.85)):0.)+rsp+ow*uFlowK*fm*.75,0.,1.)*.85);
+        // tekne ve gemi köpüğü: taze yerde yoğun, eskidikçe delik deşik dantel
+        if(fo.r>.004){vec2 fp=vP+n.xz*.6;float n1=texture2D(tNz,fp*.055).g,n2=texture2D(tNz,fp*.17+.3).b,n3=texture2D(tNz,fp*.52+uTime*.004).g,n4=texture2D(tNz,fp*1.7).a,ce=1.-abs(texture2D(tNz,fp*.031).r*2.-1.),n5=texture2D(tNz,fp*.9+.6).b,pt=n1*.17+n2*.27+n3*.27+n5*.2+n4*.13+ce*.08,cv=smoothstep(1.03-fo.r*.8,1.03-fo.r*.8+.26,pt);cv*=1.-.42*smoothstep(.42,.72,n5)*(1.-.6*fo.g);
+          vec3 ft3=uFoamT.w>.5?.6+.4*cos(6.2832*(fract((vP.x+vP.y)*.012)+vec3(0.,.33,.67))):uFoamT.rgb;float fd=clamp(dot(n,uSun)*.6+.5,.35,1.);c=mix(c,ft3*(vec3(.6,.66,.7)*uLum+uSunC*uSunK*fd*.5*clamp(uLum,.2,1.))*(.6+.55*n3),cv*.9);}
         // iskele ve tur halkaları: suyun üstüne çizilir
         for(int i=0;i<6;i++){vec4 R=uRing[i];if(R.w>0.){vec2 q=vP-R.xy;float l=length(q),d=abs(l-R.z),wd=max(.32,cd*.0034),a=1.-smoothstep(wd,wd*1.7,d),N=uRingC[i].w;
-          if(N<-900.){c=mix(c,uRingC[i].rgb,R.w*pow(1.-smoothstep(R.z*.25,R.z,l),1.5));} // teknenin altındaki ışıltı
+          if(N<-900.){float lk=R.w*pow(1.-smoothstep(R.z*.08,R.z,l),2.);c+=uRingC[i].rgb*lk*(.1+.3*ft*ft+.25*max(dg.x+dg.y,0.));} // teknenin altındaki ışıltı
           else{float dash=N!=0.?step(.5,fract(atan(q.y,q.x)*abs(N)/6.2832)):1.;c=mix(c,uRingC[i].rgb,a*dash*R.w);if(N<0.)c=mix(c,uRingC[i].rgb,.15*R.w*(1.-smoothstep(R.z+3.,R.z+4.5,l)));}}}
         {float fa=max(cameraPosition.y,0.)/46.,fh=fa<.02?1.:(1.-exp(-fa))/fa,fr2=uFogD*cd*mix(1.,min(1.,fh*1.25),smoothstep(.0014,.0034,uFogD));c=mix(c,uFog,1.-exp(-fr2*fr2));}
         gl_FragColor=vec4(c,1.);
@@ -159,11 +172,11 @@ function flowStep(dt){const U=WMAT.uniforms,c=curAt(1000,1000);let fx=c[0],fz=c[
   // suda sürüklenen köpük parçaları
   const B=FLOW.bits;if(!B)return;for(let i=0;i<B.N;i++){const p=B.p[i],k=inBos(p.x,p.z);p.x+=FLOW.dx*FLOW.sp*k*dt+WX.wx*.35*dt;p.z+=FLOW.dz*FLOW.sp*k*dt+WX.wy*.35*dt;
     let rx=p.x-cam3.x,rz=p.z-cam3.z;if(rx>150)p.x-=300;else if(rx<-150)p.x+=300;if(rz>150)p.z-=300;else if(rz<-150)p.z+=300;
-    const wet=depAt(p.x,p.z)>.06;B.pos[i*3]=p.x;B.pos[i*3+1]=wave(p.x,p.z,time)+.12;B.pos[i*3+2]=p.z;B.al[i]=wet?.75:0}
+    const wet=depAt(p.x,p.z)>.06;B.pos[i*3]=p.x;B.pos[i*3+1]=wave(p.x,p.z,time)+.12;B.pos[i*3+2]=p.z;B.al[i]=wet?.3:0}
   B.g.attributes.position.needsUpdate=B.g.attributes.a.needsUpdate=true}
 function buildFlowBits(){const N=TOUCH?70:110,pos=new Float32Array(N*3),al=new Float32Array(N),sz=new Float32Array(N),g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('a',new THREE.BufferAttribute(al,1));g.setAttribute('s',new THREE.BufferAttribute(sz,1));
-  const p=Array.from({length:N},(_,i)=>{sz[i]=.5+Math.random()*.8;return{x:boat.x+(Math.random()-.5)*300,z:boat.y+(Math.random()-.5)*300}});
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('a',new THREE.BufferAttribute(al,1));g.setAttribute('s',new THREE.BufferAttribute(sz,1));g.setAttribute('q',new THREE.BufferAttribute(new Float32Array(N).map(()=>Math.random()),1));
+  const p=Array.from({length:N},(_,i)=>{sz[i]=.16+Math.random()*.2;return{x:boat.x+(Math.random()-.5)*300,z:boat.y+(Math.random()-.5)*300}});
   const m=new THREE.Points(g,SPRAY.mat);m.frustumCulled=false;m.layers.set(1);scene.add(m);FLOW.bits={N,pos,al,g,p}}
 function waterEnd(){const U=WMAT.uniforms;for(let i=WSH.n;i<6;i++)U.uShad.value[i].z=0;for(let i=WRG.n;i<6;i++)U.uRing.value[i].w=0;U.uShK.value=.42*clamp(SUN.y*3,.25,1)*clamp(U.uLum.value*1.2,.3,1)}
 
@@ -176,11 +189,11 @@ function mirrorPass(dt){const U=WMAT.uniforms,want=MIR.on&&camera.position.y>1.5
   mirrorSize();camera.updateMatrixWorld();const C=MIR.cam,cp=_m.cp.setFromMatrixPosition(camera.matrixWorld);
   _m.rot.extractRotation(camera.matrixWorld);_m.look.set(0,0,-1).applyMatrix4(_m.rot).add(cp);
   C.position.set(cp.x,-cp.y,cp.z);C.up.set(0,1,0).applyMatrix4(_m.rot).reflect(_m.n);C.lookAt(_m.look.x,-_m.look.y,_m.look.z);
-  C.far=camera.far;C.updateMatrixWorld();C.projectionMatrix.copy(camera.projectionMatrix);
+  C.far=camera.far;C.updateMatrixWorld();C.projectionMatrix.copy(camera.projectionMatrix);C.projectionMatrix.elements[8]*=-1; // ayna görüntüsü sağ-sol ters: ekran yana kaydırılmışsa kayma da ters çevrilir (yoksa kenarda yansıma çizgi çizgi olur)
   MIR.tm.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);MIR.tm.multiply(C.projectionMatrix);MIR.tm.multiply(C.matrixWorldInverse);
   // yakın kesme düzlemini su yüzeyine yatır: suyun altındaki hiçbir şey yansımaya girmez
   _m.pl.set(_m.n,-.06).applyMatrix4(C.matrixWorldInverse);const c4=_m.c4.set(_m.pl.normal.x,_m.pl.normal.y,_m.pl.normal.z,_m.pl.constant),P=C.projectionMatrix,q=_m.q;
   q.x=(Math.sign(c4.x)+P.elements[8])/P.elements[0];q.y=(Math.sign(c4.y)+P.elements[9])/P.elements[5];q.z=-1;q.w=(1+P.elements[10])/P.elements[14];
   c4.multiplyScalar(2/c4.dot(q));P.elements[2]=c4.x;P.elements[6]=c4.y;P.elements[10]=c4.z+1-.003;P.elements[14]=c4.w;
   const rt0=renderer.getRenderTarget(),sau=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
-  renderer.setRenderTarget(MIR.rt);renderer.render(scene,C);renderer.setRenderTarget(rt0);renderer.shadowMap.autoUpdate=sau}
+  ENVU.uMirP.value=1;renderer.setRenderTarget(MIR.rt);renderer.render(scene,C);renderer.setRenderTarget(rt0);ENVU.uMirP.value=0;renderer.shadowMap.autoUpdate=sau}

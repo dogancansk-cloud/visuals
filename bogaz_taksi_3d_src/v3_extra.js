@@ -71,7 +71,7 @@ function followGulls(dt,day){const want=moored<0&&!rp&&!PH.on&&Math.abs(boat.v)>
     // tekneye göre konum: dönüşlerde biraz geriden gelir, tekne yavaşlayınca yükselip yana açılır
     const da=((boat.a-g.h+Math.PI)%TAU+TAU)%TAU-Math.PI;g.h+=da*(1-Math.exp(-dt*(1.7-i*.25)));const ca=Math.cos(g.h),sa=Math.sin(g.h),out=1-k;
     const bk=6.5+i*3+Math.sin(time*.4+g.ph)*1.5,sw=Math.sin(time*.55+g.ph),sd=(sw*(3+i*1.2)+(i%2?2.2:-2.2))*(1+out*3),x=boat.x-ca*bk-sa*sd,z=boat.y-sa*bk+ca*sd,y=6.4+i*1.2+Math.sin(time*1.1+g.ph)*1+out*24;
-    gullPut(x,y+2.2,z,-(g.h+Math.cos(time*.55+g.ph)*.22),sw*.25,(.62+i*.04)*clamp(k*2.5,0,1),g.ph,.35)})}
+    const cn=CAMD===3?1:0;gullPut(x+(cn?ca*(9+i*3):0)-sa*(cn?(i%2?5:-5):0),y+(cn?3.6:2.2),z+(cn?sa*(9+i*3):0)+ca*(cn?(i%2?5:-5):0),-(g.h+Math.cos(time*.55+g.ph)*.22),sw*.25,(.62+i*.04)*clamp(k*2.5,0,1),g.ph,.35)})}
 
 /* fotoğraf modu: oyun durur, arayüz gizlenir, kamera teknenin çevresinde serbestçe döner; kare kaydedilir ya da paylaşılır */
 const PH={on:false,yaw:0,pit:.3,dist:40,el:null,ptr:new Map(),pd:0};

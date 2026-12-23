@@ -6,16 +6,16 @@ const OVER={rain:.86,storm:1,snow:.9,fog:.3,wind:.28};
 
 /* ---------- gökyüzü: iki kat bulut, güneş/ay diski, yıldızlar, gökkuşağı, şimşek parlaması ---------- */
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{uHor:{value:new THREE.Color(COL.hor)},uTop:{value:new THREE.Color(COL.top)},uSun:{value:new THREE.Color(COL.sun)},uDir:{value:SUN},uFogC:{value:new THREE.Color(COL.fog)},uFogMix:{value:0},uSunK:{value:1},uNight:{value:0},uT:{value:0},uCov:{value:0},uDark:{value:0},uFlash:{value:0},uFlD:{value:new THREE.Vector2(0,1)},uRbw:{value:0},uMoon:{value:new THREE.Vector3(.45,.6,.4).normalize()},uCL:{value:new THREE.Color('#fff')},uCD:{value:new THREE.Color('#99a')},uSunH:{value:40},tA:SKY.U.tA,tB:SKY.U.tB,uSkyK:SKY.U.uSkyK},
+  uniforms:{uHor:{value:new THREE.Color(COL.hor)},uTop:{value:new THREE.Color(COL.top)},uSun:{value:new THREE.Color(COL.sun)},uDir:{value:SUN},uFogC:{value:new THREE.Color(COL.fog)},uFogMix:{value:0},uSunK:{value:1},uNight:{value:0},uT:{value:0},uCov:{value:0},uDark:{value:0},uFlash:{value:0},uFlD:{value:new THREE.Vector2(0,1)},uRbw:{value:0},uMoon:{value:new THREE.Vector3(.45,.6,.4).normalize()},uCL:{value:new THREE.Color('#fff')},uCD:{value:new THREE.Color('#99a')},uSunH:{value:40},uMirP:ENVU.uMirP,tA:SKY.U.tA,tB:SKY.U.tB,uSkyK:SKY.U.uSkyK},
   vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`uniform vec3 uHor,uTop,uSun,uDir,uFogC,uMoon,uCL,uCD;uniform vec2 uFlD;uniform float uFogMix,uSunK,uNight,uT,uCov,uDark,uFlash,uRbw,uSunH,uSkyK;uniform sampler2D tA,tB;varying vec3 vD;
+  fragmentShader:`uniform vec3 uHor,uTop,uSun,uDir,uFogC,uMoon,uCL,uCD;uniform vec2 uFlD;uniform float uFogMix,uSunK,uNight,uT,uCov,uDark,uFlash,uRbw,uSunH,uSkyK,uMirP;uniform sampler2D tA,tB;varying vec3 vD;
     ${SKYMAP}
     float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(ch(i),ch(i+vec2(1,0)),f.x),mix(ch(i+vec2(0,1)),ch(i+vec2(1,1)),f.x),f.y);}
     float cf(vec2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=cn(p)*w;p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;w*=.5;}return a;}
     void main(){vec3 d=normalize(vD);float h=d.y;vec3 c=mix(uHor,uTop,pow(clamp(h*1.06+.02,0.,1.),.5));c*=1.-.2*smoothstep(.35,1.,h); // ufukta açık, tepeye doğru hızla koyulaşır
       float s=max(dot(d,uDir),0.);c=mix(c,uSun,pow(s,6.)*.42*uSunK);c=mix(c,uSun,pow(s,2.)*(1.-smoothstep(0.,.25,abs(h)))*.3*uSunK);
-      c+=uSun*(smoothstep(.99955,.99985,s)*uSunH+pow(s,1400.)*2.2+pow(s,240.)*.7+pow(s,40.)*.2)*uSunK*(1.-uNight); // güneş diski gerçek parlaklığında; film eğrisi ve parlama gerisini yapar
+      c+=uSun*((smoothstep(.99955,.99985,s)*uSunH+pow(s,1400.)*2.2)*(1.-uMirP)+pow(s,240.)*.7+pow(s,40.)*.2)*uSunK*(1.-uNight); // güneş diski gerçek parlaklığında; film eğrisi ve parlama gerisini yapar
       if(uNight>0.){vec2 g=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*130.;vec2 id=floor(g);float hs=ch(id),tw=.7+.3*sin(uT*60.*(.5+hs)+hs*40.);
         c+=vec3(.85,.92,1.)*step(.968,hs)*smoothstep(.26,.0,length(fract(g)-.5))*smoothstep(.02,.3,d.y)*uNight*(.35+ch(id+3.)*.75)*tw;
         float mw=cf(vec2(d.x*2.2+d.y*1.3,d.z*2.2-d.y))*smoothstep(.5,.0,abs(d.x*.6+d.z*.5-d.y*.35));c+=vec3(.13,.15,.22)*mw*uNight*.35;
@@ -23,7 +23,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMa
         if(mf>0.){float disk=1.-smoothstep(.94,1.02,ml),ph=smoothstep(-.35,.5,mp.x*.8+sqrt(max(0.,1.-ml*ml))*.75);c+=vec3(1.,.97,.88)*disk*ph*(.78+.3*cn(mp*2.4+4.))*uNight*1.15;c+=vec3(.55,.62,.8)*(pow(max(mf,0.),420.)*.35+pow(max(mf,0.),30.)*.1)*uNight;}}
       // yüksek ince bulutlar (resim) + hacimli bulutlar (panorama: v3_sky.js)
       if(h>.008&&uCov<.95){vec2 q=d.xz/(h+.12);float ci=cf(q*vec2(.55,1.7)+vec2(uT*.0022,3.));c=mix(c,uCL,smoothstep(.52,.86,ci)*.2*smoothstep(.05,.3,h)*(1.-uCov));}
-      vec2 su=skyUv(d);vec4 cl=mix(texture2D(tA,su),texture2D(tB,su),uSkyK);c=c*cl.a+cl.rgb;
+      vec2 su=skyUv(d);const vec2 e1=vec2(.55/${SKY.q>=2?2048:SKY.q===1?1536:1024}.,.55/${SKY.q>=2?640:SKY.q===1?512:384}.),e2=vec2(e1.x,-e1.y);vec4 cl=mix(texture2D(tA,su),(texture2D(tB,su+e1)+texture2D(tB,su-e1)+texture2D(tB,su+e2)+texture2D(tB,su-e2))*.25,uSkyK);c=c*cl.a+cl.rgb;
       if(uRbw>.001){vec3 rd=normalize(vec3(-uDir.x,-.22,-uDir.z));float an=acos(clamp(dot(d,rd),-1.,1.)),t=(an-.69)/.055;
         if(t>0.&&t<1.){vec3 rc=clamp(vec3(1.5-abs(t-1.)*3.,1.4-abs(t-.55)*3.6,1.5-abs(t-.12)*3.6),0.,1.);c+=rc*sin(t*3.1416)*uRbw*.3*smoothstep(0.,.08,h);}
         c+=vec3(.05)*uRbw*smoothstep(.69,.5,an)*smoothstep(0.,.1,h);}
@@ -31,19 +31,19 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMa
       c=mix(c,uFogC,uFogMix*(1.-.62*smoothstep(.05,.7,h)));gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`}));
-sky.renderOrder=-1;scene.add(sky);
+sky.renderOrder=9;scene.add(sky); // en son çizilir: binaların arkasında kalan gökyüzü hiç hesaplanmaz
 
 /* günün saatleri: 0 gündüz, .5 gün batımı, .73 mavi saat, 1 gece */
-const PAL=[{at:0,fog:'#c6dbe8',hor:'#cbe3f1',top:'#2f78c8',sun:'#fff4d6',deep:'#0f5273',shal:'#2f9cab',li:'#fff0d2',lk:3.5,hk:1.15,ak:.36,lum:1,cl:'#ffffff',cd:'#a9b9ca'},
-  {at:.5,fog:'#dcae8c',hor:'#f7b67c',top:'#4668a4',sun:'#ffbf7a',deep:'#15465e',shal:'#33909a',li:'#ffb873',lk:3.1,hk:1.1,ak:.36,lum:.92,cl:'#ffd9b0',cd:'#8d7f96'},
-  {at:.73,fog:'#4d5a85',hor:'#9184a8',top:'#25397a',sun:'#ff9b72',deep:'#0d2f45',shal:'#1f5f73',li:'#a69ad0',lk:.9,hk:.95,ak:.42,lum:.58,cl:'#a98f9f',cd:'#4a5074'},
-  {at:1,fog:'#121c2a',hor:'#1b2b42',top:'#050a16',sun:'#cfdcf2',deep:'#061925',shal:'#0f3245',li:'#8fa8d6',lk:.62,hk:.42,ak:.24,lum:.32,cl:'#33405a',cd:'#141c2c'}]
+const PAL=[{at:0,fog:'#c6dbe8',hor:'#cbe3f1',top:'#2f78c8',sun:'#fff4d6',deep:'#0f4a66',shal:'#2c6e74',li:'#fff0d2',lk:3.5,hk:1.15,ak:.36,lum:1,cl:'#ffffff',cd:'#a9b9ca'},
+  {at:.5,fog:'#dcae8c',hor:'#f7b67c',top:'#4668a4',sun:'#ffbf7a',deep:'#143f54',shal:'#2d6468',li:'#ffb873',lk:3.1,hk:1.1,ak:.36,lum:.92,cl:'#ffd9b0',cd:'#8d7f96'},
+  {at:.73,fog:'#4c5c7c',hor:'#8b90a6',top:'#24406f',sun:'#ff9b72',deep:'#0d2b3e',shal:'#1c4654',li:'#a69ad0',lk:.9,hk:.95,ak:.42,lum:.58,cl:'#a3959c',cd:'#48546c'},
+  {at:1,fog:'#121c2a',hor:'#1b2b42',top:'#050a16',sun:'#cfdcf2',deep:'#061722',shal:'#0d2834',li:'#8fa8d6',lk:.62,hk:.42,ak:.24,lum:.32,cl:'#33405a',cd:'#141c2c'}]
   .map(q=>{for(const k of['fog','hor','top','sun','deep','shal','li','cl','cd'])q[k]=new THREE.Color(q[k]);return q});
 // havanın rengi (gündüz ışığında); gece ve gün batımında o saatin parlaklığıyla çarpılır
 const WPAL={rain:{fog:'#9dabb6',hor:'#a8b5bf',top:'#6d7d8b',cl:'#b4bfc8',cd:'#6f7e8b',deep:'#1c4656',shal:'#3f7f88'},storm:{fog:'#5d6a76',hor:'#6c7a86',top:'#2f3a45',cl:'#7d8994',cd:'#333d48',deep:'#12313e',shal:'#2b5f68'},
   snow:{fog:'#cfd8e0',hor:'#d3dce4',top:'#98a7b5',cl:'#dfe6ec',cd:'#a3b0bd',deep:'#23495a',shal:'#508a94'},fog:{fog:'#d2dadd',hor:'#d5dcdf',top:'#a9bccb',cl:'#eef2f3',cd:'#c2ccd2',deep:'#2a5b6b',shal:'#5a9aa2'}};
 for(const k in WPAL)for(const c in WPAL[k])WPAL[k][c]=new THREE.Color(WPAL[k][c]);
-const DIRS={day:new THREE.Vector3(-.35,.8,.45).normalize(),set:new THREE.Vector3(-.82,.17,.5).normalize(),sink:new THREE.Vector3(-.85,-.14,.5).normalize(),moon:new THREE.Vector3(.45,.6,.4).normalize(),
+const DIRS={day:new THREE.Vector3(-.62,.56,.5).normalize(),set:new THREE.Vector3(-.82,.17,.5).normalize(),sink:new THREE.Vector3(-.85,-.14,.5).normalize(),moon:new THREE.Vector3(.45,.6,.4).normalize(),
   setE:new THREE.Vector3(.82,.2,.5).normalize(),sinkE:new THREE.Vector3(.85,-.14,.5).normalize()};
 let HEMI=null,AMBL=null;const _wc=new THREE.Color(),_wb=new THREE.Color();
 function atmos(dt){if(!HEMI){HEMI=scene.children.find(o=>o.isHemisphereLight);AMBL=scene.children.find(o=>o.isAmbientLight)}

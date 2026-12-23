@@ -212,9 +212,7 @@ function BKit(d,B,id,L,W,P,hull,g,anim,HO){
   k.coil=(u,z,yf=yd)=>{for(const r of[.19,.12])K.add(new THREE.TorusGeometry(r,.04,5,14),rope,hl*u,yf(u)+.05+(r<.15?.06:0),z,Math.PI/2)};
   k.buoy=(x,y,z,ry=0)=>{K.add(new THREE.TorusGeometry(.24,.075,7,18),std('#f25c1e',.6),x,y,z,0,ry,0);for(let q=0;q<4;q++){const gq=new THREE.TorusGeometry(.24,.079,5,4,.42);gq.rotateZ(q*Math.PI/2+.58);K.add(gq,std('#f7f7f2',.6),x,y,z,0,ry,0)}};
   // oturan/ayakta kişi (kaptan)
-  k.person=(x,y,z,o={})=>{const sk=o.skin||'#e8c4a0';K.add(new THREE.CapsuleGeometry(.29,o.sit?.36:.55,3,8),lamb(o.col||'#1c2f4a'),x,y+(o.sit?.42:.58),z);K.add(new THREE.SphereGeometry(.25,10,8),lamb(sk),x,y+(o.sit?1.12:1.36),z);
-    if(o.fez)K.add(new THREE.CylinderGeometry(.2,.24,.26,12),lamb('#b3261e'),x,y+(o.sit?1.4:1.64),z);
-    else if(o.hat!==false){const hy=y+(o.sit?1.33:1.57);K.add(new THREE.CylinderGeometry(.27,.25,.13,12),lamb(o.hatC||'#ffffff'),x,hy,z);K.add(new THREE.CylinderGeometry(.3,.3,.03,12,1,false,-.9,1.8),lamb('#16263a'),x+.06,hy-.07,z,0,Math.PI/2,0)}};
+  k.person=(x,y,z,o={})=>{const g=figGeo({sit:o.sit,helm:!o.sit,col:o.col||'#1c2f4a',skin:o.skin,fez:o.fez,hat:o.fez||o.hat===false?0:1,hatC:o.hatC}),m=new THREE.Mesh(g,FIGMAT);m.position.set(x,y+(o.sit?.02:.02),z);m.scale.setScalar(1.04);hull.add(m)};
   // dümen konsolu + dümen simidi
   k.helm=(cx,y0,yT,hw,hz,col)=>{K.add(rbox(.62,.16,hw*1.7,.1),std('#22303c',.5),cx,yT-.2,0);K.add(new THREE.BoxGeometry(.5,Math.max(.05,yT-.2-y0),hw*1.6),std(col,.5),cx+.02,(yT-.2+y0)/2,0);k.wheel(cx-.36,yT+.02,hz,cx-.1,yT-.08)};
   k.wheel=(x,y,z,xc,yc2,r=.2)=>{K.add(new THREE.TorusGeometry(r,.03,6,16),std('#7a4a21',.4),x,y,z,0,Math.PI/2,0);K.add(rodGeo([xc,yc2,z],[x,y,z],.025),ch)};

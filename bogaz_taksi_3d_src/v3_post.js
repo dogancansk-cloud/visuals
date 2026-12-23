@@ -3,7 +3,7 @@
    Sonra tek bir son geçişte: parlak yerlerin çevreye taşan ışığı (bloom), güneşe bakınca mercek parlaması, film eğrisi (parlaklar yumuşakça doyar),
    renk dengesi, köşe kararması, ince gren ve hızda kenar bulanıklığı eklenir. Ekrandaki 2B arayüz ayrı tuvalde; bundan etkilenmez.
    POST.q: 2 bilgisayar · 1 telefon · 0 pil tasarrufu / zorlanan cihaz (bloom kısa, bulanıklık yok). HDR doku desteklenmezse 8 bit dokuyla aynı yol izlenir. */
-const POST={hdr:false,rt:null,lv:[],w:0,h:0,ms:-1,q:-1,exp:1,bloom:.07,thr:1.05,blur:0,blurT:0,glare:0,sun:new THREE.Vector3(),sunC:new THREE.Color('#fff'),vig:.2,grain:.018,sat:1.05,con:1.03,warm:0,
+const POST={hdr:false,rt:null,lv:[],w:0,h:0,ms:-1,q:-1,exp:1,bloom:.07,thr:1.05,blur:0,blurT:0,glare:0,sun:new THREE.Vector3(),sunC:new THREE.Color('#fff'),vig:.2,grain:.009,sat:1.05,con:1.03,warm:0,
   cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scn:new THREE.Scene(),quad:null,M:{}};
 {POST.hdr=!!(renderer.extensions.get('EXT_color_buffer_float')||renderer.extensions.get('EXT_color_buffer_half_float'));
   const V='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',mk=(u,f,o)=>new THREE.ShaderMaterial(Object.assign({uniforms:u,vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false,fog:false,toneMapped:false},o||{}));
@@ -23,8 +23,8 @@ const POST={hdr:false,rt:null,lv:[],w:0,h:0,ms:-1,q:-1,exp:1,bloom:.07,thr:1.05,
     vec3 film(vec3 x){const float P=1.,a=1.,m=.22,l=.4,c=1.25;float l0=((P-m)*l)/a,S0=m+l0,S1=m+a*l0,C2=(a*P)/(P-S1);
       vec3 w0=1.-smoothstep(0.,m,x),w2=step(S0,x),w1=1.-w0-w2,T=m*pow(max(x,0.)/m,vec3(c)),L=m+a*(x-m),S=P-(P-S1)*exp(-C2*(x-S0)/P);return T*w0+L*w1+S*w2;}
     void main(){vec2 uv=vUv;vec3 c=texture2D(tS,uv).rgb;
-      if(uBlur>.0005){vec2 d=(uv-vec2(.5,.46));float e=dot(d,d);d*=uBlur*smoothstep(.02,.3,e);float n=h12(gl_FragCoord.xy)-.5;
-        c=(c+texture2D(tS,uv-d*(.3+n*.2)).rgb+texture2D(tS,uv-d*(.62+n*.2)).rgb+texture2D(tS,uv-d*(.95+n*.2)).rgb)*.25;}
+      if(uBlur>.0005){vec2 d=(uv-vec2(.5,.46));float e=dot(d,d);d*=uBlur*smoothstep(.05,.34,e);float n=h12(gl_FragCoord.xy)-.5;
+        c=(c+texture2D(tS,uv-d*(.3+n*.11)).rgb+texture2D(tS,uv-d*(.62+n*.11)).rgb+texture2D(tS,uv-d*(.95+n*.11)).rgb)*.25;}
       c+=texture2D(tB,uv).rgb*uBloom;
       // güneşe bakınca: yumuşak hale + ince ışınlar + karşı köşede soluk yansımalar. Güneş bir şeyin arkasındaysa söner (uGl ekranın o noktasının parlaklığından)
       if(uGl>.002){vec2 q=(uv-uSunP.xy)*vec2(uAsp,1.);float r=length(q),an=atan(q.y,q.x);

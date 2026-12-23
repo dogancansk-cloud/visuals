@@ -1,22 +1,22 @@
 /* ================= İskelede binen/inen yolcular + yılbaşı süsleri (2B'deki ile aynı zamanlama ve yerler) ================= */
 const PPL={N:56,body:null,head:null,box:null,m:new THREE.Matrix4(),q:new THREE.Quaternion(),v:new THREE.Vector3(),s:new THREE.Vector3(),c:new THREE.Color()};
 function buildPeople(){const N=PPL.N;
-  PPL.body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.42,.85,3,8),new THREE.MeshLambertMaterial({color:'#ffffff'}),N);
+  {const g=figGeo({walk:1});g.scale(1.38,1.38,1.38);g.translate(0,-.87,0);PPL.body=new THREE.InstancedMesh(g,TINTMAT,N)}
   PPL.head=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,8,6),new THREE.MeshLambertMaterial({color:'#f2c79b'}),N);
   PPL.box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.3,1.1,1.3),new THREE.MeshLambertMaterial({color:'#b7793a'}),N);
   for(const m of[PPL.body,PPL.head,PPL.box]){m.count=0;m.frustumCulled=false;m.castShadow=SHADOWS;scene.add(m)}
   for(let i=0;i<N;i++)PPL.body.setColorAt(i,PPL.c.set('#ffffff'))}
-function boardStep(){let nb=0,nc=0;const P=PPL,put=(mesh,n,x,y,z,s)=>{P.m.compose(P.v.set(x,y,z),P.q,P.s.set(s,s,s));mesh.setMatrixAt(n,P.m)};
+const PUP=new THREE.Vector3(0,1,0);function boardStep(){let nb=0,nc=0;const P=PPL,put=(mesh,n,x,y,z,s)=>{P.m.compose(P.v.set(x,y,z),P.q,P.s.set(s,s,s));mesh.setMatrixAt(n,P.m)};
   for(let i=BOARD.length-1;i>=0;i--){const q=BOARD[i];
     if(q.tx&&!q.off&&moored!==q.pi){if(!q.kt)q.kt=time;if(time-q.kt>.3){BOARD.splice(i,1);continue}} // tekne ayrıldıysa binemeyenler kaybolur
     if(q.seg&&time-q.t0>q.d){const L=Math.hypot(q.nx-q.x1,q.ny-q.y1);q.t0+=q.d;q.x0=q.x1;q.y0=q.y1;q.x1=q.nx;q.y1=q.ny;q.d=Math.max(.7,L/(q.v2||9));q.seg=0;q.mid=1}
     const tl=.25/q.d,u=(time-q.t0)/q.d;if(u>1+tl){BOARD.splice(i,1);continue}if(u<0)continue;
-    const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,z=q.y0+(q.y1-q.y0)*e,fi=.3/q.d,al=(u<fi&&!q.mid?u/fi:u>1?Math.max(0,1-(u-1)/tl):1)*(q.kt?Math.max(0,1-(time-q.kt)/.3):1),s=al*1.55,
+    const e=Math.min(1,u),x=q.x0+(q.x1-q.x0)*e,z=q.y0+(q.y1-q.y0)*e,fi=.3/q.d,al=(u<fi&&!q.mid?u/fi:u>1?Math.max(0,1-(u-1)/tl):1)*(q.kt?Math.max(0,1-(time-q.kt)/.3):1),s=al*1.2,
       hop=(q.off?q.seg:q.mid)?Math.sin(clamp(q.off?e:(e-.2)/.8,0,1)*Math.PI)*.7:0,y=1.75+Math.abs(Math.sin(time*8+i*1.3))*.16+hop; // iskelede yürür, tekneye (ya da vapura) adım atar
     if(q.c){if(nc<P.N)put(P.box,nc++,x,y+.6,z,s)}
-    else if(nb<P.N){put(P.body,nb,x,y+.87*s,z,s);put(P.head,nb,x,y+1.95*s,z,s);P.body.setColorAt(nb,P.c.set(q.col));nb++}}
-  P.body.count=P.head.count=nb;P.box.count=nc;
-  if(nb){P.body.instanceMatrix.needsUpdate=P.head.instanceMatrix.needsUpdate=true;P.body.instanceColor.needsUpdate=true}if(nc)P.box.instanceMatrix.needsUpdate=true}
+    else if(nb<P.N){P.q.setFromAxisAngle(PUP,-Math.atan2(q.y1-q.y0,q.x1-q.x0));put(P.body,nb,x,y+.87*s,z,s);P.q.identity();P.body.setColorAt(nb,P.c.set(q.col));nb++}}
+  P.body.count=nb;P.head.count=0;P.box.count=nc;
+  if(nb){P.body.instanceMatrix.needsUpdate=true;P.body.instanceColor.needsUpdate=true}if(nc)P.box.instanceMatrix.needsUpdate=true}
 
 /* ---------- Yılbaşı (15 Aralık – 6 Ocak; ayarlardan açılıp kapanır): kar, ışıklar, çam ağaçları, Noel Baba ---------- */
 const XM={on:null,built:false,snow:null,bulbs:[],mat:null,objs:[],santa:null,gifts:null,ships:new Map()};

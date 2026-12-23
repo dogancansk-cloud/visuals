@@ -27,9 +27,9 @@ function buildSky(){buildSkyNoise();const q=SKY.q,w=SKY.w=q>=2?2048:q===1?1536:1
   const o={type:POST.hdr?THREE.HalfFloatType:THREE.UnsignedByteType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.ClampToEdgeWrapping};
   for(let i=0;i<3;i++){const t=new THREE.WebGLRenderTarget(w,h,o);t.scissorTest=true;SKY.rts.push(t)}[SKY.prev,SKY.cur,SKY.work]=SKY.rts;
   SKY.mat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{STEPS:q>=2?44:q===1?30:20,LSTEPS:q>=2?5:4},
-    uniforms:{tN:{value:SKY.noise},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color()},uAmbT:{value:new THREE.Color()},uAmbB:{value:new THREE.Color()},uHaze:{value:new THREE.Color()},uCov:{value:.4},uDark:{value:0},uWind:{value:SKY.wind},uSeed:{value:0}},
+    uniforms:{tN:{value:SKY.noise},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color()},uAmbT:{value:new THREE.Color()},uAmbB:{value:new THREE.Color()},uHaze:{value:new THREE.Color()},uCov:{value:.4},uDark:{value:0},uWind:{value:SKY.wind},uSeed:{value:0},uKeep:{value:0},tPrev:{value:null}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform vec3 uSunD,uSunC,uAmbT,uAmbB,uHaze;uniform float uCov,uDark,uSeed;uniform vec2 uWind;varying vec2 vUv;
+    fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform vec3 uSunD,uSunC,uAmbT,uAmbB,uHaze;uniform float uCov,uDark,uSeed,uKeep;uniform sampler2D tPrev;uniform vec2 uWind;varying vec2 vUv;
       const float RE=60000.,H0=620.,H1=1650.;
       float shell(float dy,float H){return -RE*dy+sqrt(RE*RE*dy*dy+2.*RE*H+H*H);}
       float rm(float v,float a,float b){return clamp((v-a)/(b-a),0.,1.);}
@@ -56,13 +56,13 @@ function buildSky(){buildSkyNoise();const q=SKY.q,w=SKY.w=q>=2?2048:q===1?1536:1
             L+=T*a*S;tm+=T*a*t;tw+=T*a;T*=1.-a;if(T<.012){T=0.;break;}}}
         // uzaktaki bulut pusa karışır; ufkun hemen üstü zaten pusludur
         float dist=tw>0.?tm/tw:t0,hz=1.-exp(-dist*.000105)*rm(d.y,-.004,.03);L=mix(L,uHaze*(1.-T),clamp(hz,0.,1.));
-        gl_FragColor=vec4(L,T);}`});
-  SKY.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),SKY.mat);SKY.quad.frustumCulled=false;SKY.scn.add(SKY.quad);SKY.U.tA.value=SKY.prev.texture;SKY.U.tB.value=SKY.cur.texture}
+        vec4 o=vec4(L,T);if(uKeep>.0)o=mix(o,texture2D(tPrev,vUv),uKeep);gl_FragColor=o;}`}); // önceki panoramayla harman: adım gürültüsü zamanla silinir
+  SKY.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),SKY.mat);SKY.quad.frustumCulled=false;SKY.scn.add(SKY.quad);SKY.U.tA.value=SKY.prev.texture;SKY.U.tB.value=SKY.cur.texture;ENVU.tSkyB=SKY.U.tB}
 // her karede panoramanın bir şeridini pişir; bütün panorama bitince yenisine geç. all: hepsini şimdi pişir (açılış, ani hava değişimi)
 function skyBake(all){const R=renderer,rt0=R.getRenderTarget(),ac=R.autoClear,n=all||SKY.first?SKY.h:Math.ceil(SKY.h/(SKY.q>=2?40:56));R.autoClear=false;const sau=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;
-  const go=(rt,y0,rows)=>{rt.scissor.set(0,y0,SKY.w,rows);rt.viewport.set(0,0,SKY.w,SKY.h);R.setRenderTarget(rt);R.render(SKY.scn,SKY.cam)};
+  SKY.mat.uniforms.tPrev.value=SKY.cur.texture;SKY.mat.uniforms.uKeep.value=SKY.first||all?0:.5;const go=(rt,y0,rows)=>{rt.scissor.set(0,y0,SKY.w,rows);rt.viewport.set(0,0,SKY.w,SKY.h);R.setRenderTarget(rt);R.render(SKY.scn,SKY.cam)};
   if(all)SKY.row=0;
-  if(SKY.first){SKY.first=false;go(SKY.cur,0,SKY.h);SKY.row=0;SKY.k=1} // açılışta tek panorama pişer; geçiş başlayana dek yalnızca o okunur
+  if(SKY.first){SKY.first=false;const u=SKY.mat.uniforms;u.tPrev.value=null;go(SKY.cur,0,SKY.h);SKY.row=0;SKY.k=1} // açılışta tek panorama pişer; geçiş başlayana dek yalnızca o okunur
   else{const rows=Math.min(n,SKY.h-SKY.row);go(SKY.work,SKY.row,rows);SKY.row+=rows;
     if(SKY.row>=SKY.h){const p=SKY.prev;SKY.prev=SKY.cur;SKY.cur=SKY.work;SKY.work=p;SKY.row=0;SKY.k=all?1:0;SKY.mat.uniforms.uSeed.value=(SKY.seed=(SKY.seed+1)%64)}}
   SKY.k=Math.min(1,SKY.k+n/SKY.h);SKY.U.tA.value=SKY.prev.texture;SKY.U.tB.value=SKY.cur.texture;SKY.U.uSkyK.value=SKY.k*SKY.k*(3-2*SKY.k);
