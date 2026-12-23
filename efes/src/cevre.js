@@ -13,7 +13,7 @@ export const ORMAN_YOG = [
 ];
 
 export function cevreKur(c) {
-  const { THREE, scene, makeKit, F0, vivid, agacMat = vivid, tasMat = vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla } = c;
+  const { THREE, scene, makeKit, F0, vivid, agacMat = vivid, tasMat = vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, hatUzak, PHONE, YOL, NEKROPOL, boyla } = c;
   const hucre = (x, z) => clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1);
   const vn = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, v = z / s - b, f = (t) => t * t * (3 - 2 * t); return lerp(lerp(hash2(a, b), hash2(a + 1, b), f(u)), lerp(hash2(a, b + 1), hash2(a + 1, b + 1), f(u)), f(v)); };
   // bir noktanın denizden kurtulduğu yıl (hep karaysa -9999)
@@ -87,14 +87,6 @@ export function cevreKur(c) {
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
     return true; }
 
-  // ================= kent dışı yollar =================
-  const yGeo = new THREE.BufferGeometry(), yMesh = new THREE.Mesh(yGeo, vivid(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); yMesh.receiveShadow = true; yMesh.frustumCulled = false; scene.add(yMesh);
-  const YR = { tas: [lin(214), lin(204), lin(182)], toprak: [lin(196), lin(176), lin(138)], patika: [lin(188), lin(172), lin(140)] }, yHat = YOL.map((y) => ({ ...y, g: boyla(y.hat, 22) }));
-  let yolAnahtar = '';
-  function yolGuncelle(yil, kiyiDegisti) { const acik = yHat.filter((y) => yil >= y.y0 && yil < y.y1), an = acik.map((y) => y.id).join(','); if (an === yolAnahtar && !kiyiDegisti) return; yolAnahtar = an;
-    const pos = [], col = []; for (const y of acik) { const n0 = pos.length; seritUcgen(pos, y.g, y.w, (x, z) => Yc(x, z) + 0.24, (x, z) => Dn(x, z) > 7); const r = YR[y.tip] || YR.toprak; for (let i = n0; i < pos.length; i += 3) col.push(r[0], r[1], r[2]); }
-    yGeo.deleteAttribute('normal'); yGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); yGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); yGeo.computeVertexNormals(); yGeo.computeBoundingSphere(); yMesh.visible = pos.length > 0; }
-
   // ================= yol boyu mezarlar (nekropoller) =================
   const mk = makeKit(F0); { const t = mk.K(214, 204, 184), t2 = mk.K(196, 186, 166), kp = mk.K(92, 74, 58);
     mk.box(-0.5, 0.5, 0, 0.8, -0.5, 0.5, t, 'bt'); mk.quad([-0.54, 0.8, -0.54], [0.54, 0.8, -0.54], [0.54, 1, 0], [-0.54, 1, 0], t2, [0, 1, -1]); mk.quad([-0.54, 0.8, 0.54], [0.54, 0.8, 0.54], [0.54, 1, 0], [-0.54, 1, 0], t2, [0, 1, 1]);
@@ -113,6 +105,6 @@ export function cevreKur(c) {
   const oMesh = (() => { const pos = []; for (const o of CV.otopark) { const P = o.g.map((p) => new THREE.Vector2(p[0], p[1])); if (THREE.ShapeUtils.isClockWise(P)) P.reverse(); const ym = Math.max(...P.map((p) => Yb(p.x, p.y))) + 0.3; for (const t of THREE.ShapeUtils.triangulateShape(P, [])) for (const i of [t[0], t[2], t[1]]) pos.push(P[i].x, Math.max(Yb(P[i].x, P[i].y) + 0.3, ym - 1.2), P[i].y); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#8f8d88', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }))); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; })();
 
-  function guncelle(yil, kiyiDegisti, zorla = false) { agacGuncelle(yil, zorla); yolGuncelle(yil, kiyiDegisti); mezarGuncelle(yil); oMesh.visible = yil >= 1975; }
+  function guncelle(yil, kiyiDegisti, zorla = false) { agacGuncelle(yil, zorla); mezarGuncelle(yil); oMesh.visible = yil >= 1975; }
   return { guncelle, sayi: () => ({ agac: Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, v.L.length])), mezar: MZ.length, yol: YOL.length }), agacGorunen: () => Object.values(AM).reduce((s, v) => s + v.mesh.count, 0) };
 }

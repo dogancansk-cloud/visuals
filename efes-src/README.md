@@ -43,6 +43,15 @@ kent çekirdeğinde ≈ 25.000, dış mahallelerle 30.000-70.000 kişi. Haritada
 - `karaYil`: aşağı kent denizden kazanıldığı için ev, yeri karaya dönmeden kurulmaz. `sacakta`: kentin dış kenarı düz çizgi olmasın diye evler düzensiz biter. `evHat`: yol, sur ve mezarlık şeridine ev konmaz.
 - Surların dışındaki mahalleler (`ban_*`) ÖAW'nin kent çevresi araştırmasından; varlıkları belgeli, sınırları yaklaşık.
 
+## Sokaklar ve zemin (`../efes/src/sokak.js`, 23 Aralık)
+Bütün yollar ve avlular tek yerden çizilir. Her parça arazi ağının üçgenleriyle kesilir (`parcala`), bu yüzden eğimli yerde toprağın altında kalmaz. Desen `gorunum.js` `G.zemin` içinde, `aYol` özniteliğindeki türe göre.
+- **Izgara sokakları**: ada kenarından üretilir (`parsel`); K-G 3 m, D-B 5 m (Groh). Eğim 0,15'i geçince basamaklı. MÖ 30'dan önce toprak, sonra taş döşeli.
+- **Avlular**: parselin tamamına serilir, evin kanatları üstünü örter. ≈ %46 döşemeli (kiminde havuz), ≈ %32 bahçe, kalanı toprak; dağılım temsilî.
+- **Plansız mahalleler**: `organik` içindeki yol çizgileri. Aydınoğulları ve Bizans'ta arnavut kaldırımı, ötekilerde toprak (temsilî).
+- **Ana caddeler** (`KUR.cadde` yapıları): döşeme ve kaldırım burada, sütunlar `yapi.js`'te. Oradaki yüzey toprağın altındadır, yalnız dokununca seçilsin diye durur.
+- Kent dışı yollar (`YOL`), bugünkü asfalt yollar ve gezi patikaları da burada (`kirYolu`, `yeniYol`). Meydanlar `MEYDAN`.
+- Bugünkü kazı alanının kuru toprağı `main.js` `KAZI`.
+
 ## Çevre (`../efes/src/cevre.js`, 23 Aralık)
 Yıla göre görünen / gizlenen dört şey; `main.js` her yıl değişiminde `cevre.guncelle(yil, kiyiDegisti)` çağırır.
 - **Ağaçlar:** üç kalıp (çam, selvi, yuvarlak taç), yedi tür (çam, selvi, meşe, zeytin, kavak, çınar, meyve). Tepelerde orman ve maki

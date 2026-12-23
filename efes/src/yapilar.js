@@ -2,7 +2,7 @@
 // çoğu OpenStreetMap'teki kalıntı izlerinden (efes-src/ham/obb.json); açılar derece (u ekseninin x ile açısı).
 // Ömür satırı: [yıl, durum, ayar]. Durum: 'i' inşa ediliyor (bir sonraki satıra kadar yükselir), 't' tam, 'h' hasarlı, 'r' harabe,
 // 'z' yalnız temel izi, 'g' toprak altında, 'y' yok. ayar.l: ayakta kalan oran; ayar.p: parça parça oran (cephe, govde, cavea, sahne …).
-import { RENK as R } from './yapi.js?v=7';
+import { RENK as R } from './yapi.js?v=8';
 
 // Roma kentindeki bir yapının sık görülen ömrü: yapım → 262 depremi/Got baskını → onarım → 7. yy'da terk → gömülme → kazı
 const omur = (y0, y1, o = {}) => {

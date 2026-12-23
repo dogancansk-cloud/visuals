@@ -4,11 +4,12 @@
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { makeKit, mergeKits } from './kit.js?v=1';
-import { KUR, RENK } from './yapi.js?v=7';
-import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=9';
+import { KUR, RENK } from './yapi.js?v=8';
+import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=10';
 import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=7';
-import { cevreKur, ORMAN_YOG } from './cevre.js?v=2';
-import { gorunumKur } from './gorunum.js?v=2';
+import { cevreKur, ORMAN_YOG } from './cevre.js?v=3';
+import { gorunumKur } from './gorunum.js?v=3';
+import { sokakKur } from './sokak.js?v=1';
 import { installNotes } from './notes.js?v=1';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -97,10 +98,13 @@ const OrV = new Float32Array(NV), kentYakin = new Uint8Array(NV);
   for (let j = 0, k = 0; j < NZ; j++) for (let i = 0; i < NX; i++, k++) { if (Tb[k] < 10) continue; const x = X0 + i * ST, z = Z0 + j * ST, gz = (Tb[k + (j < NZ - 1 ? NX : 0)] - Tb[k - (j > 0 ? NX : 0)]) / (2 * ST), m = vn(x, z, 520) * 0.55 + vn(x + 333, z - 91, 170) * 0.45;
     OrV[k] = sstep(0.34, 0.58, m) * clamp(0.64 + gz * 2.4, 0.32, 1) * (1 - sstep(0.6, 0.9, Sl[k])) * sstep(10, 22, Tb[k]); }
   const R = 11; BOLGE.forEach((b, q) => { if (b.tip !== 'roma') return; for (const k of bolgeV[q]) { const i0 = k % NX, j0 = (k / NX) | 0; for (let j = Math.max(0, j0 - R); j <= Math.min(NZ - 1, j0 + R); j++) for (let i = Math.max(0, i0 - R); i <= Math.min(NX - 1, i0 + R); i++) kentYakin[j * NX + i] = 1; } }); }
+// kazılmış alan: bugün kuru toprak ve gezi zemini (Liman Caddesi, tiyatro önü, Ticaret Agorası, Kuretler, Devlet Agorası, Meryem Kilisesi)
+const KAZI = [[[1190, 235], [1470, 330], [1590, 340], [1580, 470], [1500, 520], [1500, 650], [1650, 810], [1830, 890], [1870, 1060], [1690, 1070], [1540, 970], [1460, 850], [1370, 840], [1330, 700], [1190, 640], [1190, 500], [1250, 390], [1180, 350]], [[1120, -60], [1400, 10], [1390, 60], [1110, -10]], [[1700, -230], [1960, -170], [1950, -90], [1690, -150]]], kaziV = []; for (let j = 0, k = 0; j < NZ; j++) for (let i = 0; i < NX; i++, k++) if (KAZI.some((p) => icinde(p, X0 + i * ST, Z0 + j * ST))) kaziV.push(k);
 function araziGuncelle(yil) {
   const [ki, kf] = kiyiAt(yil), key = ki + ':' + kf.toFixed(4), A = SD[ki], B = SD[ki + 1], kiyiDegisti = key !== S.kiyiKey; S.kiyiKey = key;
   const og0 = ORMAN_YOG[0](yil) * 0.6, og1 = ORMAN_YOG[1](yil) * 0.6;
   kentW.fill(0); BOLGE.forEach((b, q) => { const w = bolgeDolu(b, yil) * 0.75; if (w > 0) for (const k of bolgeV[q]) kentW[k] = Math.max(kentW[k], w); });
+  if (yil >= 1897) { const w = sstep(1897, 1965, yil) * 0.8; for (const k of kaziV) kentW[k] = Math.max(kentW[k], w); }
   if (yil >= 1930) { const w = sstep(1930, 2010, yil) * 0.6; for (const k of selcukV) kentW[k] = Math.max(kentW[k], w); }
   for (let k = 0; k < NV; k++) {
     const d = A[k] + (B[k] - A[k]) * kf, tb = Tb[k]; Dc[k] = d;
@@ -207,6 +211,7 @@ const EVTIP = { kerpic: { cu: 11, cv: 10, w: [6, 9], h: [2.6, 3.4], duvar: RENK.
 const engel = DEFS.filter((d) => !d.dunya && d.kur !== 'koy').map((d) => ({ d, k: kapla(d) })), engelHat = DEFS.filter((d) => d.dunya && d.kur !== 'sur' && d.p.hat).flatMap((d) => (Array.isArray(d.p.hat[0][0]) ? d.p.hat : [d.p.hat]).map((h) => ({ h, w: (d.p.w || 6) / 2 + 7 })));
 const evHat = [...YOL.map((y) => ({ h: y.hat, w: y.w / 2 + 8, y0: y.y0, y1: y.y1 })), ...D.surHel.map((h) => ({ h, w: 11, y0: -292, y1: 700 })), ...NEKROPOL.map((n) => ({ h: n.hat, w: n.yan[1] + 12, y0: n.y0, y1: n.y1 }))];
 const hatUzak = (h, x, z) => { let m = 1e9; for (let i = 0; i + 1 < h.length; i++) { const a = h[i], b = h[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; };
+const sokak = sokakKur({ THREE, scene, G, vivid, lin, Yb, Dn, Hc, NX, NZ, X0, Z0, ST, clamp });
 const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d, o}]}
 { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
   // İki ayrı doku var:
@@ -231,6 +236,9 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
     if (onceki) for (const o of onceki) if (icinde(o, x, z)) return false;
     return true; };
   // Roma kentinin aşağı bölümü denizden kazanıldı: ev, yeri karaya dönmeden kurulmaz
+  const surHat = D.surHel, sokGec = (b, x, z, d) => { const k = clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Sl[k] > 0.55 || sdYil(d, x, z) < 5) return false;
+    for (const e of engel) { if (durumAralik(e.d, b.t[0], b.t[3]) === false) continue; const dx = x - e.d.x, dz = z - e.d.z, eu = dx * e.d.ux + dz * e.d.uz, ev = -dx * e.d.uz + dz * e.d.ux; if (Math.abs(eu) < e.k[0] + 1 && Math.abs(ev) < e.k[1] + 1) return false; }
+    return !(b.tip === 'roma' && surHat.some((h) => hatUzak(h, x, z) < 4)); };
   // kentin dış kenarı düz çizgi olmasın: komşu mahalle bulunmayan yanlarda evler düzensiz biter
   const romaKent = BOLGE.filter((b) => b.tip === 'roma').map((b) => b.poly), sacakta = (x, z) => { const ro = 4 + 46 * vnoise(x + 900, z - 400, 85); for (let q = 0; q < 8; q++) { const u = x + ro * Math.cos(q * 0.785), v = z + ro * Math.sin(q * 0.785); if (!romaKent.some((p) => icinde(p, u, v))) return true; } return false; };
   const karaYil = (b, x, z, r, d) => { for (let y = d; y <= b.t[1] + 90; y += 10) if (sdYil(y, x, z) >= 8 + r) return y; return null; };
@@ -249,7 +257,7 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
           const pu0 = birles || c === 0 ? ub : ub + bol, pu1 = birles || c === 1 ? ub + g.bu : ub + bol, cu = (pu0 + pu1) / 2, cv = v0 + dv / 2, hu = (pu1 - pu0) / 2 - 0.3, hv = dv / 2 - 0.3, x = cu * ca - cv * sa, z = cu * sa + cv * ca;
           if (!icinde(b.poly, x, z) || onceki.some((o) => icinde(o, x, z))) continue;
           const uz = clamp(Math.hypot(x - b.oz[0], z - b.oz[1]) / rmax + (r1 - 0.5) * 0.3, 0, 1); if (r2 > clamp((b.sik + 0.32 - (b.dus ?? 0.45) * uz) * adaK, 0.08, 0.97)) continue;
-          let [d, o] = omurYil(b, uz); d = karaYil(b, x, z, 9, d); if (d === null || sacakta(x, z)) continue; parsel++;
+          let [d, o] = omurYil(b, uz); const l0 = L.length; d = karaYil(b, x, z, 9, d); if (d === null || sacakta(x, z)) continue; parsel++;
           const renk = 0.86 + r3 * 0.24, t = Math.min(lerp(5.6, 7.4, r4), hu * 0.62, hv * 0.62), h0 = lerp(tip.h[0], tip.h[1], r5); let hs = 0;
           const hh = () => h0 + (hash2(i * 31 + k * 7 + c, j * 17 + hs++) - 0.5) * 1.7 + (hash2(i + k * 13 + c * 5, j * 3 + hs) < 0.18 ? 2.6 : 0);
           const W = (uc, vc, lu, lv) => { const wx = uc * ca - vc * sa, wz = uc * sa + vc * ca, uzun = lu >= lv, w = uzun ? lu : lv, dd = uzun ? lv : lu; if (w < 3 || dd < 3 || !uygun(b, wx, wz, Math.min(w / 2, dd / 2 + 3), null, d)) return; kanat(L, wx, wz, uzun ? a : a + Math.PI / 2, w, dd, hh(), d, o, renk * (0.96 + 0.08 * hash2(hs, i + j))); };
@@ -259,6 +267,7 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
           else if (r6 < 0.78) { const kz = r7 < 0.5, bt = r8 < 0.5; if (kz) K(); else G(); (bt ? Bt : Dg)(kz ? t : 0, kz ? 0 : t); }                                 // L biçimli
           else if (r6 < 0.9) { for (let p = 0; p < 4; p++) { if (hash2(i * 5 + k + p * 3, j * 11 + c) > 0.82) continue; const su2 = p % 2 ? 1 : -1, sv2 = p < 2 ? -1 : 1, f = 0.72 + 0.26 * hash2(i + p, j * 7 + k + c); W(cu + (su2 * hu) / 2, cv + sv2 * (hv - (hv * f) / 2), hu - 0.5, hv * f); } }   // dört küçük ev
           else { const t2 = Math.min(lerp(6.5, 8.5, r7), hv * 0.6), ust = r8 < 0.5 ? -1 : 1; W(cu, cv + ust * (hv - t2 / 2), 2 * hu, t2); W(cu + (r9 < 0.5 ? -1 : 1) * hu * 0.3, cv + ust * (hv - t2 * 1.5), 2 * hu * 0.7, t2); }    // çift sıra + bahçe
+          if (L.length > l0) { sokak.parsel(g, a, i, j, k, c, birles, nr, d, o, (px, pz) => sokGec(b, px, pz, d)); if (sokGec(b, x, z, d) && Yb(x, z) > 1) sokak.avluEkle({ x, z, a }, hu, hv, d, o, r6 < 0.42 ? r9 * 0.6 : 0.3 + r9 * 0.7); }
         } } } };
 
   // ---- plansız yerleşim: dolambaçlı sokaklar boyunca düzensiz evler ----
@@ -266,9 +275,10 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
     const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]), xa = Math.min(...xs), xb = Math.max(...xs), za = Math.min(...zs), zb = Math.max(...zs), rmax = Math.max(...b.poly.map((p) => Math.hypot(p[0] - b.oz[0], p[1] - b.oz[1])));
     let alan = 0; for (let i = 0, j = b.poly.length - 1; i < b.poly.length; j = i++) alan += b.poly[j][0] * b.poly[i][1] - b.poly[i][0] * b.poly[j][1]; alan = Math.abs(alan) / 2;
     // sokaklar: merkezden dışa kıvrılarak giden kollar ve yan dallar
-    const sokak = [], kol = (x, z, yon, n, dal) => { const h = [[x, z]]; for (let s = 0; s < n; s++) { yon += (R() - 0.5) * 0.75; x += Math.cos(yon) * 20; z += Math.sin(yon) * 20; if (s > 0 && !icinde(b.poly, x, z)) break; h.push([x, z]); if (dal && s > 0 && R() < 0.34) kol(x, z, yon + (R() < 0.5 ? 1 : -1) * (1.0 + R() * 0.8), 2 + ((R() * 6) | 0), false); } if (h.length > 1) sokak.push(h); };
+    const sokak_ = [], kol = (x, z, yon, n, dal) => { const h = [[x, z]]; for (let s = 0; s < n; s++) { yon += (R() - 0.5) * 0.75; x += Math.cos(yon) * 20; z += Math.sin(yon) * 20; if (s > 0 && !icinde(b.poly, x, z)) break; h.push([x, z]); if (dal && s > 0 && R() < 0.34) kol(x, z, yon + (R() < 0.5 ? 1 : -1) * (1.0 + R() * 0.8), 2 + ((R() * 6) | 0), false); } if (h.length > 1) sokak_.push(h); };
     const nk = 4 + ((R() * 3) | 0), y0 = R() * 6.283; for (let i = 0; i < nk; i++) kol(b.oz[0], b.oz[1], y0 + ((i + (R() - 0.5) * 0.6) * 6.283) / nk, Math.ceil(rmax / 20) + 2, true);
-    const yakin = (x, z) => { let m = 1e9, yon = 0; for (const h of sokak) for (let i = 0; i + 1 < h.length; i++) { const p = h[i], r = h[i + 1], dx = r[0] - p[0], dz = r[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (u < m) { m = u; yon = Math.atan2(dz, dx); } } return [m, yon]; };
+    const yakin = (x, z) => { let m = 1e9, yon = 0; for (const h of sokak_) for (let i = 0; i + 1 < h.length; i++) { const p = h[i], r = h[i + 1], dx = r[0] - p[0], dz = r[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), u = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (u < m) { m = u; yon = Math.atan2(dz, dx); } } return [m, yon]; };
+    const evYakin = (x, z, r) => { for (let i = Math.floor((x - r) / 16); i <= Math.floor((x + r) / 16); i++) for (let j = Math.floor((z - r) / 16); j <= Math.floor((z + r) / 16); j++) for (const e of H.get(i * 100003 + j) || []) if (Math.hypot(e.x - x, e.z - z) < r + e.r) return true; return false; };
     const HC = 16, H = new Map(), koy = (e) => { const k = Math.floor(e.x / HC) * 100003 + Math.floor(e.z / HC); (H.get(k) || H.set(k, []).get(k)).push(e); };
     const cakis = (x, z, r, haric) => { const i0 = Math.floor(x / HC), j0 = Math.floor(z / HC); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const l = H.get(i * 100003 + j); if (l) for (const e of l) if (e !== haric && Math.hypot(e.x - x, e.z - z) < e.r + r) return true; } return false; };
     const hedef = Math.round((alan / (tip.cu * tip.cv)) * b.sik * 0.8); let n = 0;
@@ -284,13 +294,17 @@ const evler = {};                         // tip → {mesh, list:[{m:Matrix4, d,
       if (r9 < 0.4) { const aw = w * (0.42 + r10 * 0.2), ad = dd * (0.6 + r11 * 0.35), lu = ((r10 < 0.5 ? -1 : 1) * (w - aw)) / 2, lv = ((r11 < 0.5 ? -1 : 1) * (dd + ad) * 0.48), ax = x + lu * cy - lv * sy, az = z + lu * sy + lv * cy, ar = 0.4 * Math.hypot(aw, ad);       // ek kanat (L biçimi)
         if (!cakis(ax, az, ar, ev) && uygun(b, ax, az, ar * 0.75, onceki, d)) { const uzun = aw >= ad; kanat(L, ax, az, uzun ? yon : yon + Math.PI / 2, uzun ? aw : ad, uzun ? ad : aw, h * (0.7 + 0.2 * r5), d, o, renk * 0.97); koy({ x: ax, z: az, r: ar }); } }
       if (R() < 0.32) { const w2 = w * (0.75 + R() * 0.4), d2 = dd * (0.8 + R() * 0.3), yn = (R() < 0.5 ? -1 : 1), kay = (R() - 0.5) * 2.4, bx = x + yn * ((w + w2) / 2) * cy - kay * sy, bz = z + yn * ((w + w2) / 2) * sy + kay * cy, br = 0.4 * Math.hypot(w2, d2) + 0.4;   // bitişik komşu
-        if (icinde(b.poly, bx, bz) && !cakis(bx, bz, br * 0.9, ev) && uygun(b, bx, bz, br * 0.75, onceki, d)) { parsel++; kanat(L, bx, bz, yon + (R() - 0.5) * 0.14, w2, d2, lerp(tip.h[0], tip.h[1], R()), d, o, 0.86 + R() * 0.24); koy({ x: bx, z: bz, r: br }); n++; } } } };
+        if (icinde(b.poly, bx, bz) && !cakis(bx, bz, br * 0.9, ev) && uygun(b, bx, bz, br * 0.75, onceki, d)) { parsel++; kanat(L, bx, bz, yon + (R() - 0.5) * 0.14, w2, d2, lerp(tip.h[0], tip.h[1], R()), d, o, 0.86 + R() * 0.24); koy({ x: bx, z: bz, r: br }); n++; } } }
+    const tur = b.tip === 'turk' || b.tip === 'bizans' ? 'kaldirim' : 'toprak', gen = b.dok ? 4.6 : b.tip === 'turk' ? 4.4 : 3.8;            // yol, yakınında ev varsa çizilir
+    for (const h of sokak_) { const P = boyla(h, 10); let par = []; const bit = () => { if (par.length > 1) { const m = par[par.length >> 1], uz = clamp(Math.hypot(m[0] - b.oz[0], m[1] - b.oz[1]) / rmax, 0, 1), [d, o] = omurYil(b, uz), kd = b.dok ? karaYil(b, m[0], m[1], 4, b.t[0]) : b.t[0]; if (kd !== null) sokak.yolEkle(par, gen, Math.max(d, kd), o, tur); } par = []; };
+      for (const p of P) { if (icinde(b.poly, p[0], p[1]) && evYakin(p[0], p[1], 20) && sokGec(b, p[0], p[1], b.t[1])) { par.push(p); if (par.length > 5) { const son = par[par.length - 1]; bit(); par.push(son); } } else bit(); } bit(); } };
 
   BOLGE.forEach((b, bi) => { const L = (evler[b.tip] ||= { list: [] }).list, onceki = BOLGE.slice(0, bi).filter((o) => Math.min(o.t[3], b.t[3]) - Math.max(o.t[0], b.t[0]) > 50).map((o) => o.poly);
     (b.tip === 'roma' && !b.dok ? planli : organik)(b, bi, L, onceki); });
   for (const [tn, E] of Object.entries(evler)) { const t = EVTIP[tn], k = makeKit(F0), cW = k.K(...t.duvar), cR = k.K(...t.cati);
     k.box(-0.5, 0.5, 0, 1, -0.5, 0.5, cW, 'bt'); if (t.duz) { k.box(-0.54, 0.54, 1, 1.07, -0.54, 0.54, cR, 'b'); } else { k.quad([-0.56, 1, -0.56], [0.56, 1, -0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, -1]); k.quad([-0.56, 1, 0.56], [0.56, 1, 0.56], [0.56, 1.3, 0], [-0.56, 1.3, 0], cR, [0, 1, 1]); k.tri([-0.5, 1, -0.5], [-0.5, 1, 0.5], [-0.5, 1.3, 0], cW, [-1, 0, 0]); k.tri([0.5, 1, -0.5], [0.5, 1, 0.5], [0.5, 1.3, 0], cW, [1, 0, 0]); }
     E.mesh = new THREE.InstancedMesh(k.geometry(THREE), G.ev(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), tn, EVG[tn]), E.list.length); E.mesh.castShadow = E.mesh.receiveShadow = true; E.mesh.frustumCulled = false; for (let i = 0; i < E.list.length; i++) E.mesh.setColorAt(i, new THREE.Color(1, 1, 1)); E.mesh.count = 0; scene.add(E.mesh); E.list.sort((p, q2) => p.d - q2.d); } }
+MEYDAN.forEach((m) => sokak.meydanEkle(m, -30, 640)); M.__sokak = sokak;
 function durumAralik(d, a, b) { const L = d.yas; return !(L[L.length - 1][0] < a && ['y', 'g'].includes(L[L.length - 1][1])) && L[0][0] < b; }
 function evleriGuncelle() { const c = new THREE.Color(); for (const E of Object.values(evler)) { let n = 0; for (const e of E.list) { if (e.d > S.yil) break; if (e.o <= S.yil) continue; E.mesh.setMatrixAt(n, e.m); E.mesh.setColorAt(n, c.setScalar(e.c)); n++; } E.mesh.count = n; E.mesh.instanceMatrix.needsUpdate = true; if (E.mesh.instanceColor) E.mesh.instanceColor.needsUpdate = true; } }
 
@@ -306,8 +320,11 @@ const selcukV = []; let binaMesh, binaYil = [];
 const serit = (hatlar, wOf, renk, dy = 0.25) => { const pos = []; for (const h of hatlar) seritUcgen(pos, boyla(h.g, 22), wOf(h), (x, z) => Yb(x, z) + dy);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: renk, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.receiveShadow = true; m.visible = false; scene.add(m); return m; };
 const cift = (a) => { const g = []; for (let i = 0; i + 1 < a.length; i += 2) g.push([a[i], a[i + 1]]); return g; };
-const yolAna = serit(D.yol.filter((y) => y[0] >= 2).map((y) => ({ g: cift(y.slice(1)), c: y[0] })), (h) => (h.c === 3 ? 10 : 6.5), '#a9a7a2'), yolAra = serit(D.yol.filter((y) => y[0] === 1).map((y) => ({ g: cift(y.slice(1)) })), () => 4.6, '#bdbab2', 0.2);
-const ray = serit(D.ray.map((r) => ({ g: cift(r) })), () => 3.4, '#5b5148', 0.35), pist = serit(D.pist.map((g) => ({ g })), () => 28, '#77777a', 0.3), patika = serit(D.patika.map((p) => ({ g: cift(p) })), () => 2.6, '#e6dcc4', 0.3);
+for (const y of D.yol) sokak.yeniYol(boyla(cift(y.slice(1)), 40), y[0] === 3 ? 10 : y[0] === 2 ? 6.5 : 4.6, y[0] >= 2 ? 1955 : 1975, 'asfalt', y[0] >= 2 ? [150, 149, 146] : [176, 172, 164]);
+for (const p of D.patika) sokak.yeniYol(boyla(cift(p), 40), 3, 1960, 'toprak', [222, 206, 170]);
+for (const y of YOL) sokak.kirYolu(boyla(y.hat, 30), y.w, y.y0, y.y1, y.tip === 'tas' ? 'tas' : 'toprak');
+for (const d of DEFS) if (d.kur === 'cadde') sokak.caddeEkle(boyla(d.p.hat, 30), d.p.w, d.id === 'damianus' ? 0 : d.p.sutun === 0 ? 1.2 : d.p.cati ? 4.4 : 2.6, (yil) => !!durum(d, yil));
+const ray = serit(D.ray.map((r) => ({ g: cift(r) })), () => 3.4, '#5b5148', 0.35), pist = serit(D.pist.map((g) => ({ g })), () => 28, '#77777a', 0.3);
 
 // ---------- çevre: ağaçlar, kent dışı yollar, mezarlar, otoparklar (cevre.js) ----------
 const selcukMask = new Uint8Array(NV); for (const k of selcukV) selcukMask[k] = 1;
@@ -348,9 +365,9 @@ const sTOy = (s) => { const i = clamp(Math.floor(s), 0, DONEM.length - 2), f = s
 const yTOs = (y) => { let i = 0; while (i + 2 < DONEM.length && DONEM[i + 1].yil <= y) i++; return i + clamp((y - DONEM[i].yil) / (DONEM[i + 1].yil - DONEM[i].yil), 0, 1); };
 function yilAyarla(yil, capa = null) {
   S.yil = yil; S.capa = capa !== null; if (capa !== null) S.donem = capa; else { let i = 0; while (i + 1 < DONEM.length && DONEM[i + 1].yil <= yil) i++; S.donem = i; }
-  const kiyiDegisti = araziGuncelle(yil); yapilariGuncelle(); evleriGuncelle(); tekneGuncelle(); cevre.guncelle(yil, kiyiDegisti);
+  const kiyiDegisti = araziGuncelle(yil); yapilariGuncelle(); evleriGuncelle(); sokak.guncelle(yil, kiyiDegisti); tekneGuncelle(); cevre.guncelle(yil, kiyiDegisti);
   { let n = 0; for (const [y, c] of binaYil) { if (y > yil) break; n = c; } binaMesh.geometry.setDrawRange(0, n); binaMesh.visible = n > 0; }
-  yolAna.visible = yil >= 1955; yolAra.visible = yil >= 1975; ray.visible = yil >= 1862; pist.visible = yil >= 1995; patika.visible = yil >= 1960;
+  ray.visible = yil >= 1862; pist.visible = yil >= 1995;
   if (S.yil >= 1934 !== akarsuGuncelle._son) { akarsuGuncelle._son = S.yil >= 1934; akarsuGuncelle(); }
   arayuzGuncelle(); shadowSoon(60); M.__dirty = true;
 }

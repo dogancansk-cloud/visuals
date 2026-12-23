@@ -7,6 +7,10 @@ varying vec3 vWp;
 float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float en(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1.0, 0.0)), f.x), mix(eh(i + vec2(0.0, 1.0)), eh(i + vec2(1.0, 1.0)), f.x), f.y); }
 float ef(vec2 p){ return en(p) * 0.5 + en(p * 2.03 + 7.1) * 0.3 + en(p * 4.01 + 3.7) * 0.2; }
+// taş levha döşeme: x = derz (0..1), y = levhanın tonu. en: sıra genişliği, boy: levha boyu (m)
+vec2 levha(vec2 p, float en_, float boy){ float r = floor(p.y / en_), fy = fract(p.y / en_), sb = boy * (0.75 + 0.5 * eh(vec2(r, 7.0))), x = p.x / sb + eh(vec2(r, 3.0)) * 5.0, fx = fract(x); float a = min(fy, 1.0 - fy) * en_, b = min(fx, 1.0 - fx) * sb; return vec2(1.0 - smoothstep(0.008, 0.034, min(a, b)), eh(vec2(floor(x), r)) * 0.8 + 0.2 * en(p * 5.0)); }
+// yakından bakınca toprak: ince kum ve seyrek çakıl
+float cakil(vec2 p, float px){ float f = 1.0 - smoothstep(0.012, 0.07, px); if (f <= 0.0) return 1.0; vec2 h = (p + 0.12 * vec2(en(p * 7.0), en(p * 7.0 + 5.0))) * 4.3, i = floor(h), o = vec2(eh(i), eh(i + 17.0)) * 0.6 + 0.2; float d = length(fract(h) - o), r = 0.04 + 0.11 * eh(i + 5.0), c = step(0.62, eh(i + 31.0)); float tas = c * (1.0 - smoothstep(r * 0.7, r, d)), golge = c * (1.0 - smoothstep(r, r * 1.7, length(fract(h) - o - vec2(0.05, -0.04)))); return 1.0 + f * ((en(p * 14.0) - 0.5) * 0.22 + (en(p * 5.0) - 0.5) * 0.14 - golge * 0.13 * (1.0 - tas) + tas * (0.2 * eh(i + 2.0) - 0.02)); }
 //GURULTU_SON
 `;
 const WP_V = ['#include <common>', '#include <common>\nvarying vec3 vWp;'], WP_P = ['#include <project_vertex>', '#include <project_vertex>\n{ vec4 wq_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq_ = instanceMatrix * wq_;\n#endif\n vWp = (modelMatrix * wq_).xyz; }'];
@@ -25,8 +29,9 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
   const arazi = (m, o = {}) => yama(m, 'arazi' + (o.duz ? 'd' : ''), (sh) => { dunya(sh); const K = o.duz ? '1.0' : 'smoothstep(-0.02, 0.12, vWp.y)', K2 = o.duz ? '1.0' : 'smoothstep(0.0, 0.4, vWp.y)';
     renkten(sh, `{ vec2 p = vWp.xz; float px = length(fwidth(p)), kara = ${K};
       float n1 = ef(p * 0.018), n2 = ${PHONE ? 'en' : 'ef'}(p * 0.09 + 13.0), yk = 1.0 - smoothstep(0.25, 1.6, px), ince = 0.5; if (yk > 0.0) ince = ${PHONE ? 'en(p * 0.9)' : 'en(p * 0.7) * 0.6 + en(p * 2.3 + 5.0) * 0.4'};
-      vec3 c = diffuseColor.rgb * (0.84 + 0.32 * n1) * (0.91 + 0.18 * n2); c *= mix(1.0, 0.85 + 0.3 * ince, yk);
+      vec3 c = diffuseColor.rgb * (0.84 + 0.32 * n1) * (0.91 + 0.18 * n2) * mix(vec3(0.95, 1.02, 0.94), vec3(1.09, 0.99, 0.9), smoothstep(0.38, 0.68, n2 * 0.55 + n1 * 0.45)); c *= mix(1.0, 0.85 + 0.3 * ince, yk);
       ${o.duz ? '' : 'c *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.6, vWp.y)) * kara;'}
+      if (kara > 0.5) c *= cakil(p, px);
       diffuseColor.rgb = mix(diffuseColor.rgb * (0.86 + 0.28 * n2), c, kara); }`);
     if (!PHONE) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
     { vec2 p = vWp.xz * 0.055; float e = 0.5, h0 = ef(p), hx = ef(p + vec2(e, 0.0)), hz = ef(p + vec2(0.0, e));
@@ -65,8 +70,7 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
         float acik = dot(diffuseColor.rgb, vec3(0.333));
         diffuseColor.rgb *= mix(1.0, (1.0 - derz * mix(0.3, 0.17, smoothstep(0.35, 0.8, acik))) * (0.93 + 0.14 * eh(vec2(floor(u / 1.3 + 0.5 * mod(sr, 2.0)), sr))), f);
         if (px < 1.4) diffuseColor.rgb *= mix(1.0, (0.88 + 0.24 * en(vec2(u * 0.9, v * 0.13))) * (0.95 + 0.1 * en(vec2(u * 0.3, v * 1.2))), (1.0 - smoothstep(0.15, 1.4, px)) * (1.0 - f * 0.5));`} }
-      else if (ay >= 0.985 && !kiremit) { float f = 1.0 - smoothstep(0.04, 0.3, px); vec2 d = fract(vWp.xz / 1.1); float derz = 1.0 - smoothstep(0.0, 0.05, min(min(d.x, 1.0 - d.x), min(d.y, 1.0 - d.y)));
-        diffuseColor.rgb *= mix(1.0, (1.0 - derz * 0.16) * (0.94 + 0.12 * eh(floor(vWp.xz / 1.1))), f * ${modern ? '0.0' : '1.0'}); } }`;
+      else if (ay >= 0.985 && !kiremit) { ${modern ? '' : `float f = 1.0 - smoothstep(0.05, 0.42, px); if (f > 0.0) { vec2 lv = levha(vec2(vWp.x * 0.966 + vWp.z * 0.259, -vWp.x * 0.259 + vWp.z * 0.966), 1.05, 1.6); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.34) * (0.87 + 0.22 * lv.y), f); }`} } }`;
   const tas = (m) => yama(m, 'tas', (sh) => { dunya(sh); renkten(sh, TAS(false)); });
   const bina = (m) => yama(m, 'bina', (sh) => { dunya(sh); renkten(sh, TAS(true)); });
 
@@ -102,6 +106,25 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12, cerceve * f * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${o.delik}), max(w * 0.9, kapi * 0.82) * f); } }`); });
 
+  // ---- kent içi zemin (sokak.js): aYol = (boyuna m, enine m, yarım genişlik / tohum, tür) ----
+  const zemin = (m) => yama(m, 'zemin', (sh) => { dunya(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aYol; varying vec4 vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = aYol;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vY;');
+    renkten(sh, `{ float px = length(fwidth(vWp.xz)), f = 1.0 - smoothstep(0.05, 0.42, px), f2 = 1.0 - smoothstep(0.3, 1.8, px), t = floor(vY.w + 0.5), kenar = vY.z - abs(vY.y); vec2 q = vY.xy;
+      float leke = en(vWp.xz * 0.35) * 0.55 + en(vWp.xz * 1.3 + 4.0) * 0.45; if (px < 0.03) leke += (en(vWp.xz * 9.0) - 0.5) * 0.5 * (1.0 - px / 0.03);
+      if (t < 0.5) { vec2 lv = levha(vec2(q.y, q.x), 0.95, 1.25); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.42) * (0.84 + 0.28 * lv.y), f) * (0.9 + 0.18 * leke);                       // taş döşeli sokak
+        diffuseColor.rgb *= 1.0 - 0.1 * f2 * (1.0 - smoothstep(0.08, 0.28, abs(abs(q.y) - 0.72)));                                                                                           // tekerlek izi
+        diffuseColor.rgb *= mix(1.0, kenar < 0.26 ? 1.1 : 1.0 - 0.38 * (1.0 - smoothstep(0.26, 0.5, kenar)), f2); }                                                                          // kenar taşı ve oluk
+      else if (t < 1.5) { vec2 lv = levha(vec2(q.y + 30.0 + 0.05 * en(q * 3.0), q.x + 0.05 * en(q * 3.0 + 7.0)), 0.21, 0.26); diffuseColor.rgb *= mix(0.95, (1.0 - lv.x * 0.5) * (0.74 + 0.42 * lv.y), f) * (0.88 + 0.22 * leke); if (kenar < 0.5 * en(vWp.xz * 0.9) * f2) discard; }                                                                            // arnavut kaldırımı
+      else if (t < 2.5) { if (kenar < (0.15 + 0.75 * en(vWp.xz * 0.55)) * f2) discard; diffuseColor.rgb *= (0.84 + 0.3 * leke) * cakil(vWp.xz, px); diffuseColor.rgb *= 1.0 - 0.16 * f2 * (1.0 - smoothstep(0.1, 0.4, abs(abs(q.y) - 0.7))); }      // toprak yol
+      else if (t < 3.5) { float s = fract(q.x / 0.46); diffuseColor.rgb *= mix(0.92, 0.62 + 0.46 * smoothstep(0.0, 0.3, s), f) * (0.88 + 0.22 * leke); float s2 = fract(q.x / 2.76); diffuseColor.rgb *= mix(1.0, 0.82 + 0.24 * smoothstep(0.0, 0.25, s2), f2 * (1.0 - f)); diffuseColor.rgb *= kenar < 0.3 ? 1.08 : 1.0; }                                                              // basamaklı yamaç sokağı
+      else if (t < 4.5) { vec2 lv = levha(q + vY.z * 40.0, 0.6, 0.62); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.3) * (0.88 + 0.22 * lv.y), f) * (0.9 + 0.16 * leke); if (vY.z > 0.55) { vec2 h = abs(q) - vec2(1.5, 1.0); float d = max(h.x, h.y); diffuseColor.rgb = d < 0.0 ? vec3(0.05, 0.2, 0.26) : d < 0.28 ? diffuseColor.rgb * 1.16 : diffuseColor.rgb; } }                    // döşemeli avlu, kiminde havuz
+      else if (t < 5.5) { float s = en(vWp.xz * 1.1); diffuseColor.rgb = mix(diffuseColor.rgb * (0.72 + 0.5 * s), vec3(0.34, 0.22, 0.11), 0.5 * smoothstep(0.55, 0.75, en(vWp.xz * 0.45 + 8.0))); }                                                                                      // bahçe
+      else if (t < 6.5) { diffuseColor.rgb *= 0.9 + 0.16 * leke; float c = vY.z > 4.4 ? step(abs(q.y), 0.09) * step(0.45, fract(q.x / 9.0)) + step(abs(kenar - 0.45), 0.07) : 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8), c * f2 * 0.85); }                                             // asfalt
+      else if (t < 7.5) { vec2 lv = levha(vec2(vWp.x * 0.966 + vWp.z * 0.259, -vWp.x * 0.259 + vWp.z * 0.966), 1.1, 1.7); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.36) * (0.86 + 0.24 * lv.y), f) * (0.92 + 0.14 * leke); }                                                                 // meydan
+      else { vec2 lv = levha(vec2(q.y + 40.0, q.x), 1.25, 1.9); diffuseColor.rgb *= mix(1.0, (1.0 - lv.x * 0.4) * (0.85 + 0.25 * lv.y), f) * (0.92 + 0.14 * leke);                             // ana cadde: enine sıralı büyük levhalar
+        diffuseColor.rgb *= 1.0 - 0.12 * f2 * (1.0 - smoothstep(0.08, 0.3, abs(abs(q.y) - 0.75))); diffuseColor.rgb *= mix(1.0, kenar < 0.3 ? 1.08 : 1.0 - 0.42 * (1.0 - smoothstep(0.3, 0.55, kenar)), f2); } }`); });
+
   // ---- ağaçlar: taç aşağıya doğru koyulaşır, yapraklarda hafif benek ----
   const agac = (m) => yama(m, 'agac', (sh) => { dunya(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y;');
@@ -126,5 +149,5 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
     scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), 7000, 34000);
     return { gok, izle: () => gok.position.copy(camera.position) }; };
 
-  return { U, vivid, arazi, su, tas, bina, ev, agac, gokKur };
+  return { U, vivid, arazi, su, tas, bina, ev, agac, zemin, gokKur };
 }

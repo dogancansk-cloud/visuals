@@ -356,8 +356,8 @@ KUR.kemer = (P, p, ctx) => {
 KUR.cadde = (P, p, ctx) => {
   const { hat, w = 8, sutun: sv = 1, colH = 5, ara = 4, zemin = R.mermer2, cati = false } = p, k = P('zemin'), s = P('sutun'), c = C(k, zemin), cS = C(s, R.mermer), cR = C(s, R.kiremit), Y = ctx.Y;
   const Q = yolBoyu(hat, sv ? ara : 12);
-  for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, ya = Y(a[0], a[1]) + 0.22, yb = Y(b[0], b[1]) + 0.22, hw = w / 2;
-    k.quad([a[0] + nx * hw, ya, a[1] + nz * hw], [b[0] + nx * hw, yb, b[1] + nz * hw], [b[0] - nx * hw, yb, b[1] - nz * hw], [a[0] - nx * hw, ya, a[1] - nz * hw], c, [0, 1, 0]);
+  for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, ya = Y(a[0], a[1]) + 0.2, yb = Y(b[0], b[1]) + 0.2, hw = w / 2, g = 1.6;       // görünen döşemeyi sokak.js çizer; buradaki yüzey toprağın altında, yalnız dokununca seçilsin diye
+    k.quad([a[0] + nx * hw, ya - g, a[1] + nz * hw], [b[0] + nx * hw, yb - g, b[1] + nz * hw], [b[0] - nx * hw, yb - g, b[1] - nz * hw], [a[0] - nx * hw, ya - g, a[1] - nz * hw], c, [0, 1, 0]);
     if (sv) for (const sg of [-1, 1]) { const px = a[0] + nx * (hw + 0.5) * sg, pz = a[1] + nz * (hw + 0.5) * sg, qx = b[0] + nx * (hw + 0.5) * sg, qz = b[1] + nz * (hw + 0.5) * sg;
       s.cyl(px, pz, 0.34, ya - 0.5, ya + colH, cS, 5); s.quad([px, ya + colH, pz], [qx, yb + colH, qz], [qx, yb + colH + 0.6, qz], [px, ya + colH + 0.6, pz], cS, [-nx * sg, 0, -nz * sg]);
       if (cati) s.quad([px, ya + colH + 0.6, pz], [qx, yb + colH + 0.6, qz], [qx + nx * 4 * sg, yb + colH + 1.7, qz + nz * 4 * sg], [px + nx * 4 * sg, ya + colH + 1.7, pz + nz * 4 * sg], cR, [-nx * sg * 0.3, 1, -nz * sg * 0.3]); }
