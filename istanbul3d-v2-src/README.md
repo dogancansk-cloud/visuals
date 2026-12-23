@@ -309,6 +309,7 @@ Hata notlarının ekran görüntüsünde etiketler çıkmıyordu, düzeltildi; n
 
 **Eski kutular ve kopuk parçalar (`tools/kutu_patch.py`, yinelenebilir; `yapi_patch.py`'den sonra çalışır)**: Beşiktaş çarşı ve Barbaros Bulvarı'ndaki yedi penceresiz beyaz kutu
 aynı tabanda sıradan binaya çevrildi; haritaya dağılmış 26 kopuk duvar üçgeni (silinmiş eski kutulardan kalma, ör. Sinan Paşa Camii'nin arkasındaki havada duran üçgen) kaldırıldı.
+Aynı biçimde kalmış 28 duvar / çatı levhası (`PARCA` listesi) da çıkarıldı; hepsi önce–sonra görüntüsüyle denetlendi.
 Yedikule karosu (1_7) dışarıda bırakıldı: oradaki sur parçaları zaten ayrı ayrı durur. Araç sırası: `north_build` → `yapi_patch` → `kutu_patch` → `trees_patch`.
 Rumeli Hisarı – Perili Köşk kıyı şeridi kum renginden doğal zemin rengine çevrildi (`kuzey.js`).
 

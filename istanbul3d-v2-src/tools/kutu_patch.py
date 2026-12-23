@@ -11,6 +11,9 @@ meta = json.load(open(D + '/meta.json')); X0, Z0, REG, STEP, NX, NZ = meta['x0']
 T = np.vstack([np.fromfile(D + '/terrain_n.bin', '<i2').reshape(NN, NX), np.fromfile(D + '/terrain.bin', '<i2').reshape(NZ, NX)]) / 10
 gr = lambda x, z: float(T[min(NN + NZ - 1, max(0, round((z - ZN) / STEP))), min(NX - 1, max(0, round((x - X0) / STEP)))])
 KUTU = [(2188.2, -2204.3, 15.4), (2198.8, -2201.8, 12.4), (2206.9, -2217.7, 9.3), (2207.0, -2197.7, 15.4), (2227.1, -2201.2, 15.4), (2461.7, -2542.0, 18.6), (2472.9, -2492.4, 18.6)]
+# PARCA: silinmiş kutulardan arta kalan, 2–7 üçgenlik duvar ve çatı levhaları (merkezleri; gözle denetlendi)
+PARCA = [(-1527, 313), (-412, -224), (-396, -219), (-878, 669), (-665, 834), (-1007, 1521), (-958, 1274), (-955, 1321), (-921, 1308), (-157, -941), (446, -1485), (-2, 1451), (122, 1484), (226, 1696), (234, 1757), (704, 1437),
+         (1761, -2230), (2231, -1973), (2259, -2334), (2282, -2359), (3264, -2458), (2946, 1719), (2180, -2205), (2188, -2204), (2208, -2197), (2225, -2217), (2462, -2542), (2473, -2492)]
 ix = json.load(open(D + '/lm/index.json')); ALAN = []; n1 = n2 = 0
 for t in ix['tiles']:
     fn = f"{D}/lm/lm_{t[0]}_{t[1]}.bin"; d = open(fn, 'rb').read(); nv, ni, ox, oz = struct.unpack_from('<IIff', d, 0); o = 16
@@ -20,6 +23,10 @@ for t in ix['tiles']:
     k, l = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n)), directed=False); lf = l[f[:, 0]]; cnt = np.bincount(lf, minlength=k)
     F = V[idx]; N = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); A = np.linalg.norm(N, axis=1) / 2; dik = np.abs(N[:, 1]) < 0.05 * (2 * A + 1e-9)
     kop = (cnt[lf] == 1) & (A > 60) & dik & (t[:2] != [1, 7]); sil = kop.copy()          # 1_7: Yedikule surları (parçaları ayrı ayrı durur)
+    A2 = np.bincount(lf, weights=A, minlength=k)
+    for c in np.where((cnt >= 2) & (cnt <= 7) & (A2 > 90))[0]:
+        m = lf == c; q = F[m].reshape(-1, 3); ct = q.mean(0)
+        if any(abs(ct[0] - a) < 1.2 and abs(ct[2] - b) < 1.2 for a, b in PARCA) and (np.ptp(q[:, 1]) > 7 and dik[m].all() or np.ptp(q[:, 1]) < 1): sil |= m
     for c in np.where((cnt >= 8) & (cnt <= 30))[0]:
         if not any(abs(F[lf == c][:, :, 0].mean() - b[0]) < 14 and abs(F[lf == c][:, :, 2].mean() - b[1]) < 14 for b in KUTU): continue
         m = lf == c; h = MultiPoint(F[m].reshape(-1, 3)[:, [0, 2]]).convex_hull

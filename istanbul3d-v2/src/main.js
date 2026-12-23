@@ -1,31 +1,31 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261223b';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261223b';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223b';
-import { buildStadyum, STAD } from './stadyum.js?v=20261223b';
-import { buildCiragan, CIR } from './ciragan.js?v=20261223b';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261223b';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261223b';
-import { buildSurlar } from './surlar.js?v=20261223b';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261223b';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261223b';
-import { buildAKM, AKM } from './taksim.js?v=20261223b';
-import { buildIskele, ISK } from './besiktas.js?v=20261223b';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261223b';
-import { agacKit } from './agaclar.js?v=20261223b';
-import { pusKur, gokKur, denizMat, HAZE, ISIK } from './atmosfer.js?v=20261223b';
-import { arayuzKur } from './arayuz.js?v=20261223b';
-import { saatKur, geceli, SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261223b';
-import { cepheKur } from './cephe.js?v=20261223b';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261223b';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261223c';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261223c';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223c';
+import { buildStadyum, STAD } from './stadyum.js?v=20261223c';
+import { buildCiragan, CIR } from './ciragan.js?v=20261223c';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261223c';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261223c';
+import { buildSurlar } from './surlar.js?v=20261223c';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261223c';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261223c';
+import { buildAKM, AKM } from './taksim.js?v=20261223c';
+import { buildIskele, ISK } from './besiktas.js?v=20261223c';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261223c';
+import { agacKit } from './agaclar.js?v=20261223c';
+import { pusKur, gokKur, denizMat, HAZE, ISIK } from './atmosfer.js?v=20261223c';
+import { arayuzKur } from './arayuz.js?v=20261223c';
+import { saatKur, geceli, SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261223c';
+import { cepheKur } from './cephe.js?v=20261223c';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261223c';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261223b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261223c';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -178,7 +178,7 @@ const TREE_NEAR = PHONE ? 650 : 1200, groves = (M.__groves = []);
 const treeLod = (on) => { for (const G of groves) { const nr = on && Math.hypot(G.x - camera.position.x, G.y - camera.position.y, G.z - camera.position.z) - G.r < TREE_NEAR, fr = on && !nr; if (G.far.visible !== fr) { G.far.visible = fr; M.__dirty = true; } for (const im of G.near) if (im.visible !== nr) { im.visible = nr; M.__dirty = true; } } };
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261223b', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261223c', import.meta.url));
 worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'uzak', { k: 2.3 });
 const bmatW = cepheKur(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), detail_, PHONE);       // yakın parçalar: pencere, kapı, sıva, kiremit gölgelendiricide (src/cephe.js)
@@ -262,7 +262,7 @@ function lmPump() {
 let yapiQ = null, yapiD = null;
 function yapiStart() {
   if (yapiQ) return; yapiQ = [];
-  Promise.all([import('./yapilar.js?v=20261223b'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+  Promise.all([import('./yapilar.js?v=20261223c'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
 }
 function yapiPump() {
   if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
@@ -536,4 +536,4 @@ Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __ren
 requestAnimationFrame(loop);
 
 // ---------- hata bildir ----------
-import('./notes.js?v=20261223b').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
+import('./notes.js?v=20261223c').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));

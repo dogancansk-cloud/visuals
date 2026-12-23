@@ -2,7 +2,7 @@
 // çini kuşağı, geniş saçaklı kiremit kırma çatı), deniz ucunda biniş sundurması; yanında alçak rıhtım + motor iskelesi sundurması.
 // Eski pişirilmiş modelde iskele 27 m'lik düz bir kutunun içinde kalıyordu (kutular çıkarıldı: tools/notes2_patch.py).
 // Yerel eksen: u = denize doğru (güney), v = batı, y = rıhtım üstünden yukarı. Yer ve yön eski rıhtımın taban alanından.
-import { makeKit } from './kit.js?v=20261223b';
+import { makeKit } from './kit.js?v=20261223c';
 export const ISK = { ox: 2382.2, oz: -1939.2, ux: 0.2079, uz: 0.9781, y0: 2.3 };
 export function buildIskele(THREE) {
   const T = makeKit(ISK), { K, box, hip, wq, band, winWall, faces } = T;

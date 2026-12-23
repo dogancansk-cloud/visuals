@@ -1,7 +1,7 @@
 // Beyoğlu, ikinci grup: Çiçek Pasajı, Mısır Apartmanı, Suriye Pasajı, Narmanlı Han, Metro Han (Tünel), konsolosluk sarayları (Rusya, Fransa, Hollanda, İtalya, İsveç),
 // Taksim'deki Fransız Konsolosluğu, Kamondo Merdivenleri, Tophane-i Amire, Tophane Çeşmesi ve Saat Kulesi.
 // Taban çizgileri data/yapi.json'dan; kat sayıları ve cephe düzenleri sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223b';
+import { makeKit, mergeKits } from './kit.js?v=20261223c';
 const G = [54, 66, 86];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(206, 196, 180), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(112, 122, 136), SKY: K(132, 172, 192), ...o });
 // bir yüzde kemerli kapı + yanlarında kemerli dükkânlar

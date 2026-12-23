@@ -1,7 +1,7 @@
 // Atatürk Kültür Merkezi (Taksim Meydanı'nın doğusu) — elle modellenmiş: meydana bakan cam ön blok ve camın ardındaki kırmızı küre,
 // arkada yüksek sahne bloğu ve alçak arka blok. Taban alanı veriden (üç kademe). Yerel eksen: u = meydandan içeri (doğu), v = güney.
 // Veri düzeltmesi: tools/notes2_patch.py (düz kutu çıkarıldı; The Marmara oteli kaide + kule olarak ikiye ayrıldı)
-import { makeKit } from './kit.js?v=20261223b';
+import { makeKit } from './kit.js?v=20261223c';
 export const AKM = { ox: 719.95, oz: -1461.7, ux: 0.9657, uz: 0.2595, y0: 78.0 };
 export function buildAKM(THREE) {
   const T = makeKit(AKM), { K, tri, quad, box, wq, winWall, faces } = T;
