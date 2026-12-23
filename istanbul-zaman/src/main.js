@@ -4,11 +4,12 @@
 // Anıtlar tarayıcıda kurulur (yapi.js kalıpları + yapilar.js listesi); her yapının yıl yıl durumu "yas" satırlarından okunur.
 import * as THREE from '../../efes/lib/three.module.min.js';
 import { OrbitControls } from '../../efes/lib/OrbitControls.js';
-import { makeKit, mergeKits } from './kit.js?v=2';
-import { KUR, RENK } from './yapi2.js?v=1';
+import { makeKit, mergeKits } from './kit.js?v=3';
+import { KUR, RENK } from './yapi2.js?v=2';
 import { yapilar, TEKNE, AKARSU } from './yapilar.js?v=2';
-import { DONEM, GRUP, KAYNAK, ALAN, YONTEM } from './veri.js?v=2';
-import { gorunumKur, yumusatNormal } from './gorunum.js?v=1';
+import { DONEM, GRUP, KAYNAK, ALAN, YONTEM } from './veri.js?v=3';
+import { gorunumKur, yumusatNormal } from './gorunum.js?v=2';
+import { agacKur } from './agac.js?v=1';
 import { gecisKur } from './gecis.js?v=1';
 import { al } from './ac.js?v=1';
 import { installNotes } from './notes.js?v=1';
@@ -16,7 +17,7 @@ import { installNotes } from './notes.js?v=1';
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const PHONE = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
 const M = (window.__izm = { __labels: [], __dirty: true });
-const DV = '?v=2';
+const DV = '?v=3';
 let DIL = Q.get('dil') || (() => { try { return localStorage.getItem('izm_dil'); } catch (e) { return null; } })() || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en');
 const T_ = (o) => (o ? o[DIL] ?? o.tr : '');
 const lin = (v) => Math.pow(v / 255, 2.2), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -85,7 +86,7 @@ const shadowSoon = (ms = 160) => { if (SHADOW) shT = performance.now() + ms; };
 const U = { kf: { value: 0 }, uf: { value: 0 } };          // gölgelendiricilerin ortak değerleri
 
 // ---------- arazi: yükseklik ve renk gölgelendiricide (yıl çubuğu kayarken işlemci boş durur) ----------
-const PAL = Object.fromEntries(Object.entries({ kum: [232, 214, 170], kumIslak: [204, 194, 156], dip: [40, 112, 138], tarla1: [202, 192, 122], tarla2: [176, 184, 108], tarla3: [210, 198, 138], maki1: [146, 166, 92], maki2: [106, 140, 74], orman: [80, 120, 62], kaya: [196, 180, 148], yuksek: [150, 160, 110], kent: [206, 190, 160], bostan: [134, 170, 76] }).map(([k, v]) => [k, v.map(lin)]));
+const PAL = Object.fromEntries(Object.entries({ kum: [232, 214, 170], kumIslak: [204, 194, 156], dip: [40, 112, 138], tarla1: [202, 192, 122], tarla2: [176, 184, 108], tarla3: [210, 198, 138], maki1: [146, 166, 92], maki2: [106, 140, 74], orman: [80, 120, 62], kaya: [196, 180, 148], yuksek: [150, 160, 110], kent: [206, 190, 160], bostan: [134, 170, 76], koru: [92, 114, 62] }).map(([k, v]) => [k, v.map(lin)]));
 const araziMat = (f) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = f; m.customProgramCacheKey = () => 'arazi-kiyi'; return m; };
 const tGeo = new THREE.BufferGeometry();
 { const pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), nor = new Float32Array(NV * 3);
@@ -98,14 +99,15 @@ const tGeo = new THREE.BufferGeometry();
   }
 const KQO = KQ.map((q) => new THREE.BufferAttribute(q, 1, true));                                                                          // kıyı anahtarları bir kez yüklenir, yıl değişince yalnız bağlanır
 for (const n of ['dA', 'dB']) tGeo.setAttribute(n, KQO[0]); for (const n of ['uA', 'uB']) tGeo.setAttribute(n, kentOz(0));
+let AG = null; const ORMAN0 = new THREE.BufferAttribute(new Uint8Array(NV), 1, true), ormanBagla = () => { tGeo.setAttribute('oA', AG?.siklik(S.ui) || ORMAN0); tGeo.setAttribute('oB', AG?.siklik(S.ui + 1) || ORMAN0); }; for (const n of ['oA', 'oB']) tGeo.setAttribute(n, ORMAN0);      // ağaç sıklığı (agac.js)
 const DIS_U = 90000, DIS_RENK = [0, 1, 2].map((q) => lerp(PAL.tarla2[q], PAL.maki2[q], 0.6));
 const terrain = new THREE.Mesh(tGeo, G.arazi(vivid(araziMat((sh) => {
-  Object.assign(sh.uniforms, { uKf: U.kf, uUf: U.uf, uKent: { value: new THREE.Vector3(...PAL.kent) }, uKum: { value: new THREE.Vector3(...PAL.kum) }, uIslak: { value: new THREE.Vector3(...PAL.kumIslak) }, uDip: { value: new THREE.Vector3(...PAL.dip) }, uDis: { value: new THREE.Vector3(...DIS_RENK) }, uSin: { value: new THREE.Vector4(X0, Z0, X1, Z1) } });
-  sh.vertexShader = 'attribute float dA; attribute float dB; attribute float uA; attribute float uB; uniform float uKf; uniform float uUf; uniform vec3 uKent; uniform vec3 uKum; uniform vec3 uIslak; uniform vec3 uDip; uniform vec3 uDis; uniform vec4 uSin; float q3(float v){ return v * v * v * 1200.0; }\n' + sh.vertexShader
+  Object.assign(sh.uniforms, { uKf: U.kf, uUf: U.uf, uKent: { value: new THREE.Vector3(...PAL.kent) }, uKum: { value: new THREE.Vector3(...PAL.kum) }, uIslak: { value: new THREE.Vector3(...PAL.kumIslak) }, uDip: { value: new THREE.Vector3(...PAL.dip) }, uKoru: { value: new THREE.Vector3(...PAL.koru) }, uDis: { value: new THREE.Vector3(...DIS_RENK) }, uSin: { value: new THREE.Vector4(X0, Z0, X1, Z1) } });
+  sh.vertexShader = 'attribute float dA; attribute float dB; attribute float uA; attribute float uB; attribute float oA; attribute float oB; uniform vec3 uKoru; uniform float uKf; uniform float uUf; uniform vec3 uKent; uniform vec3 uKum; uniform vec3 uIslak; uniform vec3 uDip; uniform vec3 uDis; uniform vec4 uSin; float q3(float v){ return v * v * v * 1200.0; }\n' + sh.vertexShader
     .replace('#include <color_vertex>', `#include <color_vertex>
       float zD = mix(q3(dA), q3(dB), uKf); float zU = clamp(mix(uA, uB, uUf), 0.0, 1.0);
       if (zD <= 0.0) { vColor.rgb = mix(uIslak, uDip, sqrt(clamp(-zD / 240.0, 0.0, 1.0))); }
-      else { vec3 zc = mix(vColor.rgb, uKent * (0.94 + 0.12 * fract(position.x * 0.013 + position.z * 0.017)), zU * 0.86); if (zD < 22.0 && position.y < 8.0) zc = mix(uKum, zc, smoothstep(8.0, 22.0, zD)); vec2 kn = min(position.xz - uSin.xy, uSin.zw - position.xz); vColor.rgb = mix(uDis, zc, smoothstep(0.0, 420.0, min(kn.x, kn.y)) * 0.88 + 0.12); }`)
+      else { vec3 zc = mix(vColor.rgb, uKent * (0.94 + 0.12 * fract(position.x * 0.013 + position.z * 0.017)), zU * 0.86); zc = mix(zc, uKoru * (0.92 + 0.16 * fract(position.x * 0.017 + position.z * 0.011)), clamp(mix(oA, oB, uUf), 0.0, 1.0) * 0.72); if (zD < 22.0 && position.y < 8.0) zc = mix(uKum, zc, smoothstep(8.0, 22.0, zD)); vec2 kn = min(position.xz - uSin.xy, uSin.zw - position.xz); vColor.rgb = mix(uDis, zc, smoothstep(0.0, 420.0, min(kn.x, kn.y)) * 0.88 + 0.12); }`)
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(vec3(0.0, 1.0, 0.0), normal, smoothstep(0.0, 40.0, zD)));')
     .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); transformed.y = zD <= 0.0 ? max(-7.0, zD * 0.035) - 0.06 : min(position.y, 0.18 + zD * (0.2 + zD * 0.0024));');
 })))); terrain.receiveShadow = true; terrain.frustumCulled = false; terrain.name = 'arazi'; scene.add(terrain);
@@ -114,7 +116,7 @@ function araziGuncelle(yil) {
   if (ki !== S.ki) { S.ki = ki; QA = KQ[KM[ki]]; QB = KQ[KM[ki + 1]]; tGeo.setAttribute('dA', KQO[KM[ki]]); tGeo.setAttribute('dB', KQO[KM[ki + 1]]); degisti = true; }
   if (kf !== S.kf) degisti = true; S.kf = kf; U.kf.value = kf;
   let ui = 0; while (ui + 2 < CAPA.length && CAPA[ui + 1] <= yil) ui++; const uf = clamp((yil - CAPA[ui]) / (CAPA[ui + 1] - CAPA[ui]), 0, 1);
-  if (ui !== S.ui) { S.ui = ui; tGeo.setAttribute('uA', kentOz(ui)); tGeo.setAttribute('uB', kentOz(ui + 1)); }
+  if (ui !== S.ui) { S.ui = ui; tGeo.setAttribute('uA', kentOz(ui)); tGeo.setAttribute('uB', kentOz(ui + 1)); ormanBagla(); }
   S.uf = uf; U.uf.value = uf; if (degisti) { etekGuncelle(); disKirli = true; } return degisti;
 }
 // deniz + maket eteği
@@ -478,7 +480,7 @@ function kare(t) {
   if (Yw.on) yuruAdim(dt); else controls.update();
   if (evT && t > evT) { evT = 0; evGorunum(); M.__dirty = true; }
   if (shT && t > shT) { shT = 0; shadowFit(); }
-  if (!M.__dirty) return; M.__dirty = false; if (disKirli && !akis) disGuncelle(); GOK.izle();
+  if (!M.__dirty) return; M.__dirty = false; AG?.doldur(); if (disKirli && !akis) disGuncelle(); GOK.izle();
   if (!Yw.on) { const y = Yc(camera.position.x, camera.position.z) + 12; if (camera.position.y < y) camera.position.y = y; }
   renderer.render(scene, camera); if (!akis || t > etiketT || ucus) { etiketT = t + 130; etiketGuncelle(); }
 }
@@ -496,5 +498,9 @@ dilYaz();
 { const c = (Q.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)) { camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); } }
 evGorunum(); shadowFit(); $('load').remove(); M.__ready = true; M.yilAyarla = yilAyarla; M.donemeGit = donemeGit; M.S = S; M.sec = sec; M.yuruAc = yuruAc; M.yuruKapat = yuruKapat; M.TAKIM = TAKIM; M.YAPI = YAPI; M.Yb = Yb; M.KUCUKL = KUCUKL; M.TZ = TZ; M.Z = Z; M.hareketli = hareketli; M.adimla = (dt) => { M.__akis = gecisAdim(dt, performance.now()); M.__dirty = true; return M.__akis; };
 requestAnimationFrame(kare);
+// ağaçlar ilk görüntüden sonra gelir. Kıyıya yakın ağacın ayağı, yaşadığı yıllardaki en alçak zemine basar
+{ const KQE = new Int8Array(NV).fill(127); for (const q of KQ) for (let i = 0; i < NV; i++) if (q[i] < KQE[i]) KQE[i] = q[i];
+  const enAlt = (x, z, b1, d1, b2, d2) => { const tb = Yb(x, z), k = Math.round((z - Z0) / ST) * NX + Math.round((x - X0) / ST); if (tb < 0.8 || qd(KQE[k]) > 90) return tb; let y = tb; for (let i = 0; i < KY.length; i++) { const a = KY[Math.max(0, i - 1)], b = KY[Math.min(KY.length - 1, i + 1)]; if (!((b1 < b && d1 > a) || (b2 < b && d2 > a))) continue; const d = gridQ(KQ[KM[i]], x, z); if (d > 3) y = Math.min(y, hOf(d, tb)); } return y; };
+  setTimeout(() => { AG = M.AG = agacKur({ THREE, scene, camera, renderer, G, ZU: Z.ZU, al, PHONE, SUN, X0, Z0, NX, NZ, ST, TW, TD, Yb, Yc, enAlt, CAPA, S, isaret: () => { M.__dirty = true; }, golgeSoon: shadowSoon, url: './data/agac.binz' + DV }); AG.yukle().then(() => { ormanBagla(); M.__dirty = true; M.__agac = true; }).catch((e) => { console.warn('ağaçlar yüklenemedi', e); AG = null; M.__agac = true; }); }, 60); }
 // öteki ev takımları arkadan iner (yıl çubuğu oraya gelince beklemesin)
 setTimeout(() => { let p = Promise.resolve(); for (const T of TAKIM) p = p.then(() => takimYukle(T)).catch(() => {}); p.then(() => { ykYukle(); return Promise.all([...new Set(Object.values(MODEL).map((m) => m.pk))].map((pk) => paketIste(pk).soz)); }).then(() => { isiIs = isiListe(); }); }, 2500);

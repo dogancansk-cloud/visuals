@@ -195,7 +195,7 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE, ZU }) {
     scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), 9000, 42000);
     return { gok, izle: () => gok.position.copy(camera.position) }; };
 
-  return { U, vivid, arazi, su, tas, kes, kesGolge, kucuk, kucukGolge, ev, evGolge, gokKur };
+  return { U, yama, dunya, vivid, arazi, su, tas, kes, kesGolge, kucuk, kucukGolge, ev, evGolge, gokKur };
 }
 
 // Dizinsiz üçgenlerin yumuşak normalleri: aynı noktada, aralarındaki açı 44°'den küçük yüzler ortalanır (kubbe yuvarlak, duvar köşesi keskin).

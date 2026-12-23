@@ -171,7 +171,7 @@ export function makeKit(F) {
     }
   };
   const geometry = (THREE) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeBoundingSphere(); return g; };
-  return { pos, col, yum, yumusak, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
+  return { F, pos, col, yum, yumusak, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
 }
 // birden çok çerçevede kurulan parçaları tek geometride birleştirir
 export function mergeKits(THREE, kits) {

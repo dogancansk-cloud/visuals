@@ -199,6 +199,20 @@ def main():
         if 'cut' in o: cx, cz, r = o['cut']; m &= np.hypot(cen[:, 0] - cx, cen[:, 2] - cz) < r
         if not m.any(): print('  !! boş model', mid); continue
         if mid in SIL: km = silinecek(T[m], SIL[mid]); ix = np.nonzero(m)[0][km]; at0[ix] = True; m[ix] = False; print('  silinen parça', mid, int(km.sum()))
+        if mid == 'yenicami':                                                                                  # Mısır Çarşısı bahçesinin gömülü ağaçları: yerleri ağaç takımına geçer (zagac.py)
+            Tq = T[m]; Jq, Lq = bilesen(Tq); fc = C[I[m]].astype(int).mean(1); ys = (fc[:, 1] > fc[:, 0] + 12) & (fc[:, 1] > fc[:, 2] + 22); sil = np.zeros(len(Tq), bool); yr = []
+            for c in np.unique(Lq[ys]):
+                q = Lq == c; p_ = Tq[q].reshape(-1, 3); s_ = np.ptp(p_, axis=0)
+                if s_[1] > 3 and ys[q].mean() > 0.5: sil |= q; yr.append(p_.mean(0)[[0, 2]])
+            yr = np.array(yr); tek = []
+            for v in yr:
+                if not any(np.hypot(*(v - w)) < 5 for w in tek): tek.append(v)
+            for c in np.unique(Lq[~sil]):                                                                      # gövdeleri
+                q = Lq == c
+                if q.sum() > 40: continue
+                p_ = Tq[q].reshape(-1, 3); s_ = np.ptp(p_, axis=0); o_ = p_.mean(0)[[0, 2]]
+                if max(s_[0], s_[2]) < 1.9 and s_[1] > 1.5 and np.hypot(yr[:, 0] - o_[0], yr[:, 1] - o_[1]).min() < 2.6: sil |= q
+            ix = np.nonzero(m)[0][sil]; at0[ix] = True; m[ix] = False; json.dump([[round(float(v[0]), 1), round(float(v[1]), 1)] for v in tek], open(GEN + '/agac_model.json', 'w')); print('  gömülü ağaç', mid, len(tek), 'üçgen', int(sil.sum()))
         if mid not in KIYMIKSIZ and 'kopru' not in mid:
             km = kiymik(T[m]); ix = np.nonzero(m)[0][km]; at0[ix] = True; m[ix] = False
             if km.any(): print('  kıymık', mid, int(km.sum()), 'üçgen', [tuple(int(round(v)) for v in cen[i][[0, 2]]) for i in ix[:3]])
