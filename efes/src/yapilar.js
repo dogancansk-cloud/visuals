@@ -172,7 +172,7 @@ export const yapilar = (D) => { D.surHel = surZincir(surDuzelt(D.surHel)); const
   // Panayırdağ'ın kuzeydoğu eteğindeki erken yerleşimin suru: Scherrer'in haritasından (Şek. 2) sayısallaştırıldı, ± 30 m. Kazı MÖ 400 dolayına tarihliyor; ≈ 9 hektarı çeviriyordu
   { id: 'erken_sur', g: 'erken_yerlesim', dunya: 1, kur: 'sur', p: { hat: [[[2317, -136], [2331, -153], [2353, -143], [2371, -122], [2390, -102], [2410, -91], [2431, -79], [2450, -72], [2490, -61], [2530, -52]]], h: 5.2, w: 2.2, kuleAra: 78, kuleH: 7.6, kuleW: 6, tas: R.tasK, ic: [2420, 20] }, yas: [[-410, 'i'], [-400, 't'], [-280, 'h', { l: 0.6 }], [-100, 'r', { l: 0.4 }], [500, 'z']], H: 7 },
   { id: 'meter', g: 'meter', x: 2556, z: -74, a: 72, kur: 'meter', p: { L: 44, H: 6 }, yas: [[-350, 'i'], [-335, 't'], [-250, 'h', { l: 0.7 }], [600, 'r', { l: 0.6 }]], H: 9 },
-  { id: 'meryem_heykel', g: 'meryemana', x: 1749, z: 1571, a: 60, kur: 'anitHeykel', p: { r: 5 }, yas: [[1995, 't']], H: 7 },
+  { id: 'meryem_heykel', g: 'meryemana', x: 1749, z: 1571, a: 60, kur: 'anitHeykel', p: { r: 5 }, yas: [[1995, 't']], duz: [16, 16], H: 7 },
   // Ayasuluk iç kalesindeki kazılmış yapılar (köşk, sarnıç, evler): taban izleri OSM'den, planları şematik
   ...[[3833, -1148, -75, 48, 13], [3792, -1096, -4, 50, 20], [3790, -1124, -2, 34, 15], [3763, -1170, -68, 33, 25]].map(([x, z, a, L, W], i) => ({ id: 'kale_yapi' + i, g: 'kale', x, z, a, kur: 'evblok', p: { L, W, kat: 1, sira: Math.max(2, Math.round(L / 17)), egim: 0 }, yas: [[1340 + i * 8, 'i'], [1350 + i * 8, 't'], [1700, 'r', { l: 0.4 }], [1850, 'z'], [2010, 'r', { l: 0.2 }]], H: 6 })),
 ]; };
