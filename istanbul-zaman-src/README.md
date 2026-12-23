@@ -11,7 +11,7 @@ Efes zaman haritasının motoru uyarlandı (`efes/src/main.js` → `istanbul-zam
 |---|---|---|
 | Arazi | v2 arazisi + 1453 haritasının DEM'i (doğu şeridi) | `zgeo.py: terrain_base` |
 | Kıyı (12 farklı kıyı, 17 anahtar yıl) | bugün: v2; 1786: Kauffer; 1453: 1453 haritası; öncesi: elle çizilen liman koyları; MÖ 6500: kıyı denize doğru kaydırıldı | `zkiyi.py` |
-| Büyük anıtlar (169 kayıt, 109 kart) | bugün ayakta olanlar: v2 sahnesinden kesilen modeller (`kur: 'hazir'`); yok olanlar: `src/yapi.js` ve `src/yapi2.js` kalıpları (Eyüp, Piyale Paşa ve Atik Valide camileri de kalıptan) | `zmodel.py`, `src/yapilar.js` |
+| Büyük anıtlar (169 kayıt, 110 kart) | bugün ayakta olanlar: v2 sahnesinden kesilen modeller (`kur: 'hazir'`); yok olanlar: `src/yapi.js` ve `src/yapi2.js` kalıpları (Eyüp, Piyale Paşa ve Atik Valide camileri de kalıptan) | `zmodel.py`, `src/yapilar.js` |
 | Küçük yapılar | v2'deki elle modellenmiş medrese / han / hamam / saray / kışla ve 19.–21. yy yapıları (yk.bin: geometri + yapım yılı); otomatik üretilmiş mahalle camileri ve kiliseler (kucuk.json: yer + yıl, tarayıcıda kalıptan kurulur) | `zmodel.py` |
 | Sıradan evler (yaklaşık 287 bin) | yerler: 1453 haritası, Kauffer 1786, v2 + Overture (doğu şeridi); **ömürler modellendi** | `zev.py` |
 | Ağaçlar (yaklaşık 267 bin; bir dönemde 92–156 bini yaşar) | bugünkü ağaçlar: v2'nin 45 bin ağacı; saray bahçeleri: yapı kalıpları; geçmiş örtü, servilikler, bostanlar, ev bahçeleri: **modellendi** | `zagac.py`, `src/agac.js` |
@@ -33,6 +33,8 @@ Efes zaman haritasının motoru uyarlandı (`efes/src/main.js` → `istanbul-zam
 - Kıyıdaki tepelerin yüksekliği: `main.js: hOf` ve arazi gölgelendiricisindeki `0.18 + d * (0.2 + d * 0.0024)` birlikte değiştirilir.
 - Haliç suru 439–1261 arasında eski limanların gerisinden (`zmeta.py: halic0`), sonra bugünkü bilinen hattan geçer; ilk hat tahminidir.
 - Yeri o yılın haritasında denize ya da surun üstüne düşen küçük camiler en yakın karaya alınır (`zev.py`, en çok 130 m; Eyüp'te bir kıyı türbesi `zmodel.py: KAYDIR` ile 115 m).
+- `tools/zduzelt.py` — evlerin elle verilen düzeltmeleri; yalnız ilgili evleri değiştirir. Şimdilik iki kural: Topkapı Sarayı yapılırken (1460–1478) Sur-ı Sultani'nin içindeki evler kalkar; bina verisinde sıradan bina olarak duran Çamlıca Kulesi kutusu çıkar.
+- Çamlıca Kulesi'nin yeri (7272,5; 788, Küçük Çamlıca) ve 369 m'lik yüksekliği `ham/dogu.bin`'deki taban çizgisinden (Overture); cami ayrı kartta (Büyük Çamlıca'nın kuzey yamacı).
 - `zmodel.py: SIL`, `kiymik` — hazır modellerin içinde kalmış komşu bina parçaları atılır; `renkDuzelt` kurşun ve kiremit renklerini yaklaştırır.
 
 ## Ağaçlar

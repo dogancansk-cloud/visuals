@@ -13,6 +13,7 @@ python3 "$T/zmeta.py"       # meta.json (zkur.mjs model dizinini buradan okur)
 node "$T/zkur.mjs"          # yapilar.js'teki her yapıyı dener; ayak izleri ve ömürler
 python3 "$T/zengel.py"      # evlerin yapılamayacağı yerler
 python3 "$T/zev.py"         # üç ev takımı (Bizans, Osmanlı, bugün) + yerleşim yoğunluğu → ev_*.bin, kent.bin
+python3 "$T/zduzelt.py"     # elle verilen ev düzeltmeleri (Sur-ı Sultani içi, Çamlıca Kulesi) → ev_*.bin, kent.bin
 python3 "$T/zmeta.py"
 python3 "$T/zagac.py"        # ağaçlar: yer, tür, boy, yaşadığı yıllar → agac.bin
 python3 "$T/zpaket.py"      # .bin → .binz (gzip)

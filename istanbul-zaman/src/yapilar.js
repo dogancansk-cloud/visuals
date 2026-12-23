@@ -188,7 +188,7 @@ export const yapilar = (D) => { const T = D.hat; return [
   W('fsm', 'fsm', 'kopru', { a: [6150, -7590], b: [7660, -7430], w: 39, tip: 'asma', y: 64, kule: 107, kuleT: 0.14 }, [[1985, 'i'], [1988, 't']], 107),
   H('metrokoprusu', 'metrokoprusu', [[2009, 'i'], [2014, 't']]),
   K('camlicacami', 'camlica', 7691, -1176, KIBLE, 'cami', { tip: 'S', w: 80, h: 34, r: 17, minare: 6, avlu: 1, yarim: 4, mh: 107, serefe: 3, tas: [236, 232, 222] }, [[2013, 'i'], [2019, 't']], { H: 107 }),
-  K('camlicakule', 'camlica', 7521, -520, 0, 'kuleM', { h: 300, r: 17, tip: 'tv' }, [[2016, 'i'], [2021, 't']], { H: 300 }),
+  K('camlicakule', 'camlicakule', 7272.5, 788, 0, 'kuleM', { h: 369, r: 17, tip: 'tv' }, [[2016, 'i'], [2021, 't']], { H: 369 }),
 ]; };
 
 // tekneler: [x, z, açı°, ilk yıl, son yıl, boy] — yalnız o yıl deniz olan yerde çizilir
