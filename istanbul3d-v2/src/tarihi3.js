@@ -1,6 +1,6 @@
 // Tarihî yapılar, üçüncü grup: Beylerbeyi Sarayı, Özel Fener Rum Lisesi, Büyük Postane, Divanhane (Bahriye Nezareti), İbrahim Paşa Sarayı,
 // Çemberlitaş, Alman Çeşmesi, Tekfur Sarayı, Mekteb-i Tıbbiye. Taban çizgileri data/yapi.json'dan; yükseklikler ve cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261222b';
+import { makeKit, mergeKits } from './kit.js?v=20261223a';
 const G = [54, 66, 86];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(116, 126, 140), ...o });
 // kemerli pencere dizisi: n açıklık, her biri hw yarı genişlik

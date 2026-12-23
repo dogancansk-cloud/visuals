@@ -1,27 +1,28 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261222b';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261222b';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261222b';
-import { buildStadyum, STAD } from './stadyum.js?v=20261222b';
-import { buildCiragan, CIR } from './ciragan.js?v=20261222b';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261222b';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261222b';
-import { buildSurlar } from './surlar.js?v=20261222b';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261222b';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261222b';
-import { buildAKM, AKM } from './taksim.js?v=20261222b';
-import { buildIskele, ISK } from './besiktas.js?v=20261222b';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261222b';
-import { agacKit } from './agaclar.js?v=20261222b';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261222b';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261223a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261223a';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261223a';
+import { buildCiragan, CIR } from './ciragan.js?v=20261223a';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261223a';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261223a';
+import { buildSurlar } from './surlar.js?v=20261223a';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261223a';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261223a';
+import { buildAKM, AKM } from './taksim.js?v=20261223a';
+import { buildIskele, ISK } from './besiktas.js?v=20261223a';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261223a';
+import { agacKit } from './agaclar.js?v=20261223a';
+import { pusKur, gokKur, denizMat, HAZE } from './atmosfer.js?v=20261223a';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261223a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261222b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261223a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -44,7 +45,7 @@ M.__renderer = renderer;
 renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 $('app').appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#f1dcc4');
+const scene = new THREE.Scene(); scene.background = new THREE.Color().setRGB(HAZE[0], HAZE[1], HAZE[2], THREE.SRGBColorSpace);
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 20, 40000);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.3, minDistance: 120, maxDistance: 22000, screenSpacePanning: false, zoomToCursor: true });
@@ -56,15 +57,19 @@ if (start.length === 6 && start.every(isFinite)) { camera.position.set(start[0],
 else { const k = Math.min(1.6, Math.max(1, 0.593 / (innerWidth / innerHeight))); controls.target.set(-75, 35, 1820); camera.position.set(-75 + 207 * k, 35 + 869 * k, 1820 + 756 * k); }     // açılış: Sultanahmet – Ayasofya (dar ekranda biraz geriden, ikisi de sığsın)
 // Açılış önceliği: önce açılış görünümünün çevresi (FIRST_R) yüklenir; yükleme yazısı o bitince kalkar, geri kalan arkadan gelir.
 const FIRST_R = 1400, FIRST = { x: controls.target.x, z: controls.target.z };
-// Canlılık: bütün malzemelerde renk doygunluğu ve hafif kontrast artırılır (?sat=1 kapatır, ?sat=1.6 daha canlı)
-const SAT = parseFloat(Q.get('sat') || '1.35'), CON = 1.08;
-const vivid = (m) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); }; return m; };
+// Renk ayarı: bütün malzemelerde doygunluk ve kontrast çarpanı. Gerçekçi görünümde ikisi de 1 (dokunulmaz); ?sat=1.35&con=1.08 eski canlı görünümü verir.
+const SAT = parseFloat(Q.get('sat') || '1'), CON = parseFloat(Q.get('con') || '1');
+const vivid = (m) => { if (SAT === 1 && CON === 1) return m; m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); }; return m; };
 // Güneş + gölge: gökten az dolgu ışığı, güçlü ve sıcak bir güneş; gölge haritası yalnız kamera durunca yenilenir (?shadow=0 kapatır)
-scene.add(new THREE.HemisphereLight('#dfe9ff', '#b89a78', 0.66));
-const sun = new THREE.DirectionalLight('#ffe9c4', 2.9), SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
+// Gerçekçi ışık: sıcak beyaz güneş + mavimsi gök ışığı (gölgeler mavimsi kalır); ton eşleme parlak yüzeyleri yumuşatır. ?tm=neutral|aces|agx|none, ?exp=1.0
+const TM = { none: THREE.NoToneMapping, aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping }[Q.get('tm') || 'neutral'];
+renderer.toneMapping = TM; renderer.toneMappingExposure = parseFloat(Q.get('exp') || '1');
+const hemi = new THREE.HemisphereLight('#bfd6ff', '#a39680', parseFloat(Q.get('hemi') || '1.05')); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1dc', parseFloat(Q.get('sun') || '2.75')), SUN = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
+pusKur(THREE, scene, SUN, { density: parseFloat(Q.get('fog') || '0.00009') }); const sky = gokKur(THREE, scene, SUN, { clouds: Q.get('cloud') !== '0', phone: PHONE });
 sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
 // dolgu ışığı: güneşin karşı yönünden, gölgesiz. Gölgede kalan cepheler (kuzey ve doğu yüzleri) kapkara gri kalmasın diye.
-const fill = new THREE.DirectionalLight('#f4e8d4', 0.55); fill.position.set(0.62, 0.38, -0.48); scene.add(fill);
+const fill = new THREE.DirectionalLight('#e6ecf4', parseFloat(Q.get('fill') || '0.22')); fill.position.set(0.62, 0.38, -0.48); scene.add(fill);
 const SHADOW = Q.get('shadow') !== '0';
 if (SHADOW) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -91,7 +96,17 @@ M.__shadowFit = shadowFit; M.__sun = sun;
   for (let j = 0, q = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = e; idx[q++] = b; idx[q++] = c; }
   const all = new THREE.BufferGeometry(); all.setAttribute('position', new THREE.BufferAttribute(pos, 3)); all.setIndex(new THREE.BufferAttribute(idx, 1)); all.computeVertexNormals();
   const nor = all.attributes.normal.array, load = (f) => { const t = new THREE.TextureLoader().load(f, () => { M.__dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 2 : 8; return t; };
-  const matOld = vivid(new THREE.MeshLambertMaterial({ map: load(PHONE ? './data/ground_s.jpg' : './data/ground.jpg') })), matN = NORTH ? vivid(new THREE.MeshLambertMaterial({ map: load((PHONE ? './data/ground_n_s.jpg' : './data/ground_n.jpg') + DV) })) : null;
+  // zemin ayrıntısı: doku 3 m/piksel olduğu için yakından düz ve bulanık durur; küçük, kendini yineleyen bir gürültü dokusu iki ölçekte (43 m ve 7 m)
+  // parlaklığı oynatır (yeşil alanda daha çok). Uzakta kendiliğinden ortalamaya döner. Telefonda tek ölçek.
+  const DET = 256, dd = new Uint8Array(DET * DET * 4), blur = (a, r) => { const o = new Float32Array(a.length); for (let p = 0; p < 2; p++) { for (let y = 0; y < DET; y++) for (let x = 0; x < DET; x++) { let v = 0; for (let k = -r; k <= r; k++) v += p ? a[((y + k + DET) % DET) * DET + x] : a[y * DET + ((x + k + DET) % DET)]; o[y * DET + x] = v / (2 * r + 1); } a.set(o); } return a; };
+  { let sd = 12345; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296), mk = (r) => { const a = blur(Float32Array.from({ length: DET * DET }, rnd), r); let mn = 1, mx = 0; for (const v of a) { mn = Math.min(mn, v); mx = Math.max(mx, v); } return a.map((v) => (v - mn) / (mx - mn)); }, A = mk(3), B = mk(1); for (let i = 0; i < DET * DET; i++) { dd[4 * i] = A[i] * 255; dd[4 * i + 1] = B[i] * 255; dd[4 * i + 3] = 255; } }
+  const detTex = new THREE.DataTexture(dd, DET, DET, THREE.RGBAFormat); detTex.wrapS = detTex.wrapT = THREE.RepeatWrapping; detTex.generateMipmaps = true; detTex.minFilter = THREE.LinearMipmapLinearFilter; detTex.magFilter = THREE.LinearFilter; detTex.anisotropy = PHONE ? 2 : 4; detTex.needsUpdate = true;
+  const detail = (m) => { const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.uniforms.uDet = { value: detTex };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDet;').replace('#include <map_fragment>', `#include <map_fragment>
+  { float dg = clamp((diffuseColor.g / max(max(diffuseColor.r, diffuseColor.b), 0.02) - 1.04) * 4.0, 0.0, 1.0);
+    float dn = (texture2D(uDet, vFogWorld.xz / 43.0).r - 0.5) * (0.16 + 0.22 * dg)${PHONE ? '' : ' + (texture2D(uDet, vFogWorld.xz / 7.3 + 0.37).g - 0.5) * (0.12 + 0.2 * dg)'};
+    diffuseColor.rgb *= 1.0 + dn; }`); }; m.customProgramCacheKey = () => 'zemin'; return m; };
+  const matOld = detail(vivid(new THREE.MeshLambertMaterial({ map: load((PHONE ? './data/ground_s.jpg' : './data/ground.jpg') + DV) }))), matN = NORTH ? detail(vivid(new THREE.MeshLambertMaterial({ map: load((PHONE ? './data/ground_n_s.jpg' : './data/ground_n.jpg') + DV) }))) : null;
   const TS = 64; let nt = 0;
   // blok: [ilk satır, son satır, malzeme, dokunun v'si]; dikiş satırı (j = NN) iki blokta da vardır, dokuları ayrı olduğu için
   for (const [ja, jb, mat, vOf] of [[0, NN, matN, (j) => 1 - (j * step) / (NORTH ? NORTH.d : 1)], [NN, nz - 1, matOld, (j) => 1 - ((j - NN) * step) / d]]) {
@@ -116,7 +131,8 @@ M.__shadowFit = shadowFit; M.__sun = sun;
     for (const v of [[a[0], a[1], a[2], c], [a[0], BASE, a[2], c2], [b[0], b[1], b[2], c], [b[0], b[1], b[2], c], [a[0], BASE, a[2], c2], [b[0], BASE, b[2], c2]]) { pos.push(v[0], v[1], v[2]); col.push(lin(v[3][0]), lin(v[3][1]), lin(v[3][2])); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals();
-  const sk = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); sk.name = 'skirt'; scene.add(sk);
+  const skm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); skm.defines = { FOG_FRAG: 1 };      // etek üçgenleri kilometrelerce uzun: pus piksel başına
+  const sk = new THREE.Mesh(g, skm); sk.name = 'skirt'; scene.add(sk);
 }
 // ---------- deniz ----------
 {
@@ -128,7 +144,9 @@ M.__shadowFit = shadowFit; M.__sun = sun;
     for (const t of tris) idx.push(s + t[0], s + t[1], s + t[2]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const sea = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ color: '#86cfe2', side: THREE.DoubleSide }))); sea.name = 'sea'; scene.add(sea);
+  const shore = new THREE.TextureLoader().load('./data/sea_d.png' + DV, () => { M.__dirty = true; }); shore.colorSpace = THREE.NoColorSpace; shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.generateMipmaps = false;
+  const seaMat = denizMat(THREE, SUN, { phone: PHONE, shoreTex: shore, rect: [meta.x0, TZ0, meta.w, meta.z0 + meta.d - TZ0] }); M.__seaU = seaMat.userData.U;
+  const sea = new THREE.Mesh(g, seaMat); sea.name = 'sea'; sea.receiveShadow = true; scene.add(sea);
 }
 // ---------- ağaçlar: biçimler ve türler src/agaclar.js'te, yerleri ve türleri tools/trees_patch.py ile düzenlenir ----------
 // Ağaçlar 1 km'lik öbeklere ayrılır. Her öbeğin iki hâli var: yakın (gövdeli, türe göre üç biçim) ve uzak (gövdesiz, 8 üçgenlik tek biçim).
@@ -152,7 +170,7 @@ const TREE_NEAR = PHONE ? 650 : 1200, groves = (M.__groves = []);
 const treeLod = (on) => { for (const G of groves) { const nr = on && Math.hypot(G.x - camera.position.x, G.y - camera.position.y, G.z - camera.position.z) - G.r < TREE_NEAR, fr = on && !nr; if (G.far.visible !== fr) { G.far.visible = fr; M.__dirty = true; } for (const im of G.near) if (im.visible !== nr) { im.visible = nr; M.__dirty = true; } } };
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261222b', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261223a', import.meta.url));
 worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 // Yakın parçalardaki sıradan binalara pencere: geometri eklenmez, duvar ölçülerinden (wd) parça gölgelendiricide çizilir.
@@ -249,7 +267,7 @@ function lmPump() {
 let yapiQ = null, yapiD = null;
 function yapiStart() {
   if (yapiQ) return; yapiQ = [];
-  Promise.all([import('./yapilar.js?v=20261222b'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+  Promise.all([import('./yapilar.js?v=20261223a'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
 }
 function yapiPump() {
   if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
@@ -501,7 +519,7 @@ function loop(now) {
   if (shT && now > shT) { shT = 0; shadowFit(); }
   if (now - lastSched > 250) { lastSched = now; schedule(); lmPump(); yapiPump(); for (const L of lmTiles) { const v = L.far ? Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < L.far : Math.hypot(L.x - camera.position.x, L.z - camera.position.z) < LM_FAR + camera.position.y; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } for (const L of roads2) { const v = Math.hypot(L.x - camera.position.x, L.z - camera.position.z, camera.position.y) < ROAD_FAR + 1400; if (L.mesh.visible !== v) { L.mesh.visible = v; M.__dirty = true; } } treeLod(camera.position.distanceTo(t) < 4200); }
   if (!M.__dirty) return;
-  M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
+  M.__dirty = false; sky.position.copy(camera.position); sky.updateMatrix(); if (M.__seaU) M.__seaU.uTime.value = (now / 1000) % 3600; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
 Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __renderer: renderer, __ground: ground, __meta: meta, __chunks: chunks });
 requestAnimationFrame(loop);

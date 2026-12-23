@@ -249,3 +249,37 @@ Ağaçlar 1 km'lik öbeklerde; kameraya `TREE_NEAR`'dan (telefon 650 m, bilgisay
 **Telefon ölçümü (390 × 844, kare başına üçgen; eski → yeni):** Sultanahmet parkı 1 089 000 → 980 000 (ağaçlar 122 600 → 14 000), Sultanahmet'ten kuzeye 1 401 000 → 1 318 000,
 Karacaahmet 536 000 → 431 000, Yıldız 516 000 → 463 000. Çizim çağrısı +1 ile +18 arası.
 
+## 23 Aralık: gerçekçi görünüm
+
+Doğancan'ın seçimi: doğal renkler (canlı paletten vazgeçildi); öncelik ışık – gökyüzü, deniz, zemin ve yollar; bilgisayarda tam, telefonda hafif.
+
+**Işık, gökyüzü, pus (`src/atmosfer.js`, `src/main.js`)**
+- Gökyüzü: kamerayla gezen kubbe; ufukta pus rengi, yukarıda mavi, ince bulutlar, güneş kursu. En son çizilir (yalnız boş piksellerde hesaplanır).
+- Pus: yüksekliğe göre incelen hava pusu (zemin yoğunluğu 0,00009; ölçek yüksekliği 700 m). Uzaktaki yapılar ufuk rengine karışır, yukarıdan bakınca harita net kalır.
+  three'nin sis parçaları (`ShaderChunk.fog_*`) açılışta bir kez değiştirilir, bütün malzemeler kendiliğinden kullanır. Köşe başına hesaplanır;
+  üçgenleri kilometrelerce uzanan ağlarda (deniz, harita eteği) malzemeye `FOG_FRAG` tanımı verilir, piksel başına hesaplanır.
+- Işık: sıcak beyaz güneş 2,75; mavimsi gök ışığı 1,05; karşı dolgu 0,22 (eskiden 0,55). Ton eşleme: Khronos Neutral (parlak yüzeyler patlamaz, renkler kaymaz).
+- Doygunluk çarpanı 1,35 → 1 (kapalı). Deneme için adres parametreleri: `?sat= ?con= ?tm=neutral|aces|agx|none ?exp= ?sun= ?hemi= ?fill= ?fog= ?cloud=0`.
+
+**Deniz (`denizMat`)**: açıkta koyu mavi, kıyıya 110 m kala turkuaz (`data/sea_d.png`: kıyıya uzaklık, 6,25 m/piksel), kıyı çizgisinde hafif köpük;
+üç ölçekte dalga (17 m, 61 m, 233 m), bakış yattıkça gökyüzü yansıması, güneş parıltısı, köprü ve yapı gölgeleri. Telefonda iki ölçek; köpük ve iri lekeler yok.
+Dalga yalnız kare çizilirken ilerler (harita durunca deniz de durur; sürekli çizim yok, pil harcamaz).
+
+**Zemin ve yollar**
+- `tools/gercek_patch.py` (yinelenebilir) zemin dokularını doğal renklerle yeniden üretir: şehir içi kara gri (kaldırım, avlu), boş kara toprak / kuru ot,
+  yeşiller koyu ve lekeli, bina diplerinde hafif koyuluk (yalnız büyük dokuda). Zemin sınıfları artık `tools/zemin_sinif*.png` dosyalarında saklanır
+  (eski dokunun renklerinden bir kez çıkarıldı); `trees_patch.py` de sınıfı buradan okur. `north_build.py` yeniden çalıştırılırsa: `gercek_patch.py --sinif-kuzey`.
+- Yakından bulanıklık: zemin malzemesine kendini yineleyen ince doku eklendi (43 m ve 7 m ölçek; telefonda yalnız 43 m).
+- Yollar asfalt grisi (ana yol koyu, sokak açık), yaya yolları açık taş (`worker.js: RC`).
+
+**Renkler**: kiremit çatılar daha az doygun (`meta.json` paleti, `gercek_patch.py` yazar); ağaçlar doğal yeşil (sonbahar renkleri kalktı).
+
+**Dosya boyutu**: `ground.jpg` 0,44 → 1,24 MB, `ground_n.jpg` 0,23 → 0,68 MB (bilgisayar); telefon dokuları 0,23 → 0,43 MB; `sea_d.png` 0,12 MB.
+İlk görünüm (telefon ölçüsü, 20 Mbit): 6,4 sn / 9,2 MB → 6,6 sn / 9,6 MB.
+
+**Telefon yükü**: üçgen sayısı aynı (yalnız gökyüzü kubbesi, +1216). Piksel başına iş arttı; yazılım çizicisiyle kaba kıyas (390 × 844, 2×; ±%5 oynar):
+açılış 236 → 263 ms, Boğaz'a bakış 412 → 475 ms, park 139 → 133 ms, bütün harita 786 → 869 ms (yaklaşık +%10). Gerçek telefonda ölçülmedi.
+
+**Yapılmayanlar**: uydu fotoğrafı zemin (açık lisanslı olanı 10 m/piksel, yakından bulanık), ekran uzayı ortam gölgesi, yansımada binalar, sürekli dalga hareketi,
+binalarda gerçek cephe dokusu (Doğancan'ın öncelik listesinde yoktu).
+

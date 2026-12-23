@@ -139,7 +139,8 @@ function buildChunk(key, lite) {
 }
 const TOWW = ['#a8c2d6', '#b4c8d4', '#93b4cc', '#a2c4cc', '#9db2ca', '#e6ded0', '#dcdfe2', '#efe9de', '#d3c6b4'].map(hex);
 const BIGW = ['#e8e5de', '#d8dde2', '#efede8', '#cdd5dc', '#e4ddd0', '#dad6ce', '#c6d0d8', '#f1ece2', '#d2d6d6'].map(hex), BIGR = ['#8d959d', '#99958f', '#848d96', '#a19b93', '#7d8791'].map(hex), BOXC = hex('#c9c9c4');
-const RC = [[150, 126, 100], [172, 148, 116], [184, 161, 128], [214, 196, 160]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
+// yol renkleri: asfalt (ana yol koyu, sokak açık gri), yaya yolu açık taş
+const RC = [[94, 96, 102], [108, 109, 114], [124, 124, 126], [178, 170, 154]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
 // elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez
 const HANDBR = [[-600, 587, -376, 178, 34], [-948.5, -210, -1381.5, 55.5, 20]];   // Galata, Atatürk (Unkapanı)

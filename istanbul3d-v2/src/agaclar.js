@@ -41,10 +41,10 @@ export function agacKit(THREE, vivid) {
   const far = make(({ tri }) => { const E = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]], cT = [1.08, 1.08, 1.08], cM = [0.88, 0.88, 0.88], cB = [0.68, 0.68, 0.68]; for (let i = 0; i < 4; i++) { const a = E[i], b = E[(i + 1) % 4]; tri(a, b, [0, 1, 0], cM, cM, cT, 1, 0); tri(a, b, [0, -1, 0], cM, cM, cB, 1, 0); } });
   // tür: g geometri; sx / sy [taban, oynama] × ölçek; pal: taç renkleri; c, r: tacın orta yüksekliği ve yarıçapları [yatay, düşey] (uzak biçim için)
   const TUR = [
-    { g: 0, sx: [0.9, 0.3], sy: [0.85, 0.4], c: 5.5, r: [3.5, 3.0], pal: ['#5f8f2a', '#4d7f24', '#6f9c2e', '#3f7022', '#7aa836', '#5a8a28', '#86a833', '#d79a1c', '#dc7a14', '#b8431a', '#4f8426', '#679a2c', '#e3b12a', '#3a6a20', '#a83a1e', '#5f8f2a'] },
-    { g: 1, sx: [0.85, 0.25], sy: [0.9, 0.45], c: 5.3, r: [1.45, 4.9], pal: ['#3f7426', '#356a22', '#47802c', '#2f6120', '#3a7030'] },
-    { g: 2, sx: [0.9, 0.3], sy: [0.9, 0.3], c: 7.9, r: [4.1, 1.7], pal: ['#4b8a34', '#55943a', '#417c2e', '#5c9a3a'] },
-    { g: 1, sx: [1.7, 0.4], sy: [0.66, 0.2], c: 5.3, r: [1.45, 4.9], pal: ['#3f7d46', '#35703c', '#4a8a4e', '#44803a'] },
+    { g: 0, sx: [0.9, 0.3], sy: [0.85, 0.4], c: 5.5, r: [3.5, 3.0], pal: ['#5d7f3c', '#4f7434', '#6a8a42', '#466a30', '#728f48', '#587a3a', '#7c964c', '#62843e', '#506f33', '#6d8c46', '#86994e', '#5a7d40', '#4a6e36', '#748e44', '#8f9a50', '#648640'] },
+    { g: 1, sx: [0.85, 0.25], sy: [0.9, 0.45], c: 5.3, r: [1.45, 4.9], pal: ['#33552f', '#2e4e2c', '#3a5c34', '#2a4829', '#35583a'] },
+    { g: 2, sx: [0.9, 0.3], sy: [0.9, 0.3], c: 7.9, r: [4.1, 1.7], pal: ['#44703a', '#4c7a40', '#3d6836', '#527f42'] },
+    { g: 1, sx: [1.7, 0.4], sy: [0.66, 0.2], c: 5.3, r: [1.45, 4.9], pal: ['#3c6a44', '#34603c', '#447348', '#3a6640'] },
   ];
   const mat = vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), f0 = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => { f0(sh); sh.vertexShader = 'attribute float leaf;\n' + sh.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tvColor *= mix( vec3( 1.0 ), instanceColor, leaf );\n#endif'); };

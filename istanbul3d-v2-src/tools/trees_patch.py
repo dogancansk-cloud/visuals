@@ -58,12 +58,9 @@ for t in ix['tiles'] + ix.get('extra', []):
     I = np.frombuffer(d, '<u2' if nv < 65536 else '<u4', ni, o).reshape(-1, 3); lm.append(np.column_stack([ox + V[:, 0], V[:, 1] - 60, oz + V[:, 2]]).astype(np.float32)[I].reshape(-1, 9))
 lm = np.vstack(lm); lt = lm.reshape(-1, 3, 3); lty = lt[:, :, 1].max(1); lbb = np.column_stack([lt[:, :, 0].min(1), lt[:, :, 2].min(1), lt[:, :, 0].max(1), lt[:, :, 2].max(1)]); lorder = np.argsort(lty, kind='stable')
 bbb = np.array([[p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()] for p in bl]); rbb = np.array([[p[:, 0].min() - w, p[:, 1].min() - w, p[:, 0].max() + w, p[:, 1].max() + w] for w, p in rd])
-# zemin türü (zemin dokusunun renginden): 0 kara, 1 deniz, 2 park, 3 çim, 4 orman, 5 mezarlık, 6 meydan, 7 kum, 8 saha
-COL = np.array([(205, 180, 142), (150, 182, 170), (176, 190, 84), (190, 192, 104), (150, 170, 78), (170, 180, 110), (214, 198, 168), (222, 206, 160), (160, 186, 96)], np.float32); LAB = []
-for f in ('ground_n.jpg', 'ground.jpg'):
-    a = np.asarray(Image.open(D + '/' + f).convert('RGB')).astype(np.float32); lab = np.empty(a.shape[:2], np.uint8)
-    for r in range(0, a.shape[0], 256): lab[r:r + 256] = ((a[r:r + 256, :, None, :] - COL) ** 2).sum(-1).argmin(-1)
-    p = ndi.binary_opening(lab == 8, iterations=2); lab[(lab == 8) & ~p] = 2; LAB.append(lab)      # doku bulanık: park–orman sınırı saha rengine kayar; ince şeritler sahadan sayılmaz
+# zemin türü: 0 kara, 1 deniz, 2 park, 3 çim, 4 orman, 5 mezarlık, 6 meydan, 7 kum, 8 saha — gercek_patch.py'nin sakladığı sınıf dosyalarından
+# (zemin dokusunun kendisi artık doğal renkli ve dokulu olduğu için renkten sınıf çıkarılamaz)
+LAB = [np.array(Image.open(os.path.join(HERE, f))) for f in ('zemin_sinif_n.png', 'zemin_sinif.png')]
 def label(x, z):
     x = np.asarray(x, float); z = np.asarray(z, float); out = np.zeros(x.shape, np.uint8); n = z < Z0
     for m, lab, zz, dz in ((n, LAB[0], ZN, Z0 - ZN), (~n, LAB[1], Z0, meta['d'])):
