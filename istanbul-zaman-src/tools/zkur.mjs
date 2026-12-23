@@ -2,7 +2,7 @@
 // Hazır modellerin yalnız ömrü yazılır (ayak izi zmodel.py'de). Kullanım: node zkur.mjs
 import fs from 'fs';
 const KOK = new URL('../../istanbul-zaman/', import.meta.url).pathname, GEN = process.env.ZGEN || '/home/claude/work/gen';
-const { KUR } = await import(KOK + 'src/yapi.js'); const { yapilar } = await import(KOK + 'src/yapilar.js'); const { makeKit } = await import(KOK + 'src/kit.js');
+const { KUR } = await import(KOK + 'src/yapi2.js'); const { yapilar } = await import(KOK + 'src/yapilar.js'); const { makeKit } = await import(KOK + 'src/kit.js');
 const D = JSON.parse(fs.readFileSync(KOK + 'data/meta.json')), DEFS = yapilar(D), rad = (a) => (a * Math.PI) / 180, out = [], omur = {}; let hata = 0, ucgen = 0;
 const ctx = { Y: () => 10 };
 for (const d of DEFS) {

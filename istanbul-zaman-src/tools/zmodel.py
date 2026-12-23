@@ -21,9 +21,9 @@ T1 = [
     ('topkapi', 'b', [(410, 1179)], {}), ('surisultani', 'b', [(-13, 1198), (671, 1385), (250, 1830), (97, 1534), (163, 1641, 'sultanahmet'), (209, 1648, 'sultanahmet'), (-4, 1433, 'sultanahmet')], {}),
     ('kapalicarsi', 'b', [(-895, 1425)], {}), ('mahmutpasa', 'b', [(-639, 1363)], {}), ('beyazit', 'b', [(-1155, 1464)], {}), ('yavuzselim', 'b', [(-2327, -344)], {}), ('sehzade', 'b', [(-1842, 1060)], {}),
     ('suleymaniye', 'b', [(-1275, 802)], {}), ('rustempasa', 'b', [(-859, 649)], {}), ('mihrimahe', 'b', [(-3628, -636)], {}), ('mihrimahu', 'b', [(3103, -366)], {}), ('sokolluk', 'b', [(-586, 2062)], {}),
-    ('sokollua', 'b', [(-939, -171)], {}), ('piyale', 'b', [(-1097, -2326)], {}), ('kilicali', 'b', [(164, -322)], {}), ('atikvalide', 'b', [(3746, 504)], {}), ('karaahmet', 'b', [(-4190, 250)], {}),
+    ('sokollua', 'b', [(-939, -171)], {}), ('kilicali', 'b', [(164, -322)], {}), ('karaahmet', 'b', [(-4190, 250)], {}),
     ('sultanahmet', 'b', [(-189, 2007)], {}), ('yenicami', 'b', [(-628, 769)], {}), ('ibrahimpasa', 'b', ['y-ibrahimpasa'], {}),
-    ('nuruosmaniye', 'c', [(-729, 1450)], {}), ('laleli', 'c', [(-1888, 1481)], {}), ('fatih', 'c', [(-2459, 410)], {}), ('eyup', 'c', [(-3797, -2705), (-3839, -2725)], {}), ('selimiye', 'c', ['selimiye'], {}),
+    ('nuruosmaniye', 'c', [(-729, 1450)], {}), ('laleli', 'c', [(-1888, 1481)], {}), ('fatih', 'c', [(-2459, 410)], {}), ('selimiye', 'c', ['selimiye'], {}),
     ('nusretiye', 'c', [(349, -431)], {}), ('beyazitkulesi', 'c', [(-1185, 1185)], {}), ('dolmabahce', 'c', ['dolmabahce', 'y-dolmakapi'], {}), ('dolmabahcecami', 'c', [(1357, -1468)], {}), ('ortakoy', 'c', [(4017, -2632)], {}),
     ('ciragan', 'c', ['ciragan'], {}), ('beylerbeyi', 'c', ['y-beylerbeyi'], {}), ('sirkeci', 'c', ['sirkeci'], {}),
     ('haydarpasa', 'd', ['y-haydarpasa'], {}), ('kizkulesi', 'd', ['kizkulesi'], {}), ('galatakoprusu', 'd', ['galata-bridge'], {}), ('ataturkkoprusu', 'd', ['ataturk-bridge'], {}), ('bogazkoprusu', 'd', ['bosphorus-bridge'], {}),
@@ -31,7 +31,7 @@ T1 = [
 ]
 # haritaya alınmayan ağlar / birimler: kara surları ve kapıları (sur parametrik kurulur), Çemberlitaş, Hippodrom anıtları, Yedikule parçaları, Studios'un yerine konmuş genel cami modeli
 AT_AG = {'sur', 'sur-d', 'y-surkapi', 'y-cemberlitas'}
-AT_NOKTA = [(-302, 1943), (-327, 1972), (-349, 2001), (-4229, 3028), (-4429, 202), (-3668, -739), (-4743, 3371), (-4657, 3428), (-4631, 3331), (-4763, 3291), (-4707, 3286), (-4677, 3267)]
+AT_NOKTA = [(-302, 1943), (-327, 1972), (-349, 2001), (-4229, 3028), (-4429, 202), (-3668, -739), (-4743, 3371), (-4657, 3428), (-4631, 3331), (-4763, 3291), (-4707, 3286), (-4677, 3267), (-3797, -2705), (-3839, -2725), (-1097, -2326), (3746, 504)]      # son dördü: Eyüp, Piyale Paşa ve Atik Valide camileri kalıptan kurulur
 
 # ---------------- 2) küçük yapıların adı ve yılı ----------------
 # data/yapi.json anahtarı → (ad, yıl, kesinlik: 0 kaynaklı yıl, 1 yaklaşık)
@@ -75,7 +75,7 @@ NOKTA_AD = [((54, 1730), ('Ayasofya’daki padişah türbeleri', 1577, 0)), ((19
             ((-465, -834, 'beyoglu2'), ('Pera Palas', 1895, 0)), ((-327, -499, 'beyoglu2'), ('Galata Mevlevihanesi', 1796, 0)), ((-479, -40, 'beyoglu2'), ('Osmanlı Bankası', 1892, 0)), ((455, -1482, 'beyoglu3'), ('Taksim Maksemi', 1732, 0)), ((940, -1539, 'beyoglu3'), ('', 1880, 1)),
             ((2285, -6797, 'y-levent'), ('İstanbul Sapphire', 2011, 0)), ((-439, -52, 'y-tophane'), ('Kamondo Merdivenleri', 1875, 1)), ((-120, -1112, 'beyoglu1'), ('Galatasaray Lisesi kapısı', 1908, 0))]
 # ad parçası → yıl (küçük harf; MON'da yılı olmayan ya da 1786'dan sonraki tanınmış yapılar)
-BILINEN = [('şakirin', 2009), ('taksim camii', 2021), ('marmara ilahiyat', 2015), ('teşvikiye', 1854), ('yıldız camii', 1886), ('selimiye camii', 1805), ('aya triada', 1880), ('sent antuan', 1912), ('bezmialem valide sultan camii', 1847), ('kanlı kilise', 1282),
+BILINEN = [('vlaherna ayazması', 1867), ('kaptanı derya ibrahim', 1708), ('şakirin', 2009), ('taksim camii', 2021), ('marmara ilahiyat', 2015), ('teşvikiye', 1854), ('yıldız camii', 1886), ('selimiye camii', 1805), ('aya triada', 1880), ('sent antuan', 1912), ('bezmialem valide sultan camii', 1847), ('kanlı kilise', 1282),
            ('sveti stefan', 1898), ('crimea memorial', 1868), ('alman protestan', 1861), ('saint esprit', 1846), ('surp asdvadzadzin ermeni patri', 1828), ('saint benoît', 1427), ('st. mary of the spring', 1835), ('zeynep sultan', 1769), ('hacı beşir ağa', 1745),
            ('damat ibrahim paşa', 1720), ('çorlulu ali paşa', 1716), ('cezeri kasım', 1515), ('gazi atik ali', 1496), ('murat paşa', 1471), ('muratpasa', 1471), ('şeyh ebül vefa', 1476), ('burmalı', 1550), ('firuz ağa camii', 1491), ('yeraltı cami', 1757), ('kemankeş', 1757),
            ('aziz mahmut hüdayi', 1595), ('aksaray valide', 1871), ('koca sinan paşa', 1593), ('hafız ahmet paşa', 1595), ('sokullu mehmet paşa medresesi', 1569), ('ya vedüd', 1455), ('hz. cabir', 1480), ('kazasker ivaz', 1586), ('eyüp sultan', 1800), ('rum mehmet', 1471)]
@@ -109,20 +109,81 @@ def minareler(Tm, alan=45):
         if st[k, cv2.CC_STAT_AREA] <= alan and st[k, cv2.CC_STAT_WIDTH] <= 9 + alan / 20 and st[k, cv2.CC_STAT_HEIGHT] <= 9 + alan / 20: out.append((cen[k, 0] + x0, cen[k, 1] + z0))
     return out, thr
 
+# hazır modellerin içinde kalmış komşu binalar ve yırtık parçalar: (x, z, r) → sınır kutusu merkezi bu dairede olan ağ bileşenleri atılır
+SIL = {'yenicami': [(-656, 699, 7), (-606, 856, 7), (-694, 832, 6), (-707, 819, 6), (-528, 736, 6), (-721.6, 776.8, 3), (-718.5, 754.5, 3), (-681, 837.1, 3), (-664.6, 833.6, 3), (-652.8, 693.6, 3), (-525.4, 760.2, 4)],
+       'rustempasa': [(-851, 623.4, 2), (-850.6, 670, 2), (-878.8, 625.3, 2), (-893.9, 635.1, 2), (-891, 630.3, 2), (-893.1, 645.4, 2), (-880.8, 669.4, 2), (-873, 616.6, 2), (-833.4, 633.6, 2)],
+       'galatakule': [(-398, -216, 3), (-411, -221, 3)], 'nuruosmaniye': [(-682.2, 1449.1, 6)]}
+KIYMIKSIZ = {'topkapi', 'surisultani', 'valens', 'rumelihisar', 'tekfur', 'kucukayasofya', 'yavuzselim', 'beyazit', 'sehzade', 'fatih', 'hirami'}
+KAYDIR = [(-3586, -2697, -102, 54), (-1029, -894, 48, -79), (-205, 112, -12, -28)]      # Eyüp kıyı türbesi, Yusuf Agâh Camii, Yeraltı Camii
+def bilesen(T):
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    q = np.round(T.reshape(-1, 3) / 0.06).astype(np.int64); _, g = np.unique(q, axis=0, return_inverse=True); J = g.ravel().reshape(-1, 3); n = J.max() + 1
+    return J, connected_components(coo_matrix((np.ones(len(J) * 2), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), shape=(n, n)), directed=False)[1][J[:, 0]]
+def silinecek(T, L0):
+    J, L = bilesen(T); at = np.zeros(len(T), bool); a = np.full((L.max() + 1, 3), 1e9); b = -a
+    for i in range(3): np.minimum.at(a, L, T[:, i]); np.maximum.at(b, L, T[:, i])
+    c = (a + b) / 2
+    for x, z, r in L0: at |= (np.hypot(c[:, 0] - x, c[:, 2] - z) < r)[L]
+    return at
+def renkDuzelt(c):
+    """kurşun kubbeler fazla mavi, kiremitler fazla turuncu: kurşun grisine ve pişmiş toprağa yaklaştırılır"""
+    f = c.astype(np.float32); R, G, Bl = f[..., 0], f[..., 1], f[..., 2]; lum = (R * 0.3 + G * 0.59 + Bl * 0.11)[..., None]
+    mavi = (Bl > R + 16) & (R > 70) & (R < 200) & (np.abs(G - (R + Bl) / 2) < 16); f = np.where(mavi[..., None], lum * np.array([0.965, 0.995, 1.05]) , f)
+    tur = (R > 165) & (R - Bl > 88) & (G < 0.68 * R); f = np.where(tur[..., None], f * 0.45 + np.array([178, 106, 80]) * 0.55 * np.clip(lum / 125, 0.8, 1.2), f)
+    return np.clip(np.round(f), 0, 255).astype(np.uint8)
+
+def kiymik(T, enc=40):
+    """başka bir yapıdan kopup kalmış yırtık duvar parçaları: yüksek, az üçgenli ve üçgenlerinin çoğu eşsiz (dörtgenin öteki yarısı başka birime düşmüş) bileşenler"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    q = np.round(T.reshape(-1, 3) / 0.06).astype(np.int64); _, g = np.unique(q, axis=0, return_inverse=True); J = g.ravel().reshape(-1, 3); n = J.max() + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(J) * 2), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), shape=(n, n)), directed=False); L = lab[J[:, 0]]
+    fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); al = np.linalg.norm(fn, axis=1); bn = fn / np.maximum(al, 1e-9)[:, None]; hh = np.ptp(T[:, :, 1], axis=1); y0 = np.percentile(T[:, :, 1], 3); at = np.zeros(len(T), bool)
+    say = np.bincount(L)
+    for c in np.nonzero((say > 0) & (say <= enc))[0]:
+        ix = np.nonzero(L == c)[0]; p = T[ix].reshape(-1, 3); boy = np.ptp(p, axis=0)
+        if boy[1] < 8 or p[:, 1].min() > y0 + 4 or np.hypot(boy[0], boy[2]) < 2.5: continue
+        ken = {}
+        for i in ix:
+            for a, b in ((0, 1), (1, 2), (2, 0)): ken.setdefault(tuple(sorted((J[i, a], J[i, b]))), []).append(i)
+        dik = [i for i in ix if hh[i] > 6 and abs(bn[i, 1]) < 0.3 and al[i] > 2]
+        if not dik: continue
+        es = [any(j != i and abs(bn[i] @ bn[j]) > 0.985 for a, b in ((0, 1), (1, 2), (2, 0)) for j in ken[tuple(sorted((J[i, a], J[i, b])))]) for i in dik]
+        yatay = al[ix][np.abs(bn[ix, 1]) > 0.5].sum() / max(al[ix].sum(), 1e-9)
+        if 1 - np.mean(es) > 0.24 or (len(ix) <= 12 and yatay < 0.02 and len(dik) < 8 and max(boy[0], boy[2]) > 5): at[ix] = True
+    return at
+
+def normaller(T, aci=44.0):
+    """üçgen köşelerinin yumuşak normalleri (n,3,3): aynı noktadaki yüzlerden, aralarındaki açı `aci`den küçük olanların alan ağırlıklı ortalaması.
+    Kubbe ve minareler yuvarlak görünür, duvar köşeleri keskin kalır. Kaynakta yüz yönleri karışık olduğundan ters yüzler çevrilerek katılır."""
+    fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); al = np.linalg.norm(fn, axis=1); bn = fn / np.maximum(al, 1e-9)[:, None]
+    keskin = al / 2 > np.where(np.abs(bn[:, 1]) > 0.55, 9.0, 40.0)                                                    # geniş yüzler (kırma ve beşik çatılar) düz kalır
+    q = np.round(T.reshape(-1, 3) / 0.03).astype(np.int64); _, g = np.unique(q, axis=0, return_inverse=True); g = g.ravel(); sira = np.argsort(g, kind='stable'); gs = g[sira]
+    bas = np.r_[0, np.nonzero(np.diff(gs))[0] + 1]; boy = np.diff(np.r_[bas, len(gs)]); out = np.repeat(bn, 3, axis=0).copy(); yuz = np.repeat(np.arange(len(T)), 3)[sira]; c = np.cos(np.radians(aci))
+    for n in np.unique(boy):
+        if n < 2: continue
+        G = bas[boy == n]; ad = max(1, int(4e6 // (n * n)))
+        for p in range(0, len(G), ad):
+            ix = G[p:p + ad, None] + np.arange(n); f = yuz[ix]; N = bn[f]; A = al[f]; D = np.einsum('gik,gjk->gij', N, N); ke = keskin[f]; w = np.where((np.abs(D) > c) & ((~ke[:, :, None] & ~ke[:, None, :]) | np.eye(n, dtype=bool)), np.sign(D), 0.0) * A[:, None, :]; S = np.einsum('gij,gjk->gik', w, N)
+            L = np.linalg.norm(S, axis=2, keepdims=True); out[sira[ix]] = np.where(L > 1e-6, S / np.maximum(L, 1e-9), N)
+    return np.clip(np.round(out * 127), -127, 127).astype(np.int8).reshape(-1, 3, 3)
+
 def paketle(T, col):
-    """üçgenler (n,3,3) + renk (n,3,3 u8) → (köşeler int16 göreli, renk u8, dizin, merkez)"""
+    """üçgenler (n,3,3) + renk (n,3,3 u8) → (köşeler int16 göreli, renk u8, normal i8, dizin, merkez)"""
     o = np.array([(T[:, :, 0].min() + T[:, :, 0].max()) / 2, (T[:, :, 1].min() + T[:, :, 1].max()) / 2, (T[:, :, 2].min() + T[:, :, 2].max()) / 2])
     q = np.round((T.reshape(-1, 3) - o) / 0.05).astype(np.int64); assert np.abs(q).max() < 32760, 'model int16 aralığını aşıyor'
-    key = np.concatenate([q + 40000, col.reshape(-1, 3).astype(np.int64)], 1); k1 = (key[:, 0] << 40) | (key[:, 1] << 20) | key[:, 2]; k2 = (key[:, 3] << 16) | (key[:, 4] << 8) | key[:, 5]
+    key = np.concatenate([q + 40000, col.reshape(-1, 3).astype(np.int64)], 1); k1 = (key[:, 0] << 40) | (key[:, 1] << 20) | key[:, 2]; nr = normaller(T).reshape(-1, 3); nk = nr.astype(np.int64) + 128
+    k2 = (nk[:, 0] << 40) | (nk[:, 1] << 32) | (nk[:, 2] << 24) | (key[:, 3] << 16) | (key[:, 4] << 8) | key[:, 5]
     u, inv = np.unique(np.stack([k1, k2], 1), axis=0, return_inverse=True); first = np.zeros(len(u), np.int64); first[inv.ravel()] = np.arange(len(inv.ravel()))
-    return q[first].astype('<i2'), col.reshape(-1, 3)[first], inv.reshape(-1, 3), o
+    return q[first].astype('<i2'), col.reshape(-1, 3)[first], nr[first], inv.reshape(-1, 3), o
 
 def main():
     P, C, I, N, names = load_all(); U, tab = units(P, I, N, names); T = P[I]; cen = T.mean(1); nt = len(I); print('üçgen', nt, 'birim', len(tab) - 1)
     def birim_at(x, z, ag=None):
         c = [t for t in tab[1:] if t['x0'] - 1 <= x <= t['x1'] + 1 and t['z0'] - 1 <= z <= t['z1'] + 1 and (ag is None and t['ag'] == 'lm' or t['ag'] == ag)]
         return min(c, key=lambda t: (t['x1'] - t['x0']) * (t['z1'] - t['z0']) + 4 * np.hypot(t['x'] - x, t['z'] - z) ** 2)['u'] if c else 0
-    alindi = np.zeros(nt, bool); agU = {}
+    alindi = np.zeros(nt, bool); at0 = np.zeros(nt, bool); agU = {}
     for t in tab[1:]: agU.setdefault(t['ag'], []).append(t['u'])
     # ---- hazır modeller ----
     paket = {}; MODEL = {}; FP = {}
@@ -137,14 +198,18 @@ def main():
         m &= ~alindi
         if 'cut' in o: cx, cz, r = o['cut']; m &= np.hypot(cen[:, 0] - cx, cen[:, 2] - cz) < r
         if not m.any(): print('  !! boş model', mid); continue
-        alindi |= m; Tm = T[m]; cm = C[I[m]]; tag = np.zeros(len(Tm), np.int8); tags = ['govde']
+        if mid in SIL: km = silinecek(T[m], SIL[mid]); ix = np.nonzero(m)[0][km]; at0[ix] = True; m[ix] = False; print('  silinen parça', mid, int(km.sum()))
+        if mid not in KIYMIKSIZ and 'kopru' not in mid:
+            km = kiymik(T[m]); ix = np.nonzero(m)[0][km]; at0[ix] = True; m[ix] = False
+            if km.any(): print('  kıymık', mid, int(km.sum()), 'üçgen', [tuple(int(round(v)) for v in cen[i][[0, 2]]) for i in ix[:3]])
+        alindi |= m; Tm = T[m]; cm = C[I[m]]; cm = cm if 'kopru' in mid or mid == 'stadyum' else renkDuzelt(cm); tag = np.zeros(len(Tm), np.int8); tags = ['govde']
         if o.get('minare'):
             mn, thr = minareler(Tm, 45 if o['minare'] == 1 else o['minare']); mn += o.get('ek', []); c2 = Tm.mean(1); rr = 3.4 if o['minare'] == 1 else 5.5
             for k, (ax, az) in enumerate(mn): d = np.hypot(c2[:, 0] - ax, c2[:, 2] - az); tag[(d < rr) | ((d < rr + 1.8) & (c2[:, 1] > thr - 6))] = k + 1; tags.append('m%d' % k)
             print(f'  {mid}: minare {len(mn)}', [(round(a), round(b)) for a, b in mn])
         order = np.argsort(tag, kind='stable'); Tm = Tm[order]; cm = cm[order]; tag = tag[order]
-        V, Cc, Ix, org = paketle(Tm, cm); B = paket.setdefault(pk, bytearray()); B += b'\0' * ((4 - len(B) % 4) % 4); off = len(B); nv = len(V)
-        B += V.tobytes() + Cc.astype('u1').tobytes(); B += b'\0' * ((4 - (nv * 9) % 4) % 4); B += Ix.astype('<u2' if nv < 65536 else '<u4').tobytes()
+        V, Cc, Nr, Ix, org = paketle(Tm, cm); B = paket.setdefault(pk, bytearray()); B += b'\0' * ((4 - len(B) % 4) % 4); off = len(B); nv = len(V)
+        B += V.tobytes() + Cc.astype('u1').tobytes() + Nr.tobytes(); B += Ix.astype('<u2' if nv < 65536 else '<u4').tobytes()
         pts = Tm.reshape(-1, 3); y0 = float(np.percentile(pts[:, 1], 3)); parca = [[tags[k], int(np.searchsorted(tag, k)), int(np.searchsorted(tag, k, 'right'))] for k in range(len(tags))]
         MODEL[mid] = dict(pk=pk, o=off, nv=nv, nt=len(Tm), x=round(float(org[0]), 2), y=round(float(org[1]), 2), z=round(float(org[2]), 2), cx=round(float(org[0]), 1), cz=round(float(org[2]), 1), y0=round(y0, 1), H=round(float(pts[:, 1].max() - y0), 1),
                           r=round(float(np.hypot(np.ptp(pts[:, 0]), np.ptp(pts[:, 2])) / 2), 1), parca=parca)
@@ -156,6 +221,9 @@ def main():
     for x, z in AT_NOKTA:
         u = birim_at(x, z)
         if u: at |= U == u
+    for u in np.unique(U[~alindi & ~at & ~at0 & (U > 0)]):                                                      # küçük yapı birimlerindeki tek tük yırtık üçgenler
+        ix = np.nonzero((U == u) & ~at0 & ~alindi)[0]
+        if len(ix) and tab[u]['ag'] == 'lm': at0[ix[kiymik(T[ix], 6)]] = True
     # ---- küçük yapılar: ad ve yıl ----
     Y = json.load(open(ROOT + '/istanbul3d-v2/data/yapi.json')); NM = pickle.load(open(GEN + '/names.pkl', 'rb')); MON = pickle.load(open(GEN + '/mon.pkl', 'rb'))
     nokta = {}
@@ -163,7 +231,11 @@ def main():
         u = birim_at(s[0], s[1], s[2] if len(s) > 2 else None)
         if u: nokta[u] = v
         else: print('  !! NOKTA_AD birimi yok', s)
-    kalan = ~alindi & ~at & (U > 0); bilgi = {}; say = [0, 0, 0, 0, 0]
+    for x, z, dx, dz in KAYDIR:                                                                                # yeri o yılın haritasında denize düşen kıyı yapıları
+        u = birim_at(x, z) or next((t['u'] for t in tab[1:] if t['x0'] <= x <= t['x1'] and t['z0'] <= z <= t['z1']), 0)
+        if u: m = U == u; T[m] += np.array([dx, 0, dz]); t = tab[u]; t['x'] += dx; t['x0'] += dx; t['x1'] += dx; t['z'] += dz; t['z0'] += dz; t['z1'] += dz; print('  kaydırıldı', t['n'], (x, z))
+        else: print('  !! KAYDIR birimi yok', x, z)
+    kalan = ~alindi & ~at & ~at0 & (U > 0); bilgi = {}; say = [0, 0, 0, 0, 0]
     ux = np.unique(U[kalan])
     for u in ux:
         t = tab[u]; x, z = t['x'], t['z']; ad = ''; yil = None; ks = 2
@@ -204,6 +276,9 @@ def main():
         m = (U == u) & kalan; pts = T[m].reshape(-1, 3); pts = pts[pts[:, 1] < np.percentile(pts[:, 1], 3) + 9]; (cx, cz), (rw, rh), ang = cv2.minAreaRect(pts[:, [0, 2]].astype(np.float32))
         kil = any(w in low for w in KILISE); hedef = 0.0 if kil else 61.5; a = min((ang + k * 90 for k in range(-4, 5)), key=lambda q: abs(((q - hedef + 180) % 360) - 180)); a = hedef + max(-25, min(25, ((a - hedef + 180) % 360) - 180))
         w = max(8, min(17, math.sqrt(max(30, rw * rh)) * 0.72)); KUC.append(['B' if kil else ('D' if rw * rh > 330 else 'M'), round(float(cx)), round(float(cz)), round(a), round(w, 1), yil, 32000, ad, ks]); param.add(u)
+    KUC = [k for k in KUC if not any(m in MODEL and np.hypot(k[1] - MODEL[m]['cx'], k[2] - MODEL[m]['cz']) < MODEL[m]['r'] * 0.72 for m in ('mihrimahe', 'sehzade', 'beyazit'))]     # büyük caminin avlusuna düşen aynı adlı kopyalar
+    for k in KUC:
+        if 'Derya İbrahim' in k[7]: k[1] -= 48; k[2] += 8                                                         # Eski Saray duvarının hemen dışında (TDV İslâm Ansiklopedisi: 1708)
     json.dump(KUC, open(OUT + '/kucuk.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('kucuk.json', len(KUC), 'yapı')
     ux = np.array([u for u in ux if u not in param])
     # ---- küçük yapı paketi: 8×8 karo ----
@@ -214,13 +289,13 @@ def main():
         if ad: liste.append([ad, round(t['x']), round(t['z']), round(max(8, min(60, np.hypot(t['x1'] - t['x0'], t['z1'] - t['z0']) / 2))), round(t['y1'], 1), yil, 32000, ks])
     B = bytearray(); KARO = []; tv = tt = 0
     for k in sorted(karo):
-        Tm = np.concatenate([T[m] for u, m in karo[k]]); cm = np.concatenate([C[I[m]] for u, m in karo[k]]); yl = np.concatenate([np.full(int(m.sum()), bilgi[u][1], np.int64) for u, m in karo[k]])
+        Tm = np.concatenate([T[m] for u, m in karo[k]]); cm = renkDuzelt(np.concatenate([C[I[m]] for u, m in karo[k]])); yl = np.concatenate([np.full(int(m.sum()), bilgi[u][1], np.int64) for u, m in karo[k]])
         cm2 = cm.copy().reshape(-1, 3, 3); cm2[:, :, 2] = (cm2[:, :, 2] & 0xFE)                  # aynı köşe farklı yıllı iki birimde birleşmesin: yıl ayrı anahtar
         o = np.array([(Tm[:, :, 0].min() + Tm[:, :, 0].max()) / 2, (Tm[:, :, 1].min() + Tm[:, :, 1].max()) / 2, (Tm[:, :, 2].min() + Tm[:, :, 2].max()) / 2]); q = np.round((Tm.reshape(-1, 3) - o) / 0.05).astype(np.int64); assert np.abs(q).max() < 32760, ('karo taşıyor', k)
-        cc = cm.reshape(-1, 3).astype(np.int64); yy = np.repeat(yl, 3) + 8000; k1 = ((q[:, 0] + 40000) << 40) | ((q[:, 1] + 40000) << 20) | (q[:, 2] + 40000); k2 = (yy << 24) | (cc[:, 0] << 16) | (cc[:, 1] << 8) | cc[:, 2]
-        uq, inv = np.unique(np.stack([k1, k2], 1), axis=0, return_inverse=True); inv = inv.ravel(); first = np.zeros(len(uq), np.int64); first[inv] = np.arange(len(inv)); nv = len(uq); n3 = len(Tm)
+        cc = cm.reshape(-1, 3).astype(np.int64); yy = np.repeat(yl, 3) + 8000; k1 = ((q[:, 0] + 40000) << 40) | ((q[:, 1] + 40000) << 20) | (q[:, 2] + 40000); nr = normaller(Tm).reshape(-1, 3); nk = nr.astype(np.int64) + 128; k2 = (yy << 24) | (cc[:, 0] << 16) | (cc[:, 1] << 8) | cc[:, 2]; k3 = (nk[:, 0] << 16) | (nk[:, 1] << 8) | nk[:, 2]
+        uq, inv = np.unique(np.stack([k1, k2, k3], 1), axis=0, return_inverse=True); inv = inv.ravel(); first = np.zeros(len(uq), np.int64); first[inv] = np.arange(len(inv)); nv = len(uq); n3 = len(Tm)
         B += b'\0' * ((4 - len(B) % 4) % 4); off = len(B); life = np.stack([yy[first] - 8000, np.full(nv, 32000)], 1).astype('<i2'); col4 = np.concatenate([cc[first], np.full((nv, 1), 255)], 1).astype('u1')
-        B += q[first].astype('<i2').tobytes() + life.tobytes() + col4.tobytes(); B += b'\0' * ((4 - len(B) % 4) % 4); B += inv.astype('<u4').tobytes()
+        B += q[first].astype('<i2').tobytes() + life.tobytes() + col4.tobytes() + np.concatenate([nr[first], np.zeros((nv, 1), np.int8)], 1).tobytes(); B += b'\0' * ((4 - len(B) % 4) % 4); B += inv.astype('<u4').tobytes()
         KARO.append(dict(o=off, nv=nv, nt=n3, x=round(float(o[0]), 2), y=round(float(o[1]), 2), z=round(float(o[2]), 2), r=round(float(np.linalg.norm(np.ptp(Tm.reshape(-1, 3), axis=0)) / 2), 1), y0=int(yl.min()))); tv += nv; tt += n3
     open(OUT + '/yk.bin', 'wb').write(B); json.dump(dict(karo=KARO, liste=liste), open(OUT + '/yk.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     print('yk.bin', len(B), 'bayt; köşe', tv, 'üçgen', tt, 'karo', len(KARO), 'adlı', len(liste))

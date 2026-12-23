@@ -1,14 +1,15 @@
 // Elle modellenen yapılar için ortak geometri yardımcıları. Çerçeve F = {ox, oz, ux, uz, y0}: yerel (u, y, v) → dünya.
 // Renkler K(r,g,b) ile doğrusal uzaya çevrilir; üçgenler tek tek yazılır (düz gölgeleme), yüz yönü n ipucuna göre çevrilir.
 export function makeKit(F) {
-  const pos = [], col = [];
+  const pos = [], col = [], yum = []; let Ym = 0;                                  // yum: üçgen başına 1 = komşusuyla yumuşak gölgelenir (silindir, kubbe, külah)
+  const yumusak = (v) => { Ym = v; };
   const lin = (v) => Math.pow(v / 255, 2.2), K = (r, g, b, f = 1) => [lin(r) * f, lin(g) * f, lin(b) * f];
   const put = (p, k) => { pos.push(F.ox + F.ux * p[0] - F.uz * p[2], F.y0 + p[1], F.oz + F.uz * p[0] + F.ux * p[2]); col.push(k[0], k[1], k[2]); };
   const tri = (a, b, c, k, n) => {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = c[0] - a[0], y2 = c[1] - a[1], z2 = c[2] - a[2], nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2;
     if (nx * nx + ny * ny + nz * nz < 1e-10) return;
     if (n && nx * n[0] + ny * n[1] + nz * n[2] < 0) { const s = b; b = c; c = s; }
-    put(a, k); put(b, k); put(c, k);
+    put(a, k); put(b, k); put(c, k); yum.push(Ym);
   };
   const quad = (a, b, c, d, k, n) => { tri(a, b, c, k, n); tri(a, c, d, k, n); };
   const box = (u0, u1, y0, y1, v0, v1, k, skip = 'b') => {
@@ -65,19 +66,19 @@ export function makeKit(F) {
     for (let i = 1; i <= n; i++) { const a = (Math.PI * i) / n, q = FP(f, sc - Math.cos(a) * hw, spring + Math.sin(a) * hw * (1 + pointed * 0.35), t); tri(c, p, q, k, [f.n[0], 0, f.n[1]]); p = q; }
   };
   // silindir (rv: v yönünde yarıçap; k2 verilirse dilimler iki renk; cap: üst kapak rengi) ve yarım küre kubbe (sy: basıklık)
-  const cyl = (uc, vc, r, y0, y1, k, seg = 12, cap = null, k2 = null, rv = r) => {
+  const cyl = (uc, vc, r, y0, y1, k, seg = 12, cap = null, k2 = null, rv = r) => { const eY = Ym; Ym = 1;
     for (let i = 0; i < seg; i++) {
       const a = (2 * Math.PI * i) / seg, b = (2 * Math.PI * (i + 1)) / seg, m = (a + b) / 2, A = [uc + r * Math.cos(a), vc + rv * Math.sin(a)], B = [uc + r * Math.cos(b), vc + rv * Math.sin(b)];
       quad([A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], k2 && i % 2 ? k2 : k, [Math.cos(m), 0, Math.sin(m)]);
       if (cap) tri([uc, y1, vc], [A[0], y1, A[1]], [B[0], y1, B[1]], cap, [0, 1, 0]);
-    }
+    } Ym = eY;
   };
-  const dome = (uc, vc, r, y, k, seg = 12, rings = 4, sy = 1, rv = r) => {
+  const dome = (uc, vc, r, y, k, seg = 12, rings = 4, sy = 1, rv = r) => { const eY = Ym; Ym = 1;
     for (let j = 0; j < rings; j++) {
       const p0 = ((Math.PI / 2) * j) / rings, p1 = ((Math.PI / 2) * (j + 1)) / rings, c0 = Math.cos(p0), c1 = Math.cos(p1), y0 = y + r * sy * Math.sin(p0), y1 = y + r * sy * Math.sin(p1);
       for (let i = 0; i < seg; i++) { const a = (2 * Math.PI * i) / seg, b = (2 * Math.PI * (i + 1)) / seg, m = (a + b) / 2;
         quad([uc + r * c0 * Math.cos(a), y0, vc + rv * c0 * Math.sin(a)], [uc + r * c0 * Math.cos(b), y0, vc + rv * c0 * Math.sin(b)], [uc + r * c1 * Math.cos(b), y1, vc + rv * c1 * Math.sin(b)], [uc + r * c1 * Math.cos(a), y1, vc + rv * c1 * Math.sin(a)], k, [Math.cos(m), 0.7, Math.sin(m)]); }
-    }
+    } Ym = eY;
   };
   // üçgen alınlık: f yüzünde [s0, s1] arası, y'den rise kadar yükselen üçgen + arkaya doğru (depth) iki eğimli çatı
   const pediment = (f, s0, s1, y, rise, depth, kFace, kRoof, t = 0) => {
@@ -170,7 +171,7 @@ export function makeKit(F) {
     }
   };
   const geometry = (THREE) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.computeBoundingSphere(); return g; };
-  return { pos, col, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
+  return { pos, col, yum, yumusak, K, tri, quad, box, frustum, hip, prism, FP, wq, band, winWall, archFill, archPane, cyl, dome, pediment, block, faces, area2, ccw, offset, triang, cap, edges, slab, poly, geometry };
 }
 // birden çok çerçevede kurulan parçaları tek geometride birleştirir
 export function mergeKits(THREE, kits) {

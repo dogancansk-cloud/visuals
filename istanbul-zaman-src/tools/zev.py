@@ -3,7 +3,7 @@
 #        data/kent.bin (dönem çapalarında 50 m ızgarada yerleşim yoğunluğu, u8), data/agac.bin
 # Evlerin YERİ kaynak haritalardan gelir (1453 haritası, Kauffer 1786, Overture / OSM bugünkü binalar); ÖMÜRLERİ modeldir:
 # semtlerin kuruluş ve dolma yılları, nüfus eğrisi ve yangın alanları aşağıdaki tablolardan hesaplanır (tek tek evler temsilîdir).
-import sys, os, struct, lzma, glob; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gzip, sys, os, struct, lzma, glob; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zgeo import *
 rng = np.random.default_rng(1453)
 YOK = 32000                                    # "hiç ölmez"
@@ -141,7 +141,7 @@ YANGIN_BIZ = [
 # Bizans nüfus eğrisi (sur içi havuzun doluluk oranı): yıl → oran
 OCC = [(330, 0.0), (360, 0.25), (413, 0.55), (450, 0.85), (540, 1.0), (545, 0.86), (620, 0.6), (700, 0.36), (750, 0.25), (850, 0.4), (1000, 0.6), (1100, 0.72), (1180, 0.8), (1203, 0.8), (1206, 0.5), (1261, 0.3), (1350, 0.2), (1440, 0.02)]
 # eski sur çizgileri (tahmini): Byzantion, Severus, Konstantinos
-BYZ_SUR = [(-175, 800), (-250, 1050), (-230, 1380), (-110, 1640), (130, 1830), (400, 1900), (585, 1850)]
+BYZ_SUR = [(-175, 800), (-250, 1050), (-230, 1380), (-148, 1689), (92, 1879), (400, 1900), (585, 1850)]
 SEV_SUR = [(-560, 700), (-640, 1050), (-615, 1640), (-560, 2000), (-470, 2345)]
 KON_SUR = [(-3320, 2470), (-3470, 2280), (-3553, 2068), (-3560, 1800), (-3440, 1400), (-3230, 1000), (-3040, 620), (-2840, 270), (-2600, 20), (-2320, -140), (-2110, -320), (-1990, -440)]
 
@@ -168,6 +168,25 @@ def main():
         for yr, mi in list(zip(KJ['yil'], KJ['maske']))[::-1]:
             s = KI['m%d' % mi][i]; t = np.where(s, t, yr)
         t[t == KJ['yil'][0]] = -9999; return t
+    _q = np.frombuffer(gzip.open(OUT + '/kiyi.binz').read() if os.path.exists(OUT + '/kiyi.binz') else open(OUT + '/kiyi.bin', 'rb').read(), np.int8).reshape(-1, NZ, NX); KQ = np.cumsum(_q.astype(np.int16), 0).astype(np.int8).astype(np.float32) / 127; KQ = KQ ** 3 * 1200
+    def karaYili(H, pay=7.0):
+        """evin (dört köşesiyle) haritada görünen kıyıdan en az `pay` m içeride kaldığı ilk anahtar yıl; tarayıcıdaki 25 m'lik kıyı ızgarasıyla aynı hesap"""
+        t = np.full(len(H['x']), -9999.0); P = [(H['x'], H['z'])] + list(corners(H, 1.0)[1:] if len(corners(H, 1.0)) > 4 else corners(H, 1.0))
+        for px, pz in P:
+            fx = np.clip((px - X0) / STEP, 0, NX - 1.001); fz = np.clip((pz - Z0) / STEP, 0, NZ - 1.001); i = fx.astype(int); j = fz.astype(int); u = fx - i; v = fz - j; tt = np.full(len(px), -9999.0)
+            for yr, onc, mi in zip(KJ['yil'][1:], KJ['yil'][:-1], KJ['maske'][:-1]):                           # bu anahtara kadar su altında (ya da kıyıda) kalan → en erken sonraki anahtar
+                q = KQ[mi]; d = q[j, i] * (1 - u) * (1 - v) + q[j, i + 1] * u * (1 - v) + q[j + 1, i] * (1 - u) * v + q[j + 1, i + 1] * u * v; tt = np.where(d < pay, yr, tt)
+            q = KQ[KJ['maske'][-1]]; d = q[j, i] * (1 - u) * (1 - v) + q[j, i + 1] * u * (1 - v) + q[j + 1, i] * (1 - u) * v + q[j + 1, i + 1] * u * v; tt = np.where(d < 1.5, 9999.0, tt); t = np.maximum(t, tt)
+        return t
+    def kiyiKirp(H, life, ad):
+        """yeri henüz deniz (ya da kıyının dibi) olan yıllarda ev olmaz"""
+        t = karaYili(H); n = 0
+        for k in range(0, life.shape[1], 2):
+            m = (life[:, k] < t) & (life[:, k] != YOK); n += int(m.sum()); life[m, k] = np.minimum(t[m] + 1, YOK).astype(life.dtype)
+        for k in range(0, life.shape[1], 2): life[life[:, k + 1] <= life[:, k], k:k + 2] = YOK
+        for _ in range(2):                                                                                     # boş kalan aralıkları sona at
+            for k in (0, 2): m = (life[:, k] == YOK) & (life[:, k + 2] != YOK); life[m, k:k + 2] = life[m, k + 2:k + 4]; life[m, k + 2:k + 4] = YOK
+        print('  kıyı kırpması', ad, n); return life
     ENG = json.load(open(GEN + '/engel.json')) if os.path.exists(GEN + '/engel.json') else []          # anıtların kapladığı alanlar: [x, z, yarı boy u, yarı boy v, açı, ilk yıl, son yıl]
     ER0 = ER1 = None
     if os.path.exists(GEN + '/engel.npz'): _e = np.load(GEN + '/engel.npz'); ER0, ER1 = _e['B0'], _e['B1']
@@ -192,16 +211,37 @@ def main():
         return life
 
     # ===== bugünkü binalar =====
+    sys.path.insert(0, ROOT + '/istanbul1453-src/tools'); import geo1453 as G1
+    SP = np.concatenate([np.array([[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] for a, b in zip(L, L[1:]) for t in np.linspace(0, 1, max(2, int(np.hypot(b[0] - a[0], b[1] - a[1]) // 5)))]) for L in (G1.GH, G1.MARMARA, G1.LAND, G1.BLACH, G1.GAL_LAND, G1.GAL_SEA)])
+    surdan = lambda x, z: float(np.hypot(SP[:, 0] - x, SP[:, 1] - z).min())
+    if os.path.exists(OUT + '/kucuk.json'):                                                                    # küçük cami ve kiliseler: yeri henüz denizken görünmez
+        KU = json.load(open(OUT + '/kucuk.json')); t = karaYili(dict(x=np.array([k[1] for k in KU], float), z=np.array([k[2] for k in KU], float), w=np.array([k[4] for k in KU], float), d=np.array([k[4] for k in KU], float), a=np.zeros(len(KU))), 3.0); Y = []
+        for k, tt in zip(KU, t):
+            if tt > k[5] or (k[5] < 1870 and surdan(float(k[1]), float(k[2])) < k[4] * 0.8 + 3):                 # kıyıda ya da surun üstünde duran yapı: o yılın kıyısından ve surdan içeri en çok 130 m kaydırılır
+                q = KQ[[m for y, m in zip(KJ['yil'], KJ['maske']) if y <= k[5]][-1]]
+                def uz(x, z): fx = (x - X0) / STEP; fz = (z - Z0) / STEP; i = int(fx); j = int(fz); u = fx - i; v = fz - j; return q[j, i] * (1 - u) * (1 - v) + q[j, i + 1] * u * (1 - v) + q[j + 1, i] * (1 - u) * v + q[j + 1, i + 1] * u * v
+                x, z = float(k[1]), float(k[2]); ay = k[4] * 0.7 + 4; oldu = False
+                for rr in range(0, 131, 5):                                                                    # en yakın uygun kara noktası
+                    c = [(uz(px, pz), px, pz) for px, pz in ((x + rr * math.cos(a), z + rr * math.sin(a)) for a in np.linspace(0, 2 * math.pi, max(1, rr // 2), endpoint=False)) if k[5] >= 1870 or surdan(px, pz) >= k[4] * 0.8 + 3]
+                    if c and max(c)[0] >= ay * (1 if rr < 90 else 0.6): _, x, z = max(c); oldu = True; break
+                if oldu: print('  kıyıdan içeri alındı', k[7], round(float(np.hypot(x - k[1], z - k[2]))), 'm'); k[1], k[2] = round(x), round(z); ENG.append([k[1], k[2], round(k[4] * 0.8), round(k[4] * 0.8), 0, k[5], 32000]); Y.append(k); continue
+            if tt >= 9999: print('  suda kalan küçük yapı atıldı', k[:8]); continue
+            if tt > k[5]: print('  küçük yapı ötelendi', k[7], k[5], '→', int(tt) + 1); k[5] = int(tt) + 1
+            Y.append(k)
+        json.dump(Y, open(OUT + '/kucuk.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     V = loadv2(); E = loadeast(V); print('v2 bina', len(V['x']), 'doğu şeridi', len(E['x']))
     M = {k: np.concatenate([V[k], E[k]]) for k in V}; n = len(M['x'])
-    ok = (M['x'] > X0 + 5) & (M['x'] < X1 - 5) & (M['z'] > Z0 + 5) & (M['z'] < Z1 - 5); M = {k: v[ok] for k, v in M.items()}; n = len(M['x'])
+    ok = ~((np.hypot(M['x'] - 7691, M['z'] + 1176) < 170) & (M['h'] > 80)) & (M['x'] > X0 + 5) & (M['x'] < X1 - 5) & (M['z'] > Z0 + 5) & (M['z'] < Z1 - 5); M = {k: v[ok] for k, v in M.items()}; n = len(M['x'])
     b = growth(M['x'], M['z'], MOD_C, 1988) + (noise(M['x'], M['z'], 180, 1) - 0.5) * 34 + (rng.random(n) - 0.5) * 16
     b = np.where(M['h'] > 150, np.maximum(b, 2000 + rng.random(n) * 14), np.where(M['h'] > 80, np.maximum(b, 1988 + rng.random(n) * 22), np.where(M['h'] > 42, np.maximum(b, 1972 + rng.random(n) * 30), np.where(M['h'] > 26, np.maximum(b, 1955 + rng.random(n) * 30), b))))
     for yr, P, frac, re in YANGIN_OSM:                                                 # yangın / yıkım alanında yeni yapı o yıldan sonra
         if re is None: ins = inpoly(P, M['x'], M['z']); b = np.where(ins, np.maximum(b, yr + 3 + rng.random(n) * (30 if yr < 1950 else 14)), b)
     b = np.maximum(b, landFrom(M['x'], M['z']) + 2 + rng.random(n) * 10); b = np.clip(b, 1845, 2024)
+    R2 = np.random.default_rng(77); alan = M['w'] * M['d']                                    # büyük düz bloklar 20. yy ortasından önce olmaz; eski kâgir evlerin çoğu kiremit çatılı
+    buyuk = (b < 1952) & ((alan > 620) | ((M['roof'] == 0) & (alan > 380))); b = np.where(buyuk, 1952 + R2.random(n) * 34, b); eskiC = (b < 1938) & (M['roof'] == 0) & (R2.random(n) < 0.72); M['roof'] = np.where(eskiC, 1, M['roof']); M['rc'] = np.where(eskiC, R2.integers(0, 6, n), M['rc'])
+    print('  büyük blok ötelendi', int(buyuk.sum()), 'eski kâgir kiremit çatı', int(eskiC.sum()))
     Mlife = np.full((n, 6), YOK, np.int16); Mlife[:, 0] = np.round(b); Mlife[:, 1] = YOK; Mlife[:, 2:] = YOK
-    Mlife = engel(M, Mlife.astype(np.int32)).astype(np.int16)
+    Mlife = kiyiKirp(M, engel(M, Mlife.astype(np.int32)), 'bugünkü').astype(np.int16)
     imgM = raster_min(M, Mlife[:, 0].astype(np.int32)); print('bugünkü', n, 'doğum yılı %5/50/95', np.percentile(b, [5, 50, 95]).round())
 
     # ===== Osmanlı (Kauffer 1786) =====
@@ -225,7 +265,7 @@ def main():
             for k in range(2): q = can & (nfire == k); L[q, 2 * k + 3] = L[q, 2 * k + 1]; L[q, 2 * k + 1] = yr; L[q, 2 * k + 2] = np.round(nb[q])
             nfire[can] += 1
         print('  yangın', yr, 'etkilenen ev', int(hit.sum()))
-    L = engel(O, L); Olife = L.astype(np.int16)
+    L = kiyiKirp(O, engel(O, L), 'osmanlı'); Olife = L.astype(np.int16)
     imgO = raster_min(O, Olife[:, 0].astype(np.int32)); print('osmanlı', n, 'doğum %5/50/95', np.percentile(b, [5, 50, 95]).round(), 'ölüm', np.percentile(g, [5, 50, 95]).round())
 
     # ===== Bizans havuzu =====
@@ -295,7 +335,7 @@ def main():
     g53 = sample_min(imgO, {k: X[k][:nb_] for k in X}).astype(np.float64); has = g53 < 32767
     last = np.where(L[:nb_, 4] != YOK, 5, np.where(L[:nb_, 2] != YOK, 3, 1)); cur_g = L[np.arange(nb_), last]
     newg = np.where(has, np.maximum(g53 - 1, 1455), cur_g); newg = np.where(cur_g > 1454, newg, cur_g); L[np.arange(nb_), last] = np.round(newg)
-    L = engel(X, L)
+    L = kiyiKirp(X, engel(X, L), 'bizans')
     dead = L[:, 0] >= L[:, 1]; print('bizans havuzu', N, '(1453 evi', nb_, ') hiç doğmayan', int(dead.sum()))
     for yr in (-600, -340, 200, 330, 450, 565, 750, 1000, 1150, 1205, 1350, 1453): print('   ', yr, 'yaşayan ev', int(((L[:, 0] <= yr) & (L[:, 1] > yr) | (L[:, 2] <= yr) & (L[:, 3] > yr) | (L[:, 4] <= yr) & (L[:, 5] > yr)).sum()))
     Blife = L.astype(np.int16)
@@ -307,7 +347,7 @@ def main():
         r['a'] = np.round((H['a'] % math.pi) / math.pi * 255.999).astype(int) % 256; r['wall'] = wall; r['roof'] = roof; r['l'] = life
         keep = life[:, 0] < life[:, 1]; r = r[keep]
         ti = (r['z'] // 5480).astype(int) * 16 + (r['x'] // 5840).astype(int); r = r[np.argsort(ti, kind='stable')]         # karo sırası (1460 × 1370 m)
-        open(OUT + '/' + name, 'wb').write(r.tobytes()); import gzip; print(name, len(r), 'kayıt', r.nbytes, 'bayt, gz', len(gzip.compress(r.tobytes(), 6)))
+        open(OUT + '/' + name, 'wb').write(r.tobytes()); print(name, len(r), 'kayıt', r.nbytes, 'bayt, gz', len(gzip.compress(r.tobytes(), 6)))
         return keep
     n = len(M['x']); flat = M['roof'] == 0
     write('ev_mod.bin', M, Mlife, V2W0 + M['wall'], (V2R0 + np.clip(M['rc'], 0, len(V2PAL['roofs']) - 1)) | (flat * 128))
@@ -326,7 +366,7 @@ def main():
             al = ((lf[:, 0] <= yr) & (lf[:, 1] > yr)) | ((lf[:, 2] <= yr) & (lf[:, 3] > yr)) | ((lf[:, 4] <= yr) & (lf[:, 5] > yr))
             np.add.at(den, (np.clip(((H['z'][al] - Z0) / G + 0.5).astype(int), 0, GH - 1), np.clip(((H['x'][al] - X0) / G + 0.5).astype(int), 0, GW - 1)), (H['w'][al] * H['d'][al]) / (G * G))
         den = ndi.gaussian_filter(den, 0.9); buf += np.clip(den * 2.6 * 255, 0, 255).astype(np.uint8).tobytes()
-    open(OUT + '/kent.bin', 'wb').write(bytes(buf)); import gzip; print('kent.bin', len(buf), 'gz', len(gzip.compress(bytes(buf))), 'ızgara', GW, GH)
+    open(OUT + '/kent.bin', 'wb').write(bytes(buf)); print('kent.bin', len(buf), 'gz', len(gzip.compress(bytes(buf))), 'ızgara', GW, GH)
     json.dump(dict(duvar=DUVAR, cati=CATI, kentW=GW, kentH=GH, kentAdim=G, capa=CAPA), open(GEN + '/ev_meta.json', 'w'))
     np.savez_compressed(GEN + '/ev.npz', bx=X['x'], bz=X['z'], bl=Blife, ox=O['x'], oz=O['z'], ol=Olife, ow=O['w'], od=O['d'], oa=O['a'], mx=M['x'], mz=M['z'], ml=Mlife, mw=M['w'], md=M['d'], ma=M['a'], bw=X['w'], bd=X['d'], ba=X['a'])
 
