@@ -34,6 +34,24 @@ Mahalleler `yapilar.js` içindeki `BOLGE` listesinde; iki ayrı doku var:
   yer yer ek kanatlı (L) ya da bitişiktir.
 - 22 Aralık sürümünde bütün evler aynı açıda, eşit aralıklı bir kareli düzende duruyordu; Doğancan'ın uyarısıyla 23 Aralık'ta değişti.
 
+## Çevre (`../efes/src/cevre.js`, 23 Aralık)
+Yıla göre görünen / gizlenen dört şey; `main.js` her yıl değişiminde `cevre.guncelle(yil, kiyiDegisti)` çağırır.
+- **Ağaçlar:** üç kalıp (çam, selvi, yuvarlak taç), yedi tür (çam, selvi, meşe, zeytin, kavak, çınar, meyve). Tepelerde orman ve maki
+  (`main.js` içindeki `OrV` örtüsü: kuzeye bakan yamaçlarda daha sık), alçak yamaçlarda zeytinlik (MÖ 7. yy'dan sonra), dere boyunda kavak,
+  ovada tek tük ağaç (yer denizden kurtulduktan sonra), bugünün ormanı / meyve bahçeleri / mezarlık selvileri (OSM alanları),
+  ören yerindeki çamlar (1960'lardan beri). Yoğunluk döneme göre `ORMAN_YOG` ile değişir (kent yaşarken çevre yamaçlar seyrelir).
+  Ağaçların yeri ve sayısı **temsilîdir**. Telefonda sayı yarıya iner ve ağaçlar gölge atmaz.
+- **Kent dışı yollar:** `yapilar.js` içindeki `YOL` listesi (Kutsal Yol'un iki kolu, Magnesia yolu, kuzey yolu, Ayasuluk bağlantıları).
+  Güzergâhlar yaklaşık: güney kol Damianus Stoası'nın hattı, Magnesia ve kuzey yolları bugünkü karayolunun izinde.
+- **Mezarlar:** `NEKROPOL` listesi (Kutsal Yol boyu, liman kanalının iki yakası, Yedi Uyurlar, Magnesia yolu). Nekropollerin varlığı belgeli;
+  tek tek mezarların yeri temsilî.
+- **Otoparklar:** bugünkü otoparklar (OSM), 1975'ten sonra.
+- Veri: `../efes/data/cevre.json`, `tools/build_cevre.py` ile `ham/osm_efes.json` dosyasından üretilir (orman, bahçe, mezarlık, otopark, göl).
+
+## Yer listesi ve olay işaretleri (`main.js`)
+- "☰ Yerler": bütün kartlı yapıların aranabilir listesi; o yıl haritada olmayan yapıya dokununca harita yapının ayakta olduğu yıla gider.
+- Yıl çubuğundaki çizgiler `veri.js` içindeki `OLAYLAR` listesinden; çubuk bir olaya yaklaşınca balon açılır.
+
 ## Koordinatlar
 x doğu, z güney, metre. Başlangıç noktası 37.9450° K, 27.3250° D (`KX` = 87787.106, `KZ` = 110950 m/derece).
 Harita x −7000…6600, z −5200…5008; arazi ızgarası 426 × 320, 32 m adım.
@@ -57,4 +75,4 @@ Girdi `ham/`, çıktı `../efes/data/`. Çalıştırma: `python3 tools/build_dat
 
 ## Önbellek
 Site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır.
-`yapi.js`, `yapilar.js`, `veri.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır.
+`yapi.js`, `yapilar.js`, `veri.js`, `cevre.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır.

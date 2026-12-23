@@ -5,8 +5,9 @@ import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { makeKit, mergeKits } from './kit.js?v=1';
 import { KUR, RENK } from './yapi.js?v=4';
-import { yapilar, BOLGE, TEKNE, MEYDAN } from './yapilar.js?v=5';
-import { DONEM, GRUP, KAYNAK, ALAN } from './veri.js?v=5';
+import { yapilar, BOLGE, TEKNE, MEYDAN, YOL, NEKROPOL } from './yapilar.js?v=6';
+import { DONEM, GRUP, KAYNAK, ALAN, OLAYLAR } from './veri.js?v=6';
+import { cevreKur, ORMAN_YOG } from './cevre.js?v=1';
 import { installNotes } from './notes.js?v=1';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -20,7 +21,7 @@ const hash2 = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ 
 function rnd(seed) { let s = seed * 9301 + 49297; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
 // ---------- veri ----------
-const [D, araziBuf, kiyiBuf] = await Promise.all([fetch('./data/harita.json' + DV).then((r) => r.json()), fetch('./data/arazi.bin' + DV).then((r) => r.arrayBuffer()), fetch('./data/kiyi.bin' + DV).then((r) => r.arrayBuffer())]);
+const [D, araziBuf, kiyiBuf, CV] = await Promise.all([fetch('./data/harita.json' + DV).then((r) => r.json()), fetch('./data/arazi.bin' + DV).then((r) => r.arrayBuffer()), fetch('./data/kiyi.bin' + DV).then((r) => r.arrayBuffer()), fetch('./data/cevre.json?v=1').then((r) => r.json())]);
 const { x0: X0, z0: Z0, step: ST, nx: NX, nz: NZ } = D.meta, NV = NX * NZ, X1 = X0 + (NX - 1) * ST, Z1 = Z0 + (NZ - 1) * ST;
 const Tb = new Float32Array(NV); { const a = new Int16Array(araziBuf); for (let i = 0; i < NV; i++) Tb[i] = a[i] / 10; }
 const KY = D.kiyiYil, SD = KY.map((_, k) => { const q = new Int8Array(kiyiBuf, k * NV, NV), f = new Float32Array(NV); for (let i = 0; i < NV; i++) { const v = q[i] / 127; f[i] = Math.sign(v) * v * v * 1200; } return f; });
@@ -84,13 +85,20 @@ const tGeo = new THREE.BufferGeometry();
 { const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6); for (let j = 0, q = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX, e = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = e; idx[q++] = b; idx[q++] = c; }
   tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3)); tGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3)); tGeo.setIndex(new THREE.BufferAttribute(idx, 1)); }
 const terrain = new THREE.Mesh(tGeo, vivid(new THREE.MeshLambertMaterial({ vertexColors: true }))); terrain.receiveShadow = true; terrain.frustumCulled = false; terrain.name = 'arazi'; scene.add(terrain);
-const PAL = Object.fromEntries(Object.entries({ kum: [228, 212, 170], kumIslak: [206, 196, 160], dip: [84, 132, 148], saz: [142, 164, 92], tarla1: [198, 192, 130], tarla2: [184, 186, 118], tarla3: [206, 198, 146], maki1: [160, 166, 104], maki2: [124, 144, 88], kaya: [192, 180, 154], yuksek: [172, 166, 140], kent: [212, 200, 172], bataklik: [128, 150, 96] }).map(([k, v]) => [k, v.map(lin)]));
+const PAL = Object.fromEntries(Object.entries({ kum: [228, 212, 170], kumIslak: [206, 196, 160], dip: [84, 132, 148], saz: [142, 164, 92], tarla1: [198, 192, 130], tarla2: [184, 186, 118], tarla3: [206, 198, 146], maki1: [160, 166, 104], maki2: [124, 144, 88], kaya: [192, 180, 154], yuksek: [172, 166, 140], kent: [212, 200, 172], bataklik: [128, 150, 96], orman: [96, 124, 74] }).map(([k, v]) => [k, v.map(lin)]));
 const kentW = new Float32Array(NV);                 // yerleşim dokusunun o yılki ağırlığı (renk için)
 const bolgeV = BOLGE.map((b) => { const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]), out = []; for (let j = Math.max(0, ((Math.min(...zs) - Z0) / ST) | 0); j <= Math.min(NZ - 1, Math.ceil((Math.max(...zs) - Z0) / ST)); j++) for (let i = Math.max(0, ((Math.min(...xs) - X0) / ST) | 0); i <= Math.min(NX - 1, Math.ceil((Math.max(...xs) - X0) / ST)); i++) if (icinde(b.poly, X0 + i * ST, Z0 + j * ST)) out.push(j * NX + i); return out; });
 function icinde(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 const bolgeDolu = (b, yil) => (yil < b.t[0] || yil >= b.t[3] ? 0 : yil < b.t[1] ? (yil - b.t[0]) / (b.t[1] - b.t[0]) : yil < b.t[2] ? 1 : 1 - (yil - b.t[2]) / (b.t[3] - b.t[2]));
+// orman örtüsü (0–1): tepelerde, kuzeye bakan yamaçlarda daha sık; kent çevresi ayrı işaretlenir (kent yaşarken seyrelir)
+const OrV = new Float32Array(NV), kentYakin = new Uint8Array(NV);
+{ const vn = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, v = z / s - b, f = (t) => t * t * (3 - 2 * t); return lerp(lerp(hash2(a, b), hash2(a + 1, b), f(u)), lerp(hash2(a, b + 1), hash2(a + 1, b + 1), f(u)), f(v)); };
+  for (let j = 0, k = 0; j < NZ; j++) for (let i = 0; i < NX; i++, k++) { if (Tb[k] < 10) continue; const x = X0 + i * ST, z = Z0 + j * ST, gz = (Tb[k + (j < NZ - 1 ? NX : 0)] - Tb[k - (j > 0 ? NX : 0)]) / (2 * ST), m = vn(x, z, 520) * 0.55 + vn(x + 333, z - 91, 170) * 0.45;
+    OrV[k] = sstep(0.34, 0.58, m) * clamp(0.64 + gz * 2.4, 0.32, 1) * (1 - sstep(0.6, 0.9, Sl[k])) * sstep(10, 22, Tb[k]); }
+  const R = 11; BOLGE.forEach((b, q) => { if (b.tip !== 'roma') return; for (const k of bolgeV[q]) { const i0 = k % NX, j0 = (k / NX) | 0; for (let j = Math.max(0, j0 - R); j <= Math.min(NZ - 1, j0 + R); j++) for (let i = Math.max(0, i0 - R); i <= Math.min(NX - 1, i0 + R); i++) kentYakin[j * NX + i] = 1; } }); }
 function araziGuncelle(yil) {
   const [ki, kf] = kiyiAt(yil), key = ki + ':' + kf.toFixed(4), A = SD[ki], B = SD[ki + 1], kiyiDegisti = key !== S.kiyiKey; S.kiyiKey = key;
+  const og0 = ORMAN_YOG[0](yil) * 0.6, og1 = ORMAN_YOG[1](yil) * 0.6;
   kentW.fill(0); BOLGE.forEach((b, q) => { const w = bolgeDolu(b, yil) * 0.75; if (w > 0) for (const k of bolgeV[q]) kentW[k] = Math.max(kentW[k], w); });
   if (yil >= 1930) { const w = sstep(1930, 2010, yil) * 0.6; for (const k of selcukV) kentW[k] = Math.max(kentW[k], w); }
   for (let k = 0; k < NV; k++) {
@@ -101,7 +109,7 @@ function araziGuncelle(yil) {
     else {
       const n1 = N1[k], n2 = N2[k], s = Sl[k], ova = 1 - sstep(4.5, 13, tb), f = n2 < 0.34 ? PAL.tarla1 : n2 < 0.7 ? PAL.tarla2 : PAL.tarla3, mar = (1 - sstep(60, 520, d)) * 0.85 * (yil < 1930 ? 1 : 0.5), kay = sstep(0.3, 0.75, s), yuk = sstep(220, 520, tb);
       c = [0, 0, 0];
-      for (let q = 0; q < 3; q++) { const pl = lerp(f[q], PAL.bataklik[q], mar), hl = lerp(lerp(lerp(PAL.maki1[q], PAL.maki2[q], n1), PAL.kaya[q], kay), PAL.yuksek[q], yuk * 0.6); let v = lerp(hl, pl, ova); if (d < 22 && tb < 8) v = lerp(PAL.kum[q], v, sstep(8, 22, d)); c[q] = lerp(v, PAL.kent[q], kentW[k]) * (0.93 + n1 * 0.14); }
+      for (let q = 0; q < 3; q++) { const pl = lerp(f[q], PAL.bataklik[q], mar), hl = lerp(lerp(lerp(lerp(PAL.maki1[q], PAL.maki2[q], n1), PAL.kaya[q], kay), PAL.yuksek[q], yuk * 0.6), PAL.orman[q], OrV[k] * (kentYakin[k] ? og1 : og0)); let v = lerp(hl, pl, ova); if (d < 22 && tb < 8) v = lerp(PAL.kum[q], v, sstep(8, 22, d)); c[q] = lerp(v, PAL.kent[q], kentW[k]) * (0.93 + n1 * 0.14); }
     }
     tCol[3 * k] = c[0]; tCol[3 * k + 1] = c[1]; tCol[3 * k + 2] = c[2];
   }
@@ -274,15 +282,10 @@ const cift = (a) => { const g = []; for (let i = 0; i + 1 < a.length; i += 2) g.
 const yolAna = serit(D.yol.filter((y) => y[0] >= 2).map((y) => ({ g: cift(y.slice(1)), c: y[0] })), (h) => (h.c === 3 ? 10 : 6.5), '#a9a7a2'), yolAra = serit(D.yol.filter((y) => y[0] === 1).map((y) => ({ g: cift(y.slice(1)) })), () => 4.6, '#bdbab2', 0.2);
 const ray = serit(D.ray.map((r) => ({ g: cift(r) })), () => 3.4, '#5b5148', 0.35), pist = serit(D.pist.map((g) => ({ g })), () => 28, '#77777a', 0.3), patika = serit(D.patika.map((p) => ({ g: cift(p) })), () => 2.6, '#e6dcc4', 0.3);
 
-// ---------- ağaçlar ----------
-{ const k = makeKit(F0), g1 = k.K(104, 138, 84), g2 = k.K(86, 120, 74), br = k.K(110, 84, 60);
-  for (let i = 0; i < 6; i++) { const a = (Math.PI * i) / 3, b = (Math.PI * (i + 1)) / 3; k.tri([0.5 * Math.cos(a), 0.3, 0.5 * Math.sin(a)], [0.5 * Math.cos(b), 0.3, 0.5 * Math.sin(b)], [0, 1, 0], i & 1 ? g1 : g2, [Math.cos((a + b) / 2), 0.6, Math.sin((a + b) / 2)]); k.tri([0.5 * Math.cos(a), 0.3, 0.5 * Math.sin(a)], [0.5 * Math.cos(b), 0.3, 0.5 * Math.sin(b)], [0, 0.22, 0], g2, [0, -1, 0]); }
-  k.box(-0.06, 0.06, 0, 0.3, -0.06, 0.06, br, 'bt');
-  const R = rnd(77), list = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), N = PHONE ? 3800 : 7000;
-  for (let t = 0; t < N * 6 && list.length < N; t++) { const x = lerp(X0 + 60, X1 - 60, R()), z = lerp(Z0 + 60, Z1 - 60, R()), kk = clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1); if (Tb[kk] < 13 || Sl[kk] > 0.75 || N1[kk] < 0.42 + R() * 0.2) continue;
-    if (BOLGE.some((b) => icinde(b.poly, x, z)) || engel.some((e) => Math.hypot(x - e.d.x, z - e.d.z) < Math.max(...e.k) + 10) || (x > 3300 && x < 4500 && z > -1400 && z < 200)) continue;
-    const s = 3.6 + R() * 4.4; q.setFromAxisAngle(up, R() * 6.28); list.push(m4.compose(new THREE.Vector3(x, Yb(x, z) - 0.3, z), q, new THREE.Vector3(s * (0.8 + R() * 0.5), s * (0.9 + R() * 0.6), s * (0.8 + R() * 0.5))).clone()); }
-  const im = new THREE.InstancedMesh(k.geometry(THREE), vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }
+// ---------- çevre: ağaçlar, kent dışı yollar, mezarlar, otoparklar (cevre.js) ----------
+const selcukMask = new Uint8Array(NV); for (const k of selcukV) selcukMask[k] = 1;
+const cevre = cevreKur({ THREE, scene, makeKit, F0, vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla });
+M.__cevre = cevre;
 
 // ---------- tekneler ----------
 let tekneMesh;
@@ -305,7 +308,7 @@ const grupGorunur = (id) => grupYapi[id].some((y) => y.goster && y.goster.materi
 const v4 = new THREE.Vector3();
 function etiketGuncelle() {
   const W = innerWidth, H = innerHeight, yuru = S.yuru.on, dKam = yuru ? 0 : camera.position.distanceTo(controls.target), dolu = [];
-  const sira = labels.map((l) => { let gor = l.area ? S.yil >= l.area[4] && S.yil < l.area[5] : grupGorunur(l.g); const dz = camera.position.distanceTo(l.p); if (gor && !l.area) gor = yuru ? dz < 450 : dKam > 5200 ? !!GRUP[l.g].uzak : l.on === 1 ? true : l.on === 2 ? dKam < 3600 : dKam < 1500; if (gor && l.area && l.area[6] && dKam < 5200) gor = false; if (gor && l.area && yuru) gor = false; return { l, gor, dz }; }).sort((a, b) => a.l.on - b.l.on || a.dz - b.dz);
+  const sira = labels.map((l) => { let gor = l.area ? S.yil >= l.area[4] && S.yil < l.area[5] : grupGorunur(l.g); const dz = camera.position.distanceTo(l.p); if (gor && !l.area) gor = yuru ? dz < 450 : dKam > 5200 ? !!GRUP[l.g].uzak : l.on === 1 ? true : l.on === 2 ? dKam < 3600 : dKam < 1500; if (gor && l.area && l.area[6] === 1 && dKam < 5200) gor = false; if (gor && l.area && l.area[6] === 2 && dKam > 3400) gor = false; if (gor && l.area && yuru) gor = false; return { l, gor, dz }; }).sort((a, b) => a.l.on - b.l.on || a.dz - b.dz);
   for (const { l, gor } of sira) { let s = 0; if (gor) { v4.copy(l.p).project(camera); if (v4.z < 1 && v4.z > -1 && Math.abs(v4.x) < 1.05 && Math.abs(v4.y) < 1.05) { const x = (v4.x * 0.5 + 0.5) * W, y = (-v4.y * 0.5 + 0.5) * H, w = l.el.textContent.length * 6.4 + 18, r = [x - w / 2, y - 24, x + w / 2, y + 2];
       if (S.sec === l.g || !dolu.some((o) => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) { dolu.push(r); l.el.style.left = x.toFixed(1) + 'px'; l.el.style.top = y.toFixed(1) + 'px'; l.el.style.transform = 'translate(-50%,-100%)'; s = 1; } } }
     if (s !== l._s) { l._s = s; l.el.style.display = s ? 'block' : 'none'; } if (s) l.el.classList.toggle('sec', S.sec === l.g); }
@@ -318,7 +321,7 @@ const sTOy = (s) => { const i = clamp(Math.floor(s), 0, DONEM.length - 2), f = s
 const yTOs = (y) => { let i = 0; while (i + 2 < DONEM.length && DONEM[i + 1].yil <= y) i++; return i + clamp((y - DONEM[i].yil) / (DONEM[i + 1].yil - DONEM[i].yil), 0, 1); };
 function yilAyarla(yil, capa = null) {
   S.yil = yil; S.capa = capa !== null; if (capa !== null) S.donem = capa; else { let i = 0; while (i + 1 < DONEM.length && DONEM[i + 1].yil <= yil) i++; S.donem = i; }
-  araziGuncelle(yil); yapilariGuncelle(); evleriGuncelle(); tekneGuncelle();
+  const kiyiDegisti = araziGuncelle(yil); yapilariGuncelle(); evleriGuncelle(); tekneGuncelle(); cevre.guncelle(yil, kiyiDegisti);
   { let n = 0; for (const [y, c] of binaYil) { if (y > yil) break; n = c; } binaMesh.geometry.setDrawRange(0, n); binaMesh.visible = n > 0; }
   yolAna.visible = yil >= 1955; yolAra.visible = yil >= 1975; ray.visible = yil >= 1862; pist.visible = yil >= 1995; patika.visible = yil >= 1960;
   if (S.yil >= 1934 !== akarsuGuncelle._son) { akarsuGuncelle._son = S.yil >= 1934; akarsuGuncelle(); }
@@ -333,7 +336,7 @@ ui.sl.addEventListener('input', () => { S.oyna = false; const s = parseFloat(ui.
 function donemeGit(i) { i = clamp(i, 0, DONEM.length - 1); S.oyna = false; ui.sl.value = i; yilAyarla(DONEM[i].yil, i); const c = ui.cips.children[i]; if (c && c.scrollIntoView) c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
 const adlar = (set) => [...set].filter((g) => GRUP[g]).map((g) => `<button class="yb" data-g="${g}">${T_(GRUP[g].ad).replace(/ \(.*\)$/, '')}</button>`).join('');
 function arayuzGuncelle() {
-  const d = DONEM[S.donem]; ui.yt.textContent = yilYazi(S.yil); if (document.activeElement !== ui.sl) ui.sl.value = S.capa ? S.donem : yTOs(S.yil);
+  const d = DONEM[S.donem]; ui.yt.textContent = yilYazi(S.yil); balonYaz(); if (document.activeElement !== ui.sl) ui.sl.value = S.capa ? S.donem : yTOs(S.yil);
   [...ui.cips.children].forEach((c, i) => { c.classList.toggle('on', i === S.donem); c.classList.toggle('tam', i === S.donem && S.capa); });
   $('k-no').textContent = `${String(S.donem + 1).padStart(2, '0')} / ${DONEM.length}`; $('k-yil').textContent = S.capa ? yilYazi(d.yil) : yilYazi(S.yil); $('k-ad').textContent = T_(d.ad); $('k-alt').textContent = T_(d.alt); $('k-metin').textContent = T_(d.metin);
   $('k-olay').innerHTML = d.olay.map((o) => `<li><b>${DIL === 'tr' ? o[0] : trYil(o[0])}</b> ${DIL === 'tr' ? o[1] : o[2]}</li>`).join('');
@@ -341,6 +344,10 @@ function arayuzGuncelle() {
   $('k-deg').innerHTML = S.capa && S.vurgu && S.donem > 0 ? `${y ? `<div class="dg yeni"><span>${DIL === 'tr' ? 'Bu dönemde eklenen' : 'Added in this period'}</span>${y}</div>` : ''}${k ? `<div class="dg yitik"><span>${DIL === 'tr' ? 'Yıkılan / terk edilen' : 'Destroyed / abandoned'}</span>${k}</div>` : ''}` : '';
   if (S.sec) bilgiYaz();
 }
+// zaman çubuğu: olay işaretleri ve yaklaşınca açılan balon
+{ const t = $('tikler'); for (const o of OLAYLAR) { const i = document.createElement('i'); i.style.left = ((yTOs(o[0]) / (DONEM.length - 1)) * 100).toFixed(2) + '%'; t.appendChild(i); } }
+function balonYaz() { const b = $('balon'), s = S.capa ? S.donem : yTOs(S.yil); let en = null, ed = 0.045; if (!S.capa) for (const o of OLAYLAR) { const u = Math.abs(yTOs(o[0]) - s); if (u < ed) { ed = u; en = o; } }
+  if (!en) { b.hidden = true; return; } b.hidden = false; b.innerHTML = `<b>${yilYazi(en[0])}</b>${DIL === 'tr' ? en[1] : en[2]}`; const W = $('cubuk').clientWidth, w = b.offsetWidth, x = 9 + (W - 18) * (yTOs(en[0]) / (DONEM.length - 1)); b.style.left = clamp(x - w / 2, 0, Math.max(0, W - w)) + 'px'; }
 // Türkçe yıl kalıplarını İngilizceye çevirir (olay satırlarının ilk sütunu)
 function trYil(s) { const ord = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'), yy = (m) => m.split('–').map((q) => ord(parseInt(q))).join('–');
   return s.replace(/(MÖ|MS) ([\d.–]+?)\.? binyıl( başı| sonu)?/g, (_, e, n, k) => `${k === ' başı' ? 'early ' : k === ' sonu' ? 'late ' : ''}${yy(n.replace(/\./g, ''))} millennium ${e === 'MÖ' ? 'BC' : 'AD'}`)
@@ -367,6 +374,13 @@ function bilgiYaz() { const g = GRUP[S.sec]; if (!g) return; const ys = grupYapi
 const kisaKaynak = (k) => ({ oeai: 'ÖAI', scherrer: 'Scherrer 2007', groh: 'Groh 2006', kraft07: 'Kraft vd. 2007', kraft11: 'Kraft vd. 2011', stock13: 'Stock vd. 2013', tdv: 'TDV İslâm Ans.', wiki: 'Wikipedia', genel: DIL === 'tr' ? 'genel yayınlar' : 'general literature', osm: 'OpenStreetMap', dem: 'Copernicus DEM' }[k]);
 function sec(g, uc = false) { S.sec = g; if (!g) { ui.bilgi.hidden = true; } else { bilgiYaz(); if (uc) { const l = labels.find((q) => q.g === g); if (l) ucGit(l.p, PHONE ? 520 : 420); } } yapilariGuncelle(); M.__dirty = true; }
 // kaynaklar
+$('b-yer').onclick = () => { const k = $('kaynak'), ad = (g) => T_(GRUP[g].ad), L = Object.keys(GRUP).filter((g) => grupYapi[g]).sort((a, b) => ad(a).replace(/^[“"]/, '').localeCompare(ad(b).replace(/^[“"]/, ''), DIL));
+  const ilk = (g) => { const y = grupYapi[g][0].d.yas, t = y.find((r) => r[1] === 't') || y[0]; return t[0] + 1; };
+  k.hidden = false; $('ky-ic').innerHTML = `<button class="kapat" id="ky-kapat">✕</button><h2>${DIL === 'tr' ? 'Yerler' : 'Places'} <small style="font:500 12px system-ui;color:#7a6c5c">${L.length} · ${yilYazi(S.yil)}</small></h2><input id="yer-ara" type="search" placeholder="${DIL === 'tr' ? 'Ara…' : 'Search…'}" autocomplete="off">
+  <div id="yer-liste">${L.map((g) => { const var_ = grupGorunur(g), en = var_ ? grupYapi[g].map((y) => durum(y.d, S.yil)).filter(Boolean)[0] : null; return `<button class="yr${var_ ? '' : ' yok'}" data-g="${g}"><b>${ad(g)}</b><span>${T_(GRUP[g].tur)}</span><i>${var_ ? T_(DUR[en ? en.s : 't']) : (DIL === 'tr' ? 'bu yılda yok → ' : 'not in this year → ') + yilYazi(ilk(g))}</i></button>`; }).join('')}</div>`;
+  $('ky-kapat').onclick = () => { k.hidden = true; };
+  $('yer-ara').oninput = (e) => { const q = e.target.value.toLocaleLowerCase(DIL); for (const b of $('yer-liste').children) b.style.display = b.textContent.toLocaleLowerCase(DIL).includes(q) ? '' : 'none'; };
+  $('yer-liste').onclick = (e) => { const b = e.target.closest('.yr'); if (!b) return; const g = b.dataset.g; k.hidden = true; if (!grupGorunur(g)) { const y = ilk(g); S.oyna = false; ui.sl.value = yTOs(y); yilAyarla(y); } sec(g, true); }; };
 $('b-kaynak').onclick = () => { const k = $('kaynak'); k.hidden = false; $('ky-ic').innerHTML = `<button class="kapat" id="ky-kapat">✕</button><h2>${DIL === 'tr' ? 'Kaynaklar ve yöntem' : 'Sources and method'}</h2>
   <p>${DIL === 'tr' ? 'Bu harita bir yeniden canlandırmadır. Yapıların yerleri ve taban ölçüleri bugünkü kalıntılardan alındı; yükseklikler, cephe düzenleri ve sıradan evler şematiktir. Helenistik ve Roma kentinde evler, kazı ve jeofizikle saptanan sokak ızgarasına (43,8 × 104,7 m’lik yapı adaları) göre dizildi; tek tek evlerin planı temsilîdir. Öteki dönemlerin yerleşimleri plansız köy ve kasaba dokusu olarak canlandırıldı. Kıyı çizgisi on bir ayrı yıl için yayımlanmış jeoarkeoloji haritalarına göre çizildi, aradaki yıllar bunların arasında yumuşak geçişle hesaplanır; delta önünün tam biçimi tahmindir. Her yapının kartında tarihin ne kadar güvenilir olduğu yazar.' : 'This map is a reconstruction. Building positions and footprints come from the surviving remains; heights, façade layouts and ordinary houses are schematic. In the Hellenistic and Roman city the houses follow the street grid established by excavation and geophysics (blocks of 43.8 × 104.7 m); individual house plans are representative. Settlements of other periods are shown as unplanned village and town fabric. The coastline was drawn for eleven separate years from published geoarchaeological maps and is interpolated smoothly in between; the exact shape of the delta front is conjectural. Each building card states how reliable its dating is.'}</p>
   <ul>${Object.values(KAYNAK).map((s) => `<li>${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${s.ad}</a>` : s.ad}</li>`).join('')}</ul>`; $('ky-kapat').onclick = () => { k.hidden = true; }; };

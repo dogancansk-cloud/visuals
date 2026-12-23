@@ -44,7 +44,11 @@ button{font:inherit;color:inherit}
 .cip.on{border-color:var(--k)}.cip.tam{background:var(--k)}.cip.tam b,.cip.tam span{color:#fff}
 #zaman{display:flex;align-items:center;gap:8px}
 #zaman button{border:0;background:#fff;border-radius:9px;min-width:38px;height:34px;box-shadow:0 1px 3px #0002;font-size:15px;cursor:pointer}
-#hour{flex:1;min-width:0;accent-color:var(--v);height:30px}
+#cubuk{flex:1;min-width:0;position:relative;display:flex;align-items:center}#hour{width:100%;min-width:0;accent-color:var(--v);height:30px;margin:0}
+#tikler{position:absolute;left:9px;right:9px;top:50%;height:0;pointer-events:none}#tikler i{position:absolute;top:-13px;width:2px;height:6px;margin-left:-1px;background:var(--v);border-radius:1px;opacity:.6}
+#balon{position:absolute;bottom:34px;background:#2a201a;color:#fff;font:600 12px/1.25 system-ui,sans-serif;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:3;box-shadow:0 2px 8px #0004}#balon b{color:#ffd9a8;margin-right:6px}
+#yer-ara{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #d9cdb8;border-radius:10px;font:15px system-ui,sans-serif;margin:2px 0 10px}
+.yr{display:flex;width:100%;align-items:baseline;gap:8px;text-align:left;border:0;border-bottom:1px solid #efe6d6;background:none;padding:8px 2px;font:14px/1.3 system-ui,sans-serif;cursor:pointer;color:#2a201a}.yr:hover{background:#faf3e4}.yr b{flex:0 1 auto}.yr span{flex:1;color:#7a6c5c;font-size:12px}.yr i{font-style:normal;font-size:11.5px;color:#8a5a3c;white-space:nowrap}.yr.yok b{color:#8b8177}
 #hourtxt{font:800 15px/1 system-ui,sans-serif;color:var(--v);min-width:74px;text-align:right}
 #lejant{display:flex;gap:10px;font-size:11px;color:#6b5d4e;padding-top:3px;flex-wrap:wrap}#lejant i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 /* bilgi kartı */
@@ -59,14 +63,14 @@ button{font:inherit;color:inherit}
 [hidden]{display:none!important}
 /* yürüyüş */
 #joy,#b-cik{display:none}
-body.yuru #kart,body.yuru #dock,body.yuru #b-yuru,body.yuru #b-ev{display:none}
+body.yuru #kart,body.yuru #dock,body.yuru #b-yuru,body.yuru #b-ev,body.yuru #b-yer{display:none}
 body.yuru #joy{display:block;position:fixed;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));z-index:20;width:112px;height:112px;border-radius:50%;background:#ffffff66;border:2px solid #fff;touch-action:none}
 #joy-k{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fffffff0;box-shadow:0 1px 6px #0005}
 body.yuru #b-cik{display:block;position:fixed;right:12px;bottom:calc(26px + env(safe-area-inset-bottom));z-index:20}
 #ipucu{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:#141c30cc;color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;pointer-events:none;text-align:center;max-width:90vw}
 body.yuru #ipucu{bottom:calc(150px + env(safe-area-inset-bottom))}
 #credit{position:fixed;right:8px;bottom:calc(2px + env(safe-area-inset-bottom));z-index:10;font-size:9.5px;color:#5b4d3e99;pointer-events:none;display:none}
-@media (max-width:760px){#bar{gap:4px;flex-wrap:nowrap}.x-btn{padding:8px 8px!important;font-size:12.5px!important}.x-note-t{display:none}#kart{max-height:46vh;top:calc(50px + env(safe-area-inset-top))}#k-yil{font-size:19px}#bilgi{top:auto;bottom:calc(132px + env(safe-area-inset-bottom));right:8px;left:8px;width:auto;max-height:46vh}.x-btn{padding:8px 9px;font-size:13px}#bar .baslik{display:none}#lejant{display:none}}
+@media (max-width:760px){#bar{gap:4px;flex-wrap:nowrap}.x-btn{padding:8px 8px!important;font-size:12.5px!important}.x-note-t,.x-yer-t{display:none}#kart{max-height:46vh;top:calc(50px + env(safe-area-inset-top))}#k-yil{font-size:19px}#bilgi{top:auto;bottom:calc(132px + env(safe-area-inset-bottom));right:8px;left:8px;width:auto;max-height:46vh}.x-btn{padding:8px 9px;font-size:13px}#bar .baslik{display:none}#lejant{display:none}}
 </style>
 <link rel="stylesheet" href="./src/notes.css">
 </head>
@@ -78,6 +82,7 @@ body.yuru #ipucu{bottom:calc(150px + env(safe-area-inset-bottom))}
   <span class="x-btn baslik" style="cursor:default" data-tr="Efes · 5000 yıl" data-en="Ephesus · 5000 years">Efes · 5000 yıl</span>
   <span class="bos"></span>
   <button class="x-btn" id="b-ev" title="Açılış görünümü" aria-label="Açılış görünümü">⌂</button>
+  <button class="x-btn" id="b-yer" title="Yerler" aria-label="Yerler">☰<span class="x-yer-t" data-tr=" Yerler" data-en=" Places"> Yerler</span></button>
   <button class="x-btn" id="b-yuru" data-tr="Yürü" data-en="Walk">Yürü</button>
   <button class="x-btn on" id="b-vurgu" data-tr="Değişim" data-en="Changes">Değişim</button>
   <button class="x-btn" id="b-kaynak" data-tr="Kaynak" data-en="Sources">Kaynak</button>
@@ -90,14 +95,14 @@ body.yuru #ipucu{bottom:calc(150px + env(safe-area-inset-bottom))}
 <div id="bilgi" class="x-info" hidden></div>
 <div id="dock">
   <div id="cips"></div>
-  <div id="zaman"><button id="b-once" aria-label="önceki dönem">◀</button><button id="b-oyna" aria-label="oynat">▶</button><button id="b-sonra" aria-label="sonraki dönem">▶▏</button><input id="hour" type="range" min="0" max="15" step="0.002" value="7"><span id="hourtxt"></span></div>
+  <div id="zaman"><button id="b-once" aria-label="önceki dönem">◀</button><button id="b-oyna" aria-label="oynat">▶</button><button id="b-sonra" aria-label="sonraki dönem">▶▏</button><div id="cubuk"><div id="tikler"></div><div id="balon" hidden></div><input id="hour" type="range" min="0" max="15" step="0.002" value="7"></div><span id="hourtxt"></span></div>
   <div id="lejant"><span><i style="background:#3f9a48"></i><span data-tr="bu dönemde eklendi" data-en="added in this period">bu dönemde eklendi</span></span><span><i style="background:#c0392b"></i><span data-tr="yıkıldı / terk edildi" data-en="destroyed / abandoned">yıkıldı / terk edildi</span></span><span><i style="background:#c9a227"></i><span data-tr="yapım hâlinde / hasar gördü" data-en="under construction / damaged">yapım hâlinde / hasar gördü</span></span></div>
 </div>
 <div id="joy"><div id="joy-k"></div></div>
 <button class="x-btn" id="b-cik" data-tr="Kuş bakışına dön" data-en="Back to bird’s eye">Kuş bakışına dön</button>
 <div id="kaynak" hidden><div id="ky-ic"></div></div>
 <div id="load">Efes yükleniyor…</div>
-<script type="module" src="./src/main.js?v=20261223a"></script>
+<script type="module" src="./src/main.js?v=20261223c"></script>
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ const BIZ = [[874, 320], [1000, 350], [1160, 400], [1260, 430], [1300, 356], [13
 export const yapilar = (D) => [
   // ---- Tarih öncesi ve Tunç Çağı ----
   { id: 'cukurici', g: 'cukurici', x: 3021, z: 1758, a: 0, kur: 'koy', p: { r: 42, n: 16, tohum: 3 }, yas: [[-6700, 't'], [-2750, 'r'], [-2400, 'y']], H: 4 },
-  { id: 'apasa_ev', g: 'apasa', x: 3770, z: -1010, a: 12, kur: 'koy', p: { r: 75, n: 34, tohum: 5, tip: 'kerpic' }, yas: [[-2900, 'i'], [-2500, 't'], [-1180, 'r'], [-1040, 'y']], H: 4 },
+  { id: 'apasa_ev', g: 'apasa', x: 3792, z: -1162, a: 12, kur: 'koy', p: { r: 58, n: 34, tohum: 5, tip: 'kerpic' }, yas: [[-2900, 'i'], [-2500, 't'], [-1180, 'r'], [-1040, 'y']], H: 4 },
   { id: 'apasa_sur', g: 'apasa', dunya: 1, kur: 'sur', p: { hat: [[[3722, -1100], [3745, -1215], [3800, -1262], [3850, -1215], [3860, -1120], [3835, -1070], [3760, -1065]]], kapali: true, h: 5.5, w: 3.2, kuleAra: 0, tas: R.tasK, dendan: false }, yas: [[-1700, 'i'], [-1500, 't'], [-1180, 'r', { l: 0.5 }], [-560, 'y']], H: 6 },
   // ---- Artemision ----
   { id: 'art_a', g: 'artemision', x: 3392, z: -532, a: 15.8, kur: 'tapinak', p: { L: 14, W: 8, nL: 8, nW: 4, colH: 4.6, pod: 0.6, bas: 2, ahsap: true, tas: R.kirec }, yas: [[-740, 'i'], [-700, 't'], [-620, 'h', { l: 0.6 }], [-570, 'y']], H: 7 },
@@ -118,6 +118,18 @@ export const yapilar = (D) => [
   // ---- 19. yüzyıl ve bugün ----
   { id: 'istasyon', g: 'demiryolu', x: 4168, z: -560, a: 85, kur: 'basit', p: { tip: 'istasyon', L: 34, W: 10, h: 6.5, tas: R.siva }, yas: [[1860, 'i'], [1862, 't']], H: 9 },
   { id: 'muze', g: 'muze', x: 3745, z: -388, a: 8, kur: 'avlu', p: { L: 62, W: 44, d: 12, h: 4.6, zemin: R.cim }, yas: [[1962, 'i'], [1964, 't']], H: 7 },
+  // ---- 23 Aralık 2026 eklemeleri ----
+  // Artemision çevre duvarı: Augustus'un MÖ 5 tarihli yazıtıyla belgeli; duvarın tam hattı bilinmediği için dikdörtgen şematiktir.
+  { id: 'art_peribolos', g: 'artemision', dunya: 1, kur: 'sur', p: { hat: [[[3482, -414], [3530, -584], [3242, -666], [3194, -496]]], kapali: true, h: 4.2, w: 1.6, kuleAra: 0, tas: R.kirec, dendan: false }, yas: [[-6, 'i'], [-5, 't'], [262, 'h', { l: 0.8 }], [401, 'r', { l: 0.35 }], [620, 'r', { l: 0.12 }], [1100, 'y']], H: 5 },
+  { id: 'hydreion', g: 'memmius', x: 1600, z: 855, a: 194, kur: 'cesme', p: { W: 11, D: 5, H: 6.5, kat: 1 }, yas: [[280, 'i'], [300, 't'], [620, 'r', { l: 0.4 }], [1150, 'z'], [1400, 'g'], [1958, 'r', { l: 0.4 }]], H: 7 },
+  { id: 'tiyatro_cesme', g: 'tiyatro', x: 1507, z: 398, a: 195, kur: 'cesme', p: { W: 7, D: 4.5, H: 5.5, kat: 1 }, yas: [[-180, 'i'], [-150, 't'], [620, 'r', { l: 0.5 }], [1150, 'z'], [1400, 'g'], [1905, 'r', { l: 0.5 }]], H: 6 },
+  { id: 'ask_evi', g: 'ask_evi', x: 1465, z: 644, a: 194, kur: 'evblok', p: { L: 38, W: 50, kat: 2, sira: 2, egim: 0 }, yas: omur(95, 110, { kazi: 1956, bl: 0.2 }), H: 9 },
+  // Pavlus Mağarası: Bülbüldağ'ın kuzey yamacında; kesin koordinatı bulunamadı, yeri yaklaşık (yalnız giriş gösterilir)
+  { id: 'pavlus_magara', g: 'pavlus_magara', x: 1180, z: 820, a: 105, kur: 'basit', p: { tip: 'sapel', L: 5, W: 4, h: 3, tas: R.moloz }, yas: [[440, 'i'], [480, 't']], H: 4 },
+  // Su yollarının bugün görülen köprü kalıntıları (yerler ve doğrultular OSM'deki kalıntı izlerinden; boyları kısa tutuldu, asıl köprülerin uzunluğu bilinmiyor)
+  { id: 'sirince_kemer', g: 'su_yollari', dunya: 1, kur: 'kemer', p: { hat: [[[6352, -1766], [6351, -1726]]], h: 8, aralik: 8, kalin: 2.6, ust: 61 }, yas: [[100, 'i'], [113, 't'], [700, 'h', { l: 0.85 }], [1500, 'r', { l: 0.55 }]], H: 12 },
+  { id: 'degirmendere_kemer1', g: 'su_yollari', dunya: 1, kur: 'kemer', p: { hat: [[[-38, 1491], [-60, 1547]]], h: 6, aralik: 7.5, kalin: 2.2 }, yas: [[123, 'i'], [127, 't'], [700, 'h', { l: 0.8 }], [1500, 'r', { l: 0.4 }]], H: 6 },
+  { id: 'degirmendere_kemer2', g: 'su_yollari', dunya: 1, kur: 'kemer', p: { hat: [[[-3810, 3609], [-3762, 3623]]], h: 8, aralik: 8, kalin: 2.6 }, yas: [[123, 'i'], [127, 't'], [700, 'h', { l: 0.85 }], [1500, 'r', { l: 0.5 }]], H: 12 },
 ];
 
 // Yerleşim dokusu: bölge çokgeni içinde sıradan evler. t: [ilk ev, doluluk, boşalma başı, son ev]; tip: kerpic | ege | roma | bizans | turk
@@ -133,9 +145,35 @@ export const BOLGE = [
   { id: 'bulbul_yamac', poly: [[760, 420], [1000, 480], [1230, 660], [1300, 700], [1450, 900], [1500, 1100], [1380, 1130], [1100, 880], [860, 640], [700, 520]], a: 15, tip: 'roma', sik: 0.6, t: [-200, 100, 450, 640], oz: [1250, 760] },
   { id: 'asagi_kent', poly: [[960, 340], [1460, 440], [1530, 160], [1660, -190], [1700, -370], [1250, -380], [1150, -120], [1000, -40], [930, 120]], a: 15, tip: 'roma', sik: 0.55, t: [-150, 120, 900, 1320], oz: [1300, 200], izg: { bv: 136, v0: 8 } },
   { id: 'koressos_roma', poly: [[1700, -380], [2080, -340], [2200, -200], [2060, -60], [1980, -90], [1990, -300], [1720, -380]], a: 15, tip: 'roma', sik: 0.45, t: [-100, 150, 420, 640], oz: [1950, -300], izg: { bv: 136, v0: 8 } },
-  { id: 'ayasuluk_biz', poly: [[3650, -1040], [3690, -1090], [3830, -1080], [3900, -780], [3830, -690], [3700, -700], [3640, -820]], a: 0, tip: 'bizans', sik: 0.55, t: [450, 800, 1450, 1680], oz: [3770, -880] },
+  { id: 'ayasuluk_biz', poly: [[3650, -1040], [3690, -1090], [3830, -1080], [3900, -780], [3830, -690], [3700, -700], [3640, -820]], a: 0, tip: 'bizans', sik: 0.55, t: [400, 560, 1450, 1680], oz: [3770, -880] },
   { id: 'ayasuluk_turk', poly: [[3350, -900], [3600, -960], [3640, -680], [3960, -620], [4040, -250], [3720, -140], [3420, -280], [3300, -600]], a: 8, tip: 'turk', sik: 0.5, t: [1305, 1380, 1480, 1690], oz: [3650, -620] },
   { id: 'koy', poly: [[3690, -700], [3960, -660], [3990, -420], [3730, -440]], a: 5, tip: 'turk', sik: 0.3, t: [1690, 1720, 1925, 1965], oz: [3820, -560] },
+];
+
+// Kent dışı yollar: yıl aralığında arazide şerit (tip: 'tas' döşeli, 'toprak'). Güzergâhlar yaklaşık: Kutsal Yol'un güney kolu Damianus Stoası'nın hattı,
+// kuzey kolu Panayırdağ'ın kuzey eteği; Magnesia yolu ve kuzey yolu bugünkü karayolunun izinde (Pollio köprüsü Magnesia yolunun üstündedir).
+const KUTSAL_K = [[1705, -205], [1730, -330], [1900, -390], [2150, -400], [2450, -380], [2760, -420], [3050, -500], [3290, -540]];
+const KUTSAL_G = [[3290, -530], [3110, -470], [2850, -250], [2755, 110], [2690, 500], [2490, 900], [2250, 1140]];
+const MAGNESIA = [[2250, 1160], [2600, 1360], [2950, 1560], [3234, 1873], [3280, 2364], [3303, 2561], [3343, 2964], [3408, 3419], [3465, 3834], [3514, 4260], [3664, 4731], [3756, 4947], [3790, 5000]];
+const KUZEY = [[3400, -560], [3620, -470], [3811, -400], [3890, -536], [3990, -760], [4084, -1063], [4134, -1546], [4231, -2015], [4375, -2744], [4427, -3125], [4564, -3336], [4775, -3448], [5664, -3312], [6400, -3500], [6580, -3800]];
+export const YOL = [
+  { id: 'kk0', hat: KUTSAL_K, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kk1', hat: KUTSAL_K, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kk2', hat: KUTSAL_K, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
+  { id: 'kg0', hat: KUTSAL_G, w: 5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kg1', hat: KUTSAL_G, w: 7, y0: -290, y1: 700, tip: 'tas' }, { id: 'kg2', hat: KUTSAL_G, w: 4, y0: 700, y1: 1950, tip: 'toprak' },
+  { id: 'mg1', hat: MAGNESIA, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'mg2', hat: MAGNESIA, w: 4, y0: 700, y1: 1955, tip: 'toprak' },
+  { id: 'kz0', hat: KUZEY, w: 4.5, y0: -650, y1: -290, tip: 'toprak' }, { id: 'kz1', hat: KUZEY, w: 6, y0: -290, y1: 700, tip: 'tas' }, { id: 'kz2', hat: KUZEY, w: 4.5, y0: 700, y1: 1955, tip: 'toprak' },
+  { id: 'ay1', hat: [[3778, -735], [3700, -760], [3600, -800], [3480, -690], [3400, -560]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },      // Ayasuluk kapısı – Artemision – eski kent
+  { id: 'ay2', hat: [[3778, -735], [3860, -640], [3890, -536]], w: 4, y0: 560, y1: 1950, tip: 'toprak' },
+];
+
+// Yol boyu mezarlar (mezar evleri ve lahitler). Nekropollerin varlığı belgeli (Kutsal Yol / Damianus Stoası boyu, liman kanalının iki yakası:
+// kentte en az 90 ha, 1200'den fazla mezar yapısı; mezar evleri ortalama 8 m); tek tek mezarların yeri temsilîdir.
+// hat: çizgi, n: sayı, yan: yoldan uzaklık aralığı, y0–y1: kullanım, lahit: lahit oranı
+export const NEKROPOL = [
+  { hat: [[2330, 1060], [2490, 900], [2690, 500], [2755, 110], [2850, -250], [3110, -470]], n: 120, yan: [9, 34], y0: -80, y1: 520 },
+  { hat: [[2000, -395], [2150, -400], [2450, -380], [2760, -420], [3050, -500]], n: 70, yan: [9, 30], y0: -80, y1: 520 },
+  { hat: [[2490, 215], [2560, 150], [2600, 90]], n: 26, yan: [4, 30], y0: 200, y1: 700, lahit: 0.15 },
+  { hat: [[150, -128], [0, -176], [-150, -256], [-300, -336], [-450, -384], [-600, -448], [-750, -496], [-900, -544]], n: 150, yan: [44, 98], y0: 60, y1: 560 },
+  { hat: [[2300, 1190], [2600, 1360], [2950, 1560]], n: 40, yan: [9, 28], y0: -50, y1: 500 },
 ];
 
 // Meydanlar: sıradan ev konmayan açıklıklar
