@@ -34,6 +34,10 @@ Koordinat kökeni v2 ile aynı (28.979 D, 41.0235 K; x doğu, z güney, metre). 
 - `kusatma.js`: çadırlar, otağ, toplar, siper hattı, kızak yolu + gemiler, Haliç köprüsü, zincir, donanmalar; kuşatma öncesinde ticaret gemileri.
 - `notes.js`: v2'deki "Hata bildir" sisteminin aynısı (IndexedDB adı `ist1453_notes`; dosya adı `istanbul1453-notlari-…html`). Kuşatma durumu notta `hour` alanında saklanır.
 - `kit.js`: v2'deki geometri yardımcılarının kopyası.
+- `agaclar.js`: v2'deki ağaç biçimlerinin kopyası (gövdeli; yakından ayrıntılı, uzaktan sekiz yüzlü). `main.js` paleti bahara çevirir ve beşinci tür ekler
+  (meyve / zeytin). `trees.bin` türleri: 0 yapraklı (bir bölümü fıstık çamı), 1 servi / çam, 2 meyvelik.
+- Zemin ayrıntısı: arazi malzemesine iki ölçekte tekrarlayan ince doku çarpılır (`detail`, dosya yok; tarayıcıda üretilir).
+- "Yerler" listesi (bölgelere göre; dokununca oraya gider, kartını açar, kuşatma yeriyse kuşatmayı açar) ve ⌂ başlangıç görünümü düğmesi.
 
 Önbellek: `.js` ya da `data/` değişince `index.html` ve `main.js` içindeki `?v=…` / `DV` artırılır.
 

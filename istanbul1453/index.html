@@ -18,6 +18,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:14px/1.4 
 #bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:12;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #bar>*{pointer-events:auto}
 .x-btn{border:0;border-radius:10px;background:#fffffff2;box-shadow:0 1px 5px #0003;padding:8px 12px;font:600 14px system-ui,sans-serif;color:#222;cursor:pointer;text-decoration:none}
+@media (max-width:520px){.x-btn{padding:7px 10px;font-size:13.5px}#bar{gap:5px}}
 #mod{background:#fffffff2}#mod.on{background:#7a1f1a;color:#fff}
 #load{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:11;background:#141c30;color:#fff;border-radius:999px;padding:9px 18px;font-weight:600}
 #labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -36,6 +37,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:14px/1.4 
 .sheet li{margin:0 0 6px;font-size:13px;line-height:1.45}
 .sheet ul{margin:6px 0 0;padding-left:18px}
 .sheet .x{position:absolute;right:8px;top:6px;border:0;background:none;font:400 26px/1 system-ui;color:#555;cursor:pointer;padding:4px 8px}
+#list{max-height:62vh}#list h3{margin:12px 0 4px;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a1f1a}
+#list .row{display:block;width:100%;text-align:left;border:0;border-top:1px solid #0000000f;background:none;padding:7px 2px;font:600 14px/1.25 system-ui,sans-serif;color:#222;cursor:pointer}
+#list .row small{display:block;font:400 12px/1.2 system-ui,sans-serif;color:#6a5a48}
 .dv{display:inline-block;background:#f1e3c2;border:1px solid #c9b27a;border-radius:6px;padding:0 6px;font-size:11.5px;color:#6b5210;white-space:nowrap}
 #credit{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#ffffffd9;padding:4px 10px calc(4px + env(safe-area-inset-bottom));font-size:11px;color:#444}
 </style>
@@ -43,11 +47,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:14px/1.4 
 </head>
 <body>
 <div id="app"></div>
-<div id="bar"><a class="x-btn" href="../">← Projeler</a><span class="x-btn" style="cursor:default" id="ttl">İstanbul 1453 · taslak</span><button class="x-btn" id="mod" type="button">Kuşatma: kapalı</button><button class="x-btn" id="src" type="button">Kaynaklar</button></div>
+<div id="bar"><a class="x-btn" href="../">← Projeler</a><span class="x-btn" style="cursor:default" id="ttl">İstanbul 1453 · taslak</span><button class="x-btn" id="mod" type="button">Kuşatma: kapalı</button><button class="x-btn" id="yer" type="button">Yerler</button><button class="x-btn" id="home" type="button" aria-label="Başlangıç görünümü" title="Başlangıç görünümü">⌂</button><button class="x-btn" id="src" type="button">Kaynaklar</button></div>
 <input type="hidden" id="hour" value="0"><span id="hourtxt" hidden>Kuşatma öncesi</span>
 <div id="labels"></div>
 <div id="load">1453 yükleniyor…</div>
 <div class="sheet x-info" id="card" hidden><button class="x" id="cardx" aria-label="Kapat">×</button><h2 id="cardh"></h2><div class="bugun" id="cardb"></div><div id="cardt"></div></div>
+<div class="sheet" id="list" hidden><button class="x" id="listx" aria-label="Kapat">×</button><h2>Yerler</h2><div id="listb"></div></div>
 <div class="sheet" id="srcs" hidden><button class="x" id="srcx" aria-label="Kapat">×</button><h2>Kaynaklar ve varsayımlar</h2>
 <ul>
 <li><b>Ne gösteriyor:</b> Mart 1453’te, kuşatmadan hemen önceki şehir; “Kuşatma” düğmesi Nisan–Mayıs 1453’teki Osmanlı ordugâhını, topları, donanmayı, karadan indirilen gemileri ve Haliç köprüsünü ekler.</li>
@@ -59,7 +64,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ecdcc4;font:14px/1.4 
 <li><b>Metinler:</b> bilgi kartları genel başvuru bilgisine ve Wikipedia’nın “Fall of Constantinople” maddesine (kuşatma düzeni, sayılar, tarihler) dayanılarak yazıldı; henüz birincil yayınlarla tek tek karşılaştırılmadı. Denetim için önerilen yayınlar: W. Müller-Wiener, <i>İstanbul’un Tarihsel Topografyası</i>; S. Runciman, <i>Konstantinopolis Düştü</i>; M. Philippides – W. Hanak, <i>The Siege and the Fall of Constantinople in 1453</i>; TDV İslâm Ansiklopedisi. <span class="dv">Doğancan Işık’ın onayını bekliyor</span></li>
 </ul></div>
 <div id="credit">Arazi: Copernicus DEM (© DLR, Airbus DS) · Sur izleri: © OpenStreetMap · © Doğancan Işık · taslak</div>
-<script type="module" src="./src/main.js?v=20261222a"></script>
+<script type="module" src="./src/main.js?v=20261223a"></script>
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

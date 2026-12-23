@@ -112,6 +112,7 @@ for p in PL:
     if p['ko'] > 0 and p['t'] != 'hipodrom': dr.ellipse([fp(p['x'] - p['ko'], p['z'] - p['ko']), fp(p['x'] + p['ko'], p['z'] + p['ko'])], fill=1)
     if p['t'] == 'sarnic': dr.polygon([fp(*q) for q in rect(p, p['p']['w'], p['p']['d'], 18)], fill=1)
 HIP = PB['hipodrom']; dr.polygon([fp(*q) for q in rect(HIP, 500, 150)], fill=1)
+BS = PB['buyuksaray']; dr.polygon([fp(BS['x'] + math.cos(math.radians(BS['r'])) * 240 * math.cos(t) - math.sin(math.radians(BS['r'])) * 155 * math.sin(t), BS['z'] + math.sin(math.radians(BS['r'])) * 240 * math.cos(t) + math.cos(math.radians(BS['r'])) * 155 * math.sin(t)) for t in np.linspace(0, 6.283, 40)], fill=1)      # Büyük Saray yıkıntıları: evler yıkıntı duvarlarının içine düşmesin (kalıntıların arasındaki birkaç çatılı yapı yapi.js'te)
 VAL = PB['valens']; dr.line([fp(VAL['x'], VAL['z']), fp(VAL['p']['x2'], VAL['p']['z2'])], fill=1, width=6)
 koF = np.array(im) > 0
 okF = ~sea & (dSea > 7) & (dWall > 10) & ~koF & ~roadF

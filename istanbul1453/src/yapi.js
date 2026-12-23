@@ -1,6 +1,6 @@
 // İstanbul 1453: anıt yapılar. Her yer data/city.json → places kaydından (tools/places1453.py) kurulur; ölçüler sadeleştirilmiş ve yaklaşıktır.
 // Çerçeve: +u yapının ekseni (kiliselerde apsis yönü), v ona dik; y0 = merkezdeki zemin. Gövdeler zeminin 7 m altından başlar (yamaçta havada kalmasın).
-import { makeKit } from './kit.js?v=20261222a';
+import { makeKit } from './kit.js?v=20261223a';
 const RAD = Math.PI / 180;
 export function buildYapilar(THREE, C, ground) {
   const out = [];

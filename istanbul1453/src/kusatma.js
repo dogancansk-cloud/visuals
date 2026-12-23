@@ -1,6 +1,6 @@
 // İstanbul 1453: kuşatma katmanı (Nisan – Mayıs 1453) ve gemiler. Çadırlar data/tents.bin; yerler city.json → places (s = 1).
 // Dönen kayıt: { mesh, peace?: yalnız kuşatma öncesinde, both?: her iki görünümde }. Sayılar ve tek tek yerler temsilîdir.
-import { makeKit } from './kit.js?v=20261222a';
+import { makeKit } from './kit.js?v=20261223a';
 const RAD = Math.PI / 180;
 export function buildKusatma(THREE, C, ground, tents, vivid, lmMat) {
   const out = [], P = Object.fromEntries(C.places.map((p) => [p.id, p]));

@@ -1,10 +1,11 @@
 // İstanbul 1453: motor. Veri: data/ (istanbul1453-src/tools/build_1453.py üretir). Görünüm ve kumanda İstanbul 3D v2 ile aynı.
 import * as THREE from '../../istanbul3d-v2/lib/three.module.min.js';
 import { OrbitControls } from '../../istanbul3d-v2/lib/OrbitControls.js';
-import { buildSurlar } from './sur.js?v=20261222a';
-import { buildYapilar } from './yapi.js?v=20261222a';
-import { buildKusatma } from './kusatma.js?v=20261222a';
-const Q = new URLSearchParams(location.search), DV = '?v=20261222a';
+import { buildSurlar } from './sur.js?v=20261223a';
+import { buildYapilar } from './yapi.js?v=20261223a';
+import { buildKusatma } from './kusatma.js?v=20261223a';
+import { agacKit } from './agaclar.js?v=20261223a';
+const Q = new URLSearchParams(location.search), DV = '?v=20261223a';
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const $ = (id) => document.getElementById(id);
 const M = (window.__map1453 = { __labels: [], __dirty: true, __mobile: PHONE });
@@ -59,13 +60,18 @@ const add = (mesh, shadow = true) => { mesh.castShadow = mesh.receiveShadow = sh
 
 // ---------- arazi ağı ----------
 {
+  // zemin ayrıntısı: dokunun çözünürlüğü yetmeyen yerde (yakından, şehir dışında) bulanık görünmesin diye iki ölçekte tekrarlayan ince doku çarpılır
+  const DN = 256, dpx = new Uint8Array(DN * DN * 4), W = []; for (let i = 0; i < 26; i++) { const r = (k) => { const v = Math.sin((i * 4 + k) * 78.233 + 1.7) * 43758.5453; return v - Math.floor(v); }; W.push([Math.round((r(0) - 0.5) * 2 * (i < 13 ? 22 : 7)), Math.round((r(1) - 0.5) * 2 * (i < 13 ? 22 : 7)), r(2) * 6.283, i < 13 ? 0 : 1]); }
+  for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) { let a = 0, b = 0; for (const [kx, ky, ph, ch] of W) { const v = Math.sin((2 * Math.PI * (kx * x + ky * y)) / DN + ph); if (ch) b += v; else a += v; } const q = (y * DN + x) * 4; dpx[q] = Math.max(0, Math.min(255, 128 + a * 26)); dpx[q + 1] = Math.max(0, Math.min(255, 128 + b * 26)); dpx[q + 2] = 128; dpx[q + 3] = 255; }
+  const DET = new THREE.DataTexture(dpx, DN, DN); DET.wrapS = DET.wrapT = THREE.RepeatWrapping; DET.generateMipmaps = true; DET.minFilter = THREE.LinearMipmapLinearFilter; DET.magFilter = THREE.LinearFilter; DET.needsUpdate = true;
+  const detail = (m) => { const f0 = m.onBeforeCompile; m.onBeforeCompile = (sh) => { f0(sh); sh.uniforms.detailMap = { value: DET }; sh.vertexShader = 'varying vec2 vWxz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWxz = position.xz;'); sh.fragmentShader = 'uniform sampler2D detailMap;\nvarying vec2 vWxz;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb *= (0.86 + 0.28 * texture2D(detailMap, vWxz / 47.0).r) * (0.93 + 0.14 * texture2D(detailMap, vWxz / 331.0).g);'); }; m.customProgramCacheKey = () => 'arazi-ayrinti'; return m; };
   const tex = (f) => { const t = new THREE.TextureLoader().load(f + DV, () => { M.__dirty = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 2 : 8; return t; };
   const mk = (i0, i1, j0, j1, step, skip, file, name) => {         // [i0..i1] x [j0..j1] düğüm aralığı, step düğüm adımı
     const ni = (i1 - i0) / step + 1, nj = (j1 - j0) / step + 1, pos = new Float32Array(ni * nj * 3), uv = new Float32Array(ni * nj * 2), idx = [];
     for (let b = 0, k = 0; b < nj; b++) for (let a = 0; a < ni; a++, k++) { const i = i0 + a * step, j = j0 + b * step; pos[3 * k] = X0 + i * ST; pos[3 * k + 1] = T[j * NX + i]; pos[3 * k + 2] = Z0 + j * ST; uv[2 * k] = a / (ni - 1); uv[2 * k + 1] = 1 - b / (nj - 1); }
     for (let b = 0; b < nj - 1; b++) for (let a = 0; a < ni - 1; a++) { if (skip && skip(i0 + a * step, j0 + b * step)) continue; const p = b * ni + a, q = p + 1, r = p + ni, s = r + 1; idx.push(p, r, q, s, q, r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, vivid(new THREE.MeshLambertMaterial({ map: tex(file) }))); m.name = name; add(m); m.castShadow = false; return m;
+    const m = new THREE.Mesh(g, detail(vivid(new THREE.MeshLambertMaterial({ map: tex(file) })))); m.name = name; add(m); m.castShadow = false; return m;
   };
   mk(0, NX - 1, 0, NZ - 1, 2, inCore, './data/ground.jpg', 'arazi');
   mk(CORE.i0, CORE.i1, CORE.j0, CORE.j1, 1, null, './data/ground_c.jpg', 'arazi-sehir');
@@ -102,20 +108,17 @@ const ROOFS = ['#b5553a', '#c0603f', '#a84e36', '#c46a45', '#b05f44', '#9d4a35']
   }
 }
 
-// ---------- ağaçlar (karo başına çoğaltmalı ağ) ----------
+// ---------- ağaçlar: biçimler İstanbul 3D v2'deki agaclar.js (gövdeli; yakından ayrıntılı, uzaktan sade) ----------
+const TREE_NEAR = PHONE ? 600 : 1100, TREE_FAR = PHONE ? 5200 : 9000, groves = (M.__groves = []);
 {
-  const R = new Int16Array(trbuf), n = R.length / 4, cells = new Map(), CH = 1500, dummy = new THREE.Object3D();
-  for (let k = 0; k < n; k++) { const ty = R[4 * k + 3] === 1 ? 1 : 0, key = Math.floor(R[4 * k] / 2 / CH) + ',' + Math.floor(R[4 * k + 1] / 2 / CH) + ',' + ty; (cells.get(key) || cells.set(key, []).get(key)).push(k); }
-  const round = new THREE.OctahedronGeometry(1, 0); round.scale(4.4, 4.8, 4.4); round.translate(0, 4.4, 0);                       // 8 üçgen
-  const cone = new THREE.BufferGeometry(); { const r = 2.3, h = 11, v = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]], p = []; for (let i = 0; i < 4; i++) p.push(...v[i], 0, h, 0, ...v[(i + 1) % 4]); cone.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); cone.computeVertexNormals(); }   // 4 üçgen
-  const mr = vivid(new THREE.MeshLambertMaterial({ color: '#5e8f4a', flatShading: true })), mc = vivid(new THREE.MeshLambertMaterial({ color: '#3f6b45', flatShading: true }));
-  M.__trees = [];
-  for (const [key, list] of cells) {
-    const ty = +key.split(',')[2], im = new THREE.InstancedMesh(ty ? cone : round, ty ? mc : mr, list.length), col = new THREE.Color();
-    let cx = 0, cz = 0;
-    list.forEach((k, q) => { const x = R[4 * k] / 2, z = R[4 * k + 1] / 2, s = R[4 * k + 2] / 100, small = R[4 * k + 3] === 2; dummy.position.set(x, ground(x, z) - 0.3, z); dummy.scale.setScalar(small ? s * 0.62 : s); dummy.rotation.y = k * 1.7; dummy.updateMatrix(); im.setMatrixAt(q, dummy.matrix); const f = 0.82 + ((k * 37) % 40) / 110; im.setColorAt(q, small ? col.setRGB(0.42 * f, 0.5 * f, 0.26 * f) : col.setRGB(f * (ty ? 0.75 : 0.9), f, f * 0.85)); cx += x; cz += z; });
-    im.computeBoundingSphere(); add(im); im.receiveShadow = false; im.name = 'agac'; M.__trees.push({ mesh: im, x: cx / list.length, z: cz / list.length });
-  }
+  const A = agacKit(THREE, vivid), m4 = new THREE.Matrix4(), R = new Int16Array(trbuf), n = R.length / 4;
+  A.TUR[0].pal = ['#5f8f2a', '#4d7f24', '#6f9c2e', '#3f7022', '#7aa836', '#5a8a28', '#86a833', '#4f8426', '#679a2c', '#3a6a20'];                 // bahar (Mart – Mayıs): sonbahar renkleri yok
+  A.TUR.push({ g: 0, sx: [0.6, 0.15], sy: [0.5, 0.14], c: 5.5, r: [3.5, 3.0], pal: ['#7d9150', '#6f8a4a', '#88a05a', '#93a45c', '#748c46'] });   // 4: meyve / zeytin ağacı (alçak, gri yeşil)
+  const a = new Float32Array(n * 4), hh = (k) => { const v = Math.sin(k * 91.7) * 43758.5453; return v - Math.floor(v); };
+  for (let k = 0; k < n; k++) { const x = R[4 * k] / 2, z = R[4 * k + 1] / 2, s = Math.min(2.4, R[4 * k + 2] / 100), ty = R[4 * k + 3], tur = ty === 2 ? 4 : ty === 1 ? (hh(k) < 0.72 ? 1 : 3) : hh(k) < 0.14 ? 2 : 0; a[4 * k] = x; a[4 * k + 1] = ground(x, z) - 0.2; a[4 * k + 2] = z; a[4 * k + 3] = s + 8 * (tur + 1); }
+  const B = new Map(), mk = (geo, L, fn) => { const im = new THREE.InstancedMesh(geo, A.mat, L.length); L.forEach((t, i) => { const q = t * 4; im.setMatrixAt(i, fn(m4, t, a[q], a[q + 1], a[q + 2], a[q + 3])); im.setColorAt(i, A.color(t, a[q + 3])); }); im.name = 'agac'; im.computeBoundingSphere(); add(im); im.receiveShadow = false; im.visible = false; return im; };
+  for (let t = 0; t < n; t++) { const k = Math.floor((a[4 * t] - X0) / 1200) + '_' + Math.floor((a[4 * t + 2] - Z0) / 1200); let L = B.get(k); if (!L) B.set(k, (L = [])); L.push(t); }
+  for (const L of B.values()) { const far = mk(A.far, L, A.placeFar), near = [0, 1, 2].map((g) => L.filter((t) => A.TUR[A.tur(a[4 * t + 3])].g === g)).map((Lg, g) => (Lg.length ? mk(A.geo[g], Lg, A.place) : null)).filter(Boolean), sp = far.boundingSphere; groves.push({ far, near, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius }); }
 }
 
 // ---------- surlar, yapılar, kuşatma ----------
@@ -165,10 +168,10 @@ function openCard(p) {
   if (!p.kart) return;
   $('cardh').textContent = p.ad; $('cardb').textContent = p.bugun ? 'Bugün: ' + p.bugun : '';
   $('cardt').innerHTML = `<p>${esc(p.kart)}</p>` + (p.q ? '<p><span class="dv">doğrulanmadı</span> Bu kayıttaki yer, biçim ya da ad kesin değil.</p>' : '');
-  $('srcs').hidden = true; $('card').hidden = false;
+  $('srcs').hidden = true; $('list').hidden = true; $('card').hidden = false;
 }
 $('cardx').onclick = () => { $('card').hidden = true; }; $('srcx').onclick = () => { $('srcs').hidden = true; };
-$('src').onclick = () => { $('card').hidden = true; $('srcs').hidden = !$('srcs').hidden; };
+$('src').onclick = () => { $('card').hidden = true; $('list').hidden = true; $('srcs').hidden = !$('srcs').hidden; };
 // yapıya dokununca: ekranda en yakın etiketli yerin kartı
 let down = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -179,9 +182,26 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (best) openCard(best); else $('card').hidden = true;
 });
 
+// ---------- yerler listesi ve başlangıç görünümü ----------
+const HOME = { p: camera.position.clone(), t: controls.target.clone() };
+function goTo(p) {
+  const dir = new THREE.Vector3().subVectors(camera.position, controls.target), dist = p.t === 'alan' ? 1500 : p.t === 'hisar' || p.t === 'hipodrom' || p.t === 'donanma' ? 800 : 520;
+  dir.y = Math.max(dir.y, 0.55 * Math.hypot(dir.x, dir.z)); dir.setLength(dist);
+  controls.target.set(p.x, Math.max(0, ground(p.x, p.z)) + 6, p.z); camera.position.copy(controls.target).add(dir); controls.update();
+  if (p.s === 1 && !MODE) setMode(1); M.__dirty = true; shadowSoon(60); $('list').hidden = true; openCard(p);
+}
+{
+  const G = [['Sur içi', []], ['Kara surları ve kapılar', []], ['Galata', []], ['Boğaz ve karşı yaka', []], ['Kuşatma (Nisan – Mayıs 1453)', []]];
+  for (const p of C.places) { if (p.t === 'batarya' && !p.kart) continue; const i = p.s === 1 ? 4 : p.t === 'kapi' || p.t === 'altinkapi' || p.id === 'mermerkule' || p.id === 'zoodokhos' ? 1 : p.x > -1150 && p.x < 250 && p.z > -1150 && p.z < 220 && p.id !== 'eugenios' ? 2 : p.x > 900 || p.z < -1900 ? 3 : 0; G[i][1].push(p); }
+  const box = $('listb');
+  for (const [name, L] of G) { const h = document.createElement('h3'); h.textContent = name; box.appendChild(h); L.sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); for (const p of L) { const b = document.createElement('button'); b.type = 'button'; b.className = 'row'; b.innerHTML = esc(p.ad.charAt(0) + p.ad.slice(1).toLocaleLowerCase('tr')) + (p.bugun ? `<small>${esc(p.bugun)}</small>` : ''); if (p.t !== 'alan') b.innerHTML = esc(p.ad) + (p.bugun ? `<small>${esc(p.bugun)}</small>` : ''); b.onclick = () => goTo(p); box.appendChild(b); } }
+}
+$('yer').onclick = () => { $('card').hidden = true; $('srcs').hidden = true; $('list').hidden = !$('list').hidden; }; $('listx').onclick = () => { $('list').hidden = true; };
+$('home').onclick = () => { camera.position.copy(HOME.p); controls.target.copy(HOME.t); controls.update(); M.__dirty = true; shadowSoon(60); };
+
 // ---------- kuşatma düğmesi ----------
 function setMode(m) {
-  MODE = m ? 1 : 0; $('mod').textContent = MODE ? 'Kuşatma: açık' : 'Kuşatma: kapalı'; $('mod').classList.toggle('on', !!MODE); $('ttl').textContent = MODE ? 'İstanbul · Mayıs 1453 · taslak' : 'İstanbul · Mart 1453 · taslak';
+  MODE = m ? 1 : 0; $('mod').textContent = MODE ? 'Kuşatma: açık' : 'Kuşatma: kapalı'; $('mod').classList.toggle('on', !!MODE); $('ttl').textContent = (innerWidth < 520 ? '' : 'İstanbul · ') + (MODE ? 'Mayıs 1453 · taslak' : 'Mart 1453 · taslak');
   $('hour').value = String(MODE); $('hourtxt').textContent = MODE ? 'Kuşatma sırasında' : 'Kuşatma öncesi';
   siege.visible = !!MODE; peace.visible = !MODE; buildSiege(); M.__dirty = true; shadowSoon(100);
 }
@@ -193,18 +213,17 @@ M.setMode = setMode;
 controls.addEventListener('change', () => { M.__dirty = true; shadowSoon(); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); M.__dirty = true; });
 let frames = 0, lastFar = 0;
-const TREE_FAR = PHONE ? 5200 : 9000;
 function tick(now) {
   requestAnimationFrame(tick); controls.update();
   if (shT && now > shT) { shT = 0; shadowFit(); }
   if (now - lastFar > 300) {
     lastFar = now; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     for (const f of far) { const v = Math.hypot(f.x - cx, f.z - cz, cy) < f.d * (PHONE ? 0.7 : 1); if (v !== f.mesh.visible) { f.mesh.visible = v; M.__dirty = true; } }
-    for (const t of M.__trees) { const v = Math.hypot(t.x - cx, t.z - cz, cy) < TREE_FAR; if (v !== t.mesh.visible) { t.mesh.visible = v; M.__dirty = true; } }
+    for (const G of groves) { const d = Math.hypot(G.x - cx, G.y - cy, G.z - cz) - G.r, nr = d < TREE_NEAR, fr = !nr && d < TREE_FAR; if (G.far.visible !== fr) { G.far.visible = fr; M.__dirty = true; } for (const im of G.near) if (im.visible !== nr) { im.visible = nr; M.__dirty = true; shadowSoon(250); } }
   }
   if (!M.__dirty) return;
   M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames; M.__info = renderer.info.render.triangles;
 }
 setMode(MODE); shadowFit(); requestAnimationFrame(tick);
 $('load').remove(); M.__ready = true;
-import('./notes.js?v=20261222a').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
+import('./notes.js?v=20261223a').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
