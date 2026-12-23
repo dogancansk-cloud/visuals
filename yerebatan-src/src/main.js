@@ -127,9 +127,14 @@ function yuru(dt){ let f=(tus.KeyW||tus.ArrowUp?1:0)-(tus.KeyS||tus.ArrowDown?1:
 
 /* ---- döngü ---- */
 function boyut(){const w=innerWidth,h=innerHeight;R.setPixelRatio(PR);R.setSize(w,h,false);K.aspect=w/h;K.fov=w<h?70:60;K.updateProjectionMatrix();const k=PR*(TEL?.5:.6);YR.setSize(Math.max(2,Math.round(w*k)),Math.max(2,Math.round(h*k)));mSu.uniforms.uB.value.set(w*PR,h*PR);} addEventListener('resize',boyut); boyut();
-let son=0,top=0,say=0,sabit=false; function ciz(){ K.updateMatrixWorld(); yansit(); SU.visible=false; U.uAyna.value=1; R.setRenderTarget(YR); R.clear(); const on=T.BackSide; aynaYuz(true); R.render(S,YK2); aynaYuz(false); R.setRenderTarget(null); U.uAyna.value=0; SU.visible=true; R.info.reset(); R.render(S,K); }
+let son=0,sabit=false; function ciz(){ K.updateMatrixWorld(); yansit(); SU.visible=false; U.uAyna.value=1; R.setRenderTarget(YR); R.clear(); aynaYuz(true); R.render(S,YK2); aynaYuz(false); R.setRenderTarget(null); U.uAyna.value=0; SU.visible=true; R.info.reset(); R.render(S,K); }
 const TEKYUZ=[]; function aynaYuz(a){ if(!TEKYUZ.length)S.traverse(o=>{if(o.material&&o.material.side!==T.DoubleSide&&!TEKYUZ.includes(o.material))TEKYUZ.push(o.material);}); for(const m of TEKYUZ)m.side=a?T.BackSide:T.FrontSide; }
-function dongu(t){ requestAnimationFrame(dongu); if(document.hidden){son=t;return;} const dt=Math.min(.05,(t-son)/1000||0.016); son=t; U.uT.value+=dt; yuru(dt); isikAdim(dt); ciz(); top+=dt;say++; if(!sabit&&top>2.5){const f=say/top;top=say=0; if(f<38&&PR>.75){PR=Math.max(.7,PR*.84);boyut();}} }
+function dongu(t){ requestAnimationFrame(dongu); if(document.hidden){son=t;return;} const dt=Math.min(.05,(t-son)/1000||0.016); son=t; U.uT.value+=dt; yuru(dt); isikAdim(dt); ciz(); if(!sabit)uyarla(t); }
+// Kalite uyarlama: yalnız gerçekten işe yarıyorsa çözünürlük düşer. 30 kareye kilitli telefonda ve kısılmış pencerede bulanıklaşmaz.
+let u0=0,un=0,oncekiF=0,oncekiPR=0,bitti=false; document.addEventListener('visibilitychange',()=>{u0=0;});
+function uyarla(t){ if(bitti||!window.__yb.medusaTamam)return; if(!u0){u0=t;un=0;return;} un++; if(t-u0<3000)return; const f=un*1000/(t-u0); u0=0;
+ if(oncekiPR){ if(f<oncekiF*1.12){PR=oncekiPR;boyut();bitti=true;return;} oncekiPR=0; } // düşürmek hızlandırmadıysa geri al
+ if(f<27&&PR>.8){oncekiF=f;oncekiPR=PR;PR=Math.max(.75,PR*.8);boyut();} }
 const TEST=qs.has('test'); if(TEST) sabit=true;
 window.__yb={K,R,U,ciz,kur,git:(x,z,ya,pi,fov,ey)=>{px=x;pz=z;yaw=ya;pit=pi;yuru(0);if(ey!=null)K.position.y=ey;K.position.x=x;K.position.z=z;if(fov){K.fov=fov;K.updateProjectionMatrix();}ciz();return [R.info.render.calls,R.info.render.triangles];},hazir:false,yol:Y.yoldaMi,Y};
-YK.onProgress=(u,a,b)=>{$('cub').style.width=(a/b*100)+'%';}; YK.onLoad=async()=>{ if(window.__yb.hazir)return; yuru(0); try{ if(TEST)await medusa(); else medusa().catch(()=>{}); }catch(e){console.error('medusa',e);} ciz(); window.__yb.hazir=true; $('yuk').classList.add('yok'); if(!TEST)requestAnimationFrame(dongu); };
+YK.onProgress=(u,a,b)=>{$('cub').style.width=(a/b*100)+'%';}; YK.onLoad=async()=>{ if(window.__yb.hazir)return; yuru(0); try{ if(TEST)await medusa(); else medusa().catch(()=>{}).finally(()=>{window.__yb.medusaTamam=true;}); }catch(e){console.error('medusa',e);} ciz(); window.__yb.hazir=true; $('yuk').classList.add('yok'); if(!TEST)requestAnimationFrame(dongu); };
