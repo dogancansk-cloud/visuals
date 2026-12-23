@@ -1,6 +1,6 @@
 // Kuzeydeki simge yapılar: Rumeli Hisarı (harita kenarının dışında kalan kıyı şeridiyle birlikte), Kuleli, Cevahir, Akmerkez, Çağlayan Adliyesi,
 // 4. Levent kuleleri (Sapphire, Kristal Kule, İstanbul Tower 205, Levent 199). Taban çizgileri data/yapi.json'dan (tools/yapi_patch.py), cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223a';
+import { makeKit, mergeKits } from './kit.js?v=20261223b';
 export const G = [54, 66, 86];
 const rnd = (i, k = 0) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -57,7 +57,7 @@ export function buildHisar(THREE, ground) {
   // içerideki mescit: küçük kubbeli yapı + minare
   { const u = 6476 - OX, v = -6787 - OZ, y = g(6476, -6787); box(u - 5.4, u + 5.4, y - 3, y + 6.2, v - 5.4, v + 5.4, W, 'b'); cyl(u, v, 5, y + 6.2, y + 7.6, W, 12); dome(u, v, 5.1, y + 7.6, LEAD, 12, 4, 0.75); cyl(u + 6.4, v - 4.6, 0.95, y - 3, y + 19, W, 8); cyl(u + 6.4, v - 4.6, 1.5, y + 14.4, y + 15.2, W, 8, W); T.frustum(u + 6.4, v - 4.6, 1, y + 19, 0, y + 23.5, LEAD); }
   // kıyı şeridi: harita kenarından denize
-  const LAND = K(205, 180, 142), GREEN = K(176, 190, 84), ROAD = K(190, 168, 138), QUAY = K(196, 186, 170), Z = []; for (let z = -7524; z < -6500; z += 12) Z.push(z); Z.push(-6503);
+  const LAND = K(150, 145, 128), GREEN = K(104, 120, 72), ROAD = K(110, 110, 113), QUAY = K(178, 172, 160), Z = []; for (let z = -7524; z < -6500; z += 12) Z.push(z); Z.push(-6503);
   const P = (x, z, dy = 0) => [x - OX, g(x, z) + dy, z - OZ], RX = (z) => { const s = shoreX(z); return s - (z < -6640 ? 25 : 13); };
   for (let i = 0; i + 1 < Z.length; i++) {
     const a = Z[i], b = Z[i + 1], sa = shoreX(a), sb = shoreX(b), N = 5, m = (a + b) / 2, k = (m < -6920 || m > -6660) && rnd(i, 3) > 0.72 ? GREEN : LAND;

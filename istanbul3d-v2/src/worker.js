@@ -127,7 +127,7 @@ function buildChunk(key, lite) {
         const hw = Math.min(3.4, Math.sqrt(T3[q][0]) * 0.22) * (1 + j * 0.5), hd = hw * 0.62, bh = (big ? 2.2 : 1.7) + j * 1.6, gx = T3[q][1], gz = T3[q][2], sb = pos.length / 3, kc = BOXC;
         const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [gx + ux * u - uz * v, gz + uz * u + ux * v]);
         for (const c of cs) { V(c[0], yr, c[1], kc, 0.82); V(c[0], yr + bh, c[1], kc, 1); }
-        for (let i = 0; i < 4; i++) { const k2 = (i + 1) % 4, a = sb + 2 * i, c = sb + 2 * k2; idx.push(a, c, a + 1, c, c + 1, a + 1); }
+        for (let i = 0; i < 4; i++) { const k2 = (i + 1) % 4, a = sb + 2 * i, c = sb + 2 * k2; idx.push(a, a + 1, c, c, a + 1, c + 1); }
         const st = pos.length / 3; for (const c of cs) V(c[0], yr + bh, c[1], kc, 1.06); idx.push(st, st + 2, st + 1, st, st + 3, st + 2);
       }
     } else if (type === 0 || type > 2) {

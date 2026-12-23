@@ -283,3 +283,35 @@ açılış 236 → 263 ms, Boğaz'a bakış 412 → 475 ms, park 139 → 133 ms,
 **Yapılmayanlar**: uydu fotoğrafı zemin (açık lisanslı olanı 10 m/piksel, yakından bulanık), ekran uzayı ortam gölgesi, yansımada binalar, sürekli dalga hareketi,
 binalarda gerçek cephe dokusu (Doğancan'ın öncelik listesinde yoktu).
 
+
+## 23 Aralık (2): günün saati ve gece, bina cepheleri, yer listesi
+
+Doğancan'ın seçimi: yer listesi, günün saati (gece de dahil), bina cepheleri. Bilgi kartlarını bu turda seçmedi; hazır 38 metin `istanbul3d/data/yapilar.json` içinde bekliyor (yalnız bu 38 yapıya kart istiyor).
+
+**Günün saati (`src/isik.js`)**
+- Tek saatten güneşin yeri, ışık, gök, pus, deniz ve gece aydınlatması hesaplanır: `M.__setSaat(20.5)`; adres satırında `?hour=20.5` (hata notlarının bağlantısı) ya da `?saat=20.5`. Açılış 15:30 (önceki ışıkla aynı).
+- Güneşin yolu 41° enlemde eylül sonu (sapma +2,4°): doğuş ≈ 06:50, batış ≈ 19:05. Renkler güneş yüksekliğine bağlı yedi duraktan (`DURAK`) ara değerle bulunur.
+- Ortak değerler `atmosfer.js: ISIK` içinde Float32Array olarak durur; bütün malzemeler aynı diziyi paylaşır, saat değişince gölgelendirici yeniden derlenmez.
+- Güneş ufkun altındayken ışık aydan gelir (sabit yön, güneydoğu). Harita eteği ışıktan etkilenmediği için elle karartılır (`LIGHTS.etek`).
+- Gece ışıkları ayrı ışık kaynağı değildir, malzemeye eklenen parlaklıktır (`geceli`): `anit` projektörlü yapı (yeşil yüzeyler hariç), `yol` sokak lambası öbekleri, `uzak` uzaktaki binalarda pencere noktaları.
+  Yakın binalarda pencereler tek tek yanar (oran saate bağlı: 20:30'da %52, gece yarısı %20). Boğaz Köprüsü kırmızı. Denizde karşı kıyının ışıkları şerit hâlinde yansır (`sea_d.png`'den).
+- Ton eşleme (Khronos Neutral) koyu tonları aşırı doygun yapıyordu (lacivert gölge, bordo gece çatısı); etkisi 0,35'e indirildi (`pusKur` içinde). Gündüz gölgeleri de daha doğal.
+
+**Bina cepheleri (`src/cephe.js`)**: geometri eklenmez; duvar ölçülerinden gölgelendiricide çizilir. Üç tip (dar dikey pencereli eski ev, balkonlu apartman, geniş pencereli yeni bina) + cam kule.
+Çerçeve, denizlik, orta kayıt, perde, gök yansıması; zemin katta dükkân (camı ve tabelası) ya da kapı; kat silmesi, saçak altı gölgesi, sıva lekesi; eğimli çatıda kiremit sıraları.
+Telefonda orta kayıt, denizlik, balkon korkuluğu, ince sıva dokusu ve kiremit sıraları çizilmez. Hangi binada dükkân ya da balkon olduğu temsilîdir.
+Çatı kutularının yan yüzleri ters sarılıydı (içi görünüyordu), düzeltildi. Kiremit paleti biraz daha soldu (`gercek_patch.py: ROOFS`).
+
+**Yer listesi (`src/yerler.js`, `src/arayuz.js`, `src/arayuz.css`)**: 138 ad, dokuz bölge + semtler, arama (Türkçe harf farkı gözetmez, İngilizce adlar da bulunur). Her yerin kamera yönü, uzaklığı ve yükselişi satırında yazar.
+Konumlar `labels.json`'dan ada göre eşlenir; yeni etiket listeye kendiliğinden "Diğer" başlığıyla girer, `yerler.js`'e satır eklenince doğru bölgeye geçer.
+Yapım tarihi yalnız Doğancan'ın doğruladığı tablodaki yapılarda yazar. Yeni etiketler: Yeni Valide, Atik Valide (`yapi_liste.json: lab`).
+Hata notlarının ekran görüntüsünde etiketler çıkmıyordu, düzeltildi; not artık harita saatini de saklar.
+
+**Eski kutular ve kopuk parçalar (`tools/kutu_patch.py`, yinelenebilir; `yapi_patch.py`'den sonra çalışır)**: Beşiktaş çarşı ve Barbaros Bulvarı'ndaki yedi penceresiz beyaz kutu
+aynı tabanda sıradan binaya çevrildi; haritaya dağılmış 26 kopuk duvar üçgeni (silinmiş eski kutulardan kalma, ör. Sinan Paşa Camii'nin arkasındaki havada duran üçgen) kaldırıldı.
+Yedikule karosu (1_7) dışarıda bırakıldı: oradaki sur parçaları zaten ayrı ayrı durur. Araç sırası: `north_build` → `yapi_patch` → `kutu_patch` → `trees_patch`.
+Rumeli Hisarı – Perili Köşk kıyı şeridi kum renginden doğal zemin rengine çevrildi (`kuzey.js`).
+
+**Telefon yükü** (yazılım çizicisi, 390 × 844, 2×; ölçümler ±%15 oynuyor): gündüz eskisiyle aynı aralıkta (açılış 397–402 → 385–451 ms, yakın 348–392 → 325–440 ms, Boğaz 520–702 → 531–648 ms);
+gece Boğaz görünümü gündüzden ≈ %20–30 ağır. Üçgen sayısı aynı. Gerçek telefonda ölçülmedi.
+**Açılış**: yükleme sırasında her gelen parça için yeniden çizim yapılmıyor (450 ms'de bir; dokununca hemen). Bu ortamda (telefon ölçüsü, 20 Mbit) ilk görünüm ortalama 9,3 → 7,0 sn; indirme 9,3 → 9,6 MB.

@@ -71,7 +71,7 @@ dist = ndi.distance_transform_edt(np.asarray(sea) > 0) / k; dist = ndi.gaussian_
 if not os.path.exists(D + '/sea_d.png') or open(D + '/sea_d.png', 'rb').read() != new: open(D + '/sea_d.png', 'wb').write(new); ch += 1
 
 # ---------- bina paleti ----------
-ROOFS = {0: '#b06046', 1: '#a05440', 2: '#b9704e', 3: '#964e3e', 4: '#c08460', 5: '#a85c48', 15: '#8a5a4a', 16: '#966452', 17: '#7c5548', 18: '#a66e5a'}       # kiremit: daha az doygun, biraz koyu
+ROOFS = {0: '#ab6b55', 1: '#9a5f4e', 2: '#b27b60', 3: '#8d5a4b', 4: '#b98e72', 5: '#a2685a', 15: '#86635a', 16: '#906c5e', 17: '#7a5e55', 18: '#9f7566'}       # kiremit: hava yemiş, az doygun
 m2 = json.loads(json.dumps(meta)); pal = m2['palette']
 for i, v in ROOFS.items():
     if i < len(pal['roofs']): pal['roofs'][i] = v

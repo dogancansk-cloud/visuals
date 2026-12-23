@@ -28,7 +28,7 @@ export function installNotes(M, bar) {
     const g = c.getContext('2d'); g.drawImage(src, 0, 0, c.width, c.height);
     const sx = c.width / innerWidth, sy = c.height / innerHeight;
     g.font = `600 ${Math.max(10, 12 * sx)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
-    for (const L of M.__labels) { if (L._s !== 1) continue; const x = parseFloat(L.el.style.left) * sx, y = parseFloat(L.el.style.top) * sy, t = L.el.textContent, w = g.measureText(t).width + 10; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - w / 2, y - 17 * sx, w, 16 * sx); g.fillStyle = '#222'; g.fillText(t, x, y - 2 * sx); }
+    for (const L of M.__labels) { if (!L.on) continue; const xy = /translate\(([-\d.]+)px, ?([-\d.]+)px\)\s*$/.exec(L.el.style.transform); if (!xy) continue; const x = parseFloat(xy[1]) * sx, y = parseFloat(xy[2]) * sy, t = L.el.textContent, w = g.measureText(t).width + 10; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - w / 2, y - 17 * sx, w, 16 * sx); g.fillStyle = '#222'; g.fillText(t, x, y - 2 * sx); }
     M.__dirty = true;
     return c.toDataURL('image/jpeg', 0.72);
   }
