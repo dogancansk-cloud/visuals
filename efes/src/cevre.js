@@ -13,7 +13,7 @@ export const ORMAN_YOG = [
 ];
 
 export function cevreKur(c) {
-  const { THREE, scene, makeKit, F0, vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla } = c;
+  const { THREE, scene, makeKit, F0, vivid, agacMat = vivid, tasMat = vivid, lin, Yb, Yc, Dn, sdYil, KY, Tb, Sl, OrV, kentYakin, selcukMask, NX, NZ, X0, Z0, X1, Z1, ST, hash2, rnd, lerp, clamp, sstep, icinde, D, CV, BOLGE, bolgeDolu, engel, engelHat, hatUzak, PHONE, YOL, NEKROPOL, seritUcgen, boyla } = c;
   const hucre = (x, z) => clamp(((z - Z0) / ST) | 0, 0, NZ - 1) * NX + clamp(((x - X0) / ST) | 0, 0, NX - 1);
   const vn = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, v = z / s - b, f = (t) => t * t * (3 - 2 * t); return lerp(lerp(hash2(a, b), hash2(a + 1, b), f(u)), lerp(hash2(a, b + 1), hash2(a + 1, b + 1), f(u)), f(v)); };
   // bir noktanın denizden kurtulduğu yıl (hep karaysa -9999)
@@ -75,7 +75,7 @@ export function cevreKur(c) {
   { // 7) Artemision çevresi (tapınak ayaktayken): seyrek ağaçlar. Belgeli bir koru değil, yalnız görünüm için.
     for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = 100 + R() * 130, x = 3392 + Math.cos(a) * r * 1.5, z = -532 + Math.sin(a) * r; if (!bos(x, z, 10)) continue; const ky = kara(x, z, 25); if (ky > 300) continue; agac(R() < 0.45 ? 'selvi' : 'cinar', x, z, { y0: Math.max(-680, ky + 40), y1: 430, u: 0 }); } }
 
-  const AM = {}; for (const [ad, L] of Object.entries(AG)) { const n = L.length, mesh = new THREE.InstancedMesh(GEO[ad], vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, n));
+  const AM = {}; for (const [ad, L] of Object.entries(AG)) { const n = L.length, mesh = new THREE.InstancedMesh(GEO[ad], agacMat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, n));
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); mesh.castShadow = !PHONE; mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); AM[ad] = { mesh, L }; }
   let sonQ = null;
   function agacGuncelle(yil, zorla) { const qk = Math.round(yil / 6); if (qk === sonQ && !zorla) return false; sonQ = qk;
@@ -106,7 +106,7 @@ export function cevreKur(c) {
         const lahit = Rm() < (nk.lahit ?? 0.3), w = lahit ? 2.6 : lerp(5, 9.5, Rm()), dd = lahit ? 1.2 : w * (0.8 + Rm() * 0.4), h = lahit ? 1.5 : lerp(3.6, 6, Rm()), yon = Math.atan2(dz, dx) + (yan > 0 ? Math.PI : 0) + (Rm() - 0.5) * 0.3, y = Yb(x, z) - 0.6, kur = Math.max(nk.y0, ky + 30) + Rm() * (nk.yay ?? 220);
         q4.setFromAxisAngle(up, -yon); const tam = m4.compose(v3.set(x, y, z), q4, s3.set(w, h + 0.6, dd)).toArray(), yik = m4.compose(v3.set(x, y, z), q4, s3.set(w, (h + 0.6) * (lahit ? 0.8 : 0.42), dd)).toArray();
         MZ.push({ x, z, tam, yik, d: kur, r: nk.y1 - Rm() * 120, o: nk.y1 + 150 + Rm() * 300, c: 0.9 + Rm() * 0.16 }); n++; } } }
-  const mMesh = new THREE.InstancedMesh(mk.geometry(THREE), vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, MZ.length)); mMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, MZ.length) * 3), 3); mMesh.castShadow = true; mMesh.receiveShadow = true; mMesh.frustumCulled = false; mMesh.count = 0; scene.add(mMesh);
+  const mMesh = new THREE.InstancedMesh(mk.geometry(THREE), tasMat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), Math.max(1, MZ.length)); mMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, MZ.length) * 3), 3); mMesh.castShadow = true; mMesh.receiveShadow = true; mMesh.frustumCulled = false; mMesh.count = 0; scene.add(mMesh);
   function mezarGuncelle(yil) { const M = mMesh.instanceMatrix.array, C = mMesh.instanceColor.array; let n = 0; for (const m of MZ) { if (yil < m.d || yil >= m.o) continue; M.set(yil >= m.r ? m.yik : m.tam, n * 16); C[3 * n] = C[3 * n + 1] = C[3 * n + 2] = m.c * (yil >= m.r ? 0.9 : 1); n++; } mMesh.count = n; mMesh.instanceMatrix.needsUpdate = true; mMesh.instanceColor.needsUpdate = true; }
 
   // ================= bugünkü otoparklar =================

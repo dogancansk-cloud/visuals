@@ -1,0 +1,130 @@
+// Efes haritasının görünümü: gökyüzü ve pus, su, arazi dokusu, taş sıraları, kiremit, kapı ve pencereler.
+// Hiçbiri doku dosyası değildir: hepsi parça gölgelendiricide (fragment shader) işlemsel olarak çizilir ve uzaklaştıkça kendiliğinden söner.
+// Kullanım: const G = gorunumKur({...}); malzeme = G.tas(G.vivid(new THREE.MeshLambertMaterial(...)))
+
+const GURULTU = `
+varying vec3 vWp;
+float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float en(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1.0, 0.0)), f.x), mix(eh(i + vec2(0.0, 1.0)), eh(i + vec2(1.0, 1.0)), f.x), f.y); }
+float ef(vec2 p){ return en(p) * 0.5 + en(p * 2.03 + 7.1) * 0.3 + en(p * 4.01 + 3.7) * 0.2; }
+//GURULTU_SON
+`;
+const WP_V = ['#include <common>', '#include <common>\nvarying vec3 vWp;'], WP_P = ['#include <project_vertex>', '#include <project_vertex>\n{ vec4 wq_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq_ = instanceMatrix * wq_;\n#endif\n vWp = (modelMatrix * wq_).xyz; }'];
+
+export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
+  const U = { t: { value: 0 }, gok: { value: new THREE.Color('#bcd6ea') }, gunes: { value: SUN.clone() } };
+  // yama zinciri: her yamanın kendi önbellek anahtarı olur (yoksa three.js aynı programı paylaştırır)
+  const yama = (m, anahtar, f) => { const once = m.onBeforeCompile, ok = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); f(sh); }; m.customProgramCacheKey = () => ok + '|' + anahtar; return m; };
+  const dunya = (sh) => { sh.vertexShader = sh.vertexShader.replace(...WP_V).replace(...WP_P); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GURULTU); };
+  const renkten = (sh, kod) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + kod); };
+
+  // canlılık ve kontrast (bütün malzemelerin tabanı)
+  const vivid = (m) => yama(m, 'v', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); });
+
+  // ---- arazi: iki ölçekte benek, yakında ince doku, kıyıda ıslak kum, hafif kabartma ----
+  const arazi = (m, o = {}) => yama(m, 'arazi' + (o.duz ? 'd' : ''), (sh) => { dunya(sh); const K = o.duz ? '1.0' : 'smoothstep(-0.02, 0.12, vWp.y)', K2 = o.duz ? '1.0' : 'smoothstep(0.0, 0.4, vWp.y)';
+    renkten(sh, `{ vec2 p = vWp.xz; float px = length(fwidth(p)), kara = ${K};
+      float n1 = ef(p * 0.018), n2 = ${PHONE ? 'en' : 'ef'}(p * 0.09 + 13.0), yk = 1.0 - smoothstep(0.25, 1.6, px), ince = 0.5; if (yk > 0.0) ince = ${PHONE ? 'en(p * 0.9)' : 'en(p * 0.7) * 0.6 + en(p * 2.3 + 5.0) * 0.4'};
+      vec3 c = diffuseColor.rgb * (0.84 + 0.32 * n1) * (0.91 + 0.18 * n2); c *= mix(1.0, 0.85 + 0.3 * ince, yk);
+      ${o.duz ? '' : 'c *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.6, vWp.y)) * kara;'}
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.86 + 0.28 * n2), c, kara); }`);
+    if (!PHONE) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+    { vec2 p = vWp.xz * 0.055; float e = 0.5, h0 = ef(p), hx = ef(p + vec2(e, 0.0)), hz = ef(p + vec2(0.0, e));
+      vec3 g = vec3(h0 - hx, 0.0, h0 - hz) * 1.25 * ${K2} * (1.0 - smoothstep(6.0, 40.0, length(fwidth(vWp.xz))));
+      normal = normalize(normal + (viewMatrix * vec4(g, 0.0)).xyz); }`); });
+
+  // ---- su: dalga kabartması, bakış açısına göre gök yansıması, güneş pırıltısı ----
+  const su = (m) => yama(m, 'su', (sh) => { dunya(sh); Object.assign(sh.uniforms, { uT: U.t, uGok: U.gok, uGunes: U.gunes });
+    sh.fragmentShader = sh.fragmentShader.replace('//GURULTU_SON', `
+    uniform float uT; uniform vec3 uGok; uniform vec3 uGunes; vec3 suEk = vec3(0.0);
+    vec2 suG(vec2 p){ float sn = 1.0 - smoothstep(2.0, 16.0, length(fwidth(p))); if (sn <= 0.0) return vec2(0.0); vec2 q1 = p * 0.05 + uT * vec2(0.04, 0.022), q2 = p * 0.13 - uT * vec2(0.035, 0.05); float e = 0.35;
+      ${PHONE ? 'float a0 = en(q2) * 1.5; vec2 g = vec2(en(q2 + vec2(e, 0.0)) * 1.5 - a0, en(q2 + vec2(0.0, e)) * 1.5 - a0);' : 'float a0 = en(q1) + 0.5 * en(q2); vec2 g = vec2(en(q1 + vec2(e, 0.0)) + 0.5 * en(q2 + vec2(e, 0.0)) - a0, en(q1 + vec2(0.0, e)) + 0.5 * en(q2 + vec2(0.0, e)) - a0);'} return g * sn; }`);
+    renkten(sh, `{ vec2 p = vWp.xz; vec3 V = normalize(cameraPosition - vWp); vec2 g = suG(p); vec3 Nw = normalize(vec3(-g.x * 1.7, 1.0, -g.y * 1.7));
+      float fr = pow(1.0 - max(dot(V, Nw), 0.0), 3.0), gl = pow(max(dot(reflect(-uGunes, Nw), V), 0.0), 110.0);
+      vec3 c = diffuseColor.rgb * (0.84 + 0.26 * en(p * 0.005 + 3.0)); c = mix(c, uGok, clamp(fr * 0.8, 0.0, 0.72));
+      suEk = vec3(1.0, 0.94, 0.8) * gl * 1.3; diffuseColor.rgb = c; diffuseColor.a = mix(diffuseColor.a, 0.97, clamp(fr * 1.3, 0.0, 1.0)); }`);
+    if (!PHONE) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+    { vec2 g = suG(vWp.xz); normal = normalize(normal + (viewMatrix * vec4(-g.x, 0.0, -g.y, 0.0)).xyz * 1.1); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += suEk;\n#include <opaque_fragment>'); });
+
+  // ---- taş yapılar: örgü sıraları ve derzler, kiremit çatı, yüzeyde hafif lekelenme ----
+  const TAS = (modern) => `{ vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp))); float ay = abs(N.y), px = length(fwidth(vWp));
+      if (px < 3.0) diffuseColor.rgb *= 0.9 + 0.2 * ef(vWp.xz * 0.3 + vWp.y * 0.17);
+      bool kiremit = diffuseColor.r > diffuseColor.g * 1.2 && diffuseColor.r > diffuseColor.b * 1.45;
+      vec2 t = normalize(vec2(-N.z, N.x) + vec2(1e-5, 0.0)); float u = dot(vWp.xz, t);
+      if (kiremit && ay > 0.1 && ay < 0.985) { float s = vWp.y / max(0.18, sqrt(1.0 - ay * ay)), f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), kaba = abs(fract(u / 1.38) - 0.5) * 2.0;
+        float sirt = abs(fract(u / 0.46) - 0.5) * 2.0, sira = fract(s / 0.42);
+        if (f1 > 0.0) diffuseColor.rgb *= mix(1.0, (0.74 + 0.38 * (1.0 - sirt * sirt)) * (0.86 + 0.16 * smoothstep(0.0, 0.25, sira)) * (0.9 + 0.2 * eh(floor(vec2(u / 0.46, s / 0.42)))), f1);
+        if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(u * 1.7, s * 0.22) + 3.0)), f2 * (1.0 - f1 * 0.7));
+        if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(u * 0.33, s * 0.5) + 11.0), f3); }
+      else if (ay < 0.4 && !kiremit) { ${modern ? `float f = 1.0 - smoothstep(0.06, 0.5, px), kat = fract((vWp.y - 0.9) / 3.0), aks = fract(u / 2.9);
+        float w = step(0.3, kat) * step(kat, 0.72) * step(0.24, aks) * step(aks, 0.74) * step(0.25, eh(floor(vec2(u / 2.9, (vWp.y - 0.9) / 3.0))));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.07, 0.1), w * f * 0.82);`
+    : `float v = vWp.y, sr = floor(v / 0.62), fu = fract(u / 1.3 + 0.5 * mod(sr, 2.0)), fv = fract(v / 0.62), f = 1.0 - smoothstep(0.03, 0.2, px);
+        float derz = max(1.0 - smoothstep(0.0, 0.07, min(fv, 1.0 - fv)), (1.0 - smoothstep(0.0, 0.035, min(fu, 1.0 - fu))) * 0.8);
+        float acik = dot(diffuseColor.rgb, vec3(0.333));
+        diffuseColor.rgb *= mix(1.0, (1.0 - derz * mix(0.3, 0.17, smoothstep(0.35, 0.8, acik))) * (0.93 + 0.14 * eh(vec2(floor(u / 1.3 + 0.5 * mod(sr, 2.0)), sr))), f);
+        if (px < 1.4) diffuseColor.rgb *= mix(1.0, (0.88 + 0.24 * en(vec2(u * 0.9, v * 0.13))) * (0.95 + 0.1 * en(vec2(u * 0.3, v * 1.2))), (1.0 - smoothstep(0.15, 1.4, px)) * (1.0 - f * 0.5));`} }
+      else if (ay >= 0.985 && !kiremit) { float f = 1.0 - smoothstep(0.04, 0.3, px); vec2 d = fract(vWp.xz / 1.1); float derz = 1.0 - smoothstep(0.0, 0.05, min(min(d.x, 1.0 - d.x), min(d.y, 1.0 - d.y)));
+        diffuseColor.rgb *= mix(1.0, (1.0 - derz * 0.16) * (0.94 + 0.12 * eh(floor(vWp.xz / 1.1))), f * ${modern ? '0.0' : '1.0'}); } }`;
+  const tas = (m) => yama(m, 'tas', (sh) => { dunya(sh); renkten(sh, TAS(false)); });
+  const bina = (m) => yama(m, 'bina', (sh) => { dunya(sh); renkten(sh, TAS(true)); });
+
+  // ---- sıradan evler (InstancedMesh): kiremit, sıva lekesi, kapı ve pencere. o: { ara, pw, ph, py, sik, kat2, delik } ----
+  const ev = (m, ad, o) => yama(m, 'ev-' + ad, (sh) => { dunya(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vSc = vec3(1.0); vRn = 0.5;
+      #ifdef USE_INSTANCING
+        vSc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vRn = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+      #endif
+      vL = position * vSc;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vSc; varying float vRn;');
+    renkten(sh, `{ float px = length(fwidth(vWp)); vec3 vNo = normalize(cross(dFdx(vL), dFdy(vL)));   // ev geometrisinde normal yok: yüz yönü yerel konumun türevinden
+      if (vNo.y > 0.15) { float f1 = 1.0 - smoothstep(0.03, 0.22, px), f2 = 1.0 - smoothstep(0.12, 1.0, px), f3 = 1.0 - smoothstep(0.5, 3.2, px), sirt = abs(fract(vL.x / 0.46) - 0.5) * 2.0, s = abs(vL.z) * 1.1, sira = fract(s / 0.42), kaba = abs(fract(vL.x / 1.38 + vRn) - 0.5) * 2.0;
+        ${o.duz ? 'diffuseColor.rgb *= 0.9 + 0.2 * en(vWp.xz * 0.8);' : `if (f1 > 0.0) diffuseColor.rgb *= mix(1.0, (0.74 + 0.38 * (1.0 - sirt * sirt)) * (0.86 + 0.16 * smoothstep(0.0, 0.25, sira)) * (0.9 + 0.2 * eh(floor(vec2(vL.x / 0.46, s / 0.42)) + vRn * 91.0)), f1);
+        if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(vL.x * 1.7, s * 0.22) + vRn * 57.0)), f2 * (1.0 - f1 * 0.7));
+        if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(vL.x * 0.33, s * 0.5) + vRn * 19.0), f3);
+        { float r2 = fract(vRn * 9.7), ac = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));                               // kimi çatı solmuş, kimi yeni
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ac) * vec3(1.1, 0.98, 0.86), 0.5 * r2 * r2); }`}
+        diffuseColor.rgb *= mix(vec3(0.9, 0.94, 0.99), vec3(1.14, 1.05, 0.94), fract(vRn * 5.3)); }
+      else if (abs(vNo.y) < 0.3) { bool uzun = abs(vNo.z) > 0.5; float al = uzun ? vL.x : vL.z, len = uzun ? vSc.x : vSc.z, yb = vL.y, ye = vSc.y - vL.y, f = 1.0 - smoothstep(0.06, 0.55, px);
+        float fo = 1.0 - smoothstep(0.4, 2.4, px);
+        diffuseColor.rgb *= (fo > 0.0 ? mix(1.0, 0.84 + 0.3 * ef(vec2(al * 0.5 + vRn * 31.0, yb * 0.8)), fo) : 1.0) * mix(vec3(1.04, 0.99, 0.92), vec3(0.9, 0.93, 0.97), fract(vRn * 3.7));   // sıva lekeleri, evden eve ton farkı
+        diffuseColor.rgb *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 1.6, yb - 0.7)) * fo;                                  // dipte kirlenme
+        if (uzun) diffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.05, 0.6, ye)) * fo;                              // saçak gölgesi
+        float n = max(1.0, floor(len / ${o.ara.toFixed(2)})), g = (al / len + 0.5) * n, fx = abs(fract(g) - 0.5) * len / n, yuz = uzun ? (vNo.z > 0.0 ? 4.0 : 2.0) : (vNo.x > 0.0 ? 5.0 : 1.0);
+        float var1 = step(${o.sik.toFixed(2)}, eh(vec2(floor(g) + vRn * 37.0, yuz)));
+        float w = step(fx, ${(o.pw / 2).toFixed(2)}) * step(abs(ye - ${o.py.toFixed(2)}), ${(o.ph / 2).toFixed(2)}) * var1 * step(${(o.py + 1.6).toFixed(2)}, vSc.y - 0.7);
+        ${o.kat2 ? `w = max(w, step(fx, ${(o.pw / 2).toFixed(2)}) * step(abs(ye - ${(o.py + 2.9).toFixed(2)}), ${(o.ph / 2).toFixed(2)}) * step(${(o.sik + 0.2).toFixed(2)}, eh(vec2(floor(g) + vRn * 53.0, yuz + 9.0))) * step(${(o.py + 4.6).toFixed(2)}, vSc.y - 0.7));` : ''}
+        float kd = uzun && (vNo.z * (vRn - 0.5) > 0.0) ? 1.0 : 0.0, kx = (fract(vRn * 7.3) - 0.5) * max(0.0, len - 3.2);
+        float kapi = kd * step(abs(al - kx), 0.62) * step(yb, 2.95) * step(0.0, yb);
+        float cerceve = kd * step(abs(al - kx), 0.8) * step(yb, 3.12) * (1.0 - kapi);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12, cerceve * f * 0.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${o.delik}), max(w * 0.9, kapi * 0.82) * f); } }`); });
+
+  // ---- ağaçlar: taç aşağıya doğru koyulaşır, yapraklarda hafif benek ----
+  const agac = (m) => yama(m, 'agac', (sh) => { dunya(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;');
+    renkten(sh, `diffuseColor.rgb *= mix(0.62, 1.12, smoothstep(0.12, 0.95, vH)) * (0.86 + 0.28 * en(vWp.xz * 0.9 + vWp.y * 0.6));`); });
+
+  // ---- gökyüzü: ufukta pus, tepede mavi, güneşin çevresinde aydınlık, yüksekte ince bulut ----
+  const gokKur = (scene, camera) => { const ufuk = new THREE.Color('#d9e4ea'), tepe = new THREE.Color('#4f8fce');
+    const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uUfuk: { value: ufuk }, uTepe: { value: tepe }, uGunes: U.gunes },
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uUfuk; uniform vec3 uTepe; uniform vec3 uGunes; varying vec3 vD;
+        float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float en(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1.0, 0.0)), f.x), mix(eh(i + vec2(0.0, 1.0)), eh(i + vec2(1.0, 1.0)), f.x), f.y); }
+        void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(uUfuk, uTepe, pow(y, 0.55));
+          float g = max(dot(d, normalize(uGunes)), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(g, 24.0) * 0.22 + pow(g, 900.0) * 1.6);
+          vec2 q = d.xz / (d.y + 0.18) * 1.6; float b = en(q) * 0.55 + en(q * 2.1 + 4.0) * 0.3 + en(q * 4.3 + 9.0) * 0.15; c = mix(c, vec3(1.0), smoothstep(0.56, 0.86, b) * 0.5 * smoothstep(0.03, 0.3, d.y));
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` });
+    const gok = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), mat); gok.frustumCulled = false; gok.renderOrder = -10; scene.add(gok);
+    scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), PHONE ? 4500 : 4000, 30000);
+    return { gok, izle: () => gok.position.copy(camera.position) }; };
+
+  return { U, vivid, arazi, su, tas, bina, ev, agac, gokKur };
+}

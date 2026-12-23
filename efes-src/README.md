@@ -48,6 +48,26 @@ Yıla göre görünen / gizlenen dört şey; `main.js` her yıl değişiminde `c
 - **Otoparklar:** bugünkü otoparklar (OSM), 1975'ten sonra.
 - Veri: `../efes/data/cevre.json`, `tools/build_cevre.py` ile `ham/osm_efes.json` dosyasından üretilir (orman, bahçe, mezarlık, otopark, göl).
 
+## Görünüm (`../efes/src/gorunum.js`, 23 Aralık)
+Doku dosyası yok; hepsi parça gölgelendiricide işlemsel çizilir ve uzaklaştıkça kendiliğinden söner.
+`const G = gorunumKur({ THREE, SAT, CON, SUN, PHONE })` → `G.arazi`, `G.su`, `G.tas`, `G.bina`, `G.ev`, `G.agac`, `G.gokKur`.
+- **Arazi**: iki ölçekte benek, yakında ince doku, kıyıda ıslak kum, hafif kabartma (telefonda kabartma yok).
+- **Su**: dalga kabartması, bakış açısına göre gök yansıması, güneş pırıltısı. Masaüstünde hareketli (`?su=0` kapatır), telefonda durağan.
+- **Anıtlar** (`G.tas`): duvarda örgü sıraları (0,62 m) ve derz, yatay yüzeyde döşeme derzi (1,1 m), kırmızımsı yüzeyde kiremit.
+  Bugünkü Selçuk binaları (`G.bina`) pencere ızgarası alır.
+- **Sıradan evler** (`G.ev`, InstancedMesh): kiremit (yakında tek tek, ortada oluk bantları, uzakta yama yama eskime), evden eve çatı ve sıva tonu,
+  sıva lekesi, dipte kirlenme, saçak gölgesi, kapı ve pencere. Pencere ölçüleri ev tipine göre `main.js` içindeki `EVG`.
+  Ev geometrisinde normal yoktur; yüz yönü gölgelendiricide yerel konumun türevinden bulunur.
+- **Gök**: ufukta pus, tepede mavi, güneş çevresinde aydınlık, ince bulut; sis rengi ufuk rengiyle aynı.
+- **Harita dışı** (`main.js`, `disGuncelle`): harita kenarında kesilmesin diye kara ve deniz ufka kadar sürer. Açık deniz batı kenarı ile güneybatı
+  köşesinden dışarı uzar; kuzey ve doğu kenarına dayanan koy ve göller yarım elipsle kapanır. Kenara 14 hücre kala arazi rengi dış düzlemin rengine yaklaşır.
+  Harita dışı yalnız görüntüdür; coğrafi doğruluk harita sınırları içindedir.
+- Renk ayarı: `SAT 1.06`, `CON 1.08`; güneş `#fff0d8` 3.05, gök ışığı `#cfe0ff / #a8906f` 0.86, dolgu 0.22.
+
+## Yürüyüşte çarpışma (`main.js`, `carp`)
+Sıradan evler taban dikdörtgeniyle (24 m'lik ızgarada aranır), anıtlar bel hizasından (zeminden 1 m) atılan ışınla durdurur; duvara çarpınca duvar boyunca kayılır.
+Kapıdan ve sütun arasından geçilir. Yürüyüş bir evin içinde başlarsa dışarı çıkana kadar engellenmez.
+
 ## Yer listesi ve olay işaretleri (`main.js`)
 - "☰ Yerler": bütün kartlı yapıların aranabilir listesi; o yıl haritada olmayan yapıya dokununca harita yapının ayakta olduğu yıla gider.
 - Yıl çubuğundaki çizgiler `veri.js` içindeki `OLAYLAR` listesinden; çubuk bir olaya yaklaşınca balon açılır.
@@ -71,8 +91,9 @@ Girdi `ham/`, çıktı `../efes/data/`. Çalıştırma: `python3 tools/build_dat
 - Yükseklikler, cepheler ve sıradan evler şematik; taban ölçüleri ve yerler kalıntılardan.
 - Kıyı: 11 yıl dışındaki yıllar ara değer; delta önünün tam biçimi tahmin.
 - `kes: 'y'` ve kaynağı `genel` olan tarihler oturumda tek tek doğrulanmadı.
-- Yürüyüşte bina çarpışması yok.
+- Yürüyüşte merdiven ve podyuma çıkılmaz (1 m'den yüksek her yüzey durdurur).
+- Koressos Kapısı (2024'te kazılmaya başlandı) ve Panayırdağ'daki Meter kaya kutsal alanı modelde yok: yayımlanmış konum bulunamadı.
 
 ## Önbellek
 Site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır.
-`yapi.js`, `yapilar.js`, `veri.js`, `cevre.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır.
+`yapi.js`, `yapilar.js`, `veri.js`, `cevre.js`, `gorunum.js`, `notes.js` değişince `main.js` başındaki `import … ?v=…` sayısı, veri dosyaları değişince `DV` artırılır. `yapi.js` sayısı `yapilar.js` içindeki import satırında da aynı olmalıdır (yoksa modül iki kez yüklenir).

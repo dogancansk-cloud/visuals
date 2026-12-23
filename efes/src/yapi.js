@@ -3,7 +3,7 @@
 // Ölçüler metre. Renkler 0–255 sRGB; kit bunları doğrusal uzaya çevirir.
 export const RENK = {
   mermer: [238, 232, 218], mermer2: [222, 214, 196], kirec: [216, 202, 172], tas: [196, 184, 160], tasK: [168, 156, 136], moloz: [176, 162, 140],
-  kiremit: [184, 110, 78], kiremit2: [168, 98, 70], tugla: [186, 120, 92], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],
+  kiremit: [172, 122, 100], kiremit2: [160, 116, 98], tugla: [186, 120, 92], kerpic: [184, 150, 110], ahsap: [128, 92, 60], kursun: [126, 136, 148],
   bronz: [150, 120, 70], altin: [212, 176, 84], siva: [232, 220, 200], sivaB: [240, 236, 226], toprak: [170, 148, 112], su: [110, 190, 214],
   golge: [70, 62, 54], cim: [136, 160, 96], beton: [200, 200, 196], cam: [120, 150, 170], demir: [84, 88, 92], kirmizi: [170, 60, 50], saz: [176, 160, 110],
 };
