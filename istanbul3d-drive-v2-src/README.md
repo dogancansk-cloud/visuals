@@ -9,3 +9,5 @@ Temiz yeniden yazım. `npm run build` → `../istanbul3d-drive-v2/` (yayınlanan
 Klasörler: `src/world` (zemin, yollar, binalar, ağaç/lamba, deniz, önemli yapılar), `src/game` (araba, kontroller, ses, trafik ışıkları, trafik/yaya, görevler, küçük harita), `src/env.ts` (gün/gece, hava).
 
 Adres parametreleri (test için): `?spawn=eminonu|karakoy|sultanahmet|taksim|besiktas`, `?hour=21`, `?weather=yagmur|sis|bulutlu|acik`, `?q=dusuk|orta|yuksek`.
+
+İnsanlar: `src/game/crowd.ts` (iskeletli modeller, hareket), `src/game/spots.ts` (yerinde duranlar), `src/game/figures.ts` (araçların içindekiler), davranış `src/game/traffic.ts`. Veri `../istanbul3d-drive-v2/data/people/`; Microsoft Rocketbox (MIT) FBX'lerinden `tools/people/*.mjs` ile üretildi (avatars → textures → anims → figures).

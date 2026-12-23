@@ -52,7 +52,7 @@ export class StreetEvents {
       if (!at && T.near(c.x, c.z, 16)) continue; // tam o sırada oradan araç geçiyorsa başka yer
       const sc: Scene = { kind, x: c.x, z: c.z, cars: [], people: [], props: [], zone: { x: c.x, z: c.z, yaw, hl: 8, hw: 1.3 }, gawkT: 2 };
       const prop = (type: number, ds: number, lat: number, dyaw = 0) => { const p = at2(ds, lat); sc.props.push({ type, x: p.x, z: p.z, y: this.G.H(p.x, p.z) + 0.04, yaw: yaw + dyaw, vx: 0, vz: 0, fall: 0, fdx: 0, fdz: 1, down: false }); };
-      const who = (ds: number, lat: number, face: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number } = {}) => { const p = at2(ds, lat); sc.people.push(T.addStander(p.x, p.z, face, o)); };
+      const who = (ds: number, lat: number, face: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number; role?: 'worker' | 'police' } = {}) => { const p = at2(ds, lat); sc.people.push(T.addStander(p.x, p.z, face, o)); };
       const rc = () => CARCOL[Math.floor(Math.random() * CARCOL.length)];
       if (kind === 0) {
         // kaza: arkadan çarpma. Öndeki araç çapraz durmuş, arkadaki burnunu ona dayamış; sürücüler kenarda tartışıyor
@@ -60,7 +60,7 @@ export class StreetEvents {
         sc.cars.push(T.addFixed(Math.random() < 0.3 ? 3 : 0, a.x, a.z, yaw + 0.3, rc(), { blink: 3, hurt: 0.3 }), T.addFixed(Math.random() < 0.25 ? 2 : 0, b.x, b.z, yaw - 0.1, rc(), { blink: 3, smoke: true, hurt: 0.62 }));
         prop(2, -16, L); who(0.2, L + 2.3, yaw + Math.PI, { gest: 1 }); who(-1.3, L + 2.2, yaw, { gest: 1 });
         const g = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < g; i++) { const p = at2(-3 + i * 2.4 + Math.random(), curb + Math.random() * 1.2); who(-3 + i * 2.4, curb + 0.4 + Math.random() * 1.2, Math.atan2(c.x - p.x, c.z - p.z), { gest: i === 0 ? 2 : 0 }); }
-        if (Math.random() < 0.6) { const pc = at2(-9.5, L + 0.2); sc.cars.push(T.addFixed(6, pc.x, pc.z, yaw + 0.06, '#ffffff', { beacon: true })); who(-5.5, L + 2.2, yaw + 0.4, { shirt: '#1d2a4a', pants: '#1a1f2e', variant: 0 }); }
+        if (Math.random() < 0.6) { const pc = at2(-9.5, L + 0.2); sc.cars.push(T.addFixed(6, pc.x, pc.z, yaw + 0.06, '#ffffff', { beacon: true })); who(-5.5, L + 2.2, yaw + 0.4, { role: 'police' }); }
         const z = at2(-6, L); sc.zone = { x: z.x, z: z.z, yaw, hl: 11.5, hw: 1.75 };
       } else if (kind === 1) {
         // yol çalışması: şerit konilerle kapatılmış, iki ucunda bariyer, içeride kazılmış zemin ve işçiler
@@ -69,7 +69,7 @@ export class StreetEvents {
         for (let i = 0; i < 6; i++) prop(0, -half + 1.6 + i * 2.9, edge);
         prop(0, half + 1.6, edge + 1); prop(0, half + 2.6, out - 0.6);
         prop(1, -half + 0.4, L, Math.PI / 2 + 0.05); prop(1, half + 0.6, L, Math.PI / 2 - 0.04);
-        who(-2, L + 0.7, yaw + 1.9, { shirt: '#f47b20', pants: '#3a3f46', variant: 0 }); who(2.6, L - 0.3, yaw - 2.2, { shirt: '#f2c200', pants: '#3a3f46', variant: 0, gest: 1 });
+        who(-2, L + 0.7, yaw + 1.9, { role: 'worker' }); who(2.6, L - 0.3, yaw - 2.2, { role: 'worker', gest: 1 });
         sc.zone = { x: c.x, z: c.z, yaw, hl: half + 5.5, hw: 1.6 };
       } else {
         // arızalı araç: dörtlüler yanıyor, kaputtan duman, arkada reflektör, sürücü kenarda telefonda

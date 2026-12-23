@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { boatMaterial } from './ferries';
-import { seatedGeom, bake } from '../game/people';
+import { figures } from '../game/spots';
 import type { Roads } from './roads';
 
 function col(g: THREE.BufferGeometry, hex: string) {
@@ -27,8 +27,6 @@ export function galataLower(R: Roads): { group: THREE.Group; night: (n: number) 
   if (hi.length < 10) return null; const s0 = Math.min(...hi) + 4, s1 = Math.max(...hi) - 4, mid = L / 2, gap = 38;
   const parts: THREE.BufferGeometry[] = [], signs: THREE.BufferGeometry[] = [];
   const P = (s: number, t: number): [number, number] => [ax + dx * s + nx * t, az + dz * s + nz * t];
-  const seat = (shirt: string) => { let g = bake(seatedGeom(), shirt); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k); g.clearGroups(); return g; };
-  const SH = ['#c0392b', '#2e6f9e', '#e9e4d2', '#3d8b5f', '#d8a23a', '#6a4c93'];
   let ui = 0;
   for (const [a, b] of [[s0, mid - gap], [mid + gap, s1]]) {
     if (b - a < UNIT * 2) continue;
@@ -44,7 +42,7 @@ export function galataLower(R: Roads): { group: THREE.Group; night: (n: number) 
         box(st, 0.07, 0.07, 0, FLOOR + 1.0, 3.15, '#3a3f45'), box(st, 0.05, 0.05, 0, FLOOR + 0.55, 3.15, '#3a3f45'), ...[-st / 2, 0].map((q) => box(0.07, 1.0, 0.07, q, FLOOR + 0.5, 3.15, '#3a3f45')), box(0.5, 3.5, 0.5, -st / 2, FLOOR + 1.75, -0.2, '#a9a59b')];
       { const nm = Math.max(2, Math.round((w - 0.9) / 1.4)); for (let q = 0; q <= nm; q++) u.push(box(0.09, 1.25, 0.1, -(w - 0.9) / 2 + (q * (w - 0.9)) / nm, FLOOR + 1.12, -0.43, '#f2efe6')); } // doğrama
       for (const tx of [-w / 4, w / 4]) { u.push(box(0.85, 0.05, 0.85, tx, FLOOR + 0.74, 1.7, '#f2efe6'), box(0.08, 0.72, 0.08, tx, FLOOR + 0.37, 1.7, '#4a4d52'), box(0.4, 0.05, 0.4, tx - 0.75, FLOOR + 0.45, 1.7, '#8a5a33'), box(0.4, 0.05, 0.4, tx + 0.75, FLOOR + 0.45, 1.7, '#8a5a33'));
-        if ((ui + (tx > 0 ? 1 : 0)) % 3) u.push(seat(SH[(ui + (tx > 0 ? 2 : 0)) % SH.length]).rotateY(tx > 0 ? -Math.PI / 2 : Math.PI / 2).translate(tx + (tx > 0 ? 0.75 : -0.75), FLOOR - 0.05, 1.7)); }
+        if ((ui + (tx > 0 ? 1 : 0)) % 3) { const lx = tx + (tx > 0 ? 0.75 : -0.75), cy = Math.cos(yaw), sy = Math.sin(yaw); figures.push({ x: ox + cy * lx + sy * 1.7, y: FLOOR, z: oz - sy * lx + cy * 1.7, yaw: yaw + (tx > 0 ? -Math.PI / 2 : Math.PI / 2), pose: 'table', seat: 0.475, key: 8e6 + figures.length }); } }
       parts.push(mergeGeometries(u)!.rotateY(yaw).translate(ox, 0, oz));
       const pl = new THREE.PlaneGeometry(Math.min(6, w - 1.2), 0.34).translate(0, FLOOR + 2.0, -0.35), uv = pl.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setY(q, 1 - (k + 1 - uv.getY(q)) / 8); signs.push(pl.toNonIndexed().rotateY(yaw).translate(ox, 0, oz));
     }

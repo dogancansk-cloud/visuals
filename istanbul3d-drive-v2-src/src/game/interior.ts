@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { tag, MATS, type Mat } from './carmodel';
+import { figure, type Pick } from './figures';
 
 const C = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b);
-const SEAT = C(0.03, 0.031, 0.034), SEAT2 = C(0.055, 0.056, 0.06), PANEL = C(0.02, 0.0205, 0.022), PANEL2 = C(0.045, 0.045, 0.047), CARPET = C(0.014, 0.014, 0.015), SILVER = C(0.45, 0.46, 0.48), SKIN = new THREE.Color('#d6a583'), HAIR = new THREE.Color('#2a1e16'), JEANS = new THREE.Color('#2b3550');
+const SEAT = C(0.03, 0.031, 0.034), SEAT2 = C(0.055, 0.056, 0.06), PANEL = C(0.02, 0.0205, 0.022), PANEL2 = C(0.045, 0.045, 0.047), CARPET = C(0.014, 0.014, 0.015), SILVER = C(0.45, 0.46, 0.48);
 const CL = MATS.cloth, TR: Mat = [0.6, 0, 0, 0], SOFT: Mat = [0.75, 0, 0, 0];
 /** köşeleri yuvarlak kutu; rx: x ekseninde eğim (merkezinde) */
 export function rbox(w: number, h: number, l: number, r: number, x: number, y: number, z: number, c: THREE.Color, m: Mat, rx = 0, seg = 1) {
@@ -19,19 +20,6 @@ export function bone(a: number[], b: number[], r0: number, r1: number, c: THREE.
 }
 export const orb = (rx: number, ry: number, rz: number, x: number, y: number, z: number, c: THREE.Color, m: Mat, seg = 8) => tag(new THREE.SphereGeometry(1, seg, Math.max(5, seg - 2)).scale(rx, ry, rz).translate(x, y, z), c, m);
 
-/** oturan insan. (x, y, z): kalça; hands: ellerin yeri (yoksa dizde). lo: uzaktan görülen sade hâli */
-export function sitter(x: number, y: number, z: number, shirt: THREE.Color, hands: number[][] | null, lo = false, hair = HAIR): THREE.BufferGeometry[] {
-  const s = lo ? 6 : 10, p: THREE.BufferGeometry[] = [];
-  p.push(orb(0.18, 0.31, 0.12, x, y + 0.26, z - 0.06, shirt, CL, s), orb(0.215, 0.11, 0.11, x, y + 0.47, z - 0.11, shirt, CL, s));       // gövde, omuzlar
-  p.push(orb(0.088, 0.115, 0.102, x, y + 0.72, z - 0.07, SKIN, SOFT, s + 2), tag(new THREE.SphereGeometry(1, s, 5, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(-0.42).scale(0.096, 0.121, 0.111).translate(x, y + 0.727, z - 0.077), hair, CL)); // baş, saç
-  if (!lo) p.push(bone([x, y + 0.52, z - 0.1], [x, y + 0.64, z - 0.08], 0.055, 0.048, SKIN, SOFT), orb(0.013, 0.019, 0.017, x, y + 0.71, z + 0.033, SKIN, SOFT, 6), orb(0.011, 0.008, 0.006, x + 0.034, y + 0.74, z + 0.018, HAIR, SOFT, 5), orb(0.011, 0.008, 0.006, x - 0.034, y + 0.74, z + 0.018, HAIR, SOFT, 5));
-  for (const sx of [1, -1]) {
-    const sh = [x + sx * 0.2, y + 0.46, z - 0.1], h = hands ? hands[sx > 0 ? 0 : 1] : [x + sx * 0.13, y + 0.1, z + 0.28], el = [(sh[0] + h[0]) / 2 + sx * 0.07, Math.min(sh[1], h[1]) - (hands ? 0.02 : -0.05), (sh[2] + h[2]) / 2 - 0.04];
-    p.push(bone(sh, el, 0.055, 0.045, shirt, CL, lo ? 5 : 8), bone(el, h, 0.042, 0.03, shirt, CL, lo ? 5 : 8), orb(0.04, 0.045, 0.05, h[0], h[1], h[2], SKIN, SOFT, 6));
-    if (!lo) { const kn = [x + sx * 0.13, y + 0.07, z + 0.42]; p.push(bone([x + sx * 0.09, y + 0.05, z], kn, 0.085, 0.065, JEANS, CL), bone(kn, [x + sx * 0.12, y - 0.24, z + 0.62], 0.06, 0.042, JEANS, CL)); }
-  }
-  return p;
-}
 /** koltuk: oturak, sırtlık, başlık */
 function seat(x: number, y: number, z: number, w: number, lo: boolean, c = SEAT): THREE.BufferGeometry[] {
   if (lo) return [tag(new THREE.BoxGeometry(w, 0.12, 0.46).translate(x, y - 0.06, z), c, CL), tag(new THREE.BoxGeometry(w, 0.56, 0.1).rotateX(-0.2).translate(x, y + 0.26, z - 0.27), c, CL), tag(new THREE.BoxGeometry(w * 0.5, 0.15, 0.08).translate(x, y + 0.63, z - 0.34), c, CL)];
@@ -42,13 +30,13 @@ function seat(x: number, y: number, z: number, w: number, lo: boolean, c = SEAT)
 
 /** oyuncu arabasında direksiyonun yeri, sürücünün göz yeri */
 export const COCKPIT = { wx: 0.36, wy: 0.875, wz: 0.2, tilt: 0.42, r: 0.185, eye: [0.36, 1.165, -0.3], hip: [0.36, 0.47, -0.3] };
-/** sedanın içi. lo: trafikteki sade hâli; driver: sürücüsü var mı (park etmiş arabada yok) */
-export function sedanInterior(lo: boolean, driver = true, shirt = '#5a6470'): THREE.BufferGeometry {
+/** sedanın içi. lo: trafikteki sade hâli; who: içindekiler (figures.ts adı ve sırası; park etmiş arabada yok) */
+export function sedanInterior(lo: boolean, who: [string, Pick][] = []): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [], K = COCKPIT;
   if (lo) {
     p.push(...seat(0.36, 0.5, -0.3, 0.48, true), ...seat(-0.36, 0.5, -0.3, 0.48, true), tag(new THREE.BoxGeometry(1.3, 0.12, 0.45).translate(0, 0.46, -1.08), SEAT, CL), tag(new THREE.BoxGeometry(1.3, 0.55, 0.1).rotateX(-0.3).translate(0, 0.74, -1.36), SEAT, CL));
     p.push(tag(new THREE.BoxGeometry(1.5, 0.2, 0.42).translate(0, 0.83, 0.72), PANEL, TR), tag(new THREE.TorusGeometry(0.18, 0.018, 4, 10).rotateX(K.tilt).translate(K.wx, K.wy, K.wz), PANEL, TR), tag(new THREE.BoxGeometry(1.56, 0.03, 2.3).translate(0, 0.3, -0.2), CARPET, CL));
-    if (driver) p.push(...sitter(0.36, 0.46, -0.3, new THREE.Color(shirt), [[0.5, 0.88, 0.16], [0.22, 0.88, 0.16]], true));
+    for (const [id, k] of who) p.push(...figure(id, k > 3 ? -0.36 : 0.36, 0.45, -0.3, k));
     return mergeGeometries(p)!;
   }
   p.push(tag(new THREE.BoxGeometry(1.6, 0.03, 2.7).translate(0, 0.3, -0.25), CARPET, CL));
@@ -76,9 +64,7 @@ export function steeringWheel(): THREE.BufferGeometry {
   return mergeGeometries(p)!;
 }
 /** oyuncu arabasının sürücüsü */
-export function driverGeom(): THREE.BufferGeometry {
-  const K = COCKPIT, [x, y, z] = K.hip, hy = K.wy + 0.02, hz = K.wz - 0.01; return mergeGeometries(sitter(x, y, z, new THREE.Color('#33475e'), [[x + 0.165, hy, hz], [x - 0.165, hy, hz]]))!;
-}
+export function driverGeom(): THREE.BufferGeometry { const K = COCKPIT; return figure('me', K.hip[0], K.hip[1] - 0.02, K.hip[2])[0] || new THREE.BufferGeometry(); }
 
 /** gösterge paneli ve orta ekran: hız, devir, vites (sürücü kamerasında saniyede ~12 kez çizilir) */
 export class Dash {

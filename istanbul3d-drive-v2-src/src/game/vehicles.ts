@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loft, part, boxp, curve, sstep, wheelGeom, markAxle, makeShape, skin, mirrorRows, one, cBand, C_SIDE, buf, toGeom, tag, MATS, WHITE, GLASS, CAR, LITE, type Section, type BodyShape, type Buf, type Mat, type Axles } from './carmodel';
-import { rbox, bone, orb, sitter } from './interior';
+import { rbox, bone, orb } from './interior';
+import { figure } from './figures';
 import { nightU } from '../world/night';
 
 const PAINT = new THREE.Color(1, 1, 1), GLASSD = new THREE.Color('#0d1218'), TRIM = new THREE.Color('#131416'), HEAD = new THREE.Color('#fff1c8'), TAIL = new THREE.Color('#c8160c'), AMBER = new THREE.Color('#ffa726');
@@ -117,9 +118,8 @@ export function vanGeom(): Rig {
   vanFace(B, b);
   const p = [...running(ax, 0.83), ...mirrors(1.06, 1.24, 1.42), tag(new THREE.BoxGeometry(1.5, 0.03, 4.4).translate(0, 0.5, -0.2), RUBBER, MATS.cloth), rbox(1.6, 0.22, 0.45, 0.06, 0, 1.02, 1.62, PLASTIC, MATS.trim)];
   if (LITE.on) return done(p, b, ax);
-  const sh = ['#33475e', '#7a2d2d', '#3d3d3d', '#a86b2d', '#8fa8c8', '#5b7a3a'];
-  p.push(...bench(0.42, 0.78, 0.95, 0.5), ...bench(-0.42, 0.78, 0.95, 0.5), ...sitter(0.42, 0.74, 0.95, new THREE.Color(sh[0]), [[0.56, 1.14, 1.42], [0.28, 1.14, 1.42]], true));
-  for (let i = 0; i < 3; i++) for (const x of [-0.45, 0.45]) { p.push(...bench(x, 0.78, -0.05 - i * 0.82, 0.78)); if ((i + (x > 0 ? 1 : 0)) % 2 === 0) p.push(...sitter(x + 0.14 * (i - 1), 0.74, -0.05 - i * 0.82, new THREE.Color(sh[1 + i + (x > 0 ? 2 : 0)]), null, true)); }
+  p.push(...bench(0.42, 0.78, 0.95, 0.5), ...bench(-0.42, 0.78, 0.95, 0.5), ...figure('d3', 0.42, 0.78, 0.95));
+  for (let i = 0; i < 3; i++) for (const x of [-0.45, 0.45]) { p.push(...bench(x, 0.78, -0.05 - i * 0.82, 0.78)); if ((i + (x > 0 ? 1 : 0)) % 2 === 0) p.push(...figure(['b1', 'b2', 'b3', 'b4', 'b5', 'b6'][i * 2 + (x > 0 ? 1 : 0)], x + 0.14 * (i - 1), 0.78, -0.05 - i * 0.82)); }
   return done(p, b, ax);
 }
 const GLASS2 = GLASS;
@@ -155,9 +155,9 @@ export function busGeom(): Rig {
   p.push(...mirrors(1.42, 2.25, L + 0.1, 0.11, 0.26), bone([1.2, 2.72, L - 0.35], [1.4, 2.4, L + 0.1], 0.022, 0.022, PLASTIC, MATS.trim, 5), bone([-1.2, 2.72, L - 0.35], [-1.4, 2.4, L + 0.1], 0.022, 0.022, PLASTIC, MATS.trim, 5));
   if (LITE.on) return done(p, b, ax);
   // iç: döşeme, sürücü, koltuk sıraları, tutunma direkleri, yolcular
-  p.push(tag(new THREE.BoxGeometry(2.36, 0.03, 10.9).translate(0, 0.62, 0), RUBBER, MATS.cloth), rbox(2.2, 0.3, 0.5, 0.08, 0, 1.12, L - 0.5, PLASTIC, MATS.trim), ...bench(0.7, 1.12, 4.65, 0.55), ...sitter(0.7, 1.08, 4.65, new THREE.Color('#3f5f86'), [[0.86, 1.46, 5.1], [0.54, 1.46, 5.1]], true));
-  const sh = ['#7a2d2d', '#3d3d3d', '#d9d2c3', '#a86b2d', '#6b4a8a', '#8fa8c8', '#5b7a3a'], SC = RGB(0.03, 0.09, 0.2);
-  for (let i = 0; i < 9; i++) for (const x of [-0.72, 0.72]) { const z = 3.4 - i * 0.92; if (x < 0 && Math.abs(z - 0.2) < 0.75) continue; p.push(...bench(x, 1.08, z, 0.85, SC)); const k = (i * 7 + (x > 0 ? 3 : 0)) % 5; if (k < 3) p.push(...sitter(x + (k - 1) * 0.2, 1.04, z, new THREE.Color(sh[(i * 3 + (x > 0 ? 1 : 0)) % 7]), null, true)); }
+  p.push(tag(new THREE.BoxGeometry(2.36, 0.03, 10.9).translate(0, 0.62, 0), RUBBER, MATS.cloth), rbox(2.2, 0.3, 0.5, 0.08, 0, 1.12, L - 0.5, PLASTIC, MATS.trim), ...bench(0.7, 1.12, 4.65, 0.55), ...figure('busd', 0.7, 1.12, 4.65));
+  const SC = RGB(0.03, 0.09, 0.2);
+  for (let i = 0; i < 9; i++) for (const x of [-0.72, 0.72]) { const z = 3.4 - i * 0.92; if (x < 0 && Math.abs(z - 0.2) < 0.75) continue; p.push(...bench(x, 1.08, z, 0.85, SC)); const k = (i * 7 + (x > 0 ? 3 : 0)) % 5; if (k < 3) p.push(...figure('b' + (1 + ((i * 5 + (x > 0 ? 3 : 0)) % 6)), x + (k - 1) * 0.2, 1.08, z)); }
   for (const z of [3.9, 1.0, -0.6, -2.6]) p.push(bone([-0.32, 0.62, z], [-0.32, 2.85, z], 0.018, 0.018, RGB(0.75, 0.5, 0.05), MATS.gloss, 5));
   return done(p, b, ax);
 }
@@ -183,7 +183,7 @@ function cabover(len: number, hw: number, belt: number, roof: number, fl: number
   return { B, b };
 }
 /** kabin içi: iki koltuk, sürücü, panel */
-const cabInside = (hw: number, belt: number, z: number): THREE.BufferGeometry[] => LITE.on ? [] : [tag(new THREE.BoxGeometry(hw * 1.8, 0.03, 1.2).translate(0, belt - 0.62, z + 0.2), RUBBER, MATS.cloth), rbox(hw * 1.8, 0.24, 0.34, 0.06, 0, belt - 0.08, z + 0.62, PLASTIC, MATS.trim), ...bench(hw * 0.45, belt - 0.32, z - 0.05, 0.5), ...bench(-hw * 0.45, belt - 0.32, z - 0.05, 0.5), ...sitter(hw * 0.45, belt - 0.36, z - 0.05, new THREE.Color('#5a4a3a'), [[hw * 0.45 + 0.15, belt + 0.04, z + 0.38], [hw * 0.45 - 0.15, belt + 0.04, z + 0.38]], true)];
+const cabInside = (hw: number, belt: number, z: number): THREE.BufferGeometry[] => LITE.on ? [] : [tag(new THREE.BoxGeometry(hw * 1.8, 0.03, 1.2).translate(0, belt - 0.62, z + 0.2), RUBBER, MATS.cloth), rbox(hw * 1.8, 0.24, 0.34, 0.06, 0, belt - 0.08, z + 0.62, PLASTIC, MATS.trim), ...bench(hw * 0.45, belt - 0.32, z - 0.05, 0.5), ...bench(-hw * 0.45, belt - 0.32, z - 0.05, 0.5), ...figure('truck', hw * 0.45, belt - 0.32, z - 0.05)];
 /** arka stop grubu ve plaka (kasalı araçlar) */
 const rearLamps = (x: number, y: number, z: number) => [-1, 1].flatMap((s) => [rbox(0.3, 0.13, 0.05, 0.02, s * x, y, z, PLASTIC, MATS.gloss), tag(new THREE.BoxGeometry(0.15, 0.09, 0.03).translate(s * (x + 0.05), y, z - 0.02), REDC, MATS.tail), tag(new THREE.BoxGeometry(0.08, 0.09, 0.03).translate(s * (x - 0.08), y, z - 0.02), AMB, MATS.lens)]).concat(tag(new THREE.BoxGeometry(0.52, 0.11, 0.02).translate(0, y, z - 0.01), WHITE, MATS.plate));
 
@@ -202,17 +202,15 @@ export function truckGeom(): Rig {
 }
 /** motokurye: skuter, sürücü, arkada teslimat kutusu (kutu ve kask boyanır) */
 export function motoGeom(): Rig {
-  const ax: Axles = { z: [0.66, -0.6], r: 0.24, arch: 0.01, x: 9 }, JACKET = new THREE.Color('#2d3036'), JEANS = new THREE.Color('#2b3550'), SK = new THREE.Color('#d8a784'), CR = RGB(0.72, 0.71, 0.67), k = ax.r / CAR.wheelR, M = MATS, p: THREE.BufferGeometry[] = [];
+  const ax: Axles = { z: [0.66, -0.6], r: 0.24, arch: 0.01, x: 9 }, CR = RGB(0.72, 0.71, 0.67), k = ax.r / CAR.wheelR, M = MATS, p: THREE.BufferGeometry[] = [];
   ax.z.forEach((z, i) => { for (const s of [1, -1] as const) p.push(markAxle(wheelGeom(0, s).scale(k * 0.55, k, k).translate(0, ax.r, z), i)); });
   p.push(orb(0.13, 0.13, 0.27, 0, 0.42, 0.62, CR, M.gloss, 10), bone([0, 0.24, 0.66], [0, 0.78, 0.5], 0.03, 0.035, PLASTIC, M.trim), rbox(0.36, 0.5, 0.1, 0.05, 0, 0.66, 0.42, CR, M.gloss, -0.28, 2), rbox(0.3, 0.09, 0.5, 0.03, 0, 0.32, 0.08, PLASTIC, M.trim, 0, 2)); // ön çamurluk, çatal, siperlik, ayaklık
   p.push(rbox(0.32, 0.34, 0.78, 0.12, 0, 0.55, -0.42, CR, M.gloss, 0.06, 2), rbox(0.29, 0.1, 0.72, 0.045, 0, 0.76, -0.32, PLASTIC, M.cloth, 0.04, 2), rbox(0.16, 0.2, 0.34, 0.05, 0.12, 0.3, -0.42, STEEL, M.rim), bone([-0.17, 0.3, -0.2], [-0.19, 0.36, -0.82], 0.035, 0.05, STEEL, M.chrome, 8));     // motor örtüsü, sele, motor, egzoz
   p.push(bone([-0.32, 1.0, 0.36], [0.32, 1.0, 0.36], 0.016, 0.016, PLASTIC, M.trim), rbox(0.26, 0.17, 0.17, 0.06, 0, 0.95, 0.42, CR, M.gloss, 0, 2), orb(0.075, 0.055, 0.03, 0, 0.95, 0.51, LIGHTC, M.head, 8), rbox(0.14, 0.05, 0.03, 0.015, 0, 0.68, -0.81, REDC, M.tail), rbox(0.2, 0.13, 0.01, 0.004, 0, 0.52, -0.83, WHITE, M.plate));
   for (const s of [-1, 1]) p.push(bone([s * 0.2, 1.02, 0.36], [s * 0.3, 1.2, 0.34], 0.006, 0.006, PLASTIC, M.trim, 4), orb(0.055, 0.04, 0.012, s * 0.31, 1.23, 0.34, STEEL, M.chrome, 6), bone([s * 0.34, 1.0, 0.355], [s * 0.24, 1.0, 0.36], 0.024, 0.024, RUBBER, M.cloth, 6));
   p.push(rbox(0.46, 0.44, 0.44, 0.035, 0, 1.03, -0.68, PAINT, M.paint, 0, 2), rbox(0.47, 0.03, 0.45, 0.012, 0, 1.18, -0.68, PLASTIC, M.trim), rbox(0.3, 0.03, 0.4, 0.01, 0, 0.8, -0.66, PLASTIC, M.trim)); // teslimat kutusu
-  // sürücü
-  p.push(orb(0.18, 0.3, 0.125, 0, 1.08, -0.16, JACKET, M.cloth, 10), orb(0.215, 0.11, 0.115, 0, 1.3, -0.1, JACKET, M.cloth, 10), orb(0.17, 0.13, 0.17, 0, 0.86, -0.2, JEANS, M.cloth, 8), bone([0, 1.34, -0.08], [0, 1.46, -0.05], 0.055, 0.05, SK, M.cloth, 6));
-  for (const s of [-1, 1]) p.push(bone([s * 0.2, 1.3, -0.08], [s * 0.3, 1.08, 0.12], 0.056, 0.046, JACKET, M.cloth), bone([s * 0.3, 1.08, 0.12], [s * 0.3, 1.02, 0.34], 0.044, 0.034, JACKET, M.cloth), orb(0.04, 0.04, 0.05, s * 0.3, 1.02, 0.36, RUBBER, M.cloth, 6), bone([s * 0.1, 0.86, -0.16], [s * 0.16, 0.8, 0.26], 0.085, 0.064, JEANS, M.cloth), bone([s * 0.16, 0.8, 0.26], [s * 0.13, 0.42, 0.14], 0.062, 0.045, JEANS, M.cloth), rbox(0.1, 0.08, 0.26, 0.03, s * 0.13, 0.4, 0.19, DK, M.cloth));
-  p.push(orb(0.128, 0.14, 0.15, 0, 1.57, -0.03, PAINT, M.paint, 12), tag(new THREE.SphereGeometry(1, 10, 5, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.36, Math.PI * 0.26).scale(0.132, 0.144, 0.156).translate(0, 1.57, -0.028), DK, M.gloss)); // kask ve vizör
+  // sürücü: gövde gerçek model; kask ve vizör
+  p.push(...figure('rider', 0, 0.81, -0.2), orb(0.128, 0.14, 0.15, 0, 1.6, 0.01, PAINT, M.paint, 14), tag(new THREE.SphereGeometry(1, 12, 5, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.36, Math.PI * 0.26).scale(0.132, 0.144, 0.156).translate(0, 1.6, 0.012), DK, M.gloss));
   return { geom: mergeGeometries(p)!, ax };
 }
 /** tramvay vagonu (9,4 m): beyaz gövde, kırmızı şerit, koyu cam bandı; uçlar daralır */
@@ -258,18 +256,16 @@ export function fireTruckGeom(): Rig {
   for (let i = 0; i < 8; i++) p.push(tag(new THREE.BoxGeometry(0.27, 0.13, 0.01).translate(-1.02 + i * 0.29, 1.13, -3.757), i % 2 ? RGB(0.75, 0.6, 0.02) : RGB(0.4, 0.015, 0.01), M.gloss));
   p.push(...rearLamps(0.95, 0.92, -3.78), rbox(2.3, 0.16, 0.12, 0.03, 0, 0.62, -3.78, STEEL, M.rim)); return done(p, b, ax, dz);
 }
-/** çöp kamyonu (7,2 m): beyaz kabin, gri sıkıştırma kasası, arkada hazne ve basamak. extra: basamakta duran görevliler */
-export function garbageTruckGeom(extra: THREE.BufferGeometry[] = []): Rig {
+/** çöp kamyonu (7,2 m): beyaz kabin, gri sıkıştırma kasası, arkada hazne ve basamak. basamakta iki görevli */
+export function garbageTruckGeom(): Rig {
   const ax: Axles = { z: [2.55, -1.55, -2.7], r: 0.5, arch: 0.6, x: 0.78 }, { b } = cabover(1.95, 1.18, 1.58, 2.7, 0.5, { grille: STEEL }), dz = 2.62, M = MATS, ORANGE = RGB(0.75, 0.2, 0.02), DARK = RGB(0.12, 0.13, 0.14);
   const p = [...running(ax, 1.02, [1, 2]), ...mirrors(1.34, 1.98, dz + 0.75, 0.1, 0.26), ...cabInside(1.08, 1.58, dz - 0.2)];
   p.push(rbox(2.36, 2.0, 4.45, 0.16, 0, 2.02, -0.75, GREYB, M.gloss, 0, 2), rbox(0.9, 0.34, 6.6, 0.04, 0, 0.74, 0, PLASTIC, M.trim)); for (const s of [-1, 1]) { p.push(tag(new THREE.BoxGeometry(0.012, 0.2, 4.2).translate(s * 1.184, 1.72, -0.75), ORANGE, M.gloss)); for (let i = 0; i < 6; i++) p.push(rbox(0.05, 1.7, 0.07, 0.02, s * 1.19, 2.05, 1.2 - i * 0.78, GREYB, M.trim)); }
   p.push(rbox(2.34, 1.75, 1.15, 0.12, 0, 1.85, -3.3, DARK, M.gloss, -0.26, 2), rbox(2.3, 0.62, 0.62, 0.08, 0, 1.05, -3.5, DARK, M.trim, 0, 2), rbox(2.0, 0.7, 0.05, 0.02, 0, 1.45, -3.86, DK, M.dark, -0.1)); // arka hazne ve ağzı
   for (const s of [-1, 1]) p.push(bone([s * 1.12, 2.7, -2.9], [s * 1.12, 1.2, -3.6], 0.05, 0.035, STEEL, M.chrome, 7), bone([s * 1.05, 1.0, -3.92], [s * 1.05, 2.1, -3.92], 0.018, 0.018, ORANGE, M.gloss, 5));
   p.push(rbox(2.3, 0.06, 0.5, 0.015, 0, 0.5, -3.95, STEEL, M.trim), rbox(0.2, 0.05, 0.2, 0.02, 0, 2.7, 2.4, DK, M.gloss), orb(0.085, 0.1, 0.085, 0, 2.79, 2.4, AMB, M.lens, 8), ...rearLamps(0.92, 0.82, -3.84));
-  for (const g of extra) p.push(asMat(g)); return done(p, b, ax, dz);
+  p.push(...figure('crew1', 0.72, 0.54, -3.95), ...figure('crew2', -0.72, 0.54, -3.95)); return done(p, b, ax, dz);
 }
-/** yalnız rengi olan geometriye (yaya figürü) mat kumaş yüzey türü ekler */
-function asMat(g: THREE.BufferGeometry) { if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a[i * 4] = 0.9; g.setAttribute('aMat', new THREE.BufferAttribute(a, 4)); return g; }
 /** yol çalışması ve olay yeri donanımı: trafik konisi, kırmızı-beyaz bariyer, üçgen reflektör */
 export function coneGeom() {
   const OR = new THREE.Color('#f26a1b'), WH = new THREE.Color('#f2f0ea');

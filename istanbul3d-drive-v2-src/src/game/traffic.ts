@@ -14,7 +14,7 @@ import { obbHit, type Obstacle } from './car';
 import { sedanBody, wheelGeom, markAxle, lampGeom, paintMaterial, tag, MATS, CAR, LITE } from './carmodel';
 import { sedanInterior } from './interior';
 import { vanGeom, busGeom, truckGeom, motoGeom, ambulanceGeom, fireTruckGeom, garbageTruckGeom, fxPatch, type Rig } from './vehicles';
-import { bodyGeom, armGeom, legGeom, bendPatch, bendDepth, JOINT, PED, staticPerson, pedPatch, randomLook, packHex, BODY_N, BODY_LONG, BODY_FEMALE, BODY_SHX, BODY_ARM } from './people';
+import { Crowd, Actor, MASK, HOLD, type Role } from './crowd';
 
 const SPEED: Record<number, number> = { 1: 16, 2: 13.5, 3: 11.5, 4: 10, 5: 10, 6: 8, 7: 5, 9: 9.5 };
 const PAINT = ['#f4f4f2', '#f4f4f2', '#d0d2d4', '#2a2c30', '#1f3b70', '#8a1c1c', '#7d8a93', '#4a5a3a', '#c9b48a', '#9a9ea3'];
@@ -55,12 +55,16 @@ export interface Agent {
   /** önü dolaşılabilir bir engelle (ya da onun arkasındaki kuyrukla) kapalı: arkadakiler de şerit değiştirmeyi düşünür */
   blk: boolean;
 }
-/** yaya durumu: 0 yürüyor, 1 yerde, 2 kalkıyor, 3 kızgın, 4 bakıyor, 5 taksi çeviriyor, 6 durakta bekliyor, 7 araca biniyor, 9 duruyor (olay yeri) */
+/** yaya durumu: 0 yürüyor, 1 yerde, 2 kalkıyor, 3 kızgın, 4 bakıyor, 5 taksi çeviriyor, 6 durakta bekliyor, 7 araca biniyor, 8 oyalanıyor (sohbet, telefon, vitrin, fotoğraf), 9 duruyor (olay yeri) */
 interface Ped {
-  way: Way; dir: 1 | -1; s: number; side: number; v: number; ex: number; ez: number; tx: number; tz: number; hold: number; ox: number; oz: number; x: number; y: number; z: number; yaw: number; ph: number;
-  lk: number[]; lf: number; variant: number; alive: boolean; wait: number; sc: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number; chk: number;
+  way: Way; dir: 1 | -1; s: number; side: number; v: number; tx: number; tz: number; hold: number; x: number; y: number; z: number; yaw: number;
+  alive: boolean; wait: number; run: number; nw: number; ne: number; ns: number; cu: number; cx0: number; cz0: number; cd: number; chk: number;
   st: number; stT: number; fdx: number; fdz: number; fv: number; fa: number; lx: number; lz: number; alert: number; runV: number; fixed: boolean; arm: number; ref: Agent | null; stop: Stop | null; gk: number;
+  /** görünen kişi (model, hareket), hızı; grup: öncüsü, sırası, yandan ve arkadan uzaklığı */
+  a: Actor; kid: boolean; vx: number; vz: number; lead: Ped | null; idx: number; slot: number; back: number; lag: number; fx: number; fz: number;
+  obs: { x: number; z: number; r: number }[]; obT: number; glT: number; spk: number; sayT: number; job: string; walkJob: string; umb: number; umbT: number; ck: boolean; cn: number; cw: number; own: boolean; cT: number; gT: number; avT: number; avS: number;
 }
+const BAGC = [0xb98a5a, 0xe8e2d6, 0x2c3340, 0x9a2f2a, 0x3f5d4a, 0xc9b48a, 0x1d1f24], UMBC = [0x16181d, 0x1f2a44, 0x7a1f28, 0x3a3f46, 0x24453a, 0x8a7a62, 0x16181d, 0x4a3a5a];
 interface Parked { key: number; x: number; z: number; yaw: number; y: number; pitch: number; ci: number; vx: number; vz: number; w: number; act: boolean; alarm: number; idx: number; moved: boolean; ob: Obstacle }
 export interface PlayerLike { x: number; z: number; y: number; vx: number; vz: number; fwd: [number, number]; speed: number; yaw: number }
 type Pose = { x: number; y: number; z: number; dx: number; dz: number };
@@ -85,8 +89,6 @@ export class Traffic {
   private cars: Agent[] = []; private peds: Ped[] = [];
   private carMesh: THREE.InstancedMesh; private kindMesh: THREE.InstancedMesh[] = []; private kindR: number[] = []; private parkGeom!: THREE.BufferGeometry; private headMesh: THREE.InstancedMesh; private tailMesh: THREE.InstancedMesh; private beamMesh!: THREE.InstancedMesh; private beamMat!: THREE.MeshBasicMaterial;
   private blinkMesh: THREE.InstancedMesh; private beaconMesh: THREE.InstancedMesh; private flashMesh: THREE.InstancedMesh; private flashMat: THREE.MeshBasicMaterial;
-  private bodyLook: (readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute])[] = []; private limbLook: readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute] | null = null;
-  private pedBodies: THREE.InstancedMesh[] = []; private pedLimbs: THREE.InstancedMesh[] = []; private bend: THREE.InstancedBufferAttribute[] = []; // kol sol/sağ, bacak sol/sağ
   obstacles: Obstacle[] = [];
   /** trafiğin yanından dolaşacağı alanlar (olaylar ekler) */
   zones: Zone[] = [];
@@ -129,19 +131,17 @@ export class Traffic {
     // otomobiller oyuncununkiyle aynı modelin hafif hâli (parlak boya, örnek rengiyle boyanır)
     const wheels = (zs: number[], xw: number, y: number, sc = 1) => zs.flatMap((z, i) => [-xw, xw].map((x) => markAxle(wheelGeom(0, x > 0 ? 1 : -1).scale(sc, sc, sc).translate(x, y, z), i)));
     const tb = (w: number, h: number, l: number, x: number, y: number, z: number, c: string, m = MATS.plate) => tag(new THREE.BoxGeometry(w, h, l).translate(x, y, z), new THREE.Color(c), m);
-    const sedanW = (taxi = false, shirt = '#5a6470', driver = true) => [sedanBody('#ffffff', 0, taxi), ...(LITE.on ? [] : [sedanInterior(true, driver, shirt)]), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
+    const sedanW = (taxi = false, who: Parameters<typeof sedanInterior>[1] = [['d1', 1], ['d2', 2], ['d3', 3], ['p1', 4], ['p2', 5]]) => [sedanBody('#ffffff', 0, taxi), ...(LITE.on ? [] : [sedanInterior(true, who)]), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
     this.carMesh = new THREE.InstancedMesh(mergeGeometries(sedanW())!, paintMaterial(), nCar + 8);
     const cap = (f: number) => Math.max(4, Math.ceil(nCar * f) + 4);
-    const taxi = new THREE.InstancedMesh(mergeGeometries(sedanW(true, '#8a6a3a'))!, this.carMesh.material, cap(0.3)); this.parkGeom = mergeGeometries(sedanW(false, '', false))!;
+    const taxi = new THREE.InstancedMesh(mergeGeometries(sedanW(true, [['taxi', 0]]))!, this.carMesh.material, cap(0.3)); this.parkGeom = mergeGeometries(sedanW(false, []))!;
     // polis otosu: beyaz sedan, mavi kuşak, tepe lambası
     const BLUE = '#1d3f8f', BAR = '#22252a';
-    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(false, '#1c2a44'), tb(0.014, 0.17, 1.55, 0.912, 0.68, -0.1, BLUE), tb(0.014, 0.17, 1.55, -0.912, 0.68, -0.1, BLUE), tb(1.1, 0.07, 0.3, 0, 1.49, -0.35, BAR, MATS.gloss), tb(0.5, 0.11, 0.26, 0.29, 1.57, -0.35, '#16306e', MATS.gloss), tb(0.5, 0.11, 0.26, -0.29, 1.57, -0.35, '#6e1616', MATS.gloss)])!, this.carMesh.material, 4);
-    // çöp kamyonunun arka basamağında iki görevli
-    const crew = [-0.72, 0.72].flatMap((x) => staticPerson('#f47b20', '#3a3f46', 0).map((g) => g.translate(x, 0.54, -3.95)));
+    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(false, [['police', 0]]), tb(0.014, 0.17, 1.55, 0.912, 0.68, -0.1, BLUE), tb(0.014, 0.17, 1.55, -0.912, 0.68, -0.1, BLUE), tb(1.1, 0.07, 0.3, 0, 1.49, -0.35, BAR, MATS.gloss), tb(0.5, 0.11, 0.26, 0.29, 1.57, -0.35, '#16306e', MATS.gloss), tb(0.5, 0.11, 0.26, -0.29, 1.57, -0.35, '#6e1616', MATS.gloss)])!, this.carMesh.material, 4);
     const rig = (r: Rig, n: number) => { this.kindR[this.kindMesh.length] = r.ax.r; const m = new THREE.InstancedMesh(r.geom, paintMaterial(false, r.ax), n); this.kindMesh.push(m); }, add = (m: THREE.InstancedMesh) => { this.kindR[this.kindMesh.length] = CAR.wheelR; this.kindMesh.push(m); };
-    add(this.carMesh); rig(busGeom(), cap(0.14)); add(taxi); rig(vanGeom(), cap(0.22)); rig(truckGeom(), cap(0.18)); rig(motoGeom(), cap(0.22)); add(police); rig(ambulanceGeom(), 4); rig(fireTruckGeom(), 3); rig(garbageTruckGeom(crew), 3);
+    add(this.carMesh); rig(busGeom(), cap(0.14)); add(taxi); rig(vanGeom(), cap(0.22)); rig(truckGeom(), cap(0.18)); rig(motoGeom(), cap(0.22)); add(police); rig(ambulanceGeom(), 4); rig(fireTruckGeom(), 3); rig(garbageTruckGeom(), 3);
     // araç başına canlı değerler: fren ışığı, tekerlek açısı, direksiyon
-    for (const m of this.kindMesh) { const d = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3); d.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aDyn', d); m.receiveShadow = true; }
+    for (const m of this.kindMesh) { const d = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 4), 4); d.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aDyn', d); m.receiveShadow = true; }
     const NL = nCar + 16;
     this.headMesh = new THREE.InstancedMesh(lampGeom(true), new THREE.MeshBasicMaterial({ color: '#fff4d6' }), NL);
     this.tailMesh = new THREE.InstancedMesh(lampGeom(false), new THREE.MeshBasicMaterial({ color: '#ffffff' }), NL);
@@ -156,18 +156,9 @@ export class Traffic {
     this.flashMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 }));
     this.flashMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(22, 22).rotateX(-Math.PI / 2).translate(0, 0.16, 0), this.flashMat, 12); this.flashMesh.renderOrder = 4;
     for (const mm of [this.blinkMesh, this.beaconMesh, this.flashMesh]) { mm.count = 0; mm.frustumCulled = false; scene.add(mm); }
-    // yayalar: üç gövde tipi + sallanan kollar ve bacaklar
-    const pm = pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    const lookAttr = (g: THREE.BufferGeometry) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(nPed * 4), 4), o = new THREE.InstancedBufferAttribute(new Float32Array(nPed * 2), 2); a.setUsage(THREE.DynamicDrawUsage); o.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLook', a); g.setAttribute('iOpt', o); return [a, o] as const; };
-    this.pedBodies = Array.from({ length: BODY_N }, (_, v) => { const g = bodyGeom(v); this.bodyLook.push(lookAttr(g)); return new THREE.InstancedMesh(g, pm, nPed); });
-    // kollar ve bacaklar: dirsek ve diz köşe gölgelendiricide bükülür (kişi başına açı); dört uzuv aynı kişi renklerini paylaşır
-    const lmA = bendPatch(pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.elbow), lmL = bendPatch(pedPatch(new THREE.MeshLambertMaterial({ vertexColors: true })), JOINT.knee), dA = bendDepth(JOINT.elbow), dL = bendDepth(JOINT.knee);
-    this.pedLimbs = [armGeom(), armGeom(), legGeom(), legGeom()].map((g, i) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(nPed), 1); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBend', b); this.bend.push(b); if (i === 0) this.limbLook = lookAttr(g); else { g.setAttribute('iLook', this.limbLook![0]); g.setAttribute('iOpt', this.limbLook![1]); } const m = new THREE.InstancedMesh(g, i < 2 ? lmA : lmL, nPed); m.customDepthMaterial = i < 2 ? dA : dL; return m; });
-    for (const m of [...this.kindMesh, this.headMesh, this.tailMesh, ...this.pedBodies, ...this.pedLimbs]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.headMesh && m !== this.tailMesh; if (m.castShadow) m.receiveShadow = true; scene.add(m); }
+    for (const m of [...this.kindMesh, this.headMesh, this.tailMesh]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.headMesh && m !== this.tailMesh; if (m.castShadow) m.receiveShadow = true; scene.add(m); }
   }
-  private armS = new THREE.Vector3();
   private rnd<T>(a: T[]) { return a[Math.floor(Math.random() * a.length)]; }
-  private look(variant = -1) { const L = randomLook(Math.random, variant); return { lk: L.a, lf: L.f, variant: L.v }; }
   private sound(type: string, a: { x: number; z: number }, v = 1) { this.onSound?.(type, a.x, a.z, v); }
   // ---------- araçlar ----------
   private pose(w: Way, s: number, dir: 1 | -1, lat: number): Pose {
@@ -620,12 +611,15 @@ export class Traffic {
   }
   removeFixed(a: Agent) { a.alive = false; }
   /** olay yerinde duran kişi. gest: 0 yok, 1 tartışıyor (kollar), 2 telefonla çekiyor, 3 el sallıyor (işçi). Kaldırmak için removeStander */
-  addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number } = {}): object | null {
-    let p: Ped | null = null, bd = 50; for (const q of this.peds) { if (q.fixed) continue; if (!q.alive) { p = q; break; } if (q.st !== 0) continue; const d = Math.hypot(q.x - this.px, q.z - this.pz); if (d > bd) { bd = d; p = q; } }
+addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number; role?: Role } = {}): object | null {
+    const F = this.folk; if (!F || !F.ready) return null; let p: Ped | null = null, bd = 50; for (const q of this.peds) { if (q.fixed) continue; if (!q.alive) { p = q; break; } if (q.st !== 0 || q.lead) continue; const d = Math.hypot(q.x - this.px, q.z - this.pz); if (d > bd) { bd = d; p = q; } }
     if (!p) { if (this.peds.length >= this.nPed) return null; p = {} as Ped; this.peds.push(p); }
     const n = this.R.nearest(x, z, 60, walkable), w = n ? n.w : this.R.ways.find(walkable)!;
-    this.initPed(p, w, 1, n ? clamp(w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, 1, w.len - 1) : 1, w.width / 2 + 1.2); p.x = x; p.z = z; p.y = this.G.H(x, z); p.yaw = yaw; p.st = 9; p.fixed = true; p.arm = o.gest ?? 0; p.sc = 0.94 + Math.random() * 0.12;
-    if (o.variant !== undefined) Object.assign(p, this.look([0, 2, 3][o.variant] ?? 0)); if (o.shirt) { p.lk[0] = packHex(o.shirt); p.lf &= ~1; } if (o.pants) { p.lk[1] = packHex(o.pants); p.lf &= ~2; } p.lx = x + Math.sin(yaw); p.lz = z + Math.cos(yaw);
+    const role: Role | 'adult' = o.role && F.avs.some((q) => q.ready && q.role === o.role) ? o.role : 'adult';
+    if (!this.initPed(p, w, 1, n ? clamp(w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, 1, w.len - 1) : 1, w.width / 2 + 1.2, role)) { if (!p.a) this.peds.splice(this.peds.indexOf(p), 1); return null; }
+    if (p.walkJob) this.walkJob(p, ''); const a = p.a; a.hold = 0; p.x = x; p.z = z; p.y = this.G.H(x, z); p.yaw = yaw; p.st = 9; p.fixed = true; p.arm = o.gest ?? 0; p.vx = p.vz = 0; a.v = 0; a.wl = 0; p.lx = x + Math.sin(yaw); p.lz = z + Math.cos(yaw);
+    if (o.shirt || o.pants) F.tint(a, o.shirt, o.pants);
+    const R = Math.random() * 12; if (p.arm === 1) F.play(a, role === 'worker' ? 'talk0' : 'angry', 0, 0, 0, false, 1 + R); else if (p.arm === 2) { if (Math.random() < 0.5) F.play(a, 'phone', 0, 6, -6, false, 6 + R); else F.play(a, 'text', 0, 5, -5, false, 5 + R * 0.6); a.hold |= HOLD.phone; } else if (role === 'worker') F.play(a, 'work', 0, 0, 0, false, R * 0.8); else F.play(a, Math.random() < 0.5 ? 'listen0' : 'idle1', 0, 0, 0, false, R);
     return p;
   }
   removeStander(o: object | null) { const p = o as Ped | null; if (p && p.fixed) { p.fixed = false; p.alive = false; } }
@@ -635,7 +629,7 @@ export class Traffic {
     for (const p of this.peds) {
       if (!p.alive || p.fixed) continue; const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz); if (d > 26) continue;
       const along = dx * fx + dz * fz, lat = Math.abs(-dx * fz + dz * fx);
-      if (p.st === 0) { if (along > 0 && lat < 3) { p.run = 1; p.alert = Math.max(p.alert, 1.4); } else if (p.cu >= 1 && p.gk <= 0 && Math.random() < 0.6) { p.st = 4; p.stT = 1 + Math.random() * 1.2; p.lx = px; p.lz = pz; p.arm = 0; p.gk = 5; } }
+      if (p.st === 0) { if (along > 0 && lat < 3) { p.run = 1; p.alert = Math.max(p.alert, 1.4); } else if (p.cu >= 1 && p.gk <= 0 && Math.random() < 0.35) { p.st = 4; p.stT = 1 + Math.random() * 1.2; p.lx = px; p.lz = pz; p.arm = 0; p.gk = 5; } else { this.see(p, px, pz); p.glT = 1 + Math.random(); } }
     }
     for (const a of this.cars) {
       if (!a.alive || a.free || a.role === 2) continue; const dx = a.x - px, dz = a.z - pz, along = dx * fx + dz * fz; if (along < 2 || along > 32 || Math.abs(-dx * fz + dz * fx) > 2.6) continue;
@@ -649,7 +643,7 @@ export class Traffic {
   gawk(x: number, z: number, r: number, dur: number) {
     for (const p of this.peds) {
       if (!p.alive || p.st !== 0 || p.cu < 1 || p.gk > 0) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r || d < 3.5 || Math.random() > 0.75) continue;
-      p.st = 4; p.stT = dur * (0.6 + Math.random() * 0.6); p.lx = x; p.lz = z; p.arm = Math.random() < 0.25 ? 2 : 0; p.gk = 25 + Math.random() * 20;
+      p.st = 4; p.stT = dur * (0.6 + Math.random() * 0.6); p.lx = x; p.lz = z; p.arm = Math.random() < 0.25 ? 2 : 0; p.gk = 25 + Math.random() * 20; if (this.folk) { if (p.arm === 2) { this.folk.play(p.a, 'photo', 0.5, 0, 0, true); p.a.hold |= HOLD.phone; p.stT = 8; } else this.folk.play(p.a, Math.random() < 0.5 ? 'listen0' : 'idle1', 0.5, 0, 0, false, Math.random() * 10); }
     }
   }
   /** yol üstünde bir nokta (olaylar için): s yol boyunca, lat merkezden sağa */
@@ -722,7 +716,7 @@ export class Traffic {
       if (!a.alive) continue;
       this.e.set(-a.pitch, a.yaw, -a.roll - (a.down > 0 ? Math.min(1, a.down * 2) * 1.35 : 0), 'YXZ'); q.setFromEuler(this.e); P.set(a.x, a.y + (a.down > 0 ? Math.min(1, a.down * 2) * 0.22 : 0), a.z); m.compose(P, q, S);
       const me = this.kindMesh[a.kind]; if (cnt[a.kind] >= me.instanceMatrix.count || this.hides(a)) continue;
-      (me.geometry.attributes.aDyn as THREE.InstancedBufferAttribute).setXYZ(cnt[a.kind], a.brk > 0.3 ? 1 : 0, (a.odo / this.kindR[a.kind]) % 6.28319, a.str);
+      (me.geometry.attributes.aDyn as THREE.InstancedBufferAttribute).setXYZW(cnt[a.kind], a.brk > 0.3 ? 1 : 0, (a.odo / this.kindR[a.kind]) % 6.28319, a.str, a.role === 2 ? -1 : (a.id * 0.618034) % 1);
       me.setMatrixAt(cnt[a.kind], m); me.setColorAt(cnt[a.kind]++, a.col);
       const sedan = a.kind === 0 || a.kind === 2 || a.kind === 6;
       if (nl < this.beamMesh.instanceMatrix.count && !(a.role === 2 && a.hurt > 0.5)) { this.beamMesh.setMatrixAt(nl, m); if (sedan) { this.headMesh.setMatrixAt(nl, m); this.tailMesh.setMatrixAt(nl, m); this.tailMesh.setColorAt(nl, a.brk > 0.3 ? BRAKEC : TAILC); } else { this.headMesh.setMatrixAt(nl, ZERO); this.tailMesh.setMatrixAt(nl, ZERO); } nl++; }
@@ -751,29 +745,59 @@ export class Traffic {
   private pedSide(w: Way, dir: 1 | -1 = 1) { if (w.code === 7) return (Math.random() - 0.5) * w.width * 0.8; const m = w.width / 2 + 0.7 + Math.random() * 1.3; return w.oneway && w.code <= 5 ? m * dir : m * (Math.random() < 0.5 ? -1 : 1); }
   /** kalabalık yerler (İstiklal, çarşılar): oyuncu yakındaysa yayaların çoğu orada doğar */
   crowd: { near: (x: number, z: number) => boolean; in: (x: number, z: number) => boolean } | null = null;
-  private initPed(o: Ped, w: Way, dir: 1 | -1, s: number, side: number) {
-    const kid = Math.random() < 0.07;
-    Object.assign(o, { way: w, dir, s, side, v: 1.05 + Math.random() * 0.6, ex: 0, ez: 0, tx: 0, tz: 0, hold: 0, ox: 0, oz: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6, ...this.look(), alive: true, wait: 0, sc: kid ? 0.6 + Math.random() * 0.12 : 0.9 + Math.random() * 0.18, run: 0,
-      st: 0, stT: 0, fdx: 0, fdz: 1, fv: 0, fa: 0, lx: 0, lz: 0, alert: Math.random() < 0.28 ? 0.3 + Math.random() * 0.25 : 0.8 + Math.random() * 0.4, runV: kid ? 2.8 : 3.3 + Math.random() * 1.4, fixed: false, arm: 0, ref: null, stop: null, gk: 0 });
-    const ps = this.pose(w, s, dir, side); o.x = ps.x; o.z = ps.z; o.y = this.G.H(ps.x, ps.z); o.yaw = Math.atan2(ps.dx, ps.dz); // ilk karede yerinde olsun (yoksa uzakta sayılıp yeniden doğuyordu)
+  /** insanların modelleri ve hareketleri; gelene kadar yaya doğmaz */
+  folk: Crowd | null = null;
+  /** yağmur şiddeti 0-1 (şemsiye, hızlı yürüme) */
+  rain = 0;
+  /** (x, z) çevresindeki direk, ağaç, tezgâh gibi engeller out'a eklenir: yayalar etrafından dolaşır */
+  obstAt: ((x: number, z: number, out: { x: number; z: number; r: number }[]) => void) | null = null;
+  /** fotoğrafı çekilecek yerler: x, z, uzaklık */
+  sights: number[][] = [];
+  /** çizilecek kişiler */
+  actors: Actor[] = [];
+  private pitch(p: Ped) { return p.kid ? 1.7 : p.a.av.sex === 'f' ? 1.5 : 1; }
+  private initPed(o: Ped, w: Way, dir: 1 | -1, s: number, side: number, role?: Role | 'adult' | 'kid'): boolean {
+    const a = this.folk?.make(role || 'adult'); if (!a) return false; const kid = a.av.role === 'girl' || a.av.role === 'boy', g = a.gait.v * a.sc * a.av.leg;
+    Object.assign(o, { way: w, dir, s, side, v: g * (0.96 + Math.random() * 0.14), tx: 0, tz: 0, hold: 0, nw: -1, ne: 0, ns: 0, cu: 1, cx0: 0, cz0: 0, cd: 1, chk: Math.random(), x: 0, y: 0, z: 0, yaw: 0, alive: true, wait: 0, run: 0,
+      st: 0, stT: 0, fdx: 0, fdz: 1, fv: 0, fa: 0, lx: 0, lz: 0, alert: Math.random() < 0.28 ? 0.3 + Math.random() * 0.25 : 0.8 + Math.random() * 0.4, runV: kid ? 2.9 : a.av.old ? 2.4 : 3.2 + Math.random() * 1.2, fixed: false, arm: 0, ref: null, stop: null, gk: 0,
+      a, kid, vx: 0, vz: 0, lead: null, idx: 0, slot: 0, back: 0, lag: 0, fx: 0, fz: 1, obs: [], obT: Math.random() * 0.6, glT: Math.random() * 3, spk: -1, sayT: 2 + Math.random() * 4, job: '', walkJob: '', umb: Math.random(), umbT: Math.random() * 5, ck: false, cn: -1, cw: 0, own: false, cT: 0, gT: Math.random() * 0.3, avT: 0, avS: 1 });
+    const ps = this.pose(w, s, dir, side); o.x = ps.x; o.z = ps.z; o.y = this.G.H(ps.x, ps.z); o.yaw = Math.atan2(ps.dx, ps.dz); o.vx = ps.dx * o.v; o.vz = ps.dz * o.v; a.v = o.v; a.wl = 1; // ilk karede yerinde ve adım atarken olsun
+    if (!kid) { const r = Math.random(); if (r < 0.1) this.walkJob(o, 'phone'); else if (r < 0.17) this.walkJob(o, 'text'); else if (r < 0.33) { a.hold |= HOLD.bag; a.bagCol = BAGC[Math.floor(Math.random() * BAGC.length)]; } }
+    return true;
   }
-  private spawnPed(p: Ped | null, px: number, pz: number, initial: boolean): Ped | null {
+  /** yürürken yaptığı iş: telefonla konuşma, mesaja bakma */
+  private walkJob(p: Ped, job: string) {
+    p.walkJob = job; const F = this.folk!, a = p.a; a.hold &= ~HOLD.phone;
+    if (job === 'phone') { F.gesture(a, 'phone', MASK.right, 6, -6, 6 + Math.random() * 12); a.hold |= HOLD.phone; a.hold &= ~HOLD.bag; } else if (job === 'text') { F.gesture(a, 'text', MASK.both, 5, -5, 5 + Math.random() * 8); a.hold |= HOLD.phone; a.hold &= ~HOLD.bag; } else if (!(a.hold & HOLD.umbrella)) F.gesture(a, null);
+  }
+  private spawnPed(p: Ped | null, px: number, pz: number, dMin: number): Ped | null {
     // durakta bekleyen yolcu: yakındaki bir durağın yanına
     if (this.nearStops.length && Math.random() < 0.16) {
       const st = this.rnd(this.nearStops), d = Math.hypot(st.x - px, st.z - pz);
-      if (d < 190 && d > (initial ? 15 : 70)) { let n = 0; for (const q of this.peds) if (q.alive && q.stop === st) n++;
-        if (n < 3) { const w = this.R.ways[st.way], o = p || ({} as Ped), k = (n % 2 ? -1 : 1) * (2.1 + n * 0.5 + Math.random() * 0.5); this.initPed(o, w, 1, st.s1, st.side * (w.width / 2 + 1.1));
-          o.x = st.x - st.tz * k + st.tx * 0.5; o.z = st.z + st.tx * k + st.tz * 0.5; o.y = this.G.H(o.x, o.z); o.yaw = Math.atan2(st.tx, st.tz) + (Math.random() - 0.5) * 0.9; o.st = 6; o.stT = 50 + Math.random() * 80; o.stop = st; return o; } }
+      if (d < 190 && d > (dMin < 80 ? dMin + 3 : 70)) { let n = 0; for (const q of this.peds) if (q.alive && q.stop === st) n++;
+        if (n < 3) { const w = this.R.ways[st.way], o = p || ({} as Ped), k = (n % 2 ? -1 : 1) * (2.1 + n * 0.5 + Math.random() * 0.5); if (!this.initPed(o, w, 1, st.s1, st.side * (w.width / 2 + 1.1))) return null;
+          o.x = st.x - st.tz * k + st.tx * 0.5; o.z = st.z + st.tx * k + st.tz * 0.5; o.y = this.G.H(o.x, o.z); o.yaw = Math.atan2(st.tx, st.tz) + (Math.random() - 0.5) * 0.9; o.fx = Math.sin(o.yaw); o.fz = Math.cos(o.yaw); o.lx = o.x + o.fx * 5; o.lz = o.z + o.fz * 5; o.st = 6; o.stT = 50 + Math.random() * 80; o.stop = st; o.vx = o.vz = 0; o.a.v = 0; o.a.wl = 0;
+          const r = Math.random(); if (r < 0.28) { this.walkJob(o, ''); this.folk!.play(o.a, 'text', 0, 5, -5, false, 5 + Math.random() * 8); o.a.hold |= HOLD.phone; } return o; } }
     }
     const bias = !!this.crowd && this.crowd.near(px, pz) && Math.random() < 0.7;
     for (let tries = 0; tries < 20; tries++) {
       const n = this.R.nearest(px + (Math.random() - 0.5) * 360, pz + (Math.random() - 0.5) * 360, 50, walkable);
-      if (!n) continue; if (bias && tries < 13 && !this.crowd!.in(n.px, n.pz)) continue; const d = Math.hypot(n.px - px, n.pz - pz); if (d < (initial ? 12 : 80) || d > 180) continue;
+      if (!n) continue; if (bias && tries < 13 && !this.crowd!.in(n.px, n.pz)) continue; const d = Math.hypot(n.px - px, n.pz - pz); if (d < dMin || d > 180) continue;
       const w = n.w; const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1; const sAlong = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t;
-      const o = p || ({} as Ped); this.initPed(o, w, dir, dir === 1 ? sAlong : w.len - sAlong, this.pedSide(w, dir));
+      const o = p || ({} as Ped); if (!this.initPed(o, w, dir, dir === 1 ? sAlong : w.len - sAlong, this.pedSide(w, dir))) return null;
       return o;
     }
     return null;
+  }
+  /** birlikte yürüyenler: eş, arkadaş, çocuk. Öncüyü izlerler, kavşakta ayrılmazlar */
+  private mates(p: Ped, n: number) {
+    for (let k = 1; k <= n; k++) {
+      let o: Ped | null = null; for (const q of this.peds) if (!q.alive && !q.fixed) { o = q; break; } if (!o) { if (this.peds.length >= this.nPed) return; o = {} as Ped; o.alive = false; this.peds.push(o); }
+      if (!this.initPed(o, p.way, p.dir, p.s, p.side, Math.random() < 0.3 ? 'kid' : 'adult')) { o.alive = false; if (!o.a) this.peds.splice(this.peds.indexOf(o), 1); return; }
+      const out = Math.sign(p.side || 1); o.lead = p; o.idx = k; o.slot = k === 1 ? out * (o.kid ? 0.5 : 0.64) : out * 0.3; o.back = k === 1 ? 0.05 : 0.95; if (p.way.code === 7 && k === 1) o.slot = 0.64;
+      if (o.walkJob) this.walkJob(o, ''); const ps = this.pose(p.way, Math.max(0.2, p.s - o.back), p.dir, p.side + o.slot); o.x = ps.x; o.z = ps.z; o.yaw = p.yaw; o.v = p.v;
+    }
+    if (p.walkJob) this.walkJob(p, ''); if (n) { let v = p.v; for (const q of this.peds) if (q.alive && q.lead === p) v = Math.min(v, q.kid ? 1.05 : 9, q.a.gait.v * q.a.sc * q.a.av.leg * 1.12); p.v = Math.min(p.v, Math.max(0.75, v)); }
   }
   private pedD = new Map<number, number>();
   /** yaya kavşağa ne kadar yaklaşır: ışıklıda yaya geçidinin hizası, ışıksızda karşı yolun kenarı */
@@ -783,162 +807,208 @@ export class Traffic {
     if (d === undefined) { d = 0; for (const r of this.R.nodes[nodeId].ways) { const q = this.R.ways[r.w]; if (q.code !== 7 && q.code !== 8) d = Math.max(d, q.width / 2); } d = Math.max(2, d + 1.2); this.pedD.set(nodeId, d); }
     return d;
   }
-  /** yol sonu: gideceği kaldırımı seçer; karşıya geçmesi gerekiyorsa uygun ışığı bekler ve yolu dümdüz (yaya geçidinden) geçer */
-  private pedTurn(p: Ped) {
-    const w = p.way, nodeId = p.dir === 1 ? w.b : w.a, node = this.R.nodes[nodeId], sd = this.sig.stopDist(nodeId), pd = this.pedDist(nodeId);
-    const bx = p.x - p.ex, bz = p.z - p.ez;
+  /** yol sonu: gideceği kaldırımı seçer; karşıya geçmesi gerekiyorsa kaldırımda durup iki yana bakar, uygun ışığı bekler ve yolu dümdüz geçer */
+  private pedTurn(p: Ped, car: PlayerLike) {
+    const w = p.way, nodeId = p.dir === 1 ? w.b : w.a, node = this.R.nodes[nodeId], sd = this.sig.stopDist(nodeId), pd = this.pedDist(nodeId), bx = p.x, bz = p.z;
     if (p.nw < 0) {
       const opts = node.ways.filter((r) => { const q = this.R.ways[r.w]; return r.w !== w.i && q.code >= 2 && q.code <= 7 && !q.bridge && q.len > 7; }); // iki kavşak arasındaki kısa parça da yürünür
-      if (!opts.length || Math.random() < 0.15) { p.dir = p.dir === 1 ? -1 : 1; p.s = Math.min(Math.max(0.5, w.len - 3), pd); p.side = -p.side; return; }
+      if (!opts.length || Math.random() < 0.1) { p.dir = p.dir === 1 ? -1 : 1; p.s = Math.min(Math.max(0.5, w.len - 3), pd); p.side = -p.side; for (const q of this.peds) if (q.lead === p) q.slot = -q.slot; return; }
       const o = this.rnd(opts), nw = this.R.ways[o.w], dir: 1 | -1 = o.end === 0 ? 1 : -1, s2 = Math.max(0.5, Math.min(nw.len - 3, pd));
       let side = this.pedSide(nw, dir);
       if (nw.code !== 7 && !(nw.oneway && nw.code <= 5)) { const a = this.pose(nw, s2, dir, side), b = this.pose(nw, s2, dir, -side); if (Math.hypot(b.x - bx, b.z - bz) < Math.hypot(a.x - bx, a.z - bz)) side = -side; } // yakın köşedeki kaldırım
-      p.nw = o.w; p.ne = o.end; p.ns = side;
+      p.nw = o.w; p.ne = o.end; p.ns = side; p.ck = false;
     }
     const nw = this.R.ways[p.nw], dir: 1 | -1 = p.ne === 0 ? 1 : -1, s2 = Math.max(0.5, Math.min(nw.len - 3, pd)), np = this.pose(nw, s2, dir, p.ns);
-    const dist = Math.hypot(np.x - bx, np.z - bz);
+    const dist = Math.hypot(np.x - bx, np.z - bz); let own = false; if (dist > 0.1) { p.fx = (np.x - bx) / dist; p.fz = (np.z - bz) / dist; }
     if (sd > 0 && dist > 5) {
       // kendi yolunu mu kesiyor (araçlar kırmızıdayken geçer), yoksa karşı sokağı mı (kendi yolu yeşilken geçer)
-      const c = this.pose(w, p.s, p.dir, 0), lt = (np.x - c.x) * -c.dz + (np.z - c.z) * c.dx, own = w.code !== 7 && Math.abs(lt) > 1.5 && lt * p.side < 0;
+      const c = this.pose(w, p.s, p.dir, 0), lt = (np.x - c.x) * -c.dz + (np.z - c.z) * c.dx; own = w.code !== 7 && Math.abs(lt) > 1.5 && lt * p.side < 0;
       const L = this.sig.state(nodeId, w.i);
       if (own ? L !== 'r' : L !== 'g') { p.wait = 0.4; return; }
+    } else if (dist > 5) {
+      if (!p.ck) { p.ck = true; p.wait = 0.5 + Math.random() * 1.3; return; } // önce iki yana bakar
+      // oyuncu hızla geliyorsa bekler (dalgın olan beklemez)
+      const mx = bx + p.fx * dist * 0.5, mz = bz + p.fz * dist * 0.5, dx = mx - car.x, dz = mz - car.z, D = Math.hypot(dx, dz), sp = car.speed; if (p.alert > 0.6 && sp > 3 && D < 45 && (dx * car.vx + dz * car.vz) / (sp * Math.max(1, D)) > 0.8 && D / sp < 3.6) { p.wait = 0.5; return; }
     }
-    p.way = nw; p.dir = dir; p.s = s2; p.side = p.ns; p.nw = -1; p.ox = p.oz = 0;
+    p.way = nw; p.dir = dir; p.s = s2; if (Math.sign(p.ns) !== Math.sign(p.side)) for (const q of this.peds) if (q.lead === p) q.slot = -q.slot; p.side = p.ns; p.nw = -1; p.ck = false; p.cn = sd > 0 && dist > 5 ? nodeId : -1; p.cw = w.i; p.own = own; p.cT = 0.8;
     if (dist > 0.3 && dist < 45) { p.cx0 = bx; p.cz0 = bz; p.cd = dist; p.cu = 0; }
   }
+  /** iki yol birleşiyor, arada kaldırım kalmadı: öbür yolun dış kaldırımına geçer, oradan sürdürür */
+  private swap(p: Ped, w: Way, s1: number) {
+    if (!walkable(w) || s1 < 4 || s1 > w.len - 4) return; const c = this.pose(p.way, p.s, p.dir, 0), h = this.pose(w, s1, 1, 0), dir: 1 | -1 = h.dx * c.dx + h.dz * c.dz >= 0 ? 1 : -1, s = dir === 1 ? s1 : w.len - s1, m = w.width / 2 + 0.8 + Math.random() * 0.9, a = this.pose(w, s, dir, m), b = this.pose(w, s, dir, -m), out = Math.hypot(a.x - c.x, a.z - c.z) > Math.hypot(b.x - c.x, b.z - c.z) ? 1 : -1;
+    const s2 = Math.min(w.len - 3, s + 3), e = this.pose(w, s2, dir, m * out), D = Math.hypot(e.x - p.x, e.z - p.z); if (D > 25) return; if (out !== Math.sign(p.side)) for (const q of this.peds) if (q.lead === p) q.slot = -q.slot;
+    p.way = w; p.dir = dir; p.s = s2; p.side = m * out; p.nw = -1; p.cn = -1; p.cx0 = p.x; p.cz0 = p.z; p.cd = Math.max(1, D); p.cu = 0;
+  }
   /** durup bakan/yerdeki yaya yeniden yürümeye başlar: bulunduğu yerden kaldırımdaki yerine döner */
-  private toWalk(p: Ped) { const ps = this.pose(p.way, p.s, p.dir, p.side); p.ex = p.x - ps.x; p.ez = p.z - ps.z; p.tx = p.tz = 0; p.hold = 0; p.cu = 1; p.st = 0; p.arm = 0; p.ref = null; p.stop = null; if (Math.hypot(p.ex, p.ez) > 14) { p.ex = p.ez = 0; } }
+  private toWalk(p: Ped) { const F = this.folk!; if (p.st === 8 || p.st === 6 || p.st === 4 || p.st === 3 || p.st === 5) { F.idle(p.a, 0.5); if (p.st !== 5) p.a.hold &= ~HOLD.phone; } if (p.st === 5) F.gesture(p.a, null); if (p.walkJob) this.walkJob(p, p.walkJob); p.tx = p.tz = 0; p.hold = 0; p.st = 0; p.arm = 0; p.ref = null; p.stop = null; p.job = ''; p.a.tilt = 0; if (!p.lead) this.snapS(p); }
+  /** yoldaki yerini bulunduğu noktaya göre yeniler */
+  private snapS(p: Ped) { if (p.cu < 1) return; const n = this.R.nearest(p.x, p.z, 14, (w) => w === p.way); if (n) { const s1 = p.way.cum[n.k] + (p.way.cum[n.k + 1] - p.way.cum[n.k]) * n.t; p.s = p.dir === 1 ? s1 : p.way.len - s1; } }
   /** yayaya araba çarptı: düşer, biraz sürüklenir, birkaç saniye sonra kalkar */
   private fell(p: Ped, car: PlayerLike, side: number) {
-    const sp = Math.max(0.1, car.speed), [cfx, cfz] = car.fwd, sg = side >= 0 ? 1 : -1;
+    const sp = Math.max(0.1, car.speed), [cfx, cfz] = car.fwd, sg = side >= 0 ? 1 : -1, a = p.a, F = this.folk!;
     let fx = car.vx / sp + -cfz * sg * 0.55, fz = car.vz / sp + cfx * sg * 0.55; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
     if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref);
-    p.fdx = fx; p.fdz = fz; p.fv = Math.min(9, 1.5 + sp * 0.6); p.fa = 0; p.st = 1; p.stT = 2 + Math.min(3, sp * 0.13) + Math.random() * 1.2; p.run = 0; p.ref = null; p.stop = null; p.arm = 0;
-    this.onPedHit?.(p.x, p.z, sp, p.sc < 0.8 ? 1.7 : BODY_FEMALE[p.variant] ? 1.5 : 1);
+    if (p.lead) { p.lead = null; p.idx = 0; } p.fdx = fx; p.fdz = fz; p.fv = Math.min(9, 1.5 + sp * 0.6); p.fa = 0; p.st = 1; p.stT = 2 + Math.min(3, sp * 0.13) + Math.random() * 1.2; p.run = 0; p.ref = null; p.stop = null; p.arm = 0; p.vx = p.vz = 0; a.hold = 0; p.walkJob = ''; F.gesture(a, null); a.v = 0;
+    F.play(a, 'rise', 0.22, 0, 0, true, 0); a.act.rate = 0; a.act.t = a.act.c!.dur * (0.3 + Math.random() * 0.15); // yarı bükülü gövde: yerde kıvrılmış yatar
+    this.onPedHit?.(p.x, p.z, sp, this.pitch(p));
     if (this.crashCd <= 0) { this.crashCd = 2; this.gawk(p.x, p.z, 24, 5); }
   }
+  /** başını (x, z)'ye çevirir; arkada kalıyorsa önüne bakar */
+  private see(p: Ped, x: number, z: number, max = 1.25, down = 0) { let d = Math.atan2(x - p.x, z - p.z) - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a.lyT = Math.abs(d) > 2.3 ? 0 : clamp(d, -max, max); p.a.lpT = down; }
+  /** yerinde durur, (fx, fz) yönüne döner. Dönerken ayaklarını kımıldatır */
+  private stand(p: Ped, fx: number, fz: number, dt: number, rate = 3.4) {
+    const k = Math.exp(-dt * 7); p.vx *= k; p.vz *= k; p.x += p.vx * dt; p.z += p.vz * dt; let dy = Math.atan2(fx, fz) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const m = clamp(dy * 4, -rate, rate) * dt; p.yaw += Math.abs(dy) < 0.02 ? dy : m; p.a.v = Math.max(Math.hypot(p.vx, p.vz), Math.abs(dy) > 0.35 ? 0.34 : 0);
+  }
+  /** kaldırımda oyalanır: telefon, mesaj, vitrin, fotoğraf, ayaküstü sohbet */
+  private loiter(p: Ped, job: string, T: number, lx: number, lz: number) {
+    const F = this.folk!, a = p.a; p.st = 8; p.stT = T; p.job = job; p.lx = lx; p.lz = lz; p.gk = 20 + Math.random() * 40; if (!(a.hold & HOLD.umbrella)) F.gesture(a, null); a.hold &= ~HOLD.phone;
+    if (job === 'phone') { F.play(a, 'phone', 0.6, 0, 0); a.hold |= HOLD.phone; p.stT = Math.min(T, a.act.c!.dur - 1); } else if (job === 'text') { F.play(a, 'text', 0.6, 0, 0); a.hold |= HOLD.phone; } else if (job === 'photo') { F.play(a, 'photo', 0.6, 0, 0, true); a.hold |= HOLD.phone; p.stT = a.act.c!.dur - 0.3; } else if (job === 'look') F.play(a, 'look', 0.6); else if (job === 'chat') F.play(a, 'listen0', 0.6, 0, 0, false, Math.random() * 15); else F.idle(a);
+  }
+  /** grubun sohbeti: sırayla biri konuşur, öbürleri ona bakar */
+  private chatTick(p: Ped, dt: number, n: number) {
+    p.sayT -= dt; if (p.sayT > 0) return; const still = p.st === 8; p.spk = Math.random() < (still ? 0.95 : 0.6) ? Math.floor(Math.random() * (n + 1)) : -1; p.sayT = 3 + Math.random() * 6; const F = this.folk!;
+    for (const q of this.peds) { if (!q.alive || (q !== p && q.lead !== p)) continue; const me = q.idx === p.spk, a = q.a, umb = !!(a.hold & HOLD.umbrella);
+      if (still) { if (q.st === 8 && q.job === 'chat') { const c = me ? ['talk0', 'talk1', 'talk2'][Math.floor(Math.random() * 3)] : Math.random() < 0.18 ? 'laugh' : Math.random() < 0.5 ? 'listen0' : 'listen1'; const k = F.clip(a.av.sex, c); a.act.play(k, 0.7, 0, 0, false, Math.random() * k.dur * 0.7); } }
+      else if (!umb && !q.walkJob) { if (me) { const k = F.clip(a.av.sex, ['talk0', 'talk2'][Math.floor(Math.random() * 2)]); F.gesture(a, k.name.slice(2), a.hold & HOLD.bag ? MASK.left : MASK.arms, 0, 0, 1 + Math.random() * (k.dur - 10)); } else F.gesture(a, null); } }
+  }
+  private near2: Ped[] = [];
+  /** ilk kalabalık tamamlandı mı: modeller gelene kadar yakına da kişi konur, sonra yalnız uzakta doğar */
+  private filled = false;
+  /** kaldırımda ilerleyen kişi: yol boyunca kayan bir hedefin peşinden yürür; önündekinin, direğin yanından dolaşır */
+  private walk(p: Ped, dt: number, d: number, car: PlayerLike) {
+    const a = p.a, L = p.lead; let moving = p.wait <= 0, mates = 0;
+    if (L) { p.way = L.way; p.dir = L.dir; p.s = L.s; p.side = L.side; p.cu = L.cu; p.cx0 = L.cx0; p.cz0 = L.cz0; p.cd = L.cd; p.wait = L.wait; p.fx = L.fx; p.fz = L.fz; p.v = L.v; moving = L.wait <= 0; if (L.run > 0.3) p.run = Math.max(p.run, L.run); }
+    let v = p.v * (p.cu < 1 ? 1.12 : 1) * (p.walkJob === 'text' ? 0.8 : 1); const wet = this.rain > 0.2 && !(a.hold & HOLD.umbrella); if (wet) v = p.umb > 0.78 ? Math.min(2.5, p.runV * 0.75) : v * 1.22; if (p.run > 0.05) v += (p.runV - v) * Math.min(1, p.run * 1.3);
+    if (!L) {
+      let slow = 1; if (d < 90) for (const q of this.near2) if (q.lead === p) { mates++; if (q.lag > 1.7) slow = 0.7; }
+      const gate = moving ? clamp(1.4 - p.lag * 0.55, 0.1, 1) * slow : 0;
+      if (!moving) p.wait -= dt; else if (p.cu < 1) p.cu = Math.min(1, p.cu + v * gate * dt / p.cd); else p.s += v * gate * dt;
+      if (p.cu >= 1 && moving) { const sdEnd = this.pedDist(p.dir === 1 ? p.way.b : p.way.a); if (p.s > p.way.len - sdEnd) { p.s = Math.max(0, p.way.len - sdEnd); this.pedTurn(p, car); } }
+      if (p.cu < 1 && p.cn >= 0 && (p.cT -= dt) < 0) { p.cT = 0.4; const S = this.sig.state(p.cn, p.cw); if (p.own ? S !== 'r' : S !== 'g') p.run = Math.max(p.run, 0.42); } // ışık değişti: adımını sıklaştırır
+      // yandaki başka bir yolun (ör. tramvay yolu) asfaltına denk geldiyse kaldırımı biraz daha dışarı al (saniyede bir bakılır)
+      p.chk -= dt; if (p.chk <= 0 && p.cu >= 1) {
+        p.chk = 0.8 + Math.random() * 0.4; if (p.way.code !== 7) { const q0 = this.pose(p.way, p.s, p.dir, p.side), o = this.R.nearest(q0.x, q0.z, 12, (w) => w !== p.way && w.code !== 7 && w.code !== 8 && !w.bridge); if (o && o.d < this.R.halfAt(o.w, o.k, o.t) + 0.4) { if (Math.abs(p.side) < p.way.width / 2 + 2.4) p.side += Math.sign(p.side || 1) * 0.6; else this.swap(p, o.w, o.w.cum[o.k] + (o.w.cum[o.k + 1] - o.w.cum[o.k]) * o.t); } }
+        // boş taksi yaklaşıyorsa el kaldırır; yol kenarında bekleyen boş taksiye biner
+        if (!mates && d < 120 && p.gk <= 0 && p.way.code >= 2 && p.way.code <= 6 && Math.random() < 0.3) this.hail(p);
+        if (p.st === 0 && d < 140 && p.gk <= 0 && this.rain < 0.15 && p.s > 14 && p.s < p.way.len - 14) this.pause(p, mates);
+        if (p.st !== 0) return;
+      }
+      if (mates) this.chatTick(p, dt, mates);
+    }
+    const ps = this.pose(p.way, Math.max(0.05, p.s - p.back), p.dir, p.side + p.slot); let tx = ps.dx, tz = ps.dz, rx = ps.x, rz = ps.z;
+    if (p.cu < 1) { const e = this.pose(p.way, p.s, p.dir, p.side), lx = e.x - p.cx0, lz = e.z - p.cz0, l = Math.hypot(lx, lz) || 1, u = Math.max(0, p.cu - p.back / l), near = Math.min(1, (1 - p.cu) * l * 0.5); tx = lx / l; tz = lz / l; rx = p.cx0 + lx * u - tz * p.slot * near + (ps.x - e.x) * (1 - near); rz = p.cz0 + lz * u + tx * p.slot * near + (ps.z - e.z) * (1 - near); } // karşıya geçiş: düz çizgi
+    if (p.hold > 0) p.hold -= dt; else { const k = Math.exp(-dt * 0.9); p.tx *= k; p.tz *= k; } rx += p.tx; rz += p.tz;
+    let ex = rx - p.x, ez = rz - p.z; const lag = Math.hypot(ex, ez); p.lag = p.hold > 0 ? 0 : Math.max(0, ex * tx + ez * tz, lag - 2.2); if (lag > 9 && d > 35) { p.x = rx; p.z = rz; ex = ez = 0; }
+    if (d < 90) for (const q of this.near2) { if (q === p) continue; const qx = q.x - p.x, qz = q.z - p.z; if (qx > 0.55 || qx < -0.55 || qz > 0.55 || qz < -0.55 || q.st === 1) continue; const dd = Math.hypot(qx, qz) || 0.01; if (dd < 0.54) { const k = ((0.54 - dd) / dd) * Math.min(0.45, dt * (moving ? 7 : 3)); p.x -= qx * k; p.z -= qz * k; } } // kimse kimsenin içine girmez
+    let wx = 0, wz = 0;
+    if (moving || lag > 0.55 || p.hold > 0) {
+      const al = ex * tx + ez * tz, look = moving && p.hold <= 0 ? 0.9 : 0; let ax = ex + tx * look, az = ez + tz * look; const m = Math.hypot(ax, az) || 1, sp = p.hold > 0 ? (lag > 0.12 ? p.runV * Math.min(1, lag * 1.6) : 0) : moving ? clamp(v + al * 0.7, 0.15, Math.max(v * 1.6, 1.5)) : Math.min(v, lag * 1.4); ax /= m; az /= m; wx = ax * sp; wz = az * sp;
+      // direk, ağaç, tezgâh: önündeki kümenin yakın kenarından dolaşır (bir kez seçtiği yandan vazgeçmez)
+      p.avT -= dt; if (p.obs.length && sp > 0.05) {
+        const nx = -az, nz = ax; let g0 = 0, g1 = 0, hit = false, fm = 9; const C: number[][] = [];
+        for (const o of p.obs) { const qx = o.x - p.x, qz = o.z - p.z, f = qx * ax + qz * az, s = qx * nx + qz * nz, R = o.r + 0.36, dd = Math.hypot(qx, qz); if (dd < R - 0.1 && dd > 0.01) { const k = Math.min(0.06, (R - 0.1 - dd)) / dd; p.x -= qx * k; p.z -= qz * k; } if (f > -R * 0.6 && f < 3.4) C.push([s - R, s + R, f - R]); }
+        for (let it = 0; it < 3; it++) for (const c of C) if (hit ? c[1] > g0 - 0.05 && c[0] < g1 + 0.05 : c[0] < 0 && c[1] > 0) { g0 = Math.min(g0, c[0]); g1 = Math.max(g1, c[1]); fm = Math.min(fm, c[2]); hit = true; }
+        if (hit) { if (p.avT <= 0) { const b = p.way.code === 7 || p.cu < 1 ? 0 : 0.6; p.avS = g1 + (p.side > 0 ? b : 0) < -g0 + (p.side < 0 ? b : 0) ? 1 : -1; } p.avT = 0.9; const e = p.avS > 0 ? g1 + 0.06 : g0 - 0.06, f = Math.max(0.3, fm), l = Math.hypot(f, e); ax = (ax * f + nx * e) / l; az = (az * f + nz * e) / l; wx = ax * sp; wz = az * sp; }
+      }
+      if (d < 90 && p.run < 0.5) { // önündekiler
+        let push = 0, brake = 1; const nx = -az, nz = ax; // sağ
+        for (const q of this.near2) { if (q === p) continue; const qx = q.x - p.x, qz = q.z - p.z; if (qx > 2.8 || qx < -2.8 || qz > 2.8 || qz < -2.8) continue; const dd = Math.hypot(qx, qz); if (dd < 0.01) continue; const mate = q.lead === p || q === L || (!!L && q.lead === L); if (mate) continue;
+          const f = qx * ax + qz * az, s = qx * nx + qz * nz; if (f < 0.1 || f > 2.7 || Math.abs(s) > 0.72) continue; const rel = (p.vx - q.vx) * ax + (p.vz - q.vz) * az; if (rel < 0.1) continue; push += (s > 0.06 ? -1 : 1) * (1 - Math.abs(s) / 0.95) * (1.15 - f / 3); if (f < 1 && Math.abs(s) < 0.35) brake = Math.min(brake, 0.45 + 0.5 * f); }
+        if (push) { push = clamp(push, -1.5, 1.5) * Math.max(0.6, sp * 0.8); wx = wx * brake + nx * push; wz = wz * brake + nz * push; }
+      }
+    }
+    { const dx = wx - p.vx, dz = wz - p.vz, m = Math.hypot(dx, dz), lim = (p.run > 0.3 || p.hold > 0 ? 9 : 3) * dt; if (m > lim) { p.vx += (dx / m) * lim; p.vz += (dz / m) * lim; } else { p.vx = wx; p.vz = wz; } }
+    p.x += p.vx * dt; p.z += p.vz * dt; const sp = Math.hypot(p.vx, p.vz);
+    if (sp > 0.22) { let dy = Math.atan2(p.vx, p.vz) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const r = (p.run > 0.3 ? 9 : 4.5) * dt; p.yaw += clamp(dy * Math.min(1, dt * 8), -r, r); a.v = sp; } else { const vx = p.vx, vz = p.vz; this.stand(p, p.fx, p.fz, dt); p.x -= p.vx * dt; p.z -= p.vz * dt; void vx; void vz; }
+    // bakışlar
+    p.glT -= dt; const G = L || p, spk = G.spk;
+    if (!moving && sp < 0.5) { if (p.glT <= 0) { p.glT = 0.6 + Math.random() * 0.9; const s = a.lyT > 0 ? -1 : 1; a.lyT = s * (0.7 + Math.random() * 0.45); a.lpT = 0; } } // kaldırımda: bir sola bir sağa
+    else if (p.cu < 1 && p.run < 0.3 && p.cd > 5) { a.lyT = p.cu < 0.4 ? 0.75 : p.cu < 0.8 ? -0.7 : 0; a.lpT = 0; p.glT = 0.4; } // geçerken gelen araçlara bakar
+    else if (p.walkJob === 'text') { a.lyT = 0; a.lpT = 0.12; }
+    else if (p.glT <= 0) {
+      p.glT = 1.4 + Math.random() * 3.5; const r = Math.random();
+      if (spk >= 0 && r < 0.72) { const o = spk === p.idx ? (L || this.near2.find((q) => q.lead === p) || null) : spk === 0 ? G : this.near2.find((q) => q.lead === G && q.idx === spk) || null; if (o && o !== p) this.see(p, o.x, o.z, 1.0, o.kid && !p.kid ? 0.3 : p.kid && !o.kid ? -0.3 : 0); }
+      else if (d < 13 && car.speed > 4 && r < 0.6) this.see(p, car.x, car.z, 1.2);
+      else if (r < 0.45) { a.lyT = 0; a.lpT = 0.04; } else { a.lyT = (Math.random() - 0.5) * 1.5; a.lpT = (Math.random() - 0.55) * 0.3; }
+    }
+  }
+  /** ara sıra durur: vitrine bakar, telefona dalar, fotoğraf çeker, arkadaşıyla sohbete koyulur */
+  private pause(p: Ped, mates: number) {
+    if (Math.random() > (mates ? 0.012 : 0.016)) return; const ps = this.pose(p.way, p.s, p.dir, p.side), out = Math.sign(p.side || 1), ox = -ps.dz * out, oz = ps.dx * out; // yoldan dışarı (yapıların olduğu yan)
+    if (mates) { const m = this.near2.filter((q) => q.lead === p); if (m.some((q) => q.st !== 0)) return; let cx = p.x, cz = p.z; for (const q of m) { cx += q.x; cz += q.z; } cx /= m.length + 1; cz /= m.length + 1; const T = 14 + Math.random() * 30; for (const q of [p, ...m]) this.loiter(q, 'chat', T, cx, cz); p.sayT = 0.4; return; }
+    const S = this.sights.find((s) => Math.hypot(s[0] - p.x, s[1] - p.z) < s[2]); if (S && Math.random() < 0.6) { this.loiter(p, 'photo', 9, S[0], S[1]); return; }
+    const r = Math.random(); if (r < 0.35) this.loiter(p, 'text', 6 + Math.random() * 12, p.x + ps.dx * 3 + ox, p.z + ps.dz * 3 + oz); else if (r < 0.55) this.loiter(p, 'phone', 12 + Math.random() * 18, p.x + ox * 2 + ps.dx * (Math.random() - 0.5) * 4, p.z + oz * 2 + ps.dz * (Math.random() - 0.5) * 4); else if (p.way.code !== 7 || Math.random() < 0.5) this.loiter(p, Math.random() < 0.5 ? 'look' : 'idle', 5 + Math.random() * 9, p.x + ox * 4, p.z + oz * 4);
+  }
   private updatePeds(dt: number, car: PlayerLike) {
-    const px = car.x, pz = car.z, sp = car.speed, [cfx, cfz] = car.fwd, crx = -cfz, crz = cfx;
-    const want = Math.max(2, Math.round(this.nPed * this.dens.ped)); let alive = 0; for (const p of this.peds) if (p.alive) alive++;
-    while (this.peds.length < this.nPed && alive < want) {
-      const p = this.spawnPed(null, px, pz, true); if (!p) break; this.peds.push(p); alive++;
-      if (p.st === 0 && Math.random() < 0.3 && this.peds.length < this.nPed) { this.peds.push({ ...p, side: p.side + (p.side < 0 ? -0.62 : 0.62), ph: p.ph + 1.7, ...this.look(), sc: 0.9 + Math.random() * 0.18 }); alive++; } // yan yana yürüyen ikili
-    }
+    const px = car.x, pz = car.z, sp = car.speed, [cfx, cfz] = car.fwd, crx = -cfz, crz = cfx, F = this.folk;
+    this.actors.length = 0; if (!F || !F.ready) { this.updateCats(px, pz, sp); return; }
+    const want = Math.max(2, Math.round(this.nPed * this.dens.ped)), full = F.loaded >= Math.min(6, F.avs.length); let alive = 0; for (const p of this.peds) if (p.alive) alive++;
+    // modeller geldikçe çoğalır: ilk saniyelerde herkes aynı iki kişi olmasın
+    const lim = full ? want : Math.min(want, F.loaded * 5), group = (p: Ped) => { if (p.st === 0 && !p.lead) { const r = Math.random(), n = r < 0.3 ? 1 : r < 0.38 ? 2 : 0; if (n && alive + n <= lim + 1) { const b = this.peds.filter((q) => q.alive).length; this.mates(p, n); alive += this.peds.filter((q) => q.alive).length - b; } } };
+    for (let g = 0; this.peds.length < this.nPed && alive < lim && g < 40; g++) { const p = this.spawnPed(null, px, pz, this.t < 12 ? 12 : this.filled ? 80 : 32); if (!p) break; this.peds.push(p); alive++; group(p); }
+    for (const p of this.peds) if (p.alive && !p.fixed && Math.hypot(p.x - px, p.z - pz) > 215) { p.alive = false; alive--; if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref); }
+    for (const p of this.peds) if (!p.alive && !p.fixed && alive < lim) { const r = this.spawnPed(p, px, pz, this.filled ? 80 : 32); if (r) { alive++; group(r); } }
+    if (!this.filled && alive >= want - 2) this.filled = true;
+    this.near2 = this.peds.filter((p) => p.alive && Math.abs(p.x - px) < 95 && Math.abs(p.z - pz) < 95);
     for (const p of this.peds) {
-      if (p.fixed) continue; const far = Math.hypot(p.x - px, p.z - pz) > 215; if (p.alive && !far) continue;
-      if (p.alive) { p.alive = false; alive--; if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref); }
-      if (alive < want) { const r = this.spawnPed(p, px, pz, false); if (r) alive++; }
-    }
-    let n = 0; const nb = new Array(BODY_N).fill(0); const m = this.tmpM, q = this.q, P = this.P, S = this.V, e = this.e, L = this.tmpL, M2 = this.tmpM2;
-    for (const p of this.peds) {
-      if (!p.alive) continue; S.setScalar(p.sc);
-      const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz); p.run = Math.max(0, p.run - dt * 1.5); if (p.gk > 0) p.gk -= dt;
+      if (!p.alive) continue; const a = p.a;
+      const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz); p.run = Math.max(0, p.run - dt * (p.cu < 1 ? 0.5 : 1.2)); if (p.gk > 0) p.gk -= dt;
+      if (p.lead && (!p.lead.alive || p.lead.lead)) { p.lead = null; p.idx = 0; p.slot = 0; p.back = 0; } // öncüsü gittiyse kendi yoluna gider
       // arabanın gövdesine değiyor mu? (arabanın kendi eksenlerinde: ileri, sağ)
       let clz = 0, clx = 0, touch = false;
       if (d < 4.6 && p.st !== 1 && p.st !== 2) { clz = dx * cfx + dz * cfz; clx = dx * crx + dz * crz; touch = Math.abs(clz) < 2.5 && Math.abs(clx) < 1.18; }
       if (touch && sp > 1.5) { this.fell(p, car, clx); touch = false; }
-      let walking = false, tilt = 0;
-      if (p.st === 0) {
+      if ((p.st === 0 || p.st === 8) && d < 30 && sp > 1.5) {
         // araba üstüne geliyorsa yolundan çekil: koşma hızıyla sınırlı, dalgın yayalar geç fark eder (yetişemezse çarpılır)
-        if (d < 30 && sp > 1.5) {
-          const ux = car.vx / sp, uz = car.vz / sp, along = dx * ux + dz * uz, lat = -dx * uz + dz * ux;
-          if (along > -1.5 && along < (3 + sp * 1.25) * p.alert && Math.abs(lat) < 2.4) { const sg = lat >= 0 ? 1 : -1, need = 3.1 - Math.abs(lat); p.tx = p.ex - uz * sg * need; p.tz = p.ez + ux * sg * need; const l = Math.hypot(p.tx, p.tz); if (l > 5) { p.tx *= 5 / l; p.tz *= 5 / l; } p.hold = 1.6; p.run = 1; }
-          // hızla dibinden geçen arabadan irkilir, arkasından bağırır
-          else if (Math.abs(lat) < 2.9 && Math.abs(along) < 3 && sp > 15 && p.gk <= 0 && p.cu >= 1) { p.gk = 9; p.st = 4; p.stT = 1.2 + Math.random(); p.lx = px + car.vx * 0.6; p.lz = pz + car.vz * 0.6; p.arm = Math.random() < 0.6 ? 3 : 0; p.x += (dx / d) * 0.35; p.z += (dz / d) * 0.35; if (this.shoutCd <= 0) { this.shoutCd = 1.8; this.onSound?.('shout', p.x, p.z, p.sc < 0.8 ? 1.7 : p.variant ? 1.5 : 1); } }
-        }
+        const ux = car.vx / sp, uz = car.vz / sp, along = dx * ux + dz * uz, lat = -dx * uz + dz * ux;
+        if (along > -1.5 && along < (3 + sp * 1.25) * p.alert * (p.walkJob === 'text' ? 0.7 : 1) && Math.abs(lat) < 2.4) { if (p.st === 8) this.toWalk(p); const sg = lat >= 0 ? 1 : -1, need = 3.1 - Math.abs(lat), r = this.pose(p.way, p.s, p.dir, p.side); let rx = r.x, rz = r.z; if (p.cu < 1) { rx = p.cx0 + (r.x - p.cx0) * p.cu; rz = p.cz0 + (r.z - p.cz0) * p.cu; } if (p.hold < 1.2) { p.tx = p.x - rx - uz * sg * need; p.tz = p.z - rz + ux * sg * need; } p.hold = 1.6; p.run = 1; this.see(p, px, pz, 1.3); p.glT = 1; }
+        // hızla dibinden geçen arabadan irkilir, arkasından bağırır
+        else if (Math.abs(lat) < 2.9 && Math.abs(along) < 3 && sp > 15 && p.gk <= 0 && p.cu >= 1) { p.gk = 9; p.st = 4; p.stT = 1.6 + Math.random(); p.lx = px + car.vx * 0.6; p.lz = pz + car.vz * 0.6; p.arm = Math.random() < 0.6 ? 3 : 0; p.vx += (dx / d) * 2.2; p.vz += (dz / d) * 2.2; if (p.arm) F.play(a, 'angry', 0.25, 0, 0, false, 1 + Math.random() * 12); if (this.shoutCd <= 0) { this.shoutCd = 1.8; this.onSound?.('shout', p.x, p.z, this.pitch(p)); } }
       }
+      // yağmur: kimi şemsiye açar, kimi adımını sıklaştırır
+      if (this.rain > 0.12 && p.umb < 0.62 && !p.kid && !(a.hold & HOLD.umbrella) && p.st !== 1 && p.st !== 2) { p.umbT -= dt; if (p.umbT <= 0) { p.umbT = Math.random() * 6; if (p.walkJob) this.walkJob(p, ''); a.hold |= HOLD.umbrella; a.holdCol = UMBC[Math.floor(p.umb * 97) % UMBC.length]; F.gesture(a, 'umb', MASK.left, 0, 0); if (p.st === 8) this.toWalk(p); } }
+      else if (this.rain < 0.05 && a.hold & HOLD.umbrella) { p.umbT -= dt; if (p.umbT <= 0) { p.umbT = Math.random() * 5; a.hold &= ~HOLD.umbrella; F.gesture(a, null); } }
+      if (d < 60 && (p.obT -= dt) < 0) { p.obT = 0.5 + Math.random() * 0.3; if (this.obstAt) { this.obsTmp.length = 0; this.obstAt(p.x, p.z, this.obsTmp); p.obs = this.obsTmp.filter((o) => Math.abs(o.x - p.x) < 4.5 && Math.abs(o.z - p.z) < 4.5).map((o) => ({ x: o.x, z: o.z, r: Math.min(o.r, 0.9) })); } const q = this.wallPush?.(p.x, p.z, 0.32); if (q && p.st === 0) { const m = Math.min(0.5, Math.hypot(q[0], q[1])), T = p.lead || p; p.x += q[0] * 0.6; p.z += q[1] * 0.6; if (T.way.code !== 7 && T.cu >= 1 && Math.abs(T.side) > 1) T.side -= Math.sign(T.side) * Math.min(m, Math.abs(T.side) - 0.9); } } else if (d >= 60 && p.obs.length) p.obs = [];
       if (p.st === 0) {
-        if (p.hold > 0) p.hold -= dt; else { const k = Math.exp(-dt * 0.9); p.tx *= k; p.tz *= k; }
-        { const ax = p.tx - p.ex, az = p.tz - p.ez, al = Math.hypot(ax, az), mx = (p.run > 0.3 ? p.runV : 1.6) * dt; if (al > mx) { p.ex += (ax / al) * mx; p.ez += (az / al) * mx; } else { p.ex = p.tx; p.ez = p.tz; } }
-        const moving = p.wait <= 0;
-        if (!moving) p.wait -= dt; else if (p.cu < 1) p.cu = Math.min(1, p.cu + p.v * dt / p.cd); else p.s += p.v * dt;
-        if (p.cu >= 1 && moving) { const sdEnd = this.pedDist(p.dir === 1 ? p.way.b : p.way.a); if (p.s > p.way.len - sdEnd) { p.s = Math.max(0, p.way.len - sdEnd); this.pedTurn(p); } }
-        // yandaki başka bir yolun (ör. tramvay yolu) asfaltına denk geldiyse kaldırımı biraz daha dışarı al (saniyede bir bakılır)
-        p.chk -= dt; if (p.chk <= 0 && p.cu >= 1 && p.way.code !== 7) {
-          p.chk = 0.8 + Math.random() * 0.4; const q0 = this.pose(p.way, p.s, p.dir, p.side), o = this.R.nearest(q0.x, q0.z, 12, (w) => w !== p.way && w.code !== 7 && w.code !== 8 && !w.bridge); if (o && o.d < this.R.halfAt(o.w, o.k, o.t) + 0.4 && Math.abs(p.side) < p.way.width / 2 + 9) p.side += Math.sign(p.side || 1) * 1.2;
-          // boş taksi yaklaşıyorsa el kaldırır; yol kenarında bekleyen boş taksiye biner
-          if (d < 120 && p.gk <= 0 && p.way.code >= 2 && p.way.code <= 6 && Math.random() < 0.3) this.hail(p);
-        }
-        const pose = this.pose(p.way, p.s, p.dir, p.side);
-        let nx = pose.x + p.ex, nz = pose.z + p.ez;
-        if (p.cu < 1) { nx = p.cx0 + (pose.x - p.cx0) * p.cu + p.ex; nz = p.cz0 + (pose.z - p.cz0) * p.cu + p.ez; } // karşıya geçiş: düz çizgi
-        if (touch) { // yavaş giden arabanın gövdesinden kenara çekilir
-          const ox = 1.2 - Math.abs(clx), oz = 2.52 - Math.abs(clz); let sx = 0, sz = 0; if (ox < oz) { const s = (clx >= 0 ? 1 : -1) * ox; sx = crx * s; sz = crz * s; } else { const s = (clz >= 0 ? 1 : -1) * oz; sx = cfx * s; sz = cfz * s; }
-          p.ex += sx; p.ez += sz; p.tx = p.ex; p.tz = p.ez; p.hold = 1; nx += sx; nz += sz;
-        }
-        const mvx = nx - p.x, mvz = nz - p.z, mv = Math.hypot(mvx, mvz), stepV = mv / Math.max(dt, 1e-3);
-        const yawT = mv > 0.004 && mv < 2 ? Math.atan2(mvx, mvz) : Math.atan2(pose.dx, pose.dz);
-        let dy = yawT - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.yaw += dy * Math.min(1, dt * 9);
-        walking = stepV > 0.25 && mv < 2; if (walking) p.ph += Math.min(stepV, 5) * dt * 3.6;
-        p.x = nx; p.z = nz; p.y = this.G.H(nx, nz) + (p.way.code !== 7 && p.cu >= 1 ? 0.12 : 0.03);
+        const L = p.lead; if (L && L.st !== 0) { this.stand(p, L.x - p.x, L.z - p.z, dt); this.see(p, L.lx || L.x, L.lz || L.z); if (L.st === 7) { p.lead = null; p.idx = 0; } } else this.walk(p, dt, d, car);
+        if (touch && p.st === 0) { const ox = 1.2 - Math.abs(clx), oz = 2.52 - Math.abs(clz); let sx = 0, sz = 0; if (ox < oz) { const s = (clx >= 0 ? 1 : -1) * ox; sx = crx * s; sz = crz * s; } else { const s = (clz >= 0 ? 1 : -1) * oz; sx = cfx * s; sz = cfz * s; } p.x += sx; p.z += sz; p.tx += sx; p.tz += sz; p.hold = Math.max(p.hold, 0.5); } // yavaş giden arabanın gövdesinden kenara çekilir
+        p.y = this.G.H(p.x, p.z); a.lean = p.run > 0.3 ? 0.04 : 0;
       } else {
         if (touch) { const ox = 1.2 - Math.abs(clx), oz = 2.52 - Math.abs(clz); if (ox < oz) { const s = (clx >= 0 ? 1 : -1) * ox; p.x += crx * s; p.z += crz * s; } else { const s = (clz >= 0 ? 1 : -1) * oz; p.x += cfx * s; p.z += cfz * s; } }
-        let face = true; p.stT -= dt;
+        p.stT -= dt; a.lean = 0; let up = 0;
         if (p.st === 1) { // yerde: düşer, kayar, yatar
-          p.fa = Math.min(1, p.fa + dt / 0.28); p.x += p.fdx * p.fv * dt; p.z += p.fdz * p.fv * dt; p.fv = Math.max(0, p.fv - 8 * dt); tilt = 1.5 * (1 - (1 - p.fa) * (1 - p.fa)); face = false;
-          if (p.stT <= 0) { p.st = 2; p.stT = 1; }
-        } else if (p.st === 2) { // kalkıyor
-          tilt = 1.5 * Math.max(0, p.stT) * Math.max(0, p.stT); face = false;
-          if (p.stT <= 0) { p.st = 3; p.stT = 2 + Math.random() * 1.5; p.arm = 3; p.lx = px; p.lz = pz; if (this.shoutCd <= 0 && d < 40) { this.shoutCd = 1.5; this.onSound?.('shout', p.x, p.z, p.sc < 0.8 ? 1.7 : p.variant ? 1.5 : 1); } }
-        } else if (p.st === 3) { if (d < 25) { p.lx = px; p.lz = pz; } if (p.stT <= 0) { this.toWalk(p); p.run = 1; } }
-        else if (p.st === 4) { if (p.stT <= 0) this.toWalk(p); }
+          p.fa = Math.min(1, p.fa + dt / 0.34); p.x += p.fdx * p.fv * dt; p.z += p.fdz * p.fv * dt; p.fv = Math.max(0, p.fv - 8 * dt); a.tilt = 1.46 * p.fa * p.fa * (3 - 2 * p.fa); a.tx = p.fdz; a.tz = -p.fdx; a.v = 0; a.lyT = 0; up = 0.13 * p.fa;
+          if (p.stT <= 0) { p.st = 2; p.stT = 3.1; a.act.play(F.clip(a.av.sex, 'rise'), 0.8, 0, 0, true, 0); a.act.rate = 0; }
+        } else if (p.st === 2) { // önce çömelir, sonra doğrulur
+          const k = clamp((3.1 - p.stT) / 1.0, 0, 1), e = 1 - k * k * (3 - 2 * k); a.tilt = 1.46 * e; up = 0.13 * e; if (k >= 1 && a.act.rate === 0) a.act.rate = a.act.c!.dur / 2.0;
+          if (p.stT <= 0) { a.tilt = 0; p.st = 3; p.stT = 2.6 + Math.random() * 2; p.arm = 3; p.lx = px; p.lz = pz; F.play(a, 'angry', 0.4, 0, 0, false, Math.random() * 14); if (this.shoutCd <= 0 && d < 40) { this.shoutCd = 1.5; this.onSound?.('shout', p.x, p.z, this.pitch(p)); } }
+        } else if (p.st === 3) { if (d < 25) { p.lx = px; p.lz = pz; } this.stand(p, p.lx - p.x, p.lz - p.z, dt, 5); this.see(p, p.lx, p.lz); if (p.stT <= 0) { this.toWalk(p); p.run = 0.7; } }
+        else if (p.st === 4) { this.stand(p, p.lx - p.x, p.lz - p.z, dt, 5); this.see(p, p.lx, p.lz); if (p.stT <= 0) this.toWalk(p); }
         else if (p.st === 5) { // taksi çeviriyor
-          const a = p.ref; if (!a || !a.alive || a.free || !a.plan || a.plan.ped !== p || p.stT <= 0) { if (a && a.plan && a.plan.ped === p) this.dropPlan(a); else this.toWalk(p); } else { p.lx = a.x; p.lz = a.z; }
-        } else if (p.st === 6) { if (p.stT <= 0) this.toWalk(p); }
-        else if (p.st === 7) { // araca biniyor: kapıya yürür
-          const a = p.ref, ax = p.lx - p.x, az = p.lz - p.z, al = Math.hypot(ax, az);
-          if (!a || !a.alive || a.free || !a.plan || a.plan.st !== 1 || p.stT <= 0) this.toWalk(p);
-          else if (al < 0.45) { p.alive = false; this.boarded(a); continue; }
-          else { const st = Math.min(al, 1.7 * dt); p.x += (ax / al) * st; p.z += (az / al) * st; walking = true; p.ph += 1.7 * dt * 3.6; }
-        }
-        if (face && (p.st !== 9 || p.arm === 2)) { let dy = Math.atan2(p.lx - p.x, p.lz - p.z) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.yaw += dy * Math.min(1, dt * 7); }
-        p.y = this.G.H(p.x, p.z) + 0.05;
+          const c = p.ref; if (!c || !c.alive || c.free || !c.plan || c.plan.ped !== p || p.stT <= 0) { if (c && c.plan && c.plan.ped === p) this.dropPlan(c); if (p.st === 5) this.toWalk(p); } else { p.lx = c.x; p.lz = c.z; this.stand(p, p.lx - p.x, p.lz - p.z, dt); this.see(p, p.lx, p.lz); }
+        } else if (p.st === 6) { // durakta: otobüsün geleceği yöne bakar, bekler
+          this.stand(p, p.fx, p.fz, dt); p.glT -= dt; if (p.glT <= 0) { p.glT = 2 + Math.random() * 5; const r = Math.random(); if (a.hold & HOLD.phone) { a.lyT = 0; a.lpT = 0; } else if (r < 0.4) { a.lyT = 0.8 + Math.random() * 0.4; a.lpT = 0; } else a.lyT = r < 0.7 ? 0 : (Math.random() - 0.5) * 1.6; } if (p.stT <= 0) this.toWalk(p);
+        } else if (p.st === 7) { // araca biniyor: kapıya yürür
+          const c = p.ref, ax = p.lx - p.x, az = p.lz - p.z, al = Math.hypot(ax, az);
+          if (!c || !c.alive || c.free || !c.plan || c.plan.st !== 1 || p.stT <= 0) this.toWalk(p);
+          else if (al < 0.45) { p.alive = false; this.boarded(c); continue; }
+          else { if (a.hold & HOLD.phone) { a.hold &= ~HOLD.phone; F.idle(a); } const v = Math.min(1.5, al * 2.5); p.vx += ((ax / al) * v - p.vx) * Math.min(1, dt * 6); p.vz += ((az / al) * v - p.vz) * Math.min(1, dt * 6); p.x += p.vx * dt; p.z += p.vz * dt; let dy = Math.atan2(ax, az) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.yaw += dy * Math.min(1, dt * 6); a.v = Math.hypot(p.vx, p.vz); a.lyT = 0; }
+        } else if (p.st === 8) {
+          const fx = p.lx - p.x, fz = p.lz - p.z, D = Math.hypot(fx, fz);
+          if (p.job === 'chat') { const want = p.lead || this.near2.some((q) => q.lead === p) ? 0.62 : 0.5; if (D < want - 0.12 && D > 0.01) { p.vx -= (fx / D) * dt * 2; p.vz -= (fz / D) * dt * 2; } if (!p.lead) this.chatTick(p, dt, this.near2.filter((q) => q.lead === p).length); this.stand(p, fx, fz, dt); p.glT -= dt; if (p.glT <= 0) { p.glT = 1.5 + Math.random() * 3; const g = p.lead || p, o = g.spk === p.idx ? this.near2.find((q) => q !== p && (q === g || q.lead === g)) : g.spk === 0 ? g : this.near2.find((q) => q.lead === g && q.idx === g.spk); if (o && o !== p && Math.random() < 0.85) this.see(p, o.x, o.z, 0.9, o.kid && !p.kid ? 0.3 : p.kid && !o.kid ? -0.3 : 0); else { a.lyT = (Math.random() - 0.5) * 1.4; a.lpT = 0; } } if (p.lead && p.lead.st !== 8) p.stT = 0; }
+          else { this.stand(p, fx, fz, dt); p.glT -= dt; if (p.glT <= 0) { p.glT = 1.5 + Math.random() * 3; if (p.job === 'photo' || p.job === 'text') { a.lyT = 0; a.lpT = 0; } else { a.lyT = (Math.random() - 0.5) * 1.1; a.lpT = p.job === 'idle' ? Math.random() * 0.25 : 0; } } }
+          if (p.stT <= 0) this.toWalk(p);
+        } else if (p.st === 9) { if (p.arm === 2) this.stand(p, p.lx - p.x, p.lz - p.z, dt); else { a.v = 0; p.glT -= dt; if (p.glT <= 0) { p.glT = 1.5 + Math.random() * 4; a.lyT = Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * 1.3; } } }
+        p.y = this.G.H(p.x, p.z) + up;
       }
-      if (n >= this.nPed) continue;
-      const sw = walking ? Math.sin(p.ph) * (0.5 + 0.35 * p.run) : 0, bob = walking ? (Math.cos(p.ph) * Math.cos(p.ph) * 0.05 - 0.03) * (1 + p.run * 0.5) * p.sc : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), y = p.y + bob;
-      if (p.st === 0 || (p.st === 7 && !tilt)) {
-        e.set(walking ? 0.05 + 0.12 * p.run : 0, p.yaw, 0, 'YXZ'); q.setFromEuler(e); P.set(p.x, y, p.z); m.compose(P, q, S);
-        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); this.putLook(this.bodyLook[p.variant], nb[p.variant]++, p); this.putLook(this.limbLook!, n, p);
-        for (let li = 0; li < 4; li++) {
-          const arm = li < 2, sx = (li % 2 ? 1 : -1) * (arm ? BODY_SHX[p.variant] : PED.hipX) * p.sc, hy = (arm ? PED.shoulder : PED.hip) * p.sc, ang = (li % 2 ? 1 : -1) * (arm ? -sw * 0.8 : sw);
-          e.set(arm ? ang : ang * (1 - 0.65 * BODY_LONG[p.variant]), p.yaw, 0, 'YXZ');
-          q.setFromEuler(e); P.set(p.x + cy * sx, y + hy, p.z - sy * sx); if (arm) { const k = p.sc * BODY_ARM[p.variant]; m.compose(P, q, this.armS.set(k, p.sc, k)); } else m.compose(P, q, S);
-          // yürüyüş: öne savrulan bacakta diz bükülür (ayak yere sürtmez), basan bacak hafif kırık; kol öne giderken dirsek kapanır, koşarken 90°
-          const side = li % 2 ? 1 : -1, c = Math.cos(p.ph) * side, fwd = Math.sin(p.ph) * side;
-          this.bend[li].setX(n, !walking ? (arm ? -0.18 : 0.04) : arm ? -(0.28 + 0.24 * Math.max(0, fwd) + 1.05 * p.run) : (1 - 0.65 * BODY_LONG[p.variant]) * (0.1 + (0.85 + 0.75 * p.run) * Math.pow(Math.max(0, -c * 0.94 + fwd * 0.34), 1.4)));
-          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, m);
-        }
-      } else {
-        // duran / düşen yaya: gövde kökten döner (devrilme), kollar duruma göre (kızgın: yumruk sallar; taksi: el kaldırır; telefon: çeker)
-        e.set(0, p.yaw, 0, 'YXZ'); q.setFromEuler(e); if (tilt) { this.qa.setFromAxisAngle(this.P.set(p.fdz, 0, -p.fdx), tilt); q.premultiply(this.qa); }
-        P.set(p.x, p.y + (tilt ? 0.12 * Math.min(1, tilt) : 0), p.z); m.compose(P, q, S);
-        const B = this.pedBodies[p.variant]; B.setMatrixAt(nb[p.variant], m); this.putLook(this.bodyLook[p.variant], nb[p.variant]++, p); this.putLook(this.limbLook!, n, p);
-        const t = this.t + p.ph;
-        for (let li = 0; li < 4; li++) {
-          const arm = li < 2; let ang = 0, bd = arm ? -0.2 : 0.03;
-          if (arm && !tilt) {
-            if (p.st === 5) { ang = li === 0 ? -2.3 + Math.sin(t * 4) * 0.12 : 0; if (li === 0) bd = -0.35 - Math.abs(Math.sin(t * 4)) * 0.4; }
-            else if (p.arm === 3) { ang = li === 0 ? -1.75 + Math.sin(t * 13) * 0.18 : -0.2; if (li === 0) bd = -1.35 + Math.sin(t * 13) * 0.3; } // yumruk sallar
-            else if (p.arm === 2) { ang = li === 0 ? -0.75 : -0.15; if (li === 0) bd = -2.25; }                                          // telefonu kulağında tutar
-            else if (p.arm === 1) { ang = -0.35 + Math.sin(t * 2.5 + li * 2.4) * 0.2; bd = -1.25 + Math.sin(t * 5 + li * 2.4) * 0.45; }  // konuşurken elleriyle anlatır
-            else ang = Math.sin(t * 0.9 + li) * 0.04;
-          } else if (arm) { ang = -0.5 - li * 0.7; bd = -0.6 - li * 0.5; }
-          else if (tilt) bd = 0.35 + (li - 2) * 0.55;
-          this.bend[li].setX(n, bd);
-          this.qa.setFromAxisAngle(this.P.set(1, 0, 0), ang); this.P.set((li % 2 ? 1 : -1) * (arm ? BODY_SHX[p.variant] : PED.hipX), arm ? PED.shoulder : PED.hip, 0); L.compose(this.P, this.qa, arm ? this.armS.set(BODY_ARM[p.variant], 1, BODY_ARM[p.variant]) : this.ONE); M2.multiplyMatrices(m, L);
-          const Lm = this.pedLimbs[li]; Lm.setMatrixAt(n, M2);
-        }
-      }
-      n++;
+      // yokuş: ayaklar yere bassın
+      if (d < 55 && (p.gT -= dt) < 0) { p.gT = 0.12; const s = Math.sin(p.yaw), c = Math.cos(p.yaw), H = this.G; const f = (H.H(p.x + s * 0.32, p.z + c * 0.32) - H.H(p.x - s * 0.32, p.z - c * 0.32)) / 0.64, l = (H.H(p.x + c * 0.2, p.z - s * 0.2) - H.H(p.x - c * 0.2, p.z + s * 0.2)) / 0.4; a.gf += (clamp(f, -0.4, 0.4) - a.gf) * 0.6; a.gs += (clamp(l, -0.35, 0.35) - a.gs) * 0.6; }
+      a.x = p.x; a.y = p.y; a.z = p.z; a.yaw = p.yaw; F.tick(a, dt); this.actors.push(a);
     }
-    this.pedBodies.forEach((B, i) => { B.count = nb[i]; B.instanceMatrix.needsUpdate = true; this.bodyLook[i][0].needsUpdate = this.bodyLook[i][1].needsUpdate = true; });
-    this.limbLook![0].needsUpdate = this.limbLook![1].needsUpdate = true;
-    for (const b of this.bend) b.needsUpdate = true;
-    for (const Lm of this.pedLimbs) { Lm.count = n; Lm.instanceMatrix.needsUpdate = true; }
     this.updateCats(px, pz, sp);
   }
+  private obsTmp: { x: number; z: number; r: number }[] = [];
   /** taksi: yaklaşan boş taksiye el kaldır ya da kenarda bekleyen boş taksiye bin */
-  private putLook(at: readonly [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute], i: number, p: Ped) { const a = at[0].array as Float32Array, o = at[1].array as Float32Array, k = p.lk; a[4 * i] = k[0]; a[4 * i + 1] = k[1]; a[4 * i + 2] = k[2]; a[4 * i + 3] = k[3]; o[2 * i] = k[4]; o[2 * i + 1] = p.lf; }
   private hail(p: Ped) {
     const w = p.way, S1 = p.dir === 1 ? p.s : w.len - p.s, L1 = p.dir === 1 ? p.side : -p.side;
     for (const a of this.cars) {
@@ -946,7 +1016,7 @@ export class Traffic {
       if (a.plan && a.plan.kind === 3 && a.plan.st === 1 && Math.hypot(a.x - p.x, a.z - p.z) < 14) { const [dx, dz] = this.door(a); p.st = 7; p.ref = a; p.lx = dx; p.lz = dz; p.stT = 12; a.plan.t = Math.max(a.plan.t, 8); return; }
       if (a.plan || a.way !== w || L1 * a.dir <= 0) continue; // yaya taksinin sağındaki kaldırımda olmalı
       const sT = a.dir === 1 ? S1 : w.len - S1, gap = sT - a.s; if (gap < 14 || gap > 70 || sT > w.len - 12 || Math.random() < 0.5) continue;
-      a.plan = { kind: 1, way: w, s: sT + 0.3, st: 0, t: 0, ped: p, stop: null }; p.st = 5; p.ref = a; p.stT = 25; p.lx = a.x; p.lz = a.z; p.gk = 30; return;
+      a.plan = { kind: 1, way: w, s: sT + 0.3, st: 0, t: 0, ped: p, stop: null }; p.st = 5; p.ref = a; p.stT = 25; p.lx = a.x; p.lz = a.z; p.gk = 30; if (p.walkJob) this.walkJob(p, ''); if (!(p.a.hold & HOLD.umbrella)) this.folk!.gesture(p.a, 'wave', MASK.right, 0.8, -1.2); return;
     }
   }
   // ---------- sokak kedileri: kaldırım kenarında oturur, her seferinde aynı yerde ----------

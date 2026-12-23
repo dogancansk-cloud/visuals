@@ -383,7 +383,7 @@ export function wheelGeom(detail: 0 | 1, side: 1 | -1 = 1): THREE.BufferGeometry
 export interface Axles { z: number[]; r: number; arch: number; x: number }
 export const SEDAN_AXLES: Axles = { z: [CAR.wheelZ, -CAR.wheelZ], r: CAR.wheelR, arch: CAR.archR, x: 0.52 };
 /** araç malzemesine ortak davranış: köşe başına parlaklık/metal, yalnız boyalı yüzeyleri renklendirme, ışıyan far/stop,
- *  tekerlek yuvalarını oyma, (trafikte) dönen ve yönelen tekerlek, yarı saydam cam. aDyn: [fren 0-1, tekerlek açısı, direksiyon] */
+ *  tekerlek yuvalarını oyma, (trafikte) dönen ve yönelen tekerlek, yarı saydam cam. aDyn: [fren 0-1, tekerlek açısı, direksiyon, aracın kimliği: içindeki kişiyi seçer] */
 export function carPatch<T extends THREE.Material>(m: T, ax: Axles = SEDAN_AXLES): T {
   const f = (v: number) => v.toFixed(4), n = ax.z.length, key = `car-v2${LITE.on ? 'l' : ''}|${ax.z.map(f).join()}|${f(ax.r)}|${f(ax.arch)}|${f(ax.x)}`;
   m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; // iç yüz: koyu döşeme olarak görünür
@@ -394,9 +394,9 @@ export function carPatch<T extends THREE.Material>(m: T, ax: Axles = SEDAN_AXLES
         float s = sin(aDyn.y), k = cos(aDyn.y); v.yz = vec2(v.y * k - v.z * s, v.y * s + v.z * k);
         if (wi == 0 && aDyn.z != 0.0) { float px = dir ? 0.0 : (position.x > 0.0 ? 1.0 : -1.0) * ${f(ax.x + 0.24)}; float a = -aDyn.z; s = sin(a); k = cos(a); v.x -= px; v.xz = vec2(v.x * k + v.z * s, -v.x * s + v.z * k); v.x += px; }
         return v + c; }`;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vObj; varying float vBrk;\n#ifdef USE_INSTANCING\nattribute vec3 aDyn;\n${WHEEL}\n#endif`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vObj; varying float vBrk;\n#ifdef USE_INSTANCING\nattribute vec4 aDyn;\n${WHEEL}\n#endif`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n objectNormal = wheelTurn(objectNormal, true);\n#endif')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = wheelTurn(transformed, false);\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed = wheelTurn(transformed, false);\n if (aMat.w > 0.02 && aMat.w < 0.3) { float pk = floor(aMat.w * 20.0 + 0.5), who = pk < 3.5 ? floor(aDyn.w * 3.0) + 1.0 : 4.0 + floor(fract(aDyn.w * 7.3) * 5.0); if (pk != who) transformed = vec3(0.0, 0.5, 0.0); }\n#endif')
       .replace('#include <color_vertex>', 'vColor = color; vMat = aMat; vObj = position; vBrk = 0.0;\n#ifdef USE_INSTANCING\n vBrk = aDyn.x;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor.xyz, aMat.z > 0.5 && aMat.z < 1.5 ? 1.0 : 0.0);\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec3 vObj; varying float vBrk; uniform float uNight;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if (vMat.w > 0.5 && abs(vObj.x) > ${f(ax.x)}) { ${n ? ax.z.map((z) => `{ vec2 dA = vec2(vObj.z - (${f(z)}), vObj.y - ${f(ax.r)}); if (dot(dA, dA) < ${f(ax.arch * ax.arch)}) discard; }`).join(' ') : ''} }`)

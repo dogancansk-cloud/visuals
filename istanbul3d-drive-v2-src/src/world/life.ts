@@ -5,7 +5,7 @@ import type { Ground } from './ground';
 import type { Roads } from './roads';
 import type { Obstacle } from '../game/car';
 import { tramCarGeom, fleetMaterial } from '../game/vehicles';
-import { standGeom, seatedGeom, bake } from '../game/people';
+import { figures } from '../game/spots';
 
 // ---------- tramvay ----------
 interface Line { p: Float32Array; cum: Float32Array; len: number; next?: Line; sig?: { s: number; node: number; stop: number; dx: number; dz: number }[] } // p: x, y, z
@@ -150,15 +150,13 @@ export function simitCarts(spots: number[][]) {
   for (let i = 0; i < 6; i++) one.push(box(0.3, 0.05, 1.06, -0.75 + i * 0.3, 2.14, 0, i % 2 ? '#f2efe6' : '#c8281e')); // çizgili tente
   for (const x of [-0.5, 0.5]) one.push(col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, 0.42), C('#2a2c30')), col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, -0.42), C('#2a2c30')));
   for (let i = 0; i < 18; i++) { const row = Math.floor(i / 6), k = i % 6; one.push(col(new THREE.TorusGeometry(0.09, 0.034, 5, 10).rotateX(Math.PI / 2 - 0.25).translate(-0.58 + k * 0.232, 1.19 + row * 0.075, 0.18 - row * 0.14), C(i % 4 ? '#b5732a' : '#9c5f1f'))); } // simitler
-  one.push(bake(standGeom(), '#f1ede4').translate(0, 0, -0.85));
   const base = mergeGeometries(one)!;
-  for (const [x, y, z, yaw] of spots) parts.push(base.clone().rotateY(yaw).translate(x, y, z));
+  for (const [x, y, z, yaw] of spots) { parts.push(base.clone().rotateY(yaw).translate(x, y, z)); figures.push({ x: x - Math.sin(yaw) * 0.85, y, z: z - Math.cos(yaw) * 0.85, yaw, pose: 'vendor', role: 'm', key: 5e6 + figures.length }); }
   const mesh = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 }
 
 // ---------- canlı noktalar: köprüde oltacılar, iskelelerde çay bahçesi, meydanlarda güvercinler ----------
 const paintG = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-const SHIRTS = ['#c0392b', '#2e6f9e', '#e9e4d2', '#3d8b5f', '#d8a23a', '#6a4c93', '#8a8f96', '#30343c', '#e07b39'];
 /** Galata Köprüsü'nün iki yanında oltasını denize sarkıtmış balıkçılar (tek parça, sabit) */
 export function anglers(R: Roads, G: Ground, at: { x: number; z: number } | undefined) {
   const parts: THREE.BufferGeometry[] = []; if (!at) return new THREE.Group();
@@ -170,7 +168,7 @@ export function anglers(R: Roads, G: Ground, at: { x: number; z: number } | unde
       let dx = w.pts[2 * k + 2] - w.pts[2 * k - 2], dz = w.pts[2 * k + 3] - w.pts[2 * k - 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       for (const s of [-1, 1]) {
         if (h(x + s, z) > 0.42 || n >= 40) continue; const off = w.width / 2 + 0.45, px = x - dz * s * off + dx * (h(z, x) - 0.5) * 3, pz = z + dx * s * off + dz * (h(z, x) - 0.5) * 3, yaw = Math.atan2(-dz * s, dx * s), y = w.ys[k] + 0.08;
-        const one = mergeGeometries([bake(standGeom(n % 3 ? '#30343c' : '#4a5568'), SHIRTS[n % SHIRTS.length]), paintG(new THREE.CylinderGeometry(0.012, 0.02, 3.4, 4).rotateX(0.95).translate(0.18, 1.75, 1.55), '#2a2a2a'), paintG(new THREE.BoxGeometry(0.28, 0.3, 0.2).translate(0.45, 0.15, 0.1), n % 2 ? '#2e6f9e' : '#c9ccd0')])!;
+        const one = paintG(new THREE.BoxGeometry(0.28, 0.3, 0.2).translate(0.45, 0.15, 0.1), n % 2 ? '#2e6f9e' : '#c9ccd0'); figures.push({ x: px, y, z: pz, yaw, pose: 'fish', key: 6e6 + n });
         parts.push(one.rotateY(yaw).translate(px, y, pz)); n++;
       }
     }
@@ -185,7 +183,7 @@ export function teaGardens(spots: number[][]) {
     for (let t = 0; t < 4; t++) {
       const tx = (t % 2) * 2.6 - 1.3, tz = Math.floor(t / 2) * 2.6;
       one.push(paintG(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 10).translate(tx, 0.72, tz), '#e8e2d2'), paintG(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 5).translate(tx, 0.36, tz), '#2b2d31'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx + 0.12, 0.78, tz + 0.05), '#b3261e'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx - 0.14, 0.78, tz - 0.08), '#b3261e'));
-      for (let c = 0; c < 3; c++) { const a = c * 2.1 + t, sx = tx + Math.cos(a) * 0.85, sz = tz + Math.sin(a) * 0.85; one.push(paintG(new THREE.CylinderGeometry(0.17, 0.15, 0.44, 8).translate(sx, 0.22, sz), '#8a5a33')); if ((n + c + t) % 4 !== 0) one.push(bake(seatedGeom(), SHIRTS[(n + c * 2 + t) % SHIRTS.length]).rotateY(Math.atan2(tx - sx, tz - sz)).translate(sx, 0, sz)); }
+      for (let c = 0; c < 3; c++) { const a = c * 2.1 + t, sx = tx + Math.cos(a) * 0.85, sz = tz + Math.sin(a) * 0.85; one.push(paintG(new THREE.CylinderGeometry(0.17, 0.15, 0.44, 8).translate(sx, 0.22, sz), '#8a5a33')); if ((n + c + t) % 4 !== 0) { const cy = Math.cos(yaw), sy = Math.sin(yaw); figures.push({ x: x + cy * sx + sy * sz, y, z: z - sy * sx + cy * sz, yaw: yaw + Math.atan2(tx - sx, tz - sz), pose: 'table', seat: 0.44, open: true, key: 7e6 + figures.length }); } }
     }
     parts.push(mergeGeometries(one)!.rotateY(yaw).translate(x, y, z)); n++;
   }
