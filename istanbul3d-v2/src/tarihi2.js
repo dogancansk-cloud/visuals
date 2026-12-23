@@ -1,14 +1,14 @@
 // Tarihî yapılar, ikinci grup: Haydarpaşa Garı, İstanbul Üniversitesi kapısı, Dolmabahçe'nin kara kapıları ve bahçe duvarı, padişah / vezir türbeleri,
 // kara suru kapıları (Mevlanakapı, Silivrikapı, Belgradkapı), Topkapı'nın güneydoğusundaki üç büyük yapı, Deniz Müzesi'nin yeni salonu.
 // Taban çizgileri data/yapi.json'dan; yükseklikler ve cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223d';
+import { makeKit, mergeKits } from './kit.js?v=20261224a';
 const G = [54, 66, 86];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(116, 126, 140), ...o });
 
 // ---------- Haydarpaşa Garı: +v deniz cephesi ----------
 export function buildHaydarpasa(THREE) {
   const T = makeKit({ ox: 3320, oz: 3028, ux: 0.588, uz: 0.809, y0: 1.4 }), { K, tri, quad, box, cyl, hip, wq, band, faces, archPane, winWall, pediment, block } = T;
-  const C = pal(K, [238, 224, 194], [122, 132, 146], { BASE: K(206, 190, 160), ROOF2: K(136, 146, 160), CLK: K(252, 252, 248, 1.2) }), H = 20, R = [[5.8, 8.8], [10.2, 13.2], [14.6, 17.6]];
+  const C = pal(K, [226, 203, 160], [70, 74, 84], { BASE: K(198, 176, 138), ROOF2: K(82, 86, 96), CLK: K(252, 252, 248, 1.2) }), H = 20, R = [[5.8, 8.8], [10.2, 13.2], [14.6, 17.6]];
   // ön blok: rıhtım katında kemerler, üstünde üç kat pencere, dik arduvaz çatı
   for (const f of faces(-26, 26, -13.5, 6.5)) { wq(f, 0, f.L, -6, 0.4, 0, C.BASE); winWall(f, 0, f.L, 0.4, H, R, 3.7, 1.8, C.WALL, C.GLASS); const n = Math.round(f.L / 4.6); for (let i = 0; i < n; i++) archPane(f, (f.L * (i + 0.5)) / n, 1.5, 0.5, 3, C.GLASS, 0.07, 6); band(f, 0, f.L, 5, 5.5, 0.35, C.TRIM); band(f, 0, f.L, H - 1, H, 0.5, C.TRIM); }
   hip(-26.8, 26.8, -14.2, 7.2, H, 8.5, C.ROOF); for (let i = 0; i < 6; i++) { const u = [-20, -15, 15, 20, -20, 20][i], v = i < 4 ? 4.6 : -11.6, d = i < 4 ? 1 : -1; box(u - 1.1, u + 1.1, H + 0.6, H + 3.6, Math.min(v, v + d * 1.6), Math.max(v, v + d * 1.6), C.WALL, 'b'); wq({ o: [u - 0.7 * d, v + d * 1.6], d: [d, 0], n: [0, d] }, 0, 1.4, H + 1.3, H + 3.1, 0.05, C.GLASS); T.frustum(u, v + d * 0.8, 1.4, H + 3.6, 0, H + 5.4, C.ROOF2); }
@@ -18,7 +18,7 @@ export function buildHaydarpasa(THREE) {
   { const N = 16, cy = H + 5; for (const [r, k, t] of [[2.4, C.TRIM, 0.1], [2, C.CLK, 0.16]]) for (let i = 0; i < N; i++) { const a = (2 * Math.PI * i) / N, b = (2 * Math.PI * (i + 1)) / N; tri([0, cy, 9.4 + t], [r * Math.cos(a), cy + r * Math.sin(a), 9.4 + t], [r * Math.cos(b), cy + r * Math.sin(b), 9.4 + t], k, [0, 0, 1]); } box(-0.12, 0.12, cy, cy + 1.6, 9.5, 9.7, C.GLASS, ''); box(0, 1.2, cy - 0.12, cy + 0.12, 9.5, 9.7, C.GLASS, ''); }
   // köşe kuleleri: silindir gövde, külah
   for (const [u, v] of [[-30.6, 6.6], [30.6, 5.2]]) { const r = 6, n = 16; cyl(u, v, r, -6, 24, C.WALL, n); for (let i = 0; i < n; i++) { const a = (2 * Math.PI * (i + 0.5)) / n, c = Math.cos(a), s = Math.sin(a), q = r * Math.cos(Math.PI / n) + 0.05; if (c * Math.sign(u) < -0.3) continue; for (const [y0, y1] of [[1, 3.8], ...R, [19.4, 22]]) quad([u + c * q + s * 0.6, y0, v + s * q - c * 0.6], [u + c * q - s * 0.6, y0, v + s * q + c * 0.6], [u + c * q - s * 0.6, y1, v + s * q + c * 0.6], [u + c * q + s * 0.6, y1, v + s * q - c * 0.6], C.GLASS, [c, 0, s]); }
-    for (const [a, b, d] of [[4.9, 5.5, 0.4], [18.2, 18.8, 0.35], [23.2, 24.4, 0.7]]) cyl(u, v, r + d, a, b, C.TRIM, n, C.TRIM); for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, p = (r1, t, y) => [u + r1 * Math.cos(t), y, v + r1 * Math.sin(t)], m = [Math.cos((a + b) / 2), 0.6, Math.sin((a + b) / 2)]; quad(p(6.9, a, 24.4), p(6.9, b, 24.4), p(5.6, b, 27.4), p(5.6, a, 27.4), C.ROOF, m); tri(p(5.6, a, 27.4), p(5.6, b, 27.4), [u, 41, v], i % 2 ? C.ROOF : C.ROOF2, m); } }
+    for (const [a, b, d] of [[4.9, 5.5, 0.4], [18.2, 18.8, 0.35], [23.2, 24.4, 0.7]]) cyl(u, v, r + d, a, b, C.TRIM, n, C.TRIM); for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, p = (r1, t, y) => [u + r1 * Math.cos(t), y, v + r1 * Math.sin(t)], m = [Math.cos((a + b) / 2), 0.6, Math.sin((a + b) / 2)]; quad(p(6.9, a, 24.4), p(6.9, b, 24.4), p(5.6, b, 27.4), p(5.6, a, 27.4), C.ROOF, m); quad(p(5.6, a, 27.4), p(5.6, b, 27.4), p(1.7, b, 35), p(1.7, a, 35), i % 2 ? C.ROOF : C.ROOF2, m); } cyl(u, v, 2, 35, 35.5, C.TRIM, 12, C.TRIM); for (let i = 0; i < 6; i++) cyl(u + 1.35 * Math.cos(i * 1.0472), v + 1.35 * Math.sin(i * 1.0472), 0.24, 35.5, 38.4, C.WALL, 6); cyl(u, v, 1.8, 38.4, 39, C.TRIM, 12, C.TRIM); T.dome(u, v, 1.6, 39, C.ROOF, 12, 4, 1.1); cyl(u, v, 0.08, 40.6, 44, C.ROOF2, 4); }
   // peronlara uzanan iki kanat (güneydeki uzun)
   for (const [u0, u1, v0, v1] of [[-35.6, -19.4, -40.4, -4], [17.7, 36, -70, -6]]) { block(u0, u1, v0, v1, 17.6, C, { rows: [[1.2, 4], ...R.slice(0, 2), [14.2, 16.4]], sp: 3.8, ww: 1.8, sk: -6, roof: 'hip', par: 0.1, rise: 7, pil: 0.7, cor: 0.6 }); }
   return T.geometry(THREE);

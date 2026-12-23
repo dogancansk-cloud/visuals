@@ -40,6 +40,7 @@ Yavuz Sultan Selim Camii|225|380|30||Sultan Selim
 Fener Rum Patrikhanesi|95|250|32||Patriarchate Aya Yorgi
 Fener Rum Lisesi|130|280|28||Kırmızı Mektep
 Kariye|215|250|32||Chora Khora
+Sveti Stefan|225|130|20||Bulgar Kilisesi Demir Kilise
 Mihrimah Sultan Camii|150|340|30||Edirnekapı Mihrimah
 Tekfur Sarayı|285|260|26||Porphyrogenitus Blakherna
 Kara Surları|265|620|26|413–439|Theodosius Land Walls
@@ -56,6 +57,7 @@ Kamondo Merdivenleri|175|200|34||
 Galata Mevlevihanesi|215|240|34||
 Tünel|215|230|32||
 Pera Palas|290|280|30||
+İstiklal Caddesi|18|120|26||Beyoğlu tramvay
 Galatasaray Lisesi|240|300|34||
 Sent Antuan|270|230|36|1906–1912|St Anthony Padua
 Çiçek Pasajı|215|230|36||

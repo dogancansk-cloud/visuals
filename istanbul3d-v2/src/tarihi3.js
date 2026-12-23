@@ -1,6 +1,6 @@
 // Tarihî yapılar, üçüncü grup: Beylerbeyi Sarayı, Özel Fener Rum Lisesi, Büyük Postane, Divanhane (Bahriye Nezareti), İbrahim Paşa Sarayı,
 // Çemberlitaş, Alman Çeşmesi, Tekfur Sarayı, Mekteb-i Tıbbiye. Taban çizgileri data/yapi.json'dan; yükseklikler ve cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223d';
+import { makeKit, mergeKits } from './kit.js?v=20261224a';
 const G = [54, 66, 86];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(116, 126, 140), ...o });
 // kemerli pencere dizisi: n açıklık, her biri hw yarı genişlik
@@ -29,7 +29,7 @@ export function buildBeylerbeyi(THREE, D) {
 
 // ---------- Özel Fener Rum Lisesi: kırmızı tuğla, Haliç'e bakan (+v) kubbeli orta kule ----------
 export function buildFenerLisesi(THREE, D) {
-  const T = makeKit(D), { K, poly, band, wq, box, cyl, faces, dome } = T, C = pal(K, [202, 116, 94], [128, 118, 116], { BASE: K(200, 176, 150), TRIM: K(244, 228, 204) }), DK = K(184, 98, 78), H = 21;
+  const T = makeKit(D), { K, poly, band, wq, box, cyl, faces, dome } = T, C = pal(K, [184, 96, 76], [128, 118, 116], { BASE: K(200, 176, 150), TRIM: K(244, 228, 204) }), DK = K(160, 80, 64), H = 21;
   const cren = (u0, u1, v0, v1, y, w = 1.5) => { for (const f of faces(u0, u1, v0, v1)) { const n = Math.max(2, Math.round(f.L / (w * 1.9))); for (let i = 0; i < n; i++) { const s = (f.L * (i + 0.24)) / n, e = (f.L * (i + 0.76)) / n; band(f, s, e, y, y + 1.4, -0.5, C.WALL); wq(f, s, e, y, y + 1.4, 0, C.WALL); } } };
   poly(D.P, H, C, { rows: [[1.6, 4], [6, 9], [10.8, 13.8], [15.6, 18.6]], sp: 3.1, ww: 1.4, base: 0.8, sk: -6, roof: 'flat', par: 1.2, cor: 0.4, belts: [[4.8, 5.3, 0.2], [9.8, 10.1, 0.15], [14.5, 14.8, 0.15], [19.6, 20.2, 0.3]], pil: 0.7, each: (f) => { if (f.L < 5) return; const n = Math.max(1, Math.round(f.L / 3.1)), b = f.L / n; for (let i = 0; i < n; i++) { T.archPane(f, (i + 0.5) * b, 0.7, 18.6, 18.6, C.GLASS, 0.04, 6); if (i % 2 === 0) band(f, (i + 0.5) * b - 0.75, (i + 0.5) * b + 0.75, H + 1.9, H + 3, -0.4, C.WALL); } for (let i = 1; i < n; i += 2) band(f, i * b - 0.35, i * b + 0.35, 5.3, 19.6, 0.3, DK); } });
   // köşe kulecikleri
@@ -98,7 +98,7 @@ export function buildIbrahimPasa(THREE, D) {
 
 // ---------- Çemberlitaş: taş örme kaide, demir çemberli kırmızı porfir tamburlar, örme başlık (yaklaşık 35 m) ----------
 export function buildCemberlitas(THREE, D) {
-  const T = makeKit({ ...D, y0: D.y0 }), { K, box, cyl, frustum } = T, ST = K(196, 186, 168), ST2 = K(176, 166, 148), P = K(150, 76, 72), P2 = K(134, 66, 64), IR = K(66, 62, 64), M = K(224, 214, 196);
+  const T = makeKit({ ...D, y0: D.y0 }), { K, box, cyl, frustum } = T, ST = K(196, 186, 168), ST2 = K(176, 166, 148), P = K(98, 72, 68), P2 = K(88, 64, 62), IR = K(58, 56, 58), M = K(224, 214, 196);
   box(-6.2, 6.2, -2, 0.7, -6.2, 6.2, ST2, 'b'); box(-5, 5, 0.7, 1.4, -5, 5, ST, 'b'); frustum(0, 0, 3.9, 1.4, 3.1, 9.6, ST); box(-3.4, 3.4, 9.6, 10.3, -3.4, 3.4, ST2, ''); cyl(0, 0, 2.5, 10.3, 11.2, ST, 16, ST);
   let y = 11.2; for (let i = 0; i < 6; i++) { const h = 3, r = 1.75 - i * 0.03; cyl(0, 0, r, y, y + h, i % 2 ? P : P2, 16); for (const q of [0.05, 1.45, 2.7]) cyl(0, 0, r + 0.12, y + q, y + q + 0.28, IR, 16, IR); y += h; }
   cyl(0, 0, 1.75, y, y + 4, M, 16, M); cyl(0, 0, 2.1, y + 4, y + 4.6, M, 16, M); cyl(0, 0, 1.6, y + 4.6, y + 5.6, ST, 16, ST);

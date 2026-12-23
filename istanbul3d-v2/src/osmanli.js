@@ -1,6 +1,6 @@
 // Osmanlı medreseleri, imaretleri, hanları ve hamamları: taban çizgisi, avlu ve kubbe yerleri data/yapi.json'dan (tools/yapi_patch.py: 'kubbe'), duvar ve kubbeler burada kurulur.
 // y.t: 'm' medrese / imaret, 'n' han (iki katlı), 'b' bedesten, 'h' hamam; y.N: [[u, v, yarıçap], ...]; y.H: avlu
-import { makeKit, mergeKits } from './kit.js?v=20261223d';
+import { makeKit, mergeKits } from './kit.js?v=20261224a';
 // yapılar en yakın merkeze göre gruplanır (her grup tek parça çizilir)
 export const MERKEZ = [[-1290, 800], [-1800, 850], [-1450, 1480], [-300, 1700], [-750, 900], [-2450, 700], [-3500, 1800], [-3000, -500], [-3500, -2200], [0, -150], [-930, -1130], [3650, 650], [5622, -2362], [-1890, -315]];
 const yakin = (y) => { let b = 0, d = 1e18; MERKEZ.forEach(([x, z], i) => { const q = (y.ox - x) ** 2 + (y.oz - z) ** 2; if (q < d) { d = q; b = i; } }); return b; };

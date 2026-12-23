@@ -54,7 +54,7 @@ for rk in meta['roadRegions']:
     for _ in range(n): c, w, k = struct.unpack_from('<BBB', dd, o); o += 3; q = np.frombuffer(dd, '<u2', k * 2, o).reshape(-1, 2) * 0.08; o += k * 4; rd.append((w / 20, np.column_stack([ox + q[:, 0], oz + q[:, 1]])))   # w: yarı genişlik
 ix = json.load(open(D + '/lm/index.json')); lm = []
 for t in ix['tiles'] + ix.get('extra', []):
-    d = open(D + '/lm/lm_%d_%d.bin' % (t[0], t[1]), 'rb').read(); nv, ni = struct.unpack_from('<II', d, 0); ox, oz = struct.unpack_from('<ff', d, 8); V = np.frombuffer(d, '<u2', nv * 3, 16).reshape(-1, 3) * 0.05; o = 16 + nv * 9; o += (-o) % 4
+    d = open(D + '/lm/lm_%d_%d.bin' % (t[0], t[1]), 'rb').read(); nv, ni = struct.unpack_from('<II', d, 0); ox, oz = struct.unpack_from('<ff', d, 8); V = np.frombuffer(d, '<u2', nv * 3, 16).reshape(-1, 3) * (0.02 if t[0] == 960 else 0.05); o = 16 + nv * 9; o += (-o) % 4
     I = np.frombuffer(d, '<u2' if nv < 65536 else '<u4', ni, o).reshape(-1, 3); lm.append(np.column_stack([ox + V[:, 0], V[:, 1] - 60, oz + V[:, 2]]).astype(np.float32)[I].reshape(-1, 9))
 lm = np.vstack(lm); lt = lm.reshape(-1, 3, 3); lty = lt[:, :, 1].max(1); lbb = np.column_stack([lt[:, :, 0].min(1), lt[:, :, 2].min(1), lt[:, :, 0].max(1), lt[:, :, 2].max(1)]); lorder = np.argsort(lty, kind='stable')
 bbb = np.array([[p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()] for p in bl]); rbb = np.array([[p[:, 0].min() - w, p[:, 1].min() - w, p[:, 0].max() + w, p[:, 1].max() + w] for w, p in rd])

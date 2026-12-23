@@ -56,7 +56,7 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 ## Kız Kulesi (elle model) ve küçük temizlikler
 
 - `istanbul3d-v2/src/kit.js`: elle modeller için ortak geometri yardımcıları (kutu, kırma çatı, kesik piramit, prizma, pencereli duvar). Yeni modeller bunu kullanır; `dolmabahce.js` ve `selimiye.js` kendi yardımcılarını taşır.
-- `istanbul3d-v2/src/kizkulesi.js`: Kız Kulesi (≈570 üçgen): adacık ve rıhtım, iki katlı gövde, kule, ahşap balkon, kurşun külah, bayrak.
+- (23 Aralık'ta kaldırıldı, yerine `models/bogaz.mjs`) `istanbul3d-v2/src/kizkulesi.js`: Kız Kulesi (≈570 üçgen): adacık ve rıhtım, iki katlı gövde, kule, ahşap balkon, kurşun külah, bayrak.
 - `tools/landmark_cleanup.py` (yinelenebilir): eski Kız Kulesi modelini (`lm_8_4`) ve Şemsi Paşa Camii'ni içine alan düz kutuyu (`lm_8_3`, `lm_9_3`) çıkarır.
 - Elle modellerin hepsi `main.js` içinde `lmTiles` listesine eklenir (uzaktayken gizlenir). `.js` dosyaları `?v=` ile çağrılır; biri değişince `main.js` içindeki `?v=` ve `index.html` içindeki `main.js?v=` birlikte artırılmalı.
 
@@ -317,6 +317,24 @@ Rumeli Hisarı – Perili Köşk kıyı şeridi kum renginden doğal zemin rengi
 gece Boğaz görünümü gündüzden ≈ %20–30 ağır. Üçgen sayısı aynı. Gerçek telefonda ölçülmedi.
 **Açılış**: yükleme sırasında her gelen parça için yeniden çizim yapılmıyor (450 ms'de bir; dokununca hemen). Bu ortamda (telefon ölçüsü, 20 Mbit) ilk görünüm ortalama 9,3 → 7,0 sn; indirme 9,3 → 9,6 MB.
 
-**Topkapı Sarayı baştan (23 Aralık 2026)**: karolardaki eski saray modeli (22.851 üçgen) çıkarıldı; yerine `../topkapi/` sayfasının modeli geldi (`src/topkapi.js`, 106 bin üçgen, kamera yaklaşınca bir kez kurulur).
-Araç: `node tools/topkapi2_dok.mjs /tmp/t.bin && python3 tools/topkapi2_patch.py /tmp/t.bin` (yinelenebilir): karolar, arazi (sur dışı doğal hâline döndü, sur içi döşemelerin altına indi), 12 bina, saray ağaçları ve `agac_model_yukseklik.png`.
-`topkapi_terrain_patch.py` eski modele göredir, artık çalıştırılmaz.
+## 23 Aralık (3): anıtlar ve İstiklal Caddesi fotoğraflara göre
+
+Doğancan'ın isteği: "Tarihi yapılar için mac üzerinden fotoğraflara eriş, konum bazlı bak, bulabildiğin yerleri fotoğraflardaki görüntüye benzeyecek şekilde düzenle … istiklal caddesini de buna ekle". Fotoğraflar Mac'teki Fotoğraflar arşivinden konuma göre bulundu (`~/Developer/ist3d_foto`, salt okunur; kopyalar yalnız Mac'te). **Fotoğraflar depoya ve siteye konmaz**; yalnız biçim ve renk için bakıldı.
+
+**Yeni model yolu (`istanbul3d-v2-src/models/`)**: anıtlar artık açılıştan sonra kodla değil, önceden pişirilip karo olarak yüklenir.
+- `src/usta.js`: kit.js üstüne ortak parçalar (kurşun kubbe, yarım kubbe, pencereli kasnak, minare, ağırlık kulesi, revak, revaklı avlu, kemer taşı, taş duvar) ve ortak taş / kurşun renkleri.
+- `camiler.mjs` Sultanahmet, Süleymaniye, Yeni Cami · `anitlar.mjs` Ayasofya, Galata Kulesi · `kiyi.mjs` Ortaköy, Dolmabahçe Camii, Nusretiye, Aya Triada, Sent Antuan, Sveti Stefan · `bogaz.mjs` Kız Kulesi, Dolmabahçe Saat Kulesi, Perili Köşk · `istiklal.mjs` cadde.
+- `node models/pisir.mjs` hepsini `data/lm/lm_960_N.bin` yazar (0,02 m adım; öteki karolar 0,05), `index.json` `extra` listesine ekler. Satırın 6. alanı varsa (İstiklal: 2200 m) karo yalnız o uzaklıkta yüklenir ve çizilir; telefonda %60'ı.
+- Sıra (hepsi yinelenebilir): `tools/istiklal_plan.py` → `node models/pisir.mjs` → `tools/foto_patch.py` → `tools/trees_patch.py`. Kod modelleri değiştiyse öncesinde `agac_modeller.mjs`.
+- `tools/foto_patch.py`: yeni anıtların yerindeki eski üçgenleri (`models/sil.json` alanları) ve altta kalan 8 sıradan binayı siler; eski modellerdeki mavi kurşunu griye çevirir.
+- `agac_modeller.mjs` gökyüzü kubbesini de döküyordu ve bütün ağaçlar siliniyordu; `sky` atlananlara eklendi.
+
+**Taş dokusu (`src/tas.js`)**: bütün anıt malzemelerinde (anıt karoları, kod modelleri, surlar) dik taş / tuğla yüzlere taş sırası, derz, yağmur izi; mavimsi kurşun çatılar griye. Geometri yok, uzakta hesaplanmaz; telefonda leke dokusu okunmaz.
+
+**İstiklal**: Taksim – Tünel 1360 m, 161 binanın caddeye ve yanına bakan 327 kenarı. Tramvay hattı OSM'den. Cephe tipleri (yalın taş, cumbalı, yeni cephe), renkler, granit kaplama, ray ve asma ışıklar Doğancan'ın tramvaydan çektiği videolardan; **tek tek binaların kopyası değildir**, dükkânlara marka yazılmaz. Caddenin altındaki asfalt şerit yol verisinden çıkarıldı.
+
+**Kod modellerinde renk / biçim**: Rumeli Hisarı (gri taş, geniş ikinci kat, tuğla başlıklı dendan), Kuleli (krem duvar, uzun açık külah), Haydarpaşa (sarı taş, koyu külah, fener), Çemberlitaş (koyu gövde), Fener Rum Lisesi (koyu tuğla), Boğaz Köprüsü gece mor-kırmızı.
+
+**Ölçüm (yazılım çizici, telefon ölçüsü; önceki yayına göre)**: kare başına üçgen açılışta 756 → 697 bin, Sultanahmet'te 434 → 370 bin, İstiklal üstünde 1012 → 924 bin. Kare süresi açılışta aynı; anıta yakınken ≈ +%25, İstiklal'de ≈ +%18 (taş dokusu). İlk açılış aynı (≈ 5,5–6 sn), indirme 9,3 → 8,1 MB. Gerçek telefonda ölçülmedi.
+
+**Yaklaşık**: Sveti Stefan ve Perili Köşk'ün iç ölçüleri, Kız Kulesi avlusunun yönü (güneye), İstiklal cepheleri. Topkapı Sarayı bu turda ele alınmadı: aynı gün `../topkapi/` sayfasının modeliyle değişmişti.

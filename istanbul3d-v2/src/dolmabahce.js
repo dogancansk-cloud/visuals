@@ -345,23 +345,7 @@ export function buildDolmabahce(THREE, ground) {
     for (const [gu, big] of GATES) { fence(u, FV, gu - gateHalf(big), FV); gate(gu, FV, big); u = gu + gateHalf(big); }
     fence(u, FV, 161, FV); fence(161, FV, 161, 31); fence(-352, FV, -352, 38);
   }
-  // ---- saat kulesi (1895): yukarı doğru daralan dört kat, dört yüzünde saat ----
-  {
-    const gy = ground(CLOCK.ox, CLOCK.oz); F = { ...CLOCK, y0: gy };
-    const tier = (r, y0, y1, fn) => { const b = { u0: -r, u1: r, v0: -r, v1: r }, fs = faces(b);
-      for (const key of 'SNEW') { const f = fs[key]; fn ? fn(f, 2 * r) : wq(f, 0, 2 * r, y0, y1, 0, C.STONE); for (const s of [0, 2 * r]) band(f, Math.max(0, s - 0.5), Math.min(2 * r, s + 0.5), y0, y1, 0.22, C.TRIM); band(f, -0.4, 2 * r + 0.4, y1 - 0.5, y1, 0.4, C.TRIM); }
-      quad([-r, y1, -r], [r, y1, -r], [r, y1, r], [-r, y1, r], C.TRIM, [0, 1, 0]); };
-    box(-4.9, 4.9, -1.5, 1.0, -4.9, 4.9, C.TERR);
-    const win = (y0, y1, w, b, t, arch, k = C.GLASS) => (f, L) => { wq(f, 0, L / 2 - w / 2, y0, y1, 0, C.STONE); wq(f, L / 2 + w / 2, L, y0, y1, 0, C.STONE); wq(f, L / 2 - w / 2, L / 2 + w / 2, y0, b, 0, C.STONE); wq(f, L / 2 - w / 2, L / 2 + w / 2, t, y1, 0, C.STONE); opening(f, L / 2 - w / 2, L / 2 + w / 2, b, t, arch, k, C.STONE); };
-    tier(3.9, 1.0, 8.6, win(1.0, 8.6, 2.4, 1.0, 6.2, 4, C.DOOR));
-    tier(3.2, 8.6, 14.8, win(8.6, 14.8, 1.8, 9.8, 13.4, 4));
-    tier(2.6, 14.8, 20.6, (f, L) => { wq(f, 0, L, 14.8, 20.6, 0, C.STONE); const P = []; for (let i = 0; i < 12; i++) { const a = 2 * Math.PI * i / 12; P.push([L / 2 + 1.35 * Math.cos(a), 17.6 + 1.35 * Math.sin(a)]); }
-      for (let i = 1; i + 1 < 12; i++) tri(FP(f, P[0][0], P[0][1], 0.12), FP(f, P[i][0], P[i][1], 0.12), FP(f, P[i + 1][0], P[i + 1][1], 0.12), C.TRIM, FN(f));
-      for (let i = 1; i + 1 < 12; i++) tri(FP(f, L / 2 + (P[0][0] - L / 2) * 0.8, 17.6 + (P[0][1] - 17.6) * 0.8, 0.2), FP(f, L / 2 + (P[i][0] - L / 2) * 0.8, 17.6 + (P[i][1] - 17.6) * 0.8, 0.2), FP(f, L / 2 + (P[i + 1][0] - L / 2) * 0.8, 17.6 + (P[i + 1][1] - 17.6) * 0.8, 0.2), C.CLOCK, FN(f)); });
-    tier(2.0, 20.6, 24.2, win(20.6, 24.2, 1.2, 21.4, 23.4, 3));
-    hip(-2.3, 2.3, -2.3, 2.3, 24.2, 2.4, C.LEAD); box(-0.2, 0.2, 26.4, 28.2, -0.2, 0.2, C.GOLD);
-    F = DOLMA;
-  }
+  // saat kulesi: istanbul3d-v2-src/models/bogaz.mjs (pişirilmiş karo)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
   g.computeBoundingSphere();

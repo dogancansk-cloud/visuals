@@ -1,6 +1,6 @@
 // Kuzeydeki simge yapılar: Rumeli Hisarı (harita kenarının dışında kalan kıyı şeridiyle birlikte), Kuleli, Cevahir, Akmerkez, Çağlayan Adliyesi,
 // 4. Levent kuleleri (Sapphire, Kristal Kule, İstanbul Tower 205, Levent 199). Taban çizgileri data/yapi.json'dan (tools/yapi_patch.py), cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261223d';
+import { makeKit, mergeKits } from './kit.js?v=20261224a';
 export const G = [54, 66, 86];
 const rnd = (i, k = 0) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -22,13 +22,13 @@ const SHORE = [[-7524, 6525], [-7490, 6541], [-7442, 6551], [-7391, 6556], [-734
 const shoreX = (z) => { for (let i = 1; i < SHORE.length; i++) if (z <= SHORE[i][0]) { const a = SHORE[i - 1], b = SHORE[i], t = Math.max(0, (z - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * t; } return 6500; };
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 export function hisarGround(ground) { return (x, z) => { if (x <= 6500) return ground(x, z); const s = shoreX(z), g = Math.max(2, ground(6500, z)), flat = Math.max(6512, s - 38); return Math.min(g, 2 + (g - 2) * (1 - smooth((x - 6500) / (flat - 6500)))); }; }
-const TW = [[6529.5, -6785, 11.6, 22, 12], [6450.5, -6902.5, 11.7, 28, 20], [6430, -6680.5, 13.3, 21, 20]];        // [x, z, yarıçap, yükseklik, kenar]: Halil Paşa (kıyı, 12 köşe), Saruca Paşa (kuzey), Zağanos Paşa (güney)
+const TW = [[6529.5, -6785, 11.6, 19, 12, 0.8, 9], [6450.5, -6902.5, 11.7, 28, 28, 0.74, 4], [6430, -6680.5, 13.3, 21, 28, 0.74, 4]];        // [x, z, yarıçap, yükseklik, kenar]: Halil Paşa (kıyı, 12 köşe), Saruca Paşa (kuzey), Zağanos Paşa (güney)
 const ST = [[6513, -6803, 5.6], [6498, -6882, 6], [6451, -6856.5, 5], [6447, -6823, 5], [6445, -6791, 5], [6444, -6766, 5], [6446, -6728, 5], [6530, -6677, 5], [6529.5, -6710.5, 5], [6529.5, -6745.8, 5]];
 const WALLS = [[[6438, -6690], [6446, -6728], [6444, -6766], [6445, -6791], [6447, -6823], [6451, -6857], [6449, -6893]], [[6461, -6899], [6480, -6896], [6490, -6886], [6498, -6882]], [[6503, -6877], [6503.5, -6866], [6498, -6823], [6509, -6806], [6521, -6794]],
   [[6526, -6774], [6524.5, -6764], [6529.5, -6746], [6529, -6716], [6529.5, -6710], [6528, -6683], [6530, -6677]], [[6526, -6676], [6512, -6679], [6494, -6681], [6474, -6686], [6456, -6690], [6442, -6686]]];
 export function buildHisar(THREE, ground) {
   const OX = 6480, OZ = -6780, T = makeKit({ ox: OX, oz: OZ, ux: 1, uz: 0, y0: 0 }), { K, quad, tri, box, cyl, dome, wq, hip, slab, poly } = T, g = hisarGround(ground);
-  const S1 = K(196, 186, 166), S2 = K(178, 168, 150), S3 = K(212, 202, 182), DARK = K(70, 64, 56), LEAD = K(120, 130, 142), W = K(240, 232, 214);
+  const S1 = K(196, 191, 179), S2 = K(178, 173, 162), S3 = K(202, 172, 152), DARK = K(70, 64, 56), LEAD = K(120, 130, 142), W = K(240, 232, 214);
   // surlar: 5 m'lik parçalar, üst kot zemini izler; dış yüzde dendanlar
   const TH = 2.4; let q = 0;
   for (const L of WALLS) for (let i = 0; i + 1 < L.length; i++) {
@@ -47,10 +47,10 @@ export function buildHisar(THREE, ground) {
   }
   // kuleler: gövde + çıkmasız korkuluk ve dendan; büyük kulelerde içeride ikinci, daha dar kat
   const crenel = (u, v, r, y, n, h) => { for (let i = 0; i < n; i++) { const a = (2 * Math.PI * (i + 0.2)) / n, b = (2 * Math.PI * (i + 0.75)) / n, m = (a + b) / 2, P = (r1, t, yy) => [u + r1 * Math.cos(t), yy, v + r1 * Math.sin(t)], c = [Math.cos(m), 0, Math.sin(m)]; quad(P(r, a, y), P(r, b, y), P(r, b, y + h), P(r, a, y + h), S1, c); quad(P(r - 0.9, a, y), P(r - 0.9, b, y), P(r - 0.9, b, y + h), P(r - 0.9, a, y + h), S2, [-c[0], 0, -c[2]]); quad(P(r, a, y + h), P(r, b, y + h), P(r - 0.9, b, y + h), P(r - 0.9, a, y + h), S3, [0, 1, 0]); quad(P(r, a, y), P(r - 0.9, a, y), P(r - 0.9, a, y + h), P(r, a, y + h), S2, [Math.sin(a), 0, -Math.cos(a)]); quad(P(r, b, y), P(r - 0.9, b, y), P(r - 0.9, b, y + h), P(r, b, y + h), S2, [-Math.sin(b), 0, Math.cos(b)]); } };
-  for (const [x, z, r, h, n] of TW) {
+  for (const [x, z, r, h, n, ur, uh] of TW) {      // ur, uh: üstteki dar katın oranı ve yüksekliği
     const u = x - OX, v = z - OZ, lo = Math.min(...[0, 1, 2, 3, 4, 5].map((i) => g(x + r * Math.cos(i * 1.047), z + r * Math.sin(i * 1.047)))), b = Math.max(lo, g(x, z) - 5), y = b + h;
-    cyl(u, v, r + 0.35, lo - 6, b + 2.5, S2, n); cyl(u, v, r, b + 2.5, y * 0.5 + b * 0.5, S1, n, null, S2); cyl(u, v, r, y * 0.5 + b * 0.5, y, S2, n, S3, S1); crenel(u, v, r, y, n, 1.9);
-    cyl(u, v, r * 0.62, y, y + 5.5, S1, n, S3, S2); crenel(u, v, r * 0.62, y + 5.5, 12, 1.4);
+    cyl(u, v, r + 0.35, lo - 6, b + 2.5, S2, n); cyl(u, v, r, b + 2.5, y * 0.5 + b * 0.5, S1, n, null, S2); cyl(u, v, r, y * 0.5 + b * 0.5, y, S2, n, S3, S1); crenel(u, v, r, y, 18, 1.9);
+    cyl(u, v, r * ur, y, y + uh, S1, n, S3, S2); crenel(u, v, r * ur, y + uh, 14, 1.6);
     for (let i = 0; i < n; i += 3) for (const t of [0.34, 0.6, 0.84]) { const a = (2 * Math.PI * (i + 0.5)) / n, c = Math.cos(a), s = Math.sin(a), R = r * Math.cos(Math.PI / n) + 0.06, yy = b + h * t; quad([u + c * R + s * 0.45, yy, v + s * R - c * 0.45], [u + c * R - s * 0.45, yy, v + s * R + c * 0.45], [u + c * R - s * 0.45, yy + 1.7, v + s * R + c * 0.45], [u + c * R + s * 0.45, yy + 1.7, v + s * R - c * 0.45], DARK, [c, 0, s]); }
   }
   ST.forEach(([x, z, r], i) => { const u = x - OX, v = z - OZ, lo = Math.min(g(x - r, z), g(x + r, z), g(x, z - r), g(x, z + r)), y = g(x, z) + 12.5, n = i % 3 ? 12 : 8; cyl(u, v, r, lo - 6, y, S1, n, S3, S2); crenel(u, v, r, y, 8, 1.4); });
@@ -70,21 +70,19 @@ export function buildHisar(THREE, ground) {
   const kits = [T]; [[6535, -7326, 8, 9, 11, .1], [6538, -7367, 9, 17, 9, -.06], [6549, -7278, 7, 7, 8, .3], [6532, -7231, 5, 6, 10, .3], [6538, -7218, 5, 5, 9, .5], [6516, -7177, 5, 3, 9, 0], [6528, -7182, 3, 5, 8, 0], [6514.5, -7161, 10, 10, 11, .05], [6516, -7131, 6, 4, 10, .1], [6524, -7123, 4, 5, 10, .1], [6516, -7110, 5, 5, 10, .4], [6529, -7083, 7, 4, 11, .2], [6530, -7072, 4, 5, 10, 0], [6514, -7054, 6, 5, 11, 0], [6530, -7030, 8, 9, 7, .4], [6531, -7004, 4, 3, 8, 0], [6533, -6990, 7, 7, 10, 0], [6516, -7016, 4, 8, 10, .1], [6530, -6858, 5, 5, 6, .05], [6523, -6922, 5, 8, 9, 0], [6512, -6945, 6, 7, 10, 0], [6521, -7440, 8, 9, 11, .1]].forEach(([x, z, a, b, h, t], i) => {
     const B = makeKit({ ox: x, oz: z, ux: Math.cos(t), uz: Math.sin(t), y0: Math.min(g(x + a, z), g(x - a, z)) }); B.block(-a, a, -b, b, h, { ...C1, WALL: WC[i % 5] }, { rows: h > 10 ? [[1.2, 2.8], [4.4, 6.0], [7.6, 9.2]] : [[1.4, 3.2], [4.8, Math.min(6.6, h - 0.6)]], sp: 3.4, ww: 1.3, sk: -8, rise: 2.4, pil: 0, par: 0.1 }); kits.push(B);
   });
-  { // Perili Köşk (Yusuf Ziya Paşa Köşkü): tuğla gövde, denize bakan köşede kule
-    const B = makeKit({ ox: 6518, oz: -7251, ux: 0.995, uz: 0.1, y0: Math.max(3, g(6526, -7251)) }), C = { BASE: K(196, 186, 170), TRIM: K(236, 226, 206), GLASS: K(...G), ROOF: K(120, 126, 136), WALL: K(182, 118, 96) };
-    B.block(-9, 8, -9, 9, 25, C, { rows: [[1.5, 4], [6, 8.4], [10.4, 12.8], [14.8, 17.2], [19.2, 21.6]], sp: 3.6, ww: 1.6, sk: -8, roof: 'mansard', rise: 3 }); B.block(3, 10, 3, 10.5, 34, C, { rows: [[1.5, 4], [6, 8.4], [10.4, 12.8], [14.8, 17.2], [19.2, 21.6], [24, 26.4], [28.6, 31.4]], sp: 3.4, ww: 1.6, sk: -8, roof: 'flat' }); B.frustum(6.5, 6.75, 3.6, 35.6, 0, 42, C.ROOF); kits.push(B); }
+  // Perili Köşk: istanbul3d-v2-src/models/bogaz.mjs
   return mergeKits(THREE, kits);
 }
 
 // ---------- Kuleli Askerî Lisesi: Boğaz cephesi +u ----------
 export function buildKuleli(THREE, D) {
   const T = makeKit(D), { K, poly, block, frustum, cyl, box, pediment, wq, band } = T;
-  const C = { WALL: K(250, 246, 236, 1.1), BASE: K(214, 206, 190), TRIM: K(254, 250, 242, 1.15), GLASS: K(...G), ROOF: K(186, 82, 46), ROOF2: K(198, 96, 56), LEAD: K(96, 106, 122) };
+  const C = { WALL: K(240, 228, 200), BASE: K(214, 202, 178), TRIM: K(250, 243, 226), GLASS: K(...G), ROOF: K(152, 84, 62), ROOF2: K(164, 94, 70), LEAD: K(96, 106, 122), KUL: K(178, 176, 170), KUL2: K(164, 162, 157) };
   const R3 = [[1.8, 4.6], [6.8, 9.8], [12.0, 14.8]], H = 16.6;
   // dört kanat, ortada avlu
   poly(D.P, H, C, { R: D.R[0], holes: D.H, rows: R3, sp: 4.1, ww: 1.8, roof: 'hip', rise: 4, inset: 7.4, sk: -10, belts: [[5.5, 5.9, 0.12], [10.7, 11.1, 0.12]] });
   // Boğaz cephesinin iki ucunda sivri külahlı kuleler
-  for (const v of [-49, 59]) { const s = v < 0 ? 1 : -1, vc = v + s * 4.2; block(69.5, 78.5, vc - 4.8, vc + 4.8, 30, C, { rows: [...R3, [18.4, 21.4], [24.2, 27.6]], sp: 3.1, ww: 1.4, sk: -10, roof: 'flat', par: 0.5 }); cyl(74, vc, 4.3, 31, 32.4, C.TRIM, 8, C.TRIM); const n = 8; for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n; T.tri([74 + 5 * Math.cos(a), 32, vc + 5 * Math.sin(a)], [74 + 5 * Math.cos(b), 32, vc + 5 * Math.sin(b)], [74, 44, vc], C.LEAD, [Math.cos((a + b) / 2), 0.5, Math.sin((a + b) / 2)]); } }
+  for (const v of [-49, 59]) { const s = v < 0 ? 1 : -1, vc = v + s * 4.2; block(69.5, 78.5, vc - 4.8, vc + 4.8, 30, C, { rows: [...R3, [18.4, 21.4], [24.2, 27.6]], sp: 3.1, ww: 1.4, sk: -10, roof: 'flat', par: 0.5 }); cyl(74, vc, 3.9, 31, 33.4, C.WALL, 8, C.TRIM); cyl(74, vc, 4.3, 33.4, 34, C.TRIM, 8, C.TRIM); const n = 8, pr = [[4, 34], [2.9, 36.4], [1.5, 42], [0.05, 50]]; for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, b = (2 * Math.PI * (i + 1)) / n, p = (q, t) => [74 + q[0] * Math.cos(t), q[1], vc + q[0] * Math.sin(t)]; T.quad(p(pr[j], a), p(pr[j], b), p(pr[j + 1], b), p(pr[j + 1], a), i % 2 ? C.KUL : C.KUL2, [Math.cos((a + b) / 2), 0.4, Math.sin((a + b) / 2)]); } }
   // orta giriş: öne çıkan bölüm ve alınlık
   const vm = 5, f = { o: [77.6, vm + 9], d: [0, -1], n: [1, 0] }; box(74, 77.6, -10, H + 1.4, vm - 9, vm + 9, C.WALL, 'b'); for (let i = 0; i < 5; i++) for (const [a, b] of R3) wq(f, 2 + i * 3.3, 3.9 + i * 3.3, a, b, 0.05, C.GLASS); for (const s of [0, 4.4, 7.7, 11, 14.3, 17.2]) band(f, s, s + 0.8, 0.5, H + 0.8, 0.3, C.TRIM); pediment(f, 0, 18, H + 1.4, 3.6, 8, C.TRIM, C.ROOF, 0.4);
   const kits = [T];

@@ -1,31 +1,31 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261223d';
-import { buildSelimiye, SELIM } from './selimiye.js?v=20261223d';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223d';
-import { buildStadyum, STAD } from './stadyum.js?v=20261223d';
-import { buildCiragan, CIR } from './ciragan.js?v=20261223d';
-import { buildSirkeci, SIRK } from './sirkeci.js?v=20261223d';
-import { buildPatrikhane, PATR } from './patrikhane.js?v=20261223d';
-import { buildSurlar } from './surlar.js?v=20261223d';
-import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261223d';
-import { buildFenerbahce, FB } from './fenerbahce.js?v=20261223d';
-import { buildAKM, AKM } from './taksim.js?v=20261223d';
-import { buildIskele, ISK } from './besiktas.js?v=20261223d';
-import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261223d';
-import { agacKit } from './agaclar.js?v=20261223d';
-import { pusKur, gokKur, denizMat, HAZE, ISIK } from './atmosfer.js?v=20261223d';
-import { arayuzKur } from './arayuz.js?v=20261223d';
-import { saatKur, geceli, SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261223d';
-import { cepheKur } from './cephe.js?v=20261223d';
-import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261223d';
+import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261224a';
+import { buildSelimiye, SELIM } from './selimiye.js?v=20261224a';
+import { buildStadyum, STAD } from './stadyum.js?v=20261224a';
+import { buildCiragan, CIR } from './ciragan.js?v=20261224a';
+import { buildSirkeci, SIRK } from './sirkeci.js?v=20261224a';
+import { buildPatrikhane, PATR } from './patrikhane.js?v=20261224a';
+import { buildSurlar } from './surlar.js?v=20261224a';
+import { buildIhlamur, buildPazar, IHL, PAZAR } from './ihlamur.js?v=20261224a';
+import { buildFenerbahce, FB } from './fenerbahce.js?v=20261224a';
+import { buildAKM, AKM } from './taksim.js?v=20261224a';
+import { buildIskele, ISK } from './besiktas.js?v=20261224a';
+import { buildSultanahmet, buildMuzeler, SULT, MUZE } from './sultanahmet.js?v=20261224a';
+import { agacKit } from './agaclar.js?v=20261224a';
+import { pusKur, gokKur, denizMat, HAZE, ISIK } from './atmosfer.js?v=20261224a';
+import { arayuzKur } from './arayuz.js?v=20261224a';
+import { tasDoku } from './tas.js?v=20261224a';
+import { saatKur, geceli, SAAT0, SAAT_MIN, SAAT_MAX } from './isik.js?v=20261224a';
+import { cepheKur } from './cephe.js?v=20261224a';
+import { buildBeyoglu1, buildBeyoglu2, buildBeyoglu3, BEY1, BEY2, BEY3 } from './beyoglu.js?v=20261224a';
 const Q = new URLSearchParams(location.search);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261223d';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261224a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -178,7 +178,7 @@ const TREE_NEAR = PHONE ? 650 : 1200, groves = (M.__groves = []);
 const treeLod = (on) => { for (const G of groves) { const nr = on && Math.hypot(G.x - camera.position.x, G.y - camera.position.y, G.z - camera.position.z) - G.r < TREE_NEAR, fr = on && !nr; if (G.far.visible !== fr) { G.far.visible = fr; M.__dirty = true; } for (const im of G.near) if (im.visible !== nr) { im.visible = nr; M.__dirty = true; } } };
 
 // ---------- binalar ve yollar: işçi + parça yöneticisi ----------
-const worker = new Worker(new URL('./worker.js?v=20261223d', import.meta.url));
+const worker = new Worker(new URL('./worker.js?v=20261224a', import.meta.url));
 worker.postMessage({ t: 'init', meta: { ...meta, tz0: TZ0, tnz: TNZ }, terrain: T.buffer.slice(0) });
 const bmat = geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'uzak', { k: 2.3 });
 const bmatW = cepheKur(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), detail_, PHONE);       // yakın parçalar: pencere, kapı, sıva, kiremit gölgelendiricide (src/cephe.js)
@@ -229,8 +229,8 @@ function progress() {
 }
 
 // ---------- simge yapılar: eski haritadan pişirilmiş modeller (data/lm, tools/bake_landmarks) ----------
-const lmMat = geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'anit', { k: 1.0 }), surMat = geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'anit', { k: 0.42 });      // gece aydınlatılmış anıtlar; surlar daha loş
-const lmMat2 = geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })), 'anit', { k: 1.0 });   // sürüş oyunundan aktarılan modeller (karo no >= 400): yüz yönleri karışık, iki yüzlü çizilir
+const lmMat = tasDoku(geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'anit', { k: 1.0 }), detail_, PHONE), surMat = tasDoku(geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 'anit', { k: 0.42 }), detail_, PHONE);      // gece aydınlatılmış anıtlar; surlar daha loş
+const lmMat2 = tasDoku(geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })), 'anit', { k: 1.0 }), detail_, PHONE);   // sürüş oyunundan aktarılan modeller (karo no >= 400): yüz yönleri karışık, iki yüzlü çizilir
 const lmTiles = (M.__lm = []);
 const LM_FAR = PHONE ? 4500 : 9000;      // bundan uzaktaki karolar çizilmez
 // Karolar gerektikçe yüklenir: kameraya en yakın olan önce, görüş uzaklığının dışındakiler oraya gidilince (telefonda veri ve bellek az harcanır).
@@ -243,8 +243,8 @@ async function lmLoad(t) {
     let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni), 1));
-    const mesh = new THREE.Mesh(g, lmMat2); mesh.scale.setScalar(0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
-    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3] }); stats.tris += ni / 3; M.__dirty = true;
+    const mesh = new THREE.Mesh(g, lmMat2); mesh.scale.setScalar(t[0] === 960 ? 0.02 : 0.05); mesh.position.set(ox, -60, oz); mesh.name = 'lm'; mesh.updateMatrixWorld(); g.computeBoundingSphere();
+    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); shadowSoon(400); lmTiles.push({ mesh, x: t[2], z: t[3], far: t[5] ? (PHONE ? t[5] * 0.6 : t[5]) : undefined }); stats.tris += ni / 3; M.__dirty = true;
   } catch (e) { console.warn('lm', t, e); }
   lmBusy--; lmPump(); progress();
 }
@@ -252,7 +252,7 @@ function lmPump() {
   if (!M.__lmIndex) return;
   while (lmBusy < 3) {
     let bi = -1, bd = M.__first ? LM_FAR + camera.position.y + 900 : FIRST_R;      // açılışta yalnız açılış görünümünün çevresi
-    for (let k = 0; k < lmQueue.length; k++) { const t = lmQueue[k], d = M.__first ? Math.hypot(t[2] - camera.position.x, t[3] - camera.position.z) : Math.hypot(t[2] - FIRST.x, t[3] - FIRST.z); if (d < bd) { bd = d; bi = k; } }
+    for (let k = 0; k < lmQueue.length; k++) { const t = lmQueue[k], d = M.__first ? Math.hypot(t[2] - camera.position.x, t[3] - camera.position.z) : Math.hypot(t[2] - FIRST.x, t[3] - FIRST.z); if (d < bd && !(t[5] && d > t[5] * (PHONE ? 0.6 : 1) + 300)) { bd = d; bi = k; } }      // t[5]: ayrıntılı karo (İstiklal), yalnız yakınına gelince yüklenir
     if (bi < 0) break;
     lmLoad(lmQueue.splice(bi, 1)[0]);
   }
@@ -262,7 +262,7 @@ function lmPump() {
 let yapiQ = null, yapiD = null;
 function yapiStart() {
   if (yapiQ) return; yapiQ = [];
-  Promise.all([import('./yapilar.js?v=20261223d'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+  Promise.all([import('./yapilar.js?v=20261224a'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
 }
 function yapiPump() {
   if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
@@ -281,11 +281,6 @@ fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.
 {
   const m = new THREE.Mesh(buildSelimiye(THREE), lmMat); m.name = 'selimiye'; m.castShadow = m.receiveShadow = true;
   scene.add(m); lmTiles.push({ mesh: m, x: SELIM.ox, z: SELIM.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__selim = m;
-}
-// ---------- Kız Kulesi: elle modellenir (src/kizkulesi.js) ----------
-{
-  const m = new THREE.Mesh(buildKizKulesi(THREE), lmMat); m.name = 'kizkulesi'; m.castShadow = m.receiveShadow = true;
-  scene.add(m); lmTiles.push({ mesh: m, x: KIZ.ox, z: KIZ.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__kiz = m;
 }
 // ---------- Beşiktaş Stadyumu: elle modellenir (src/stadyum.js) ----------
 {
@@ -380,7 +375,7 @@ fetch('./data/walls.json' + DV).then((r) => r.json()).then((W) => {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
-  const br = new THREE.Mesh(g, geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })), 'anit', { k: 1.7, c: [1.0, 0.13, 0.16] })); br.name = 'bosphorus-bridge'; br.castShadow = br.receiveShadow = true; scene.add(br); M.__bridge = br;
+  const br = new THREE.Mesh(g, geceli(vivid(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })), 'anit', { k: 1.7, c: [1.0, 0.14, 0.36] })); br.name = 'bosphorus-bridge'; br.castShadow = br.receiveShadow = true; scene.add(br); M.__bridge = br;
 }
 
 // ---------- Galata Köprüsü: iki katlı, ortası açılır kapanır (1994) ----------
@@ -536,4 +531,4 @@ Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __ren
 requestAnimationFrame(loop);
 
 // ---------- hata bildir ----------
-import('./notes.js?v=20261223d').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
+import('./notes.js?v=20261224a').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
