@@ -29,7 +29,7 @@ function addFoe(k,x,y){
   var d=FOE[k], m=1+G.plan.n*RULES.waveHp;
   foes.push({k:k,x:x+0.5+(Math.random()-0.5)*0.8,y:y+0.5+(Math.random()-0.5)*0.8,hp:d.hp*m,max:d.hp*m,dmg:d.dmg*m,cd:0,state:'think',path:null,pi:0,face:1,back:false,ph:Math.random()*4,rt:0,ox:(Math.random()-0.5)*0.5,oy:(Math.random()-0.5)*0.5});
 }
-function isTarget(b){ return b.t!=='field'&&b.t!=='wall'&&b.t!=='gate'; }
+function isTarget(b){ return b.t!=='field'&&b.t!=='wall'&&b.t!=='gate'&&b.t!=='road'; }
 function foeThink(f){
   f.tb=null;
   var hit=null, pr=function(x,y){ for(var i=0;i<buildings.length;i++){ var b=buildings[i]; if(isTarget(b)&&touches(b,x,y)){ hit=b; return true; } } return false; };

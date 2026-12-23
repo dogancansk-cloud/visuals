@@ -129,7 +129,7 @@ function refreshUI(){
   $('rot').textContent=tx('rot');
   cardUI();
 }
-function hintUI(){ var t=''; if(sel==='demolish') t=tx('s_demo'); else if(sel==='rally') t=tx('s_flag'); else if(sel==='wall') t=line&&line.t.length>1?line.t.length+' × '+tx('wall')+' · '+line.t.length*(costOf('wall').stone||0)+' '+(lang==='tr'?'taş':'stone'):tx('s_line'); else if(sel) t=tx('s_build'); $('hint').textContent=t; $('hint').classList.toggle('show',!!t); }
+function hintUI(){ var t=''; if(sel==='demolish') t=tx('s_demo'); else if(sel==='rally') t=tx('s_flag'); else if(DEF[sel]&&DEF[sel].line) t=line&&line.t.length>1?line.t.length+' × '+tx(sel)+' · '+line.t.length*(costOf(sel).stone||0)+' '+(lang==='tr'?'taş':'stone'):tx(sel==='road'?'s_road':'s_line'); else if(sel) t=tx('s_build'); $('hint').textContent=t; $('hint').classList.toggle('show',!!t); }
 
 /* ---------- pencereler ---------- */
 var panelPause=false;

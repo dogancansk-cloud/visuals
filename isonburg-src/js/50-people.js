@@ -2,20 +2,22 @@
 var villagers=[], walk=new Uint8Array(N*N), walkB=new Uint8Array(N*N), walkW=new Uint8Array(N*N), walkT=new Uint8Array(N*N), walkDirty=false, jobT=0, needsT=0;
 var bfsPrev=new Int32Array(N*N), bfsStamp=new Uint32Array(N*N), bfsQ=new Int32Array(N*N), bfsGen=0;
 var DIRS=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
+var roadAt=new Uint8Array(N*N), roadN=0, dDist=new Int32Array(N*N), bfsFin=new Uint32Array(N*N), dQ=[]; for(var dqi=0;dqi<16;dqi++) dQ.push([]);
 function recalcWalk(){ // walk: köylü, walkB: haydut, walkW: haydut (surları yıkarak)
-  walkDirty=false;
+  walkDirty=false; roadN=0;
   for(var i=0;i<N*N;i++){
     var t=map[i], ok=(t===T.GRASS||t===T.SAND||t===T.FOREST)&&!poiMap[i], b=occ[i]?buildings[occ[i]-1]:null, flat=b&&DEF[b.t].flat;
     walk[i]=(ok&&explored[i]&&(!b||flat||b.t==='gate'))?1:0;
     walkT[i]=(ok&&explored[i]&&!(b&&b.t==='wall'))?1:0;   // sıkışık köyde binaların arasından (içinden) geçilir, surdan geçilmez
     walkB[i]=(ok&&(!b||flat))?1:0;
     walkW[i]=(ok&&(!b||flat||b.t==='wall'||b.t==='gate'))?1:0;
+    roadAt[i]=b&&b.t==='road'?1:0; roadN+=roadAt[i];
   }
 }
 // en yakın uygun kareleri bulur (genişlik öncelikli arama); yol için hemen ardından pathTo çağrılır
 function bfs(sx,sy,pred,want,wm){
   if(sx<0||sy<0||sx>=N||sy>=N) return [];
-  wm=wm||walk;
+  wm=wm||walk; if(roadN&&(wm===walk||wm===walkT)) return bfsRoad(sx,sy,pred,want,wm);
   bfsGen++; var h=0,t=0,out=[],s=sy*N+sx; bfsStamp[s]=bfsGen; bfsPrev[s]=-1; bfsQ[t++]=s;
   while(h<t){
     var c=bfsQ[h++], cx=c%N, cy=(c/N)|0;
@@ -26,6 +28,26 @@ function bfs(sx,sy,pred,want,wm){
       var ni=ny*N+nx; if(bfsStamp[ni]===bfsGen||!wm[ni]) continue;
       if(k>3&&(!wm[cy*N+nx]||!wm[ny*N+cx])) continue;
       bfsStamp[ni]=bfsGen; bfsPrev[ni]=c; bfsQ[t++]=ni;
+    }
+  }
+  return out;
+}
+// yol varken köylüler için: yol kareleri ucuz sayılır, en kısa değil en hızlı yol bulunur
+function bfsRoad(sx,sy,pred,want,wm){
+  bfsGen++; var out=[], s=sy*N+sx, cur=0, left=1, i; for(i=0;i<16;i++) dQ[i].length=0;
+  bfsStamp[s]=bfsGen; bfsPrev[s]=-1; dDist[s]=0; dQ[0].push(s);
+  while(left>0){
+    var q=dQ[cur&15]; if(!q.length){ cur++; continue; }
+    var c=q.pop(); left--; if(bfsFin[c]===bfsGen||dDist[c]!==cur) continue; bfsFin[c]=bfsGen;
+    var cx=c%N, cy=(c/N)|0;
+    if((wm[c]||c===s)&&pred(cx,cy,c)){ out.push(c); if(out.length>=want) break; }
+    for(var k=0;k<8;k++){
+      var nx=cx+DIRS[k][0], ny=cy+DIRS[k][1]; if(nx<0||ny<0||nx>=N||ny>=N) continue;
+      var ni=ny*N+nx; if(bfsFin[ni]===bfsGen||!wm[ni]) continue;
+      if(k>3&&(!wm[cy*N+nx]||!wm[ny*N+cx])) continue;
+      var nd=cur+(roadAt[ni]?(k>3?6:4):(k>3?8:6));
+      if(bfsStamp[ni]===bfsGen&&dDist[ni]<=nd) continue;
+      bfsStamp[ni]=bfsGen; dDist[ni]=nd; bfsPrev[ni]=c; dQ[nd&15].push(ni); left++;
     }
   }
   return out;
@@ -44,12 +66,13 @@ function doorTile(b){
 }
 // yol boyunca ilerletir; varınca true. blk: önündeki kare kapandıysa 'blok'
 function moveOn(v,rem,wm){
+  if(roadN&&(wm===walk||wm===walkT)&&roadAt[(v.y|0)*N+(v.x|0)]) rem*=RULES.roadSpeed;
   while(rem>0&&v.pi<v.path.length){
     var n=v.path[v.pi]; if(!wm[n]) return 'blok';
     var dx=(n%N)+0.5+(v.ox||0)-v.x, dy=((n/N)|0)+0.5+(v.oy||0)-v.y, d=Math.hypot(dx,dy);
     if(Math.abs(dx-dy)>0.02) v.face=(dx-dy)>0?1:-1;
     if(Math.abs(dx+dy)>0.02) v.back=(dx+dy)<0;
-    if(d<=rem){ v.x+=dx; v.y+=dy; v.pi++; rem-=d; if(v.home&&wear[n]<1) wear[n]=Math.min(1,wear[n]+0.012); }
+    if(d<=rem){ v.x+=dx; v.y+=dy; v.pi++; rem-=d; if(v.home&&wear[n]<1&&!roadAt[n]) wear[n]=Math.min(1,wear[n]+0.012); }
     else{ v.x+=dx/d*rem; v.y+=dy/d*rem; rem=0; }
   }
   return v.pi>=v.path.length;

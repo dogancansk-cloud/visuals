@@ -154,6 +154,23 @@ def wallseg(mask):
             for y in (a,b-.17): P.append(Box(x,y,x+.17,y+.17,H,H+3.4,mm))
     return P
 for k in range(16): add('wall%d'%k,wallseg(k),(-20,30,-24,19))
+# ---------- YOL: 16 bağlantı biçimi, yerde düz taş döşeme ----------
+def cobble(u,v,s):
+    r=np.floor(v/2.6); bw=3.0+hsh(r,5,s)*1.6; uu=u+hsh(r,1,s)*5; c=np.floor(uu/bw)
+    jit=(vnoise(u*.7,v*.7,s)-.5)*1.1
+    m=(((v+jit)%2.6)<.55)|(((uu+jit)%bw)<.55)
+    return np.where(m,-1.9,(hsh(c,r,s)-.5)*2.3+(vnoise(u,v,s+2)-.5)*.5)
+def roadseg(mask):
+    c0,c1=.2,.8; g=.045; e=M('soil',m_soft,-.2); t=M('oldwood',cobble,.75); P=[]
+    def part(x0,y0,x1,y1,gx,gy):
+        P.append(Box(x0-gx,y0-gy,x1+gx,y1+gy,-1,.12,e,e)); P.append(Box(x0,y0,x1,y1,-1,.3,e,t))
+    part(c0,c0,c1,c1,g,g)
+    if mask&1: part(c1-.02,c0,1.0,c1,0,g)
+    if mask&4: part(0.0,c0,c0+.02,c1,0,g)
+    if mask&2: part(c0,c1-.02,c1,1.0,g,0)
+    if mask&8: part(c0,0.0,c1,c0+.02,g,0)
+    return P
+for k in range(16): add('road%d'%k,roadseg(k),(-18,18,-2,19),shadow=False,selfshadow=False,edge=False,outline=None)
 def gate(ax):
     P=[]; h=13
     if ax=='x':

@@ -221,9 +221,9 @@ function drawFloats(now){
   }
   ctx.globalAlpha=1;
 }
-function ghostSpr(t,fp){ if(t==='wall') return 'wall'+wallMask(fp.x,fp.y); if(t==='gate'){ var m=wallMask(fp.x,fp.y); return 'gate'+((m&10)&&!(m&5)?1:0); } if(t==='house') return 'house'+(Math.floor(h2(fp.x,fp.y,5)*997)%3); if(t==='field') return 'field3'; return t; }
+function ghostSpr(t,fp){ if(t==='wall') return 'wall'+wallMask(fp.x,fp.y); if(t==='road') return 'road'+roadMask(fp.x,fp.y); if(t==='gate'){ var m=wallMask(fp.x,fp.y); return 'gate'+((m&10)&&!(m&5)?1:0); } if(t==='house') return 'house'+(Math.floor(h2(fp.x,fp.y,5)*997)%3); if(t==='field') return 'field3'; return t; }
 function drawGhost(now){
-  if(line){ var ok=0; line.t.forEach(function(q){ var bad=check({x:q[0],y:q[1],s:1},'wall'); mark(q[0],q[1],1,bad?'rgba(220,60,50,0.45)':'rgba(90,220,110,0.45)',bad?'rgba(255,220,210,0.9)':'rgba(235,255,235,0.9)'); if(!bad){ ctx.globalAlpha=0.7; S('wall0',(q[0]-q[1])*HW,(q[0]+q[1])*HH); ctx.globalAlpha=1; } }); return; }
+  if(line){ var ok=0; line.t.forEach(function(q){ var bad=check({x:q[0],y:q[1],s:1},sel); mark(q[0],q[1],1,bad?'rgba(220,60,50,0.45)':'rgba(90,220,110,0.45)',bad?'rgba(255,220,210,0.9)':'rgba(235,255,235,0.9)'); if(!bad){ ctx.globalAlpha=0.7; S(sel==='road'?'road15':'wall0',(q[0]-q[1])*HW,(q[0]+q[1])*HH); ctx.globalAlpha=1; } }); return; }
   if(!hover||!sel) return;
   if(sel==='demolish'){ var bb=bAt(Math.floor(hover.fx),Math.floor(hover.fy)); if(bb) mark(bb.x,bb.y,DEF[bb.t].s,'rgba(220,60,50,0.45)','rgba(255,220,210,0.9)'); return; }
   if(sel==='rally'){ S('flag',(Math.floor(hover.fx)-Math.floor(hover.fy))*HW,(Math.floor(hover.fx)+Math.floor(hover.fy))*HH); return; }

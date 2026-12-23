@@ -11,11 +11,12 @@ function build(t,fp,quiet){
   if(bad){ if(!quiet){ if(bad!=='e_out') flash={x:fp.x,y:fp.y,s:fp.s,t0:now}; toast(bad); } return bad; }
   payC(costOf(t));
   if(t==='gate'){ var w=bAt(fp.x,fp.y); if(w){ buildings.splice(buildings.indexOf(w),1); w.dead=true; } }
+  else if(t!=='road'){ var under=[], ux, uy, ub; for(uy=fp.y;uy<fp.y+fp.s;uy++)for(ux=fp.x;ux<fp.x+fp.s;ux++){ ub=bAt(ux,uy); if(ub&&ub.t==='road') under.push(ub); } under.forEach(function(r){ buildings.splice(buildings.indexOf(r),1); r.dead=true; }); }
   var b=addB(t,fp.x,fp.y,{born:now}); rebuild(); puff(fp.x+fp.s/2,fp.y+fp.s/2,6+fp.s*4,'#c9b48a',1);
-  reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[t].rev); spawnFor(b,false); if(!quiet) snd(t==='wall'||t==='gate'?'stone':'place'); return null;
+  reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[t].rev); spawnFor(b,false); if(!quiet) snd(t==='wall'||t==='gate'||t==='road'?'stone':'place'); return null;
 }
 function placeLine(){
-  var n=0, bad=null; line.t.forEach(function(q){ var r=build('wall',{x:q[0],y:q[1],s:1},true); if(r) bad=r; else n++; });
+  var n=0, bad=null; var lt=sel; line.t.forEach(function(q){ var r=build(lt,{x:q[0],y:q[1],s:1},true); if(r) bad=r; else n++; });
   if(bad&&!n){ var l=line.t[line.t.length-1]; flash={x:l[0],y:l[1],s:1,t0:performance.now()}; } if(bad&&(bad==='e_poor'||!n)) toast(bad); line=null; if(n){ snd('stone'); updateNeeds(); save(); } refreshUI();
 }
 function tap(p,sx,sy){
@@ -51,7 +52,7 @@ cv.addEventListener('pointerdown',function(e){
   e.preventDefault(); if(!G.playing) return; camGo=null;
   try{ cv.setPointerCapture(e.pointerId); }catch(er){}
   ptrs[e.pointerId]={x:e.clientX,y:e.clientY}; nPtr=Object.keys(ptrs).length;
-  if(nPtr===1){ press={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; hover=pick(e.clientX,e.clientY); if(sel==='wall'){ var x=Math.floor(hover.fx), y=Math.floor(hover.fy); if(tileAt(x,y)!==-1) line={t:[[x,y]],l:[x,y]}; } }
+  if(nPtr===1){ press={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}; hover=pick(e.clientX,e.clientY); if(DEF[sel]&&DEF[sel].line){ var x=Math.floor(hover.fx), y=Math.floor(hover.fy); if(tileAt(x,y)!==-1) line={t:[[x,y]],l:[x,y]}; } }
   else{ press=null; hover=null; line=null; if(nPtr===2) pinchInit(); }
   dirty=true;
 });

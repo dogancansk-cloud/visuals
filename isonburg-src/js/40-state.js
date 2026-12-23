@@ -46,12 +46,15 @@ function puff(fx,fy,n,col,up){ // toz, duman, kıvılcım
 /* ---------- binaların görseli ---------- */
 function bAt(x,y){ if(x<0||y<0||x>=N||y>=N) return null; var i=occ[y*N+x]; return i?buildings[i-1]:null; }
 function links(x,y){ var b=bAt(x,y); return !!b&&(b.t==='wall'||b.t==='gate'||b.t==='tower'); }
+function rlinks(x,y){ var b=bAt(x,y); return !!b&&(b.t==='road'||b.t==='gate'); }
+function roadMask(x,y){ return (rlinks(x+1,y)?1:0)|(rlinks(x,y+1)?2:0)|(rlinks(x-1,y)?4:0)|(rlinks(x,y-1)?8:0); }
 function wallMask(x,y){ return (links(x+1,y)?1:0)|(links(x,y+1)?2:0)|(links(x-1,y)?4:0)|(links(x,y-1)?8:0); }
 function sprOf(b){
   switch(b.t){
     case 'house': return b.lv>2?'rich'+(b.v%2):(b.lv>1?'big':'house')+(b.v%3);
     case 'field': return b.crop?'field_circle':(G.drought?'field_dry':'field'+(b.st||0));
     case 'wall': return 'wall'+(b.m||0);
+    case 'road': return 'road'+(b.m||0);
     case 'gate': return 'gate'+(b.m||0);
   }
   return b.t;
@@ -65,6 +68,7 @@ function rebuild(){
   for(i=0;i<buildings.length;i++){
     b=buildings[i]; d=DEF[b.t]; s=d.s;
     if(b.t==='wall') b.m=wallMask(b.x,b.y);
+    if(b.t==='road') b.m=roadMask(b.x,b.y);
     if(b.t==='gate'){ var m=wallMask(b.x,b.y); b.m=((m&10)&&!(m&5))?1:0; }
     if(d.flat) flats.push(b); else objs.push({x:b.x,y:b.y,d:b.x+b.y+(s===2?1.2:0.5),jx:0,jy:0,b:b});
   }
@@ -86,7 +90,7 @@ function check(fp,type,loading){
     if(!explored[y*N+x]){ bad='e_fog'; continue; }
     if(bad==='e_fog') continue;
     var o=occ[y*N+x], ob=o?buildings[o-1]:null;
-    if(poiMap[y*N+x]||(ob&&!(type==='gate'&&ob.t==='wall'))||specialAt(x,y)) bad=bad||'e_occ';
+    if(poiMap[y*N+x]||(ob&&!(type==='gate'&&ob.t==='wall')&&!(ob.t==='road'&&type!=='road'))||specialAt(x,y)) bad=bad||'e_occ';   // yolun üstüne bina kurulabilir, yol kalkar
     else if(!(t===T.GRASS||(t===T.SAND&&(d.sand||type==='wall'||type==='gate')))) bad=bad||'e_grass';
   }
   if(bad) return bad;
