@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1524">
+<title>Fenerli Kadın · The Lantern Woman</title>
+<meta name="description" content="Japonya'ya ilk yolculuk, Osaka'da üç gece ve elinde şakayıklı bir fener taşıyan bir kadın. Seçimlerle ilerleyen, iki sonlu bir hayalet hikâyesi. Türkçe ve İngilizce.">
+<link rel="canonical" href="https://dogancansk.com/visuals/fenerli-kadin/">
+<meta property="og:title" content="Fenerli Kadın · The Lantern Woman">
+<meta property="og:description" content="Japonya'ya ilk yolculuk, Osaka'da üç gece ve elinde şakayıklı bir fener taşıyan bir kadın. Seçimlerle ilerleyen, iki sonlu bir hayalet hikâyesi. Türkçe ve İngilizce.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dogancansk.com/visuals/fenerli-kadin/">
+<meta property="og:image" content="https://dogancansk.com/visuals/fenerli-kadin/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1524'/%3E%3Cellipse cx='16' cy='17' rx='8' ry='9' fill='%23f6c877'/%3E%3Cpath d='M12 7h8v2h-8zM12 25h8v2h-8z' fill='%23e8dfcb'/%3E%3Ccircle cx='16' cy='17' r='3.4' fill='%23b93a26'/%3E%3C/svg%3E">
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#0a1524}
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+#vback{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:14px;text-decoration:none}#title[hidden]+#vback{display:none}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: one portrait woodblock print fills the screen; a washi caption strip at the bottom carries the words, a red seal names the speaker. */
+:root{
+  --night:#0a1524; --indigo:#12294a; --prussian:#1f4a78; --mist:#9fb8cc;
+  --paper:#e8dfcb; --ink:#101826; --amber:#f0b04f; --seal:#b93a26;
+  --display:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+  --body:"Noto Serif",Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--night);color:var(--paper);font-family:var(--body);overflow:hidden}
+#app{height:100%;display:flex;justify-content:center;align-items:center}
+.stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;overflow:hidden;background:var(--indigo);
+  user-select:none;-webkit-user-select:none;touch-action:none;box-sizing:border-box}
+@media (min-width:620px) and (min-height:640px){
+  .stage{height:calc(100% - 28px);border:9px solid var(--paper)}
+}
+.scene{position:absolute;inset:0;transition:opacity .5s ease}
+.scene.out{opacity:0}
+.pan{position:absolute;top:0;left:0;height:100%;min-width:100%;will-change:transform}
+#cam{position:absolute;inset:0;transition:transform 2.4s cubic-bezier(.4,.1,.3,1),transform-origin 2.4s cubic-bezier(.4,.1,.3,1)}
+#art{position:absolute;inset:0;transform-origin:50% 56%;animation:drift 26s ease-in-out infinite alternate}
+.wide #art{animation:none}
+@keyframes drift{to{transform:scale(1.045)}}
+.ly{position:absolute;inset:0;transition:opacity .9s ease}
+.ly.new{opacity:0}
+.ly svg,.ly img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.ly .wash{position:absolute;inset:0}
+.pan.glide{transition:transform 1.1s ease}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .35' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.black{position:absolute;inset:0;background:#04070d;opacity:0;pointer-events:none;transition:opacity .3s}
+.black.on{opacity:1}
+.cardtxt{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;
+  font:700 34px/1.1 var(--display);letter-spacing:.05em;color:var(--paper);padding:0 24px}
+.warm{animation:flick 3.4s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:1}45%{opacity:.86}60%{opacity:.95}75%{opacity:.82}}
+
+.spot{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:10px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--paper);font:600 12px/1.2 var(--body)}
+.spot i{width:26px;height:26px;border-radius:50%;border:2px solid var(--amber);box-shadow:0 0 12px var(--amber);
+  background:rgba(240,176,79,.18);animation:pulse 1.8s ease-in-out infinite}
+.spot span{background:rgba(10,21,36,.78);padding:2px 7px;letter-spacing:.03em;white-space:nowrap}
+.spot.seen i{border-color:var(--mist);box-shadow:none;background:rgba(159,184,204,.12);animation:none}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.7}}
+
+.ui{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 16px}
+.ui > *{pointer-events:auto}
+.top{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+.tbtn{font:700 14px/1 var(--display);letter-spacing:.08em;color:var(--paper);background:rgba(10,21,36,.72);
+  border:1px solid var(--mist);padding:9px 11px;cursor:pointer}
+.say{position:relative;background:var(--paper);color:var(--ink);border:1px solid var(--ink);
+  box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px rgba(16,24,38,.3);padding:13px 16px 20px;min-height:6.6em;cursor:pointer}
+.who{display:inline-block;background:var(--seal);color:var(--paper);font:700 14px/1.3 var(--display);letter-spacing:.08em;
+  padding:1px 9px;margin-bottom:6px}
+.who.s{background:var(--prussian)}
+.txt{font-size:16px;line-height:1.5;margin:0;text-wrap:pretty}
+.say.n .txt{font-style:italic}
+.say.ja .txt{font-weight:600;letter-spacing:.02em}
+.say .nx{position:absolute;right:12px;bottom:5px;font-size:12px;color:var(--seal);animation:pulse 1.4s infinite}
+.choices{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.choice{font:400 15px/1.4 var(--body);text-align:left;color:var(--ink);background:var(--paper);border:1px solid var(--ink);
+  border-left:5px solid var(--seal);padding:11px 14px;cursor:pointer}
+.choice:hover{background:#f4eddc}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(10,21,36,.9);color:var(--paper);
+  border:1px solid var(--amber);padding:7px 12px;font-size:13px;max-width:86%;text-align:center;pointer-events:none}
+
+.over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;
+  padding:24px max(22px,env(safe-area-inset-right,0px)) 24px max(22px,env(safe-area-inset-left,0px));
+  padding-bottom:max(34px,6%);background:linear-gradient(180deg,rgba(6,11,20,0) 0,rgba(6,11,20,0) 46%,rgba(6,11,20,.74) 66%,rgba(6,11,20,.92))}
+.over h1{font:700 clamp(36px,11vw,50px)/1.02 var(--display);margin:0;text-wrap:balance;letter-spacing:.01em}
+.over .ep{font:500 14px/1 var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--mist);margin:0}
+.over p{margin:0;font-size:14px;line-height:1.55;color:var(--mist);max-width:34ch}
+.hanko{width:44px;height:44px;background:var(--seal);color:var(--paper);display:grid;place-items:center;
+  font:700 26px/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:700 18px/1 var(--display);letter-spacing:.08em;color:var(--ink);background:var(--paper);border:1px solid var(--ink);
+  padding:13px 20px;cursor:pointer}
+.sndb{display:inline-flex;align-items:center;justify-content:center}.sndb svg{display:block}.big.sndb{padding:0;width:46px}
+.big.alt{background:transparent;color:var(--paper);border-color:var(--mist)}
+.book{padding-top:26px;background:var(--paper);color:var(--ink);justify-content:flex-start;overflow:auto}
+.book h2{font:700 26px/1.1 var(--display);margin:0}
+.book ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.book li{border-bottom:1px dashed rgba(16,24,38,.4);padding-bottom:10px;font-size:15px;line-height:1.5;font-style:italic}
+.book p{color:var(--ink);opacity:.7}
+.book .big{align-self:flex-start;background:var(--ink);color:var(--paper)}
+.photo{position:absolute;left:50%;top:44%;width:74%;background:var(--paper);padding:8px 8px 26px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-50%) rotate(var(--r,-3deg))}
+.photo .fr{position:relative;aspect-ratio:1;overflow:hidden;background:#0b111b}
+.photo .fr svg,.photo .fr img,.photo .crop{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.photo.snap{width:66%;top:36%;animation:drop .5s ease}
+.photo.snap .fr{aspect-ratio:4/5}
+.photo.nap{background:none;padding:0;box-shadow:none;width:60%}
+.photo.nap .fr{aspect-ratio:1;background:none;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55))}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-44%) rotate(0deg)}}
+.smear{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,246,224,.95),rgba(255,226,170,.55) 38%,rgba(240,176,79,.16) 70%,transparent)}
+@media (prefers-reduced-motion:reduce){#art,.warm,.spot i,.say .nx,.photo.snap{animation:none}.scene,.black,.ly,.pan.glide,#cam{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stage" id="stage">
+    <div class="scene" id="scene"><div class="pan" id="pan"><div id="cam"><div id="art"></div></div></div></div>
+    <canvas id="fx"></canvas>
+    <div class="grain"></div>
+    <div class="black" id="black"></div>
+    <div id="photos"></div>
+    <div class="cardtxt" id="card" hidden></div>
+    <div class="ui" id="ui">
+      <div class="top" id="top" hidden>
+        <button class="tbtn sndb" id="sndBtn" type="button"></button>
+        <button class="tbtn" id="bookBtn" type="button"></button>
+        <button class="tbtn" id="langBtn" type="button"></button>
+      </div>
+      <div class="toast" id="toast" hidden></div>
+      <div class="choices" id="choices" hidden></div>
+      <div class="say" id="say" hidden role="button" tabindex="0">
+        <div class="who" id="who"></div>
+        <p class="txt" id="txt"></p>
+        <span class="nx" id="nx" aria-hidden="true">▼</span>
+      </div>
+    </div>
+    <div class="over" id="title"></div>
+    <a class="tbtn" id="vback" href="../?b=oyunlar" aria-label="Tüm oyunlar">← Projeler</a>
+    <div class="over book" id="book" hidden></div>
+    <div class="over" id="end" hidden></div>
+  </div>
+</div>
+
+<script>
+/* ============ TEXT ============ */
+// [who, tr, en]  or  [who, japanese]  (Japanese lines are never translated in-game)
+// who: n=Deniz's inner voice, d=Deniz, s=Sayo, k=takoyaki cook, m=Mika
+/*L-START*/
+const L={
+a01:['n',`Bu yolculuğu iki kişi için planlamıştım. Uçak biletlerinden biri yandı.`,`I planned this trip for two. One of the plane tickets went unused.`],
+a02:['n',`İki ay oldu. "Yine de git" dedi herkes. Geldim. Kale, köprü, akvaryum. Hepsinin fotoğrafını çektim, hiçbirinde yanımda kimse yok.`,`It's been two months. "Go anyway," everyone said. So I came. Castle, bridge, aquarium. I photographed all of it, and there's no one beside me in any of them.`],
+a03:['n',`Akşam olunca Osaka başka bir şehre dönüşüyor. Kanalın üstünde ışıklar yanıyor, herkes birinin koluna girmiş.`,`At dusk Osaka turns into another city. Lights come on over the canal, and everyone is on someone's arm.`],
+a04:['n',`Telefon elimde. Onun adı hâlâ en üstte.`,`The phone is in my hand. Her name is still at the top.`],
+a05A:['n',`Yazıyorum. Siliyorum. Yine yazıyorum. Göndermiyorum.`,`I type it. Delete it. Type it again. I don't send it.`],
+a05B:['n',`Cebime koyuyorum. Cebim hiç bu kadar ağır olmamıştı.`,`I put it in my pocket. My pocket has never been this heavy.`],
+a06:['n',`Kalabalıktan çıkmak istiyorum. Kanaldan uzaklaşan ilk dar sokağa sapıyorum.`,`I want out of the crowd. I take the first narrow lane leading away from the canal.`],
+b01:['n',`Taşlar ıslak, fenerler kırmızı. Kalabalığın sesi iki adımda kesiliyor. Sanki arkamdan bir kapı kapanmış gibi.`,`Wet stone, red lanterns. Two steps in, the noise of the crowd cuts off. As if a door had closed behind me.`],
+b10:['n',`Perdeyi aralıyorum. İçerisi dolu. Dört kişilik masalar, ikişer kişilik kahkahalar.`,`I part the curtain. It's full. Tables for four, laughter in pairs.`],
+b11:['n',`Tek kişilik yer sormayı bilmiyorum. Perdeyi bırakıyorum.`,`I don't know how to ask for a table for one. I let the curtain fall.`],
+b20:['k',`Maido!`],
+b21:['n',`Tek fenerli bir tezgâh. Yaşlı adam önüme altı top koyuyor, parmağıyla ağzını gösterip elini sallıyor: sıcak.`,`A stall with a single lantern. The old man sets six dumplings in front of me, points at his mouth and fans his hand: hot.`],
+b22:['n',`Dinlemiyorum. Yanıyorum. Adam gülüyor. Bugün ilk kez biri bana gülüyor, ben de ona.`,`I don't listen. I burn my mouth. He laughs. It's the first time today someone has laughed at me, and I laugh back.`],
+b30:['n',`Baştan aşağı yosun tutmuş bir heykel. İnsanlar kepçeyle üstüne su döküp bir şey diliyor.`,`A statue covered head to toe in moss. People ladle water over it and make a wish.`],
+b31:['n',`Kepçeyi alıyorum. Ne dileyeceğimi biliyorum, ama dilenecek bir şey değil o.`,`I take the ladle. I know what I would wish for, but it isn't a thing you wish for.`],
+b32:['n',`Suyu döküyorum. Yanımda biri daha döküyor. Geldiğini görmedim.`,`I pour. Beside me, someone else pours too. I didn't see her arrive.`],
+b33:['n',`Lacivert bir kimono. Elinde, üstüne şakayık çizilmiş kâğıt bir fener. Sokaktaki bütün ışıklar kırmızı; onunki bal rengi.`,`An indigo kimono. In her hand, a paper lantern painted with a peony. Every light in the alley is red; hers is the color of honey.`],
+b34:['s',`Dilemeden döktün.`,`You poured without wishing.`],
+b35:['d',`Nereden anladınız?`,`How could you tell?`],
+b36:['s',`Dileyenler gözlerini kapatır. Sen suya baktın.`,`People who wish close their eyes. You watched the water.`],
+b37:['n',`Bir an sonra fark ediyorum: hangi dilde konuştuğunu bilmiyorum. Türkçe değil. İngilizce değil. Ama her kelimesini anlıyorum.`,`A moment later I realize: I don't know what language she is speaking. It isn't Turkish. It isn't English. But I understand every word.`],
+b38:['s',`Bu şehre ilk gelişin.`,`It's your first time in this city.`],
+b39:['d',`O kadar belli mi?`,`Is it that obvious?`],
+b40:['s',`Işıklara bakıyorsun. Buralılar karanlığa bakar.`,`You look at the lights. People from here look at the dark.`],
+b41:['s',`İstersen sana onların göstermediği Osaka'yı gösteririm. Sabaha kadar vaktim var. Sabahtan sonra yok.`,`If you like, I'll show you the Osaka they don't show. I have until morning. After morning, I don't.`],
+b42A:['n',`Neden diye sormuyorum. İki aydır ilk kez birinin peşinden gitmek istiyorum.`,`I don't ask why. For the first time in two months I want to follow someone.`],
+b42B:['d',`Sabahtan sonra neden yok?`,`Why not after morning?`],
+b43B:['s',`Gündüz bana göre değil. Çok ses, çok az gölge.`,`Daytime doesn't suit me. Too much noise, too little shadow.`],
+b44:['n',`Feneri önümüzde sallanıyor. Yürürken hiç ses çıkarmıyor. Takunya giymiş olmalı, diye düşünüyorum. Bakmıyorum.`,`Her lantern swings ahead of us. She makes no sound when she walks. She must be wearing wooden sandals, I think. I don't look.`],
+c01:['n',`Beni binaların arkasından, kanala inen taş basamaklara getiriyor. Yukarıda neonlar; burada sadece su, bir söğüt ve onun feneri.`,`She leads me behind the buildings, to stone steps going down to the canal. Neon above; down here only water, a willow, and her lantern.`],
+c02:['s',`Şurada tiyatrolar vardı. Beş tane, yan yana. Davulları suyun üstünden duyulurdu.`,`The theaters were over there. Five of them, side by side. You could hear the drums across the water.`],
+c03:['n',`Gösterdiği yerde bir eczane ve ışıklı tabelalar var.`,`Where she points there is a drugstore and a wall of lit signs.`],
+c04:['d',`Ne zaman?`,`When was that?`],
+c05:['s',`Biraz önce.`,`A little while ago.`],
+c06:['s',`Sen neden yalnızsın? Bu şehre kimse yalnız gelmez.`,`Why are you alone? Nobody comes to this city alone.`],
+c07:['d',`İki kişi gelecektik. Biri vazgeçti.`,`There were going to be two of us. One changed her mind.`],
+c08:['s',`Yolculuktan mı, senden mi?`,`About the trip, or about you?`],
+c09:['d',`İkisi aynı şeymiş meğer.`,`Turns out they were the same thing.`],
+c10:['n',`Gülmüyor. Teselli de etmiyor. Sadece feneri aramıza, basamağa koyuyor. İki aydır kimse bu kadar doğru bir şey yapmamıştı.`,`She doesn't laugh. She doesn't console me either. She just sets the lantern on the step between us. In two months nobody has done anything so exactly right.`],
+c11:['s',`Ben de birini bekliyorum. Köprüde buluşacaktık.`,`I'm waiting for someone too. We were to meet on the bridge.`],
+c12:['d',`Gelmedi mi?`,`He didn't come?`],
+c13:['s',`Gecikti.`,`He's late.`],
+c14:['d',`Ne kadar?`,`How late?`],
+c15:['s',`Biraz.`,`A little.`],
+c15a:['d',`Adını bile sormadım.`,`I never even asked your name.`],
+c15b:['s',`Sayo. Küçük gece demek. Annem beni gece doğurmuş, bir daha da gündüze alışamadım.`,`Sayo. It means little night. My mother had me at night, and I never did get used to the day.`],
+c16:['n',`Fotoğrafını çekmek istiyorum. Söğüt, su, fener ve o. Telefonu kaldırıyorum.`,`I want her picture. The willow, the water, the lantern, and her. I raise the phone.`],
+c17:['s',`O küçük cam beni tutar mı sanıyorsun?`,`Do you think that little glass can hold me?`],
+c18:['d',`Her şeyi tutuyor.`,`It holds everything.`],
+c19:['s',`Öyleyse çek.`,`Then take it.`],
+c20:['n',`Gökyüzünün kenarı ağarırken ayağa kalkıyor. Feneri alıyor. Işığı küçülmüş.`,`When the edge of the sky goes pale she stands. She takes the lantern. Its light has shrunk.`],
+c21:['s',`Yarın. Yosunlu heykelin oradaki tezgâhta, fenerler yanınca.`,`Tomorrow. At the stall by the mossy statue, when the lanterns are lit.`],
+c22:['n',`Köşeyi dönüyor. Arkasından bakıyorum. Sokak boş. Bal rengi bir ışık bir an duvarda kalıyor, sonra o da gidiyor.`,`She turns the corner. I look after her. The lane is empty. A honey-colored light lingers on the wall for a moment, then that goes too.`],
+d01:['n',`Öğlene doğru uyanıyorum. İki aydır ilk kez rüyasız uyumuşum.`,`I wake near noon. For the first time in two months I slept without dreaming.`],
+d02:['n',`Telefonu açıyorum. Dün geceki fotoğraf: söğüt, su, basamaklar.`,`I open the phone. Last night's photo: the willow, the water, the steps.`],
+d03:['n',`O yok. Oturduğu yerde sadece soluk bir ışık lekesi var.`,`She isn't there. Where she sat there is only a pale smear of light.`],
+d04:['n',`Gece modu, diyorum kendime. Uzun pozlama. Kıpırdamıştır.`,`Night mode, I tell myself. Long exposure. She must have moved.`],
+d05:['n',`Lavaboda yüzümü yıkıyorum. Su ılık geliyor. Ya da ellerim soğuk.`,`I wash my face at the sink. The water feels warm. Or my hands are cold.`],
+d06:['n',`Bütün gün gezdim. Tapınak, çarşı, kule. Hiçbirini hatırlamıyorum. Sadece akşamı bekledim.`,`I walked all day. Temple, market, tower. I remember none of it. I was only waiting for evening.`],
+e01:['n',`Fenerler yanarken tezgâhtayım. O yok. Tabureye oturuyorum; beklerken bir şeyler yerim.`,`I'm at the stall when the lanterns come on. She isn't. I take a stool; I'll eat something while I wait.`],
+e02:['k',`Maido! ...Kao iro warui de, nīchan.`],
+e03:['n',`Bir şey söylüyor, yüzümü işaret ediyor. Gülümseyip başımı sallıyorum.`,`He says something and points at my face. I smile and nod.`],
+e04:['s',`Bekletmedim ya?`,`I didn't keep you waiting, did I?`],
+e05:['n',`Yanımdaki taburede. Ne zaman oturdu, görmedim. Feneri tezgâhın üstünde.`,`She's on the stool beside me. I didn't see her sit. Her lantern is on the counter.`],
+e06:['d',`Hiç. Bir tane ister misin? Dikkat et, sıcak.`,`Not at all. Do you want one? Careful, they're hot.`],
+e07:['s',`Sıcak.`,`Hot.`],
+e07b:['n',`Kelimeyi, uzun zamandır kullanmadığı bir eşyayı eline almış gibi söylüyor.`,`She says the word like someone picking up a thing she hasn't used in a long time.`],
+e08:['n',`Yaşlı adam şişini bırakmış. Bana bakıyor. Yanımdaki tabureye değil. Bana.`,`The old man has put down his pick. He is looking at me. Not at the stool beside me. At me.`],
+e09:['k',`...Dare to shabetten nen.`],
+e10:['n',`Bileğimi tutuyor. Eli sıcak; benimkinin ne kadar soğuk olduğunu o zaman anlıyorum.`,`He takes my wrist. His hand is hot; that's when I learn how cold mine is.`],
+e11:['n',`Bir peçete çekiyor. Çiziyor: bir fener. Yanına bir kadın. Kadının eteği aşağı doğru inceliyor, inceliyor; ayak çizmiyor. Sonra hepsinin üstüne kalın bir çarpı atıyor.`,`He pulls out a napkin and draws: a lantern. Beside it, a woman. Her robe thins toward the bottom, and thins; he draws no feet. Then he slashes a thick X across all of it.`],
+e12:['k',`Akan. Tsuite ittara akan.`],
+e13A:['d',`Ne demek istiyor?`,`What does he mean?`],
+e14A:['s',`Beni çok eskiden tanır. Yanımda yürüyen hiç kimseyi beğenmedi.`,`He has known me a very long time. He has never approved of anyone who walks beside me.`],
+e15A:['d',`Kaç kişi yürüdü yanında?`,`How many have walked beside you?`],
+e16A:['s',`Kıskanmak için erken değil mi?`,`Isn't it early to be jealous?`],
+e13B:['n',`Peçeteyi katlayıp cebime koyuyorum. Bazı sorular, cevabı bilindiği için sorulmaz.`,`I fold the napkin into my pocket. Some questions go unasked because you already know the answer.`],
+e17:['n',`Kalkıyoruz. Yaşlı adam arkamdan bir şey söylüyor. Dönmüyorum.`,`We get up. The old man says something to my back. I don't turn around.`],
+f01:['n',`İki bina arasında, omuzlarımın zor sığdığı bir aralıktan geçiyoruz. Öbür ucunda bir avlu. Yaşlı bir kâfur ağacı, bir kuyu, üç taş fener.`,`We squeeze through a gap between two buildings barely wider than my shoulders. At the far end, a courtyard. An old camphor tree, a well, three stone lanterns.`],
+f02:['s',`Babamın dükkânının bahçesi. Fener yapardık. Şehrin yarısı bizim ışığımızla yürürdü.`,`The garden behind my father's shop. We made lanterns. Half the city walked by our light.`],
+f03:['s',`Yak onları. Üçünü de. Ben artık kibrit tutamıyorum.`,`Light them. All three. I can't hold a match anymore.`],
+f10:['n',`Kibrit ilk seferde tutuşuyor. Taş fenerin içinde alev doğruluyor.`,`The match catches on the first try. Inside the stone lantern the flame straightens up.`],
+f11:['s',`Şakayıkları bir düğün için boyamıştım. Yüz fener. Hiçbiri asılmadı.`,`I painted the peonies for a wedding. A hundred lanterns. Not one was ever hung.`],
+f20:['n',`İkinci fener. Işık yüzüne vuruyor. Bana değil, alevin arkasında bir yere bakıyor.`,`The second lantern. The light reaches her face. She isn't looking at me but at somewhere behind the flame.`],
+f21:['s',`Desenleri o çizerdi. Bir öğrenci. Elleri hep mürekkepliydi. "Köprüde bekle" dedi. "Gökyüzü ne renk olursa olsun bekle."`,`He drew the patterns. A student. Always ink on his hands. "Wait on the bridge," he said. "Whatever color the sky turns, wait."`],
+f22:['s',`O gece gökyüzü kırmızıydı.`,`That night the sky was red.`],
+f30:['n',`Üçüncü fener. Avlu artık bal renginde. Kuyunun suyunda üç alev var, bir de ben. Başka kimse yok.`,`The third lantern. The courtyard is honey-colored now. In the well's water there are three flames, and me. No one else.`],
+f31:['s',`Bekledim. Beklemeyi iyi bilirim.`,`I waited. I am good at waiting.`],
+f40:['n',`Elini uzatıyor. Tutuyorum. Kanal suyu kadar soğuk. Bırakmıyorum.`,`She holds out her hand. I take it. It is as cold as the canal. I don't let go.`],
+f41:['s',`Sıcaksın. Sıcak neydi, unutmuşum.`,`You're warm. I had forgotten what warm was.`],
+f42:['d',`Onunla her şeyi planlardım. Bir yıl sonrasını, beş yıl sonrasını. Seninle sadece bu gece var. Daha kolay.`,`With her I planned everything. Next year, five years on. With you there is only tonight. It's easier.`],
+f43:['s',`Bu gece ve yarın gece. Fenerimin yağı yarına kadar yeter.`,`Tonight and tomorrow night. My lantern has oil enough for tomorrow.`],
+f44:['s',`Yarın benimle köprüyü geçer misin?`,`Tomorrow, will you cross the bridge with me?`],
+f45:['d',`Hangi köprüyü?`,`Which bridge?`],
+f46:['s',`Beklediğim köprüyü. Tek başıma geçemiyorum. Denedim.`,`The one where I wait. I can't cross it alone. I've tried.`],
+f47:['n',`Evet diyorum. Düşünmeden. Başını omzuma yaslıyor; saçı tütsü ve yanık kâğıt kokuyor.`,`I say yes. Without thinking. She rests her head on my shoulder; her hair smells of incense and burnt paper.`],
+f48:['n',`Gözümü açtığımda gök gri. Omzum ıslak. Yalnızım.`,`When I open my eyes the sky is grey. My shoulder is wet. I am alone.`],
+f49:['n',`Avlu yok. İki binanın arasında bir otopark, bir içecek otomatı ve dibinden kırılmış tek bir taş fener var.`,`There is no courtyard. Between the two buildings: a parking lot, a vending machine, and a single stone lantern broken off at the base.`],
+g01:['n',`Uyandığımda hava kararıyor. Bütün günü uyuyarak geçirmişim.`,`When I wake it's getting dark. I have slept through the whole day.`],
+g02:['n',`Bugünün fotoğrafları: tavan. Tavan. Bir de aynadaki yüzüm; ne zaman çektim, bilmiyorum.`,`Today's photos: the ceiling. The ceiling. And my face in the mirror; I don't know when I took it.`],
+g03:['n',`Dün gecekiler: bir otopark. Her karede, kimsenin durmadığı bir yerde, aynı ışık lekesi.`,`Last night's: a parking lot. In every frame, in a spot where no one is standing, the same smear of light.`],
+g04:['n',`Cebimde peçete. Bir fener, ayakları olmayan bir kadın, bir çarpı.`,`The napkin in my pocket. A lantern, a woman without feet, an X.`],
+g05:['n',`Korkmam gerekiyor. Korkmuyorum. Sadece akşam olsun istiyorum. Asıl korkutucu olan da bu.`,`I should be afraid. I'm not. I only want it to be evening. That is the frightening part.`],
+h01:['n',`Yağmur bastırıyor. Tek sarı lambalı bir kapıdan içeri giriyorum. Altı tabure, dönen bir plak, tezgâhın arkasında bir kadın.`,`The rain comes down hard. I step through a door with a single yellow lamp. Six stools, a record turning, a woman behind the counter.`],
+h02:['m',`Kapalıyız diyecektim. Ama senin bir içkiye ihtiyacın var. Ya da bir doktora.`,`I was going to say we're closed. But you need a drink. Or a doctor.`],
+h03:['d',`İngilizce biliyorsunuz.`,`You speak English.`],
+h04:['m',`Yeterince. Elin titriyor. Ne o tuttuğun?`,`Enough. Your hand is shaking. What's that you're holding?`],
+h05:['n',`Peçeteyi tezgâha koyuyorum. Uzun süre bakıyor.`,`I put the napkin on the counter. She looks at it for a long time.`],
+h06:['m',`Kenji-san'ın çizimi. Birkaç yılda bir çizer bunu. Hep mart ayında. Hep senin gibi birine.`,`Kenji-san drew this. He draws it every few years. Always in March. Always for someone like you.`],
+h07:['d',`Benim gibi?`,`Like me?`],
+h08:['m',`Yalnız. Yabancı. Kanala fazla uzun bakan.`,`Alone. Foreign. Someone who looks at the canal too long.`],
+h09:['m',`Mart 1945. Bu mahallenin tamamı tek gecede yandı. Her şey ahşap ve kâğıttı. Geriye o yosunlu heykel kaldı, bir de hikâyeler.`,`March 1945. This whole quarter burned in a single night. Everything was wood and paper. What was left was that mossy statue, and stories.`],
+h10:['m',`Biri şöyle: fenercinin kızı o gece köprüde nişanlısını bekliyormuş. Karartma varmış, şehir zifiri karanlık. Beni bulsun diye fenerini yakmış.`,`One goes like this: the lantern-maker's daughter was waiting on the bridge for her fiancé that night. There was a blackout, the city pitch dark. She lit her lantern so he could find her.`],
+h11:['m',`Uçaklara karşı karartılmış bir şehirde, köprünün ortasında tek bir ışık. Düşün.`,`One light in the middle of a bridge, in a city blacked out against the planes. Think about it.`],
+h12:['d',`Nişanlısı geldi mi?`,`Did he come?`],
+h13:['m',`Hikâye orasını söylemiyor. Söylediği şu: o günden beri bazı geceler, kimsenin göremediği bir kadınla yürüyen adamlar oluyor. Üç gece. Üçüncü gece köprüye gidiyorlar.`,`The story doesn't say. What it says is this: ever since, on some nights, there are men who walk with a woman no one else can see. Three nights. On the third they go to the bridge.`],
+h14:['d',`Sonra?`,`And then?`],
+h15:['m',`Bazılarını sabah kanaldan çıkarıyorlar. Polis "sarhoştu" yazıyor.`,`Some of them are pulled from the canal in the morning. The police write "drunk."`],
+h16:['d',`O öyle biri değil. Kimseye zarar vermez.`,`She isn't like that. She wouldn't hurt anyone.`],
+h17:['m',`Hepsi öyle demiştir. Bence doğrudur da. Ama onun iyi biri olması köprünün öbür ucunu değiştirmiyor.`,`I'm sure they all said so. I even think it's true. But her being kind doesn't change what is at the other end of the bridge.`],
+h18:['n',`Tezgâhın altından küçük, katlanmış bir kâğıt çıkarıyor. Üstünde fırçayla yazılmış harfler ve kırmızı bir mühür var.`,`From under the counter she takes a small folded paper. Brushed characters and a red seal.`],
+h19:['m',`Heykelin tapınağından. Muska. Cebinde dursun. Seni tutmaz, ama ne yapıyorsan bilerek yapmanı sağlar.`,`From the temple of that statue. A charm. Keep it in your pocket. It won't hold you back, but it will make sure you know what you are doing when you do it.`],
+h20A:['n',`Cebime koyuyorum, peçetenin yanına. Kâğıt ılık.`,`I put it in my pocket, beside the napkin. The paper is warm.`],
+h20B:['m',`O zaman bari şunu bil: kaçma. Canavar değil o. Ama geçme.`,`Then at least know this: don't run. She isn't a monster. But don't cross.`],
+h21:['m',`Gidip gitmemek senin kararın. Ama biri seni çağırdığı için değil, sen istediğin için git.`,`Whether you go is up to you. But go because you choose to, not because someone called you.`],
+i01:['n',`Köprü boş. Gece yarısını çoktan geçmiş, ışıkların yarısı sönmüş. Yağmur kanala iğne gibi iniyor.`,`The bridge is empty. Long past midnight, half the lights are off. The rain comes down on the canal like needles.`],
+i02:['n',`Ortasında duruyor. Feneri iki eliyle tutuyor. Alev bir tırnak kadar kalmış.`,`She stands at the middle. She holds the lantern in both hands. The flame is the size of a fingernail.`],
+i03:['s',`Geldin.`,`You came.`],
+i04:['d',`Sen burada öldün.`,`You died here.`],
+i05:['n',`Yağmur onu ıslatmıyor. Bunu ilk gece de görmüş olmalıyım.`,`The rain doesn't wet her. I must have seen that on the first night too.`],
+i06:['s',`Evet.`,`Yes.`],
+i07:['d',`Ya diğerleri? Kanaldan çıkarılanlar?`,`And the others? The ones they pulled from the canal?`],
+i08:['s',`Kimseyi çekmedim. Hiçbir zaman. Sadece sordum. Bazıları yarı yolda geri döndü. Köprü, dönenleri sevmez.`,`I never pulled anyone. Not once. I only asked. Some turned back halfway. The bridge is not kind to those who turn back.`],
+i09:['d',`Neden ben?`,`Why me?`],
+i10:['s',`Çünkü ilk gece suya, artık kimseyi beklemeyen biri gibi baktın. Ben seksen yıldır öyle bakmamaya çalışıyorum.`,`Because on the first night you looked at the water like someone who has stopped expecting anyone. I have spent eighty years trying not to look at it that way.`],
+i11:['s',`Ve fenerim bitiyor. Bu tarafta kalan, hatırlayan tek kişi olmaktan yoruldum.`,`And my lantern is nearly out. I am tired of being the only one left on this side who remembers.`],
+i12c:['n',`Cebimdeki muska ısınıyor. Yakmıyor. Sadece orada olduğunu hatırlatıyor.`,`The charm in my pocket grows warm. It doesn't burn. It only reminds me that it is there.`],
+i13:['s',`Öbür tarafta şehir hâlâ duruyor. Ahşap, kâğıt, davullar. Benimle gel. Bir daha kimseyi beklemek zorunda kalmazsın.`,`On the other side the city is still standing. Wood, paper, drums. Come with me. You would never have to wait for anyone again.`],
+i14:['n',`Elini uzatıyor.`,`She holds out her hand.`],
+j01:['n',`Elini tutuyorum. Yürüyoruz.`,`I take her hand. We walk.`],
+j02:['n',`Arkamızda ışıklı tabelalar teker teker sönüyor. Önümüzde, teker teker, kâğıt fenerler yanıyor.`,`Behind us the lit signs go out, one by one. Ahead of us, one by one, paper lanterns come on.`],
+j03:['n',`Köprünün ortasını geçerken suyun üstünden davul sesi geliyor. Beş tiyatro, yan yana.`,`As we pass the middle of the bridge, drums carry across the water. Five theaters, side by side.`],
+j04c:['n',`Cebimden bir kâğıt düşüyor. Eğilip almıyorum.`,`A paper falls from my pocket. I don't bend to pick it up.`],
+j05:['n',`Eli artık soğuk değil. Ya da benimki artık sıcak değil. Hangisi olduğunu ayırt edemiyorum; etmek de istemiyorum.`,`Her hand isn't cold anymore. Or mine isn't warm anymore. I can't tell which, and I don't want to.`],
+j06:['s',`Geciktin.`,`You're late.`],
+j07:['d',`Biraz.`,`A little.`],
+j08:['n',`Sabah. Yaşlı takoyakici köprünün korkuluğunda bir telefon buluyor. Ekranı açık, şarjı yüzde üç.`,`Morning. The old takoyaki cook finds a phone on the bridge railing. The screen is lit, the battery at three percent.`],
+j09:['n',`Son fotoğrafta boş bir köprü var. Ortasında, yan yana, iki ışık lekesi.`,`The last photo shows an empty bridge. At its middle, side by side, two smears of light.`],
+j10:['n',`Heykelin önüne iki tabak koyuyor. Kepçeyi iki kez dolduruyor.`,`He sets two plates before the statue. He fills the ladle twice.`],
+j11:['k',`...Mata ka.`],
+k01:['d',`Gelemem. Ama gitmiyorum da. Sabaha kadar seninle beklerim.`,`I can't come. But I'm not leaving either. I'll wait with you until morning.`],
+k02:['n',`Eli havada kalıyor. Sonra indiriyor. Kızmıyor; seksen yılda ilk kez şaşırmış gibi bakıyor.`,`Her hand stays in the air. Then she lowers it. She isn't angry; she looks surprised, as if for the first time in eighty years.`],
+k03:['s',`Kimse kalmayı teklif etmemişti. Ya geldiler ya kaçtılar.`,`No one ever offered to stay. They came, or they ran.`],
+k04:['n',`Korkuluğa yaslanıyoruz. Yağmur diniyor. O bana tiyatroları, fener dükkânını, mürekkepli elleri anlatıyor. Ben ona yanan uçak biletini.`,`We lean on the railing. The rain eases. She tells me about the theaters, the lantern shop, the hands with ink on them. I tell her about the unused ticket.`],
+k05:['n',`Gök ağarırken söylemem gerekeni söylüyorum.`,`As the sky pales I say the thing I have to say.`],
+k06:['d',`Gelmeyecek, Sayo. Seksen yıl oldu. Artık beklemeyebilirsin.`,`He isn't coming, Sayo. It's been eighty years. You can stop waiting.`],
+k07:['s',`Biliyorum. Çoktandır biliyorum. Sadece bunu bilen tek kişi olmak istemedim.`,`I know. I have known for a long time. I only didn't want to be the one person who knew.`],
+k08:['n',`Feneri bana uzatıyor.`,`She holds the lantern out to me.`],
+k09:['s',`Onu köprünün ortasına bırak. Bir adım ötesine geçme.`,`Set it down at the middle of the bridge. Not one step farther.`],
+k10:['n',`Ortaya kadar yürüyorum. Feneri korkuluğun üstüne koyuyorum. Bir adım ötesi karanlık; ona baktığımda karanlık da bana bakıyor. Dönüyorum.`,`I walk to the middle. I set the lantern on the railing. One step beyond is dark, and when I look at it the dark looks back. I turn around.`],
+k11c:['n',`Cebimdeki muska soğuyor. İşini bitirmiş gibi.`,`The charm in my pocket goes cool, as if its work were done.`],
+k12:['n',`O artık fenerin öbür yanında duruyor. Nasıl geçtiğini görmedim. Eğiliyor; derin, eski usul bir selam.`,`She is standing on the far side of the lantern now. I didn't see her cross. She bows; deep, the old way.`],
+k13:['s',`Sıcak kal.`,`Stay warm.`],
+k14:['n',`Güneş kanala değdiği anda alev sönüyor. Köprüde bir ben varım, bir de üstüne şakayık çizilmiş boş bir kâğıt fener.`,`The moment the sun touches the canal the flame goes out. On the bridge there is me, and an empty paper lantern painted with a peony.`],
+k15:['n',`Heykele su döküyorum. Bu sefer gözlerimi kapatıyorum.`,`I pour water over the statue. This time I close my eyes.`],
+k16:['k',`...Ikitotta n ka.`],
+k17:['n',`Yaşlı adam bileğimi tutuyor, bir süre bırakmıyor. Sonra önüme altı top koyuyor ve parmağıyla ağzını gösteriyor: sıcak.`,`The old man takes my wrist and holds it a while. Then he sets six dumplings in front of me and points at his mouth: hot.`],
+k18:['n',`Bu sefer bekliyorum. Onların soğumasını değil; ellerimin ısınmasını.`,`This time I wait. Not for them to cool; for my hands to warm.`],
+k19:['n',`Telefonda dün geceden tek bir fotoğraf var. Boş bir köprü, korkulukta yanan bir fener. Bu sefer leke değil. Net.`,`There is one photo from last night on my phone. An empty bridge, a lantern burning on the railing. Not a smear this time. Sharp.`],
+k20A:['n',`Onun adı hâlâ en üstte. Taslağı siliyorum. Fotoğrafı kimseye göndermiyorum.`,`Her name is still at the top. I delete the draft. I don't send the photo to anyone.`],
+k20B:['n',`Fotoğrafı kimseye göndermiyorum. Bazı şeyler tutulur ama gönderilmez.`,`I don't send the photo to anyone. Some things can be held but not sent.`]
+};
+// meanings of the Japanese lines (for writers only; never shown in the game)
+const JA={b20:['Hoş geldin!','Welcome!'],e02:['Hoş geldin! ...Rengin solmuş, delikanlı.','Welcome! ...You look pale, kid.'],e09:['...Kiminle konuşuyorsun sen.','...Who are you talking to.'],
+  e12:['Olmaz. Peşinden gitme.','Don\'t. You mustn\'t follow her.'],j11:['...Yine mi.','...Again.'],k16:['...Yaşıyorsun demek.','...So you\'re alive.']};
+const CH={
+  c1:[{k:'A',t:['Yaz: "Burayı çok severdin."','Write: "You would have loved it here."']},{k:'B',t:['Telefonu cebine koy','Put the phone away']}],
+  c2:[{k:'A',t:['Onu takip et','Follow her']},{k:'B',t:['Önce sor: "Sabahtan sonra neden yok?"','Ask first: "Why not after morning?"']}],
+  c3:[{k:'A',t:['Sayo\'ya sor: "Ne demek istiyor?"','Ask Sayo: "What does he mean?"']},{k:'B',t:['Peçeteyi cebine koy, bir şey sorma','Pocket the napkin and ask nothing']}],
+  c4:[{k:'A',t:['Muskayı al','Take the charm']},{k:'B',t:['Geri it: "Ondan korunmak istemiyorum."','Push it back: "I don\'t want protecting from her."']}],
+  c5:[{k:'A',t:['Elini tut ve köprüyü geç','Take her hand and cross the bridge']},{k:'B',t:['"Gelemem. Ama sabaha kadar seninle beklerim."','"I can\'t come. But I\'ll wait with you until morning."']}]
+};
+/*L-END*/
+const U={
+  title:['Fenerli Kadın','The Lantern Woman'], ep:['Bölüm 1 · Osaka','Episode 1 · Osaka'],
+  start:['Başla','Start'], cont:['Devam et','Continue'], fresh:['Baştan başla','Start over'],
+  book:['Defter','Notebook'], bookT:['Tuhaflıklar defteri','Notebook of strange things'], empty:['Henüz tuhaf bir şey yok.','Nothing strange yet.'],
+  close:['Kapat','Close'], added:['Deftere eklendi','Added to notebook'],
+  hint:['Kaydır, parlayan noktalara dokun','Swipe, then tap the glowing spots'], hint2:['Taş fenerlere dokun','Tap the stone lanterns'],
+  n1:['Birinci Gece','The First Night'], n2:['İkinci Gece','The Second Night'], n3:['Üçüncü Gece','The Third Night'],
+  endA:['Son: Öbür Kıyı','Ending: The Far Shore'], endB:['Son: Bu Kıyı','Ending: This Shore'], ends:['İki sondan biri. Diğeri köprüde verdiğin karara bağlı.','One of two endings. The other depends on what you decide on the bridge.'],
+  again:['Yeniden oyna','Play again'], sOn:['Sesi aç','Turn sound on'], sOff:['Sesi kapat','Turn sound off'],
+  intro:['Japonya\'ya ilk yolculuk. İki kişilik planlandı, tek kişi gelindi. Üç gece sürer.','A first trip to Japan. Planned for two, taken by one. It lasts three nights.']
+};
+const CLUE={
+  lang:['Hangi dilde konuştuğunu bilmiyorum. Ama her kelimesini anlıyorum.','I don\'t know what language she speaks. But I understand every word.'],
+  photo:['Fotoğrafta o yok. Oturduğu yerde bir ışık lekesi var.','She isn\'t in the photo. Where she sat there is a smear of light.'],
+  napkin:['Takoyakicinin peçetesi: bir fener, ayakları olmayan bir kadın, üstünde bir çarpı.','The cook\'s napkin: a lantern, a woman without feet, an X across it.'],
+  cold:['Eli kanal suyu kadar soğuk. Benimkiler de soğuyor.','Her hand is as cold as the canal. Mine are getting cold too.'],
+  lot:['Avlu yoktu. Bir otopark ve dibinden kırılmış bir taş fener vardı.','There was no courtyard. A parking lot and a stone lantern broken at the base.'],
+  story:['Mart 1945. Fenercinin kızı köprüde, yanan bir fenerle bekledi. Üç gece, sonra köprü.','March 1945. The lantern-maker\'s daughter waited on the bridge with a lit lantern. Three nights, then the bridge.']
+};
+
+/* ============ FIGURES: cut-outs, already lit for their scene. [width, height, foot x, below foot, lantern x, lantern y, lantern radius] ============ */
+const INK='#0a1019';
+let uid=0;
+const FIG={"dz-canal":[58.8,169.2,29.3,0.5],"dz-far":[139.4,402.4,69.8,1.2],"dz-near":[188.8,543.5,94.3,1.7],"dz-pour":[321.2,535.3,82.0,1.7],"dz-near2":[188.8,543.5,94.3,1.7],"sa-alley":[264.7,495.3,173.9,1.7,-137.0,215.7,36.5],"sa-sit":[281.8,394.4,126.8,2.2],"sa-sit-d":[281.8,394.4,126.8,2.2],"dz-sit":[288.9,448.2,144.5,0.0],"dz-phone":[314.8,449.5,144.8,0.0],"dz-sit-d":[288.9,448.2,144.5,0.0],"dz-stall":[188.5,408.0,94.4,1.4],"dz-stall-d":[188.5,408.0,94.4,1.4],"sa-stall":[180.5,253.0,99.3,1.4],"kj-smile":[163.5,191.5,81.7,0.7],"kj-smile-d":[163.5,191.5,81.7,0.7],"kj-stern":[164.0,191.5,82.0,0.7],"kj-stern-d":[164.0,191.5,82.0,0.7],"dz-gar0":[102.0,294.0,51.0,0.9],"dz-gar1":[102.0,294.0,51.0,0.9],"dz-gar3":[102.0,294.0,51.0,0.9],"sa-gar0":[142.0,266.0,48.7,0.9,73.5,115.7,19.6],"sa-gar3":[142.0,266.0,48.7,0.9,73.5,115.7,19.6],"dz-hold":[146.0,294.0,97.7,0.9],"sa-hold":[145.0,266.0,57.4,0.9,-33.0,56.3,19.6],"dz-lot":[132.5,382.5,66.3,1.2],"mk-up":[210.5,302.0,105.3,1.0],"mk-cup":[224.0,300.0,113.0,1.0],"dz-bar":[276.7,558.9,83.8,1.9],"dz-mid":[53.2,152.9,26.5,0.5],"dz-mid-h":[75.7,152.9,25.0,0.5],"sa-mid":[75.4,141.1,49.5,0.5,-39.0,61.4,10.4],"sa-mid-r":[76.8,141.1,46.5,0.5,17.5,29.8,10.4],"sa-title":[75.4,141.1,25.8,0.5,39.0,61.4,10.4],"dz-old":[92.9,187.1,30.6,0.6],"sa-old":[94.2,172.1,56.8,0.6,21.4,36.5,12.7],"dz-dawn":[73.8,213.5,37.0,0.7],"dz-dawn-l":[73.8,213.5,37.0,0.7],"sa-dawn":[105.4,197.3,69.3,0.7,-54.6,85.9,14.5],"sa-dawn-d":[69.2,197.3,31.8,0.7],"sa-dawn-b":[195.0,197.3,100.3,0.7],"sa-dawn-u":[69.2,197.3,37.3,0.7],"dz-shrine":[450.0,750.0,114.8,2.4],"lan":[172,242]};
+const F=(n,x,y)=>{const [w,h,ax,b]=FIG[n];return `<image href="img/${n}.webp" x="${(x-ax).toFixed(1)}" y="${(y-h+b).toFixed(1)}" width="${w}" height="${h}" preserveAspectRatio="none"/>`};
+const halo=(x,y,r,o=.75)=>{const i='h'+(uid++);return `<radialGradient id="${i}"><stop offset="0" stop-color="#ffd58a" stop-opacity="${o}"/><stop offset=".35" stop-color="#f0b04f" stop-opacity="${o*.45}"/><stop offset="1" stop-color="#f0b04f" stop-opacity="0"/></radialGradient><circle class="warm" cx="${x}" cy="${y}" r="${r}" fill="url(#${i})"/>`};
+// Sayo with her lantern: glow behind, figure, a little glow in front. f = how much flame is left
+const L_=(n,x,y,f)=>{const m=FIG[n],cx=x+m[4],cy=y-m[5],r=m[6];return halo(cx,cy,r*(3+4*f),.35+.45*f)+F(n,x,y)+halo(cx,cy,r*(1.6+1.2*f),.08+.12*f)};
+const lan=(x,y,k,f=1,n='lan')=>{const [w,h]=FIG.lan;return halo(x,y-h*k*.44,w*k*(1.4+1.6*f),.3+.4*f)+`<image href="img/${n}.webp" x="${x-w*k/2}" y="${y-h*k}" width="${w*k}" height="${h*k}"/>`+halo(x,y-h*k*.44,w*k*(.8+.6*f),.08+.12*f)};
+// on a bridge she holds it out over the railing: the lantern alone, drawn again in front of the rail
+const overRail=(deck,o,s)=>{const m=FIG[o.sn||s];if(!o.sx||m.length<5)return '';const f=o.f===undefined?.3:o.f,k=m[6]*2/FIG.lan[0],x=o.sx+m[4],y=interp(DECK[deck],o.sx)+3-m[5];return lan(x,y+FIG.lan[1]*k*.44,k,f,f>.7?'lan':'lan-low')};
+const shadow=(x,y,rx,ry,o=.5)=>{const i='s'+(uid++);return `<radialGradient id="${i}"><stop offset=".35" stop-color="${INK}" stop-opacity="${o}"/><stop offset="1" stop-color="${INK}" stop-opacity="0"/></radialGradient><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${i})"/>`};
+const pour=(x,y,h)=>`<path d="M${x-3} ${y} Q${x+7} ${y+h*.3} ${x+7} ${y+h}" fill="none" stroke="#9fbccb" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M${x-1} ${y} Q${x+9} ${y+h*.3} ${x+9} ${y+h}" fill="none" stroke="#e8f1f4" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M${x-8} ${y+h+2} q15 -9 30 0" fill="none" stroke="#dce9ee" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
+
+/* ============ SCENES: print → figures → foreground layer → figures in front ============ */
+const LAST={};
+// pale night haze behind a figure, so dark hair reads against dark wood
+const mist=(x,y,r,o)=>halo(x,y,r,o).replace(/#ffd58a|#f0b04f/g,'#86a6c8').replace('class="warm" ','');
+const im=(n,st='')=>`<img src="img/${n}.webp" alt="" draggable="false"${st?` style="${st}"`:''}>`;
+const vb=(w,h,s)=>`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+const pic=s=>vb(1080,1920,s);
+const interp=(t,x)=>{for(let i=1;i<t.length;i++)if(x<=t[i][0]){const [a,b]=[t[i-1],t[i]];return b[1]-(b[1]-a[1])*(b[0]-x)/(b[0]-a[0])}return t[t.length-1][1]};
+const DECK={
+  mid:[[300,1122],[360,1098],[440,1076],[540,1060],[600,1056],[660,1057],[720,1064],[780,1077],[820,1088]],
+  old:[[300,1126],[380,1100],[440,1082],[500,1070],[560,1062],[620,1058],[680,1059],[740,1064],[820,1080]],
+  dawn:[[300,1152],[400,1126],[500,1108],[560,1102],[620,1098],[700,1098],[800,1108]]};
+// a pair on a bridge: s = Sayo's drawing, d = Deniz's
+const onDeck=(deck,o,s,d)=>{const y=x=>interp(DECK[deck],x)+3;
+  return (o.sx?(FIG[o.sn||s].length>4?L_(o.sn||s,o.sx,y(o.sx),o.f===undefined?.3:o.f):F(o.sn||s,o.sx,y(o.sx))):'')+(o.dx?F(o.dn||d,o.dx,y(o.dx)):'')};
+
+const SCN={
+canal:{ar:9/16,z:[1.28,54,53],urls:['canal','canal-front','dz-canal'],draw:()=>im('canal')+pic(F('dz-canal',582,1066))+im('canal-front')+pic([[214,1037],[301,1012],[370,973],[456,957],[533,947],[630,947],[699,955],[787,965],[852,982],[905,1003],[990,1042]].map(p=>halo(p[0],p[1],56,.34)).join(''))},
+bridge:{ar:9/16,wind:-1,urls:['bridge-midnight','bridge-midnight-front','dz-mid','dz-mid-h','sa-mid','sa-mid-r','sa-title','lan','lan-low'],draw:(o={})=>im('bridge-midnight')+pic((o.dx?mist(o.dx,965,95,.30):'')+(o.sx?mist(o.sx,965,95,.26):'')+onDeck('mid',o,'sa-mid','dz-mid'))+im('bridge-midnight-front')+pic(overRail('mid',o,'sa-mid')+halo(62,1050,70,.4)+halo(990,1048,70,.4)+(o.sx?refl2(o.sx+FIG[o.sn||'sa-mid'][4],1330,o.f===undefined?.3:o.f):''))},
+old:{ar:9/16,urls:['bridge-old','bridge-old-front','dz-old','sa-old','lan'],draw:(o={})=>im('bridge-old')+pic(onDeck('old',o,'sa-old','dz-old'))+im('bridge-old-front')+pic(overRail('old',o,'sa-old')+[[391,970],[533,948],[733,953],[200,1040],[900,990]].map(p=>halo(p[0],p[1],90,.3)).join(''))},
+dawn:{ar:9/16,urls:['bridge-dawn-none','bridge-dawn','bridge-dawn-out','bridge-dawn-front','dz-dawn','dz-dawn-l','sa-dawn','sa-dawn-d','sa-dawn-b','sa-dawn-u','lan-low'],draw:(o={})=>im(o.lan==='lit'?'bridge-dawn':o.lan==='out'?'bridge-dawn-out':'bridge-dawn-none')+pic(onDeck('dawn',o,'sa-dawn','dz-dawn'))+im('bridge-dawn-front')+pic(overRail('dawn',o,'sa-dawn')+(o.lan==='lit'?halo(542,952,110,.3):''))},
+alley:{ar:2000/1598,wide:true,rain:true,wind:1,urls:['alley','dz-far','dz-near','dz-near2','dz-pour','sa-alley'],draw:(o={})=>im('alley')+vb(2000,1598,
+   [[912,790],[1030,775],[1148,768],[1270,752],[610,825]].map(p=>halo(p[0],p[1],120,.22)).join('')+halo(1761,902,150,.4)
+   +(o.far?shadow(560,1232,96,13)+F('dz-far',560,1237):'')
+   +(o.near?shadow(1150,1450,130,17)+F(o.reach?'dz-pour':o.sayo?'dz-near2':'dz-near',1150,1456)+(o.reach?pour(1374,1196,52):''):'')
+   +(o.sayo?L_('sa-alley',1655,1462,1):''))},
+shrine:{ar:9/16,urls:['shrine-dawn','dz-shrine'],draw:()=>im('shrine-dawn')+pic(F('dz-shrine',235,1700)+pour(553,1336,66))},
+steps:{ar:9/16,z:[1.08,50,78],zs:[1.27,46,100],urls:['steps','steps-dawn','sa-sit','sa-sit-d','dz-sit','dz-sit-d','dz-phone','lan','lan-low'],draw:(o={})=>im(o.pale?'steps-dawn':'steps')+pic(
+   (o.gone?halo(300,1236,190,.42):shadow(330,1500,190,24,.6)+F(o.pale?'sa-sit-d':'sa-sit',330,1506))
+   +shadow(676,1520,200,24,.6)+F(o.phone?'dz-phone':o.pale?'dz-sit-d':'dz-sit',676,1524)
+   +(o.gone?'':shadow(507,1514,62,11,.55)+(o.pale?lan(507,1516,.52,.35,'lan-low'):lan(507,1516,.52))))},
+stall:{ar:9/16,urls:['stall-night','stall-night-front','stall-dawn','stall-dawn-front','kj-smile','kj-stern','kj-smile-d','kj-stern-d','dz-stall','dz-stall-d','sa-stall','lan'],draw:(o={})=>{const n=o.dawn?'stall-dawn':'stall-night',kx=o.dawn?566:o.sayo?660:592;
+   return im(n)+pic(`<clipPath id="kc"><path d="M300 991 L770 991 L770 ${o.dawn?1179:1168} L462 ${o.dawn?1179:1172} L462 1140 L300 1140Z"/></clipPath>`
+     +`<g clip-path="url(#kc)">${F('kj-'+(o.stern?'stern':'smile')+(o.dawn?'-d':''),kx,1206)}</g>`
+     +(o.dawn?'':[[534,1150,34],[548,1105,26],[668,1150,38],[640,1118,24]].map(p=>steam(...p)).join(''))
+     +(o.deniz?F(o.dawn?'dz-stall-d':'dz-stall',364,1511):''))
+   +im(n+'-front')
+   +pic((o.sayo?F('sa-stall',546,1414)+lan(672,1276,.36):'')+(o.dawn?'':halo(812,994,230,.3)))}},
+garden:{ar:9/16,urls:['garden','garden-lit','dz-gar0','dz-gar1','dz-gar3','dz-hold','sa-gar0','sa-gar3','sa-hold'],draw:(o={})=>{const l=o.lit||[0,0,0],n=l[0]+l[1]+l[2];
+   const mk=(x,y,rx,ry)=>{const m=`radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%,#000 45%,transparent 100%)`;return im('garden-lit',`-webkit-mask-image:${m};mask-image:${m}`)};
+   return im('garden')+(n===3?im('garden-lit'):(l[0]?mk(19.4,65.4,30,19):'')+(l[1]?mk(40,78.2,11.5,13):'')+(l[2]?mk(82.4,64.6,14.5,15):''))
+   +pic((l[0]?halo(207,1255,150,.45):'')+(l[2]?halo(892,1240,140,.45):'')+(n===3?halo(645,1385,150,.35):'')+mist(o.hold?462:512,1090,120,.40)+mist(300,1100,120,.40)
+     +shadow(o.hold?462:512,1352,74,11)
+     +(o.hold?L_('sa-hold',292,1344,.8)+F('dz-hold',462,1356):F(n===3?'dz-gar3':n?'dz-gar1':'dz-gar0',512,1356)+L_(n===3?'sa-gar3':'sa-gar0',312,1348,.8))
+     +(l[1]?halo(432,1500,170,.5):''))}},
+lot:{ar:9/16,urls:['lot','dz-lot'],draw:()=>im('lot')+pic(halo(845,1100,190,.12).replace(/#ffd58a|#f0b04f/g,'#bfe6ea')+shadow(560,1402,104,14,.6)+F('dz-lot',560,1408))},
+bar:{ar:9/16,urls:['bar','bar-front','mk-up','mk-cup','dz-bar'],draw:(o={})=>im('bar')+pic(`<clipPath id="bc"><path d="M420 600 H1080 V1174 L1000 1165 L858 1152 L856 1122 L808 1126 L806 1146 L700 1135 L600 1126 L420 1106Z"/></clipPath><g clip-path="url(#bc)">${F(o.up?'mk-up':'mk-cup',690,1186)}</g>`
+   +halo(686,640,330,.42)+(o.napkin?`<g transform="translate(596 1172) skewX(-24) rotate(5) scale(.62 .34)">${napkinArt()}</g>`:'')
+   +F('dz-bar',418,1513))+im('bar-front')},
+room:{ar:9/16,urls:['room-day','room-night'],draw:(o={})=>im(o.day?'room-day':'room-night')+pic(
+   (o.day?'':halo(388,1436,150,.5).replace(/#ffd58a|#f0b04f/g,'#a9cfe6'))
+   +`<g transform="translate(384 1440) rotate(-7) skewX(-28)"><rect x="-22" y="-26" width="46" height="52" rx="5" fill="#0b111b" stroke="${INK}" stroke-width="3"/><rect x="-17" y="-20" width="36" height="40" rx="2" fill="${o.day?'#b9cdd6':'#bfe0f0'}"/><circle cx="4" cy="2" r="7" fill="#fff3cf" opacity=".9"/></g>`
+   +(o.napkin?`<g transform="translate(372 1546) rotate(-9) skewX(-24) scale(.92 .56)">${napkinArt()}</g>`:''))}
+};
+function refl2(x,y,f){let s='';for(let i=0;i<9;i++){const w=(26-i*2)*(.5+.5*f);s+=`<rect x="${(x-w/2+((i*7)%5-2)*3).toFixed(1)}" y="${y+i*17}" width="${w.toFixed(1)}" height="4" rx="2" fill="#f0b04f" opacity="${((.7-i*.06)*(.4+.6*f)).toFixed(2)}"/>`}return s}
+function steam(x,y,r){const i='v'+(uid++);return `<radialGradient id="${i}"><stop offset="0" stop-color="#e6e2d8" stop-opacity=".5"/><stop offset="1" stop-color="#e6e2d8" stop-opacity="0"/></radialGradient><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*1.25}" fill="url(#${i})"/>`}
+// what the cook draws: a lantern, a woman without feet, a cross over both
+function napkinArt(){return `<rect x="-90" y="-90" width="180" height="180" fill="#efe9da" stroke="${INK}" stroke-width="3"/><path d="M-90 0 H90 M0 -90 V90" stroke="#cfc6b2" stroke-width="2"/>`
+  +`<g fill="none" stroke="#1a2233" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="-42" cy="4" rx="20" ry="24"/><path d="M-52 -22 H-32 M-52 30 H-32 M-60 -4 Q-42 2 -24 -4 M-60 12 Q-42 18 -24 12 M-48 -24 Q-42 -42 -36 -24"/><circle cx="34" cy="-44" r="12"/><path d="M26 -54 Q34 -68 42 -54 M22 -30 Q14 0 26 36 M46 -30 Q54 0 42 36 M22 -30 Q34 -22 46 -30 M18 -8 H50 M28 40 l2 14 M36 42 l0 16 M42 40 l-2 12" /></g>`
+  +`<path d="M-70 -66 L72 68 M72 -64 L-68 70" stroke="#a5342a" stroke-width="10" stroke-linecap="round" opacity=".9"/>`}
+
+/* ============ PHOTOS (phone pictures) ============ */
+const photo=n=>()=>`<img src="img/ph-${n}.webp" alt="">`;
+const PH={castle:photo('castle'),signs:photo('signs'),whale:photo('whale'),pagoda:photo('pagoda'),arcade:photo('arcade'),ceiling:photo('ceiling'),ceiling2:photo('ceiling2'),mirror:photo('mirror'),
+  tower:()=>`<img src="img/photo-tower.webp" alt="" style="object-position:62% 40%">`};
+const phFile=p=>p==='tower'?'photo-tower':'ph-'+p;
+const smear=(x,y,w,h,o=.9)=>`<i class="smear" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;opacity:${o}"></i>`;
+const crop=(n,x,y,z)=>`<div class="crop" style="background-image:url(img/${n}.webp);background-size:${z}% auto;background-position:${x}% ${y}%"></div>`;
+const SNAP={
+  steps:()=>crop('steps',22,78,190)+smear(16,22,44,58),
+  lot:()=>crop('lot',46,72,150)+smear(38,20,26,60),
+  bridgeLit:()=>crop('bridge-dawn',50,49,150),
+  bridgeTwo:()=>crop('bridge-midnight',62,53,190)+smear(38,18,16,42,.95)+smear(56,20,15,40,.9),
+  napkin:()=>`<svg viewBox="-96 -96 192 192" aria-hidden="true">${napkinArt()}</svg>`
+};
+
+/* ============ ENGINE ============ */
+const $=id=>document.getElementById(id);
+const stage=$('stage'),scene=$('scene'),pan=$('pan'),art=$('art'),sayEl=$('say'),whoEl=$('who'),txtEl=$('txt'),nx=$('nx'),choicesEl=$('choices'),black=$('black');
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fresh=lang=>({lang,at:0,f:{},clues:[]});
+let S=fresh('tr');
+const KEY='fenerli-kadin-1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v.at==='number')return v}catch(e){}return null}
+const li=()=>S.lang==='en'?1:0;
+const t=k=>U[k][li()];
+const lineText=id=>{const l=L[id];return l.length===2?l[1]:l[1+li()]};
+const whoName=w=>({d:'Deniz',m:'Mika',k:S.f.kenji?'Kenji-san':['Takoyakici','Takoyaki cook'][li()],s:S.f.name?'Sayo':['Kadın','Woman'][li()]})[w];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let skip=null;
+const wait=ms=>new Promise(r=>{const to=setTimeout(done,ms);function done(){clearTimeout(to);skip=null;r()}skip=done;});
+
+let cur=null,typer=null,curChoice=null;
+function renderLine(full){
+  const l=L[cur.id],w=l[0];
+  sayEl.className='say'+(w==='n'?' n':'')+(l.length===2?' ja':'');
+  whoEl.hidden=(w==='n'); if(w!=='n'){whoEl.textContent=whoName(w);whoEl.className='who'+(w==='s'?' s':'')}
+  const text=lineText(cur.id);
+  clearInterval(typer);
+  if(full||reduce){txtEl.textContent=text;cur.full=true;nx.hidden=!cur.res;return}
+  let i=0;txtEl.textContent='';cur.full=false;nx.hidden=true;
+  typer=setInterval(()=>{i+=2;txtEl.textContent=text.slice(0,i);if(i>=text.length){clearInterval(typer);cur.full=true;nx.hidden=!cur.res}},22);
+}
+function say1(id){return new Promise(res=>{cur={id,res,full:false};sayEl.hidden=false;renderLine(false)})}
+async function say(...ids){for(const id of ids)await say1(id)}
+function advance(){
+  if(skip){skip();return}
+  if(!cur||!cur.res)return;
+  if(!cur.full){renderLine(true);return}
+  const r=cur.res;cur.res=null;r();
+}
+function hideSay(){sayEl.hidden=true;cur=null;clearInterval(typer)}
+function renderChoices(){
+  choicesEl.innerHTML='';
+  curChoice.opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=o.t[li()];
+    b.onclick=()=>{SND.sfx('tap',.9);const r=curChoice.res;curChoice=null;choicesEl.hidden=true;r(o.k)};choicesEl.appendChild(b)});
+}
+function choose(opts){return new Promise(res=>{if(cur)nx.hidden=true;curChoice={opts,res};renderChoices();choicesEl.hidden=false})}
+function clue(k){if(S.clues.includes(k))return;SND.sfx('chime1',.35);S.clues.push(k);save();toast(t('added'))}
+/* ============ SOUND: loops fade in and out with the scenes, short sounds mark the moments ============ */
+const LOOPS={"theme":55.3846032,"dusk":48.0,"garden":60.952381,"record":54.0,"bridge":48.0,"festival":41.7391156,"dawn":53.3333333,"rain":14.0,"storm":14.0,"window":14.0,"water":16.0,"leaves":16.0,"griddle":10.0,"room":12.0,"lot":12.0,"birds":18.0};
+const MUSIC=['theme','dusk','garden','record','bridge','festival','dawn'];
+const SND=(()=>{
+  let ac=null,out=null,on=true,want={};const raw={},kept={},live={};
+  try{on=localStorage.getItem('fenerli-ses')!=='0'}catch(e){}
+  const get=n=>raw[n]||(raw[n]=fetch(`snd/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{delete raw[n];return null}));
+  const decode=async n=>{if(kept[n])return kept[n];const a=await get(n);if(!a||!ac)return null;
+    const b=await new Promise(r=>{try{const p=ac.decodeAudioData(a.slice(0),r,()=>r(null));if(p&&p.catch)p.catch(()=>r(null))}catch(e){r(null)}});if(b&&!LOOPS[n])kept[n]=b;return b};
+  const ramp=(g,v,s)=>{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+s)};
+  function apply(){
+    if(!ac||!on)return;
+    for(const n in live)if(!(n in want)){const l=live[n];delete live[n];l.dead=true;if(l.src){const s=MUSIC.includes(n)?2.6:1.6;ramp(l.g,0,s);l.src.stop(ac.currentTime+s+.1);l.src.onended=()=>{l.src.disconnect();l.g.disconnect();l.src=null}}}
+    for(const n in want){const l=live[n];
+      if(l){if(l.vol!==want[n]){l.vol=want[n];if(l.src)ramp(l.g,l.vol,1.8)}continue}
+      const k=live[n]={vol:want[n]};
+      decode(n).then(b=>{if(k.dead)return;if(!b||!ac){if(live[n]===k)delete live[n];return}
+        k.g=ac.createGain();k.g.gain.value=0;k.src=ac.createBufferSource();k.src.buffer=b;k.src.loop=true;k.src.loopStart=.06;k.src.loopEnd=.06+LOOPS[n];
+        k.src.connect(k.g);k.g.connect(out);k.src.start(0,MUSIC.includes(n)?.06:.06+Math.random()*(LOOPS[n]-1));ramp(k.g,k.vol,MUSIC.includes(n)?2.2:1.4)})}
+  }
+  function wake(){ // phones only allow sound after a tap
+    if(!on)return;
+    if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();const c=ac.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;out=ac.createGain();out.gain.value=1.7;out.connect(c);c.connect(ac.destination);
+      ['tap','shutter','paper','clap'].forEach(decode)}
+    if(ac.state!=='running'&&!document.hidden)ac.resume().catch(()=>{});
+    apply()}
+  document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(on)ac.resume().catch(()=>{})});
+  ['pointerup','keydown','click'].forEach(e=>window.addEventListener(e,()=>{if(on&&(!ac||ac.state!=='running'))wake()},true));
+  return {mix(m){want=m||{};apply()},
+    async sfx(n,v=1,at=0){if(!ac||!on||ac.state!=='running')return;const t0=ac.currentTime+at,b=await decode(n);if(!b||!on)return;const t=Math.max(t0,ac.currentTime);if(t-t0>1.2)return;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=v;s.buffer=b;s.connect(g);g.connect(out);s.start(t)},
+    fetch:l=>Promise.all(l.map(get)),
+    get on(){return on},
+    toggle(){on=!on;try{localStorage.setItem('fenerli-ses',on?'1':'0')}catch(e){}
+      if(on)wake();else if(ac){for(const n in live){const l=live[n];l.dead=true;if(l.src){try{l.src.stop()}catch(e){}}delete live[n]}ac.suspend().catch(()=>{})}
+      sndLabel()},
+    state:()=>({ctx:ac&&ac.state,on,live:Object.keys(live).filter(n=>live[n].src),want:Object.keys(want)})};
+})();
+// what each picture sounds like
+const MIX={
+  bridge:o=>o.sn==='sa-title'?{rain:.55,water:.3,theme:.6}:o.rain===false?{water:.7,bridge:.35}:{storm:.85,bridge:o.sx?.75:.45},
+  canal:()=>({water:.8,dusk:.7}),
+  alley:o=>o.sayo?{rain:.55,theme:.6}:{rain:.75,dusk:.45},
+  steps:o=>o.gone?{water:.75}:o.pale?{water:.75,birds:.18,theme:.35}:{water:.8,theme:.6},
+  room:o=>o.day?{room:1}:{room:1,bridge:.35},
+  stall:o=>o.dawn?(S.f.c5==='A'?{birds:.35,theme:.5}:{birds:.5,dawn:.55}):o.stern?{griddle:.75,bridge:.6}:o.sayo?{griddle:.7,theme:.45}:{griddle:.9,dusk:.45},
+  garden:o=>{const n=(o.lit||[]).reduce((a,b)=>a+b,0);return n===3?{leaves:.8,garden:.7}:n?{leaves:.95,garden:.16+.14*n}:{leaves:1}},
+  lot:()=>({lot:1}),
+  bar:()=>({window:.95,record:.7}),
+  old:()=>({water:.5,festival:.6}),
+  dawn:o=>o.lan==='out'?{water:.6,birds:.65,dawn:.35}:{water:.6,birds:.4,dawn:.65},
+  shrine:()=>({rain:.25,birds:.4,dawn:.45})
+};
+const sndIcon=()=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500Z" fill="currentColor"/>${SND.on?'<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.300a8.500 8.500 0 0 1 0 11.400"/>':'<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
+function sndLabel(){document.querySelectorAll('.sndb').forEach(b=>{b.innerHTML=sndIcon();b.setAttribute('aria-label',t(SND.on?'sOff':'sOn'));b.title=t(SND.on?'sOff':'sOn')})}
+
+let toastTo;
+function toast(msg,ms=1900){const el=$('toast');el.textContent=msg;el.hidden=false;clearTimeout(toastTo);toastTo=setTimeout(()=>el.hidden=true,ms)}
+
+let px=0,panMin=0,curScn=null;
+function layoutPan(keep){
+  if(!curScn)return;
+  const h=stage.clientHeight,w=stage.clientWidth,pw=Math.max(w,h*curScn.ar);
+  pan.style.width=pw+'px';panMin=w-pw;
+  if(!keep)px=curScn.wide?0:panMin*(curScn.foc===undefined?.5:curScn.foc);
+  px=Math.min(0,Math.max(panMin,px));pan.style.transform=`translateX(${px}px)`;
+}
+let drawn=null;
+function draw(o={}){
+  const low=stage.clientHeight/stage.clientWidth<2,z=o.z||(low&&(o.near?[1.25,70,100]:curScn.zs))||curScn.z||[1,50,55],cam=$('cam');cam.style.transition=drawn===curScn?'':'none';cam.style.transformOrigin=`${z[1]}% ${z[2]}%`;cam.style.transform=`scale(${z[0]})`;if(drawn!==curScn)cam.offsetWidth;
+  const old=[...art.children],n=document.createElement('div');n.className='ly';n.innerHTML=curScn.draw(o);
+  if(drawn===curScn&&old.length){n.classList.add('new');art.appendChild(n);n.offsetWidth;n.classList.remove('new');setTimeout(()=>old.forEach(x=>x.remove()),reduce?0:950)}
+  else{art.innerHTML='';art.appendChild(n)}
+  drawn=curScn;pan.classList.toggle('wide',!!curScn.wide);wind=curScn.wind||-1;
+  rainOn=!!(o.rain===undefined?curScn.rain:o.rain)&&!reduce;
+  SND.mix(MIX[Object.keys(SCN).find(k=>SCN[k]===curScn)](o));
+}
+// pictures are fetched ahead of need; a scene waits for its own (at most 6 s)
+const got={};
+const fetchPic=n=>got[n]||(got[n]=new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=`img/${n}.webp`;LAST[n]=i}));
+const ready=k=>Promise.race([Promise.all(SCN[k].urls.map(fetchPic)),sleep(6000)]);
+async function preload(){for(const k of ['canal','alley','steps','room','stall','garden','lot','bar','bridge','old','dawn','shrine'])await Promise.all(SCN[k].urls.map(fetchPic));for(const p in PH)await fetchPic(phFile(p))}
+function panTo(c){if(panMin>=0)return;const w=stage.clientWidth,pw=w-panMin;px=Math.min(0,Math.max(panMin,w/2-pw*c));pan.classList.add('glide');pan.style.transform=`translateX(${px}px)`;setTimeout(()=>pan.classList.remove('glide'),1150)}
+function snap(k){if(k)SND.sfx('paper',.8);$('photos').innerHTML=k?`<div class="photo snap${k==='napkin'?' nap':''}" style="--r:${k==='napkin'?-5:-2.5}deg"><div class="fr">${SNAP[k]()}</div></div>`:''}
+async function setScene(key,o={}){
+  hideSay();scene.classList.add('out');await Promise.all([sleep(reduce?0:420),ready(key)]);
+  curScn=SCN[key];drawn=null;draw(o);layoutPan(false);
+  $('photos').innerHTML='';black.classList.remove('on');
+  scene.classList.remove('out');await sleep(reduce?0:380);
+}
+let drag=null,dragged=0;
+scene.addEventListener('pointerdown',e=>{drag={x:e.clientX,px,moved:false}});
+window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;
+  if(drag.moved&&panMin<0){px=Math.min(0,Math.max(panMin,drag.px+dx));pan.style.transform=`translateX(${px}px)`}});
+window.addEventListener('pointerup',()=>{if(drag&&drag.moved)dragged=Date.now();drag=null});
+window.addEventListener('resize',()=>{layoutPan(true);sizeFx()});
+stage.addEventListener('click',e=>{if(e.target.closest('button'))return;if(Date.now()-dragged<250)return;advance()});
+window.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();advance()}});
+
+let curSpots=null;
+function renderSpots(){
+  pan.querySelectorAll('.spot').forEach(n=>n.remove());
+  if(!curSpots)return;
+  curSpots.list.filter(s=>(!s.when||s.when())&&!(s.once&&curSpots.seen[s.k])).forEach(s=>{
+    const b=document.createElement('button');b.type='button';b.className='spot'+(curSpots.seen[s.k]?' seen':'');
+    b.style.left=s.x+'%';b.style.top=s.y+'%';b.innerHTML=`<i></i><span></span>`;b.lastChild.textContent=s.lab[li()];
+    b.onclick=async()=>{if(Date.now()-dragged<250)return;const cs=curSpots;curSpots=null;renderSpots();
+      await s.run();cs.seen[s.k]=true;hideSay();
+      if(typeof s.exit==='function'?s.exit():s.exit){cs.res()}else{curSpots=cs;renderSpots()}};
+    pan.appendChild(b)});
+}
+function explore(list,hint='hint'){return new Promise(res=>{hideSay();curSpots={list,seen:{},res};renderSpots();toast(t(hint),2600)})}
+
+const fx=$('fx'),ctx=fx.getContext('2d');let rainOn=false,wind=-1,drops=[];
+function sizeFx(){fx.width=stage.clientWidth;fx.height=stage.clientHeight;drops=Array.from({length:70},()=>({x:Math.random()*fx.width*1.2,y:Math.random()*fx.height,l:10+Math.random()*16,v:7+Math.random()*6}))}
+function tick(){ctx.clearRect(0,0,fx.width,fx.height);
+  if(rainOn){ctx.strokeStyle='rgba(159,184,204,.38)';ctx.lineWidth=1;ctx.beginPath();
+    for(const d of drops){ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+wind*d.l*.3,d.y+d.l);d.y+=d.v;d.x+=wind*d.v*.3;if(d.y>fx.height){d.y=-20;d.x=Math.random()*fx.width*1.5-fx.width*.25}}ctx.stroke()}
+  requestAnimationFrame(tick)}
+
+async function blackout(){hideSay();SND.mix({});black.classList.add('on');rainOn=false;await sleep(reduce?0:320)}
+async function montage(list){
+  await blackout();const box=$('photos');await Promise.race([Promise.all(list.map(p=>fetchPic(phFile(p)))),sleep(5000)]);
+  for(const [i,p] of list.entries()){box.innerHTML=`<div class="photo" style="--r:${[-4,3,-2][i%3]}deg"><div class="fr">${PH[p]()}</div></div>`;SND.sfx('shutter',.8);await wait(950)}
+  box.innerHTML='';
+}
+async function card(k){await blackout();SND.sfx(k==='n1'?'clap':'taiko',.9);const c=$('card');c.textContent=t(k);c.hidden=false;await wait(2000);c.hidden=true}
+
+/* ============ EPISODE 1: THE LANTERN WOMAN ============ */
+async function open(){$('top').hidden=true;await montage(['castle','signs','whale']);await card('n1');$('top').hidden=false}
+async function n1canal(){
+  await setScene('canal');await say('a01','a02','a03','a04');
+  S.f.c1=await choose(CH.c1);await say(S.f.c1==='A'?'a05A':'a05B','a06');
+}
+async function n1alley(){
+  await setScene('alley',{far:true});await say('b01');let st=false;
+  await explore([
+    {k:'noren',x:37.5,y:55,lab:['Perde','Curtain'],run:async()=>{panTo(.375);await say('b10','b11')}},
+    {k:'stall',x:88,y:57,lab:['Tezgâh','Food stall'],run:async()=>{panTo(.88);await say('b20','b21','b22');st=true}},
+    {k:'statue',x:72.2,y:66,lab:['Heykel','Statue'],exit:true,when:()=>st,run:async()=>{
+      panTo(.70);await say('b30');draw({near:true});await say('b31');draw({near:true,reach:true});SND.sfx('pour',.9);await say('b32');draw({near:true,sayo:true});SND.sfx('rin',.9);await say('b33','b34','b35','b36','b37');clue('lang');
+      await say('b38','b39','b40','b41');S.f.c2=await choose(CH.c2);
+      await (S.f.c2==='A'?say('b42A'):say('b42B','b43B'));await say('b44')}}
+  ]);
+}
+async function n1steps(){
+  await setScene('steps');
+  await say('c01');SND.sfx('drumsfar',.9);await say('c02','c03','c04','c05','c06','c07','c08','c09','c10','c11','c12','c13','c14','c15','c15a');
+  S.f.name=true;save();await say('c15b');draw({phone:true});await say('c16','c17','c18','c19');SND.sfx('shutter');
+  draw({f:.5,pale:true});await say('c20','c21');draw({gone:true,pale:true});SND.sfx('rin',.5);await say('c22');
+}
+async function m2(){
+  await blackout();await setScene('room',{day:true});await say('d01');snap('steps');await say('d02','d03');clue('photo');await say('d04');snap();await say('d05');
+  await montage(['pagoda','arcade','tower']);await setScene('room');await say('d06');await card('n2');
+}
+async function n2stall(){
+  await setScene('stall',{deniz:true});await say('e01','e02','e03');
+  draw({deniz:true,sayo:true});await say('e04','e05','e06','e07','e07b');draw({deniz:true,sayo:true,stern:true});await say('e08','e09','e10');
+  snap('napkin');await say('e11');clue('napkin');await say('e12');snap();
+  S.f.c3=await choose(CH.c3);
+  await (S.f.c3==='A'?say('e13A','e14A','e15A','e16A'):say('e13B'));await say('e17');
+}
+async function n2garden(){
+  const lit=[0,0,0];let n=0;
+  await setScene('garden',{lit});await say('f01','f02','f03');
+  const lamp=(i,x,y)=>({k:'l'+i,x,y,lab:['Fener','Lantern'],once:true,exit:()=>n===3,run:async()=>{
+    lit[i]=1;n++;SND.sfx('match');SND.sfx('chime'+n,.9,.7);draw({lit});
+    await (n===1?say('f10','f11'):n===2?say('f20','f21','f22'):say('f30','f31'))}});
+  await explore([lamp(0,19.4,66),lamp(1,40,79),lamp(2,82.4,65.5)],'hint2');
+  draw({lit,hold:true});await say('f40');clue('cold');await say('f41','f42','f43','f44','f45','f46','f47');
+  await blackout();await sleep(500);await setScene('lot');await say('f48','f49');clue('lot');
+}
+async function m3(){
+  await blackout();await setScene('room',{napkin:true});await say('g01');
+  await montage(['ceiling','ceiling2','mirror']);await setScene('room',{napkin:true});await say('g02');snap('lot');await say('g03');snap('napkin');await say('g04');snap();await say('g05');await card('n3');
+}
+async function n3bar(){
+  await setScene('bar');await say('h01');draw({up:true});await say('h02','h03','h04');draw({up:false,napkin:true});await say('h05');S.f.kenji=true;save();
+  await say('h06','h07');draw({up:true,napkin:true});await say('h08','h09','h10','h11','h12','h13','h14','h15');clue('story');await say('h16','h17');draw({napkin:true});await say('h18','h19');
+  S.f.c4=await choose(CH.c4);draw({up:true,napkin:S.f.c4!=='A'});await say(S.f.c4==='A'?'h20A':'h20B','h21');
+}
+const BR={sx:612,dx:478,f:.3,rain:true,z:[1.7,51,53.5]};
+async function n3bridge(){
+  await setScene('bridge',{dx:470,rain:true});await say('i01');draw(BR);SND.sfx('rin',.7);
+  await say('i02','i03','i04','i05','i06','i07','i08','i09','i10','i11');
+  if(S.f.c4==='A')await say('i12c');
+  await say('i13');draw({...BR,sn:'sa-mid-r',dx:490});await say('i14');S.f.c5=await choose(CH.c5);save();
+}
+async function ending(){
+  if(!curScn)await setScene('bridge',{...BR,sn:'sa-mid-r',dx:490});
+  if(S.f.c5==='A'){
+    draw({...BR,sx:604,sn:'sa-mid-r',dx:516,dn:'dz-mid-h',f:.45});await say('j01','j02');
+    await setScene('old',{sx:660,dx:552,f:1,z:[1.22,56,55]});await say('j03');
+    if(S.f.c4==='A')await say('j04c');
+    await say('j05','j06','j07');
+    await blackout();await sleep(700);await setScene('stall',{dawn:true,stern:true});await say('j08');snap('bridgeTwo');await say('j09');snap();await say('j10','j11');showEnd('endA');
+  }else{
+    draw({...BR,sn:'sa-mid-r',dx:490});await say('k01');draw({...BR,dx:490});await say('k02','k03');draw({...BR,sx:600,dx:506,rain:false});await say('k04');
+    await setScene('dawn',{sx:662,dx:536,f:.4,z:[1.5,56,55]});await say('k05','k06','k07','k08','k09');
+    draw({lan:'lit',sx:366,sn:'sa-dawn-d',dx:456,z:[1.4,40,55]});await say('k10');
+    if(S.f.c4==='A')await say('k11c');
+    draw({lan:'lit',sx:684,sn:'sa-dawn-b',dx:432,z:[1.4,52,55]});await say('k12');draw({lan:'lit',sx:684,sn:'sa-dawn-u',dx:432,z:[1.4,52,55]});await say('k13');
+    draw({lan:'out',dx:432});SND.sfx('puff');await say('k14');
+    await blackout();await setScene('shrine');SND.sfx('pour',.9);await say('k15');
+    await setScene('stall',{dawn:true,deniz:true,stern:true});await say('k16');draw({dawn:true,deniz:true});await say('k17','k18');snap('bridgeLit');await say('k19');snap();await say(S.f.c1==='A'?'k20A':'k20B');showEnd('endB');
+  }
+}
+const SCENES=[open,n1canal,n1alley,n1steps,m2,n2stall,n2garden,m3,n3bar,n3bridge,ending];
+async function run(from){
+  for(let i=from;i<SCENES.length;i++){S.at=i;save();await SCENES[i]()}
+  S.at=SCENES.length;save();
+}
+
+/* ============ SCREENS ============ */
+function labels(){$('bookBtn').textContent=t('book');$('langBtn').textContent=S.lang==='tr'?'EN':'TR';document.title=t('title');sndLabel()}
+function showTitle(){
+  const saved=load();const can=saved&&saved.at>0&&saved.at<SCENES.length;
+  const el=$('title');el.hidden=false;$('top').hidden=true;curScn=SCN.bridge;drawn=null;draw({sx:548,sn:'sa-title',f:1,rain:true,z:[1.62,50,104]});layoutPan(false);
+  el.innerHTML=`<div class="hanko" aria-hidden="true">灯</div><p class="ep"></p><h1></h1><p class="in"></p>
+    <div class="row"><button class="big alt" id="lTr" type="button">Türkçe</button><button class="big alt" id="lEn" type="button">English</button><button class="big alt sndb" id="tSnd" type="button"></button></div>
+    <div class="row"><button class="big" id="go" type="button"></button>${can?`<button class="big alt" id="fresh" type="button"></button>`:''}</div>`;
+  const paint=()=>{el.querySelector('.ep').textContent=t('ep');el.querySelector('h1').textContent=t('title');el.querySelector('.in').textContent=t('intro');
+    $('go').textContent=can?t('cont'):t('start');if(can)$('fresh').textContent=t('fresh');
+    $('lTr').setAttribute('aria-pressed',S.lang==='tr');$('lEn').setAttribute('aria-pressed',S.lang==='en');
+    $('lTr').className='big'+(S.lang==='tr'?'':' alt');$('lEn').className='big'+(S.lang==='en'?'':' alt');labels()};
+  $('tSnd').onclick=()=>SND.toggle();$('lTr').onclick=()=>{S.lang='tr';paint()};$('lEn').onclick=()=>{S.lang='en';paint()};
+  $('go').onclick=()=>{el.hidden=true;curScn=null;if(can){const lang=S.lang;S=saved;S.lang=lang;$('top').hidden=false;run(S.at)}else{S=fresh(S.lang);run(0)}};
+  if(can)$('fresh').onclick=()=>{el.hidden=true;curScn=null;S=fresh(S.lang);run(0)};
+  paint();
+}
+function showBook(){
+  const el=$('book');el.hidden=false;
+  el.innerHTML=`<h2></h2>`+(S.clues.length?`<ul>${S.clues.map(()=>'<li></li>').join('')}</ul>`:`<p></p>`)+`<button class="big" type="button"></button>`;
+  el.querySelector('h2').textContent=t('bookT');
+  if(S.clues.length)el.querySelectorAll('li').forEach((n,i)=>n.textContent=CLUE[S.clues[i]][li()]);else el.querySelector('p').textContent=t('empty');
+  const b=el.querySelector('button');b.textContent=t('close');b.onclick=()=>el.hidden=true;
+}
+function showEnd(kind){
+  hideSay();$('top').hidden=true;SND.sfx('rin',.8);const el=$('end');el.hidden=false;
+  el.innerHTML=`<div class="hanko" aria-hidden="true">完</div><p class="ep"></p><h1></h1><p class="a"></p><div class="row"><button class="big" type="button"></button></div>`;
+  el.querySelector('.ep').textContent=t('title');el.querySelector('h1').textContent=t(kind);el.querySelector('.a').textContent=t('ends');
+  const b=el.querySelector('button');b.textContent=t('again');b.onclick=()=>{el.hidden=true;$('photos').innerHTML='';S=fresh(S.lang);save();showTitle()};
+}
+$('bookBtn').onclick=showBook;
+$('sndBtn').onclick=()=>SND.toggle();
+$('langBtn').onclick=()=>{S.lang=S.lang==='tr'?'en':'tr';save();labels();
+  if(cur&&!sayEl.hidden)renderLine(true);if(curChoice)renderChoices();renderSpots();if(!$('book').hidden)showBook()};
+
+(function(){
+  const saved=load();if(saved&&saved.lang)S.lang=saved.lang;
+  sizeFx();if(!reduce)requestAnimationFrame(tick);
+  showTitle();ready('bridge').then(()=>Promise.all(['castle','signs','whale'].map(p=>fetchPic(phFile(p))))).then(()=>SND.fetch(['tap','shutter','clap','rain','water','theme','dusk'])).then(preload).then(async()=>{for(const n of ['paper','rin','pour','drumsfar','birds','griddle','room','bridge','leaves','match','chime1','chime2','chime3','garden','lot','taiko','window','record','storm','puff','dawn','festival'])await SND.fetch([n])});
+})();
+</script>
+</body>
+</html>
