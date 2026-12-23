@@ -19,6 +19,9 @@ Betikler tek bir çalışma klasöründe çalışır (`dom.py` içindeki `S` yol
 
 9. `v2load.py`, `mosk.py` (`bake.py`'den önce): 13 büyük caminin modeli `../istanbul3d-v2/data/lm` karolarından ayıklanır → `gen/v2mos.npz`; `bake.py` eski sayfadaki karşılıklarını çıkarıp bunları koyar. Listeyi değiştirmek için `mosk.py` içindeki `CORE` / `SEC`.
 
+10. Ayrıntılı yapılar (`bake.py`'den önce, bu sırayla): `ek.py` (eski sayfanın penceresiz medrese ve hanları → `yapi/ek.json`; girdisi, ek yapılar çıkarılmadan üretilmiş `gen/mon_kalan_eksiz.npz`), `kapilar.py` (sur kapıları, kara suru ve Yedikule çevresinin düzeltilmesi → `yapi/kapi.json`, `gen/surfix.json`), `yapi/run.py` (ana haritanın `istanbul3d-v2/src` kurucularını tarayıcıda 1786 arazisi üstünde çalıştırıp geometriyi alır; `yapi/yedikule.js` ve `yapi/kapi.js` buraya özgü), `yap.py` (1786'da olanları seçer → `gen/yapi_sel.pkl`).
+   `bake.py` bunları koyar, eski karşılıklarını çıkarır; `pencere.py` eski sayfadan kalan kör duvarlara pencere açar; suya ve yapı üstüne düşen evler atılır.
+
 ## Kaynak sınıfı
 Her ev ve anıtta 0 belgeli / 1 kısmen / 2 tahmini. Köşe renginin alfa kanalında taşınır; "Kaynak" düğmesi buna göre boyar.
 
@@ -26,7 +29,8 @@ Her ev ve anıtta 0 belgeli / 1 kısmen / 2 tahmini. Köşe renginin alfa kanal�
 Kod ya da veri değişince `?v=` (index.html, main.js'teki import'lar ve `DV`) artırılır.
 
 ## Açık kalanlar
-- Kara surlarının kapıları, deniz suru kapıları ve iskeleler ayrı modellenmedi.
+- İskeleler ayrı modellenmedi.
 - 1786'da olmayan ya da başka biçimde olan küçük camiler ayıklanmadı (hepsi "tahmini" sınıfında).
-- Süleymaniye ve Fatih medreseleri eski sayfadan, penceresiz yalın kütle.
-- Rumeli Hisarı, Yedikule, saraylar ve elçilikler yalın kütle.
+- Anadolu Hisarı, sahil sarayları ve elçilikler yalın kütle.
+- Kapıların yeri Kauffer'deki açıklığa göre (sapma en çok 50 m); biçimleri tek tip.
+- Yapı tarihleri Büyük İstanbul Tarihi ve TDV ile karşılaştırıldı; İhsaniye, Osmanağa, Davut Paşa, Rum Mehmet Paşa, Bebek ve Karadavut için kaynakta yıl bulunamadı.

@@ -1,10 +1,10 @@
 // İstanbul 1786 — Kauffer–Lechevalier haritasından kurulan 3B şehir. Veri: data/ (istanbul1786-src/tools üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildSurlar } from './surlar.js?v=20261223b';
-import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223b';
-import { PLACES, AREAS, INFO } from './places.js?v=20261223b';
-const DV = '?v=20261223b';   // veri sürümü: data/ değişince artır
+import { buildSurlar } from './surlar.js?v=20261223c';
+import { buildKizKulesi, KIZ } from './kizkulesi.js?v=20261223c';
+import { PLACES, AREAS, INFO } from './places.js?v=20261223c';
+const DV = '?v=20261223c';   // veri sürümü: data/ değişince artır
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 const M = (window.__map = { __labels: [], __dirty: true, __mobile: PHONE }), NEAR = PHONE ? 620 : 1100, MID = PHONE ? 2300 : 4200;
@@ -86,10 +86,10 @@ function tileStep() {
 {
   const pos = [], idx = []; for (const poly of meta.sea) { const R = poly.map((r) => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(Math.max(meta.x0, Math.min(meta.x0 + meta.w, r[i])), Math.max(meta.z0, Math.min(meta.z0 + meta.d, r[i + 1])))); return a; }), tr = THREE.ShapeUtils.triangulateShape(R[0], R.slice(1)), all = R.flat(), s = pos.length / 3; for (const v of all) pos.push(v.x, 0.25, v.y); for (const t of tr) { const [a, b, c] = t.map((q) => all[q]), up = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0; idx.push(s + t[0], s + t[up ? 1 : 2], s + t[up ? 2 : 1]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, mat(new THREE.MeshLambertMaterial({ color: '#6fa9b8' }), 't')); m.name = 'sea'; m.receiveShadow = true; scene.add(m);
+  const m = new THREE.Mesh(g, mat(new THREE.MeshLambertMaterial({ color: '#6fa9b8' }), 't')); m.name = 'sea'; m.receiveShadow = true; scene.add(m); { const alt = new THREE.Mesh(new THREE.PlaneGeometry(meta.w, meta.d).rotateX(-Math.PI / 2), m.material); alt.position.set(meta.x0 + meta.w / 2, -0.9, meta.z0 + meta.d / 2); alt.name = 'sea-alt'; scene.add(alt); }
 }
 // ---------- evler ----------
-const worker = new Worker(new URL('./worker.js?v=20261223b', import.meta.url)); worker.postMessage({ t: 'init', meta: { x0: meta.x0, z0: meta.z0, reg: meta.reg } });
+const worker = new Worker(new URL('./worker.js?v=20261223c', import.meta.url)); worker.postMessage({ t: 'init', meta: { x0: meta.x0, z0: meta.z0, reg: meta.reg } });
 const hm = mat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'v'), hmW = mat(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'v');
 { const prev = hmW.onBeforeCompile; hmW.onBeforeCompile = (sh) => { prev(sh);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wd;\nvarying vec4 vWd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWd = wd * 0.02;');
@@ -175,4 +175,4 @@ function loop(now) {
   if (!M.__dirty) return; M.__dirty = false; renderer.render(scene, camera); drawLabels(); M.__frames = ++frames;
 }
 Object.assign(M, { __scene: scene, __camera: camera, __controls: controls, __renderer: renderer, __ground: ground, __meta: meta, __chunks: chunks, __go: go }); requestAnimationFrame(loop);
-import('./notes.js?v=20261223b').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));
+import('./notes.js?v=20261223c').then((n) => n.installNotes(M, $('bar'))).catch((e) => console.warn('notes', e));

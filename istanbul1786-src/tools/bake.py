@@ -22,10 +22,18 @@ def curtain(g,P,H,t,col=FORT):
                 for k in range(max(1,int(L/n/4))): uu=-h+(k+.5)*4;f=(uu+h)/(2*h);yy=y0+(y1-y0)*f+H;g.box(uu-1,uu+1,yy-.2,yy+1.3,s*t/2-.35,s*t/2+.35,col)
 n_=0
 MOS=json.load(open('gen/v2mos.json'));MN={m[0] for m in MOS}
+YS=pickle.load(open('gen/yapi_sel.pkl','rb'));YP=[(s['k'],P) for s in YS for P in s['P']];ATLA=[]
+def icinde(x,z,pay=2): return next((k for k,P in YP if cv2.pointPolygonTest(P.astype(np.float32),(float(x),float(z)),True)>-pay),None)
+# 1786 kıyısında suya ya da başka yapıya denk geldiği için atlanmış önemli camiler: en yakın karaya alınır
+from montab import T as _MT
+_VAR={m[0] for m in Cx['newmon']};_YER={'Molla Çelebi Camii (Fındıklı)':(895,-996),'Vaniköy Camii':(6350,-4412),'Atik Mustafa Paşa Camii':(-2929,-1669),'Kadıköy İskele (III. Mustafa) Camii':(3908, 3576),'Azapkapı Sokullu Camii':(-940,-171)}
+Cx['newmon']+=[(t[0],*_YER[t[0]],t[3],t[4],t[5],t[6],math.radians(53)) for t in _MT if t[0] in _YER and t[0] not in _VAR and _YER[t[0]]]
 for (nm,x,z,ty,d,mn,dt,a) in Cx['newmon']:
     G.src=0 if dt or ty not in 'MB' else 2
     w,l=d.get('w',20),d.get('l',d.get('w',20))
-    if nm in MN: pass
+    ic=icinde(x,z) if ty in 'MB' else None
+    if ic: ATLA.append((nm,ic))
+    if nm in MN or ic or ty in('tophane','rhisar','yedikule'): pass
     elif ty in('S','D','X','X1','X2','X6','M'): G.frame(x,z,base(x,z,w,l,a)+.2,a);mosque(G,ty,d,mn)
     elif ty=='B':
         h=d['h'];G.frame(x,z,base(x,z,w,l,a)+.1,a);G.box(-l/2,l/2,-3,h,-w/2,w/2,(214,198,168));G.bands(-l/2,l/2,-w/2,w/2,[(h*.45,h*.72)],WIN,3.6,1.0);G.gable(-l/2,l/2,-w/2,w/2,h,w*.27,TILE,(214,198,168));G.ring(l/2,0,[(w*.17,-3),(w*.17,h*.7),(0,h*.7+w*.12)],6,(214,198,168),-math.pi/2,math.pi/2)
@@ -64,7 +72,9 @@ for (nm,x,z,ty,d,mn,dt,a) in Cx['newmon']:
         y=float(ground(x,z));G.frame(x,z,y,.3);G.box(-8,8,-4,17,-7,7,FORT,(186,174,148));[G.box(u-.9,u+.9,17,18.3,v-.9,v+.9,FORT) for u in(-7,-2.4,2.4,7) for v in(-6.1,6.1)]
         P=[(x-30,z-26),(x+27,z-28),(x+30,z+24),(x-28,z+27),(x-30,z-26)];curtain(G,P,8,2.6);[tower(G,p[0],p[1],4.6,12,float(ground(*p)),seg=10) for p in P[:4]]
     n_+=1
+    x,z=dict(tophane=(169,-503),yedikule=(-4680,3362)).get(ty,(x,z))
     if dt: LAB.append([nm,x,z,{'S':34,'D':28,'galata':74,'kiz':30,'rhisar':40}.get(ty,20),dt,0])
+print('yapi icinde kalan',ATLA)
 V=np.vstack(G.V);I=np.vstack(G.I);C=np.vstack(G.C).astype(np.uint8);print('yeni anit',n_,'ucgen',len(I))
 # eski sayfanın modelleri: yeni araziye oturt
 D=np.load('gen/mon_old.npz');v=D['v'].astype(float).copy();i=D['i']
@@ -80,13 +90,27 @@ for m_ in MOS:
     nl_,lb_=cv2.connectedComponents(w_,connectivity=8);cc_=np.bincount(lb_[190:290,190:290].ravel(),minlength=nl_);cc_[0]=0
     if cc_.max()<200: continue
     j_=cc_.argmax();q_=((_cc[n_i][:,[0,2]]-o_)*2).astype(int).clip(0,479);h_=cv2.dilate((lb_==j_).astype(np.uint8),np.ones((7,7)))[q_[:,1],q_[:,0]]>0;_drop[n_i[h_]]=1;print('degisti',m_[0],int(h_.sum()),'ucgen; taban',round((lb_==j_).sum()/4),'m2')
-i=i[~_drop]
+i=i[~_drop];_cc=v[i].mean(1);_drop=np.zeros(len(i),bool)
+for k_,P_ in YP:
+    if k_=='sepetci': continue                                          # sur üstündeki köşk: altındaki sur kalır
+    m_=P_.mean(0);n_i=np.nonzero(np.hypot(_cc[:,0]-m_[0],_cc[:,2]-m_[1])<110)[0]
+    if not len(n_i): continue
+    o_=m_-120;w_=np.zeros((480,480),np.uint8);px_=((v[i[n_i]][:,:,[0,2]]-o_)*2).round().astype(np.int32)
+    for t_ in px_: cv2.fillPoly(w_,[t_],1)
+    pm=np.zeros((480,480),np.uint8);cv2.fillPoly(pm,[((P_-o_)*2).round().astype(np.int32)],1);pm=cv2.dilate(pm,np.ones((11,11)))
+    nl_,lb_=cv2.connectedComponents(w_,connectivity=8);ar_=np.bincount(lb_.ravel(),minlength=nl_);ov_=np.bincount(lb_[pm>0],minlength=nl_);tam=ov_>.45*ar_;tam[0]=False
+    q_=((_cc[n_i][:,[0,2]]-o_)*2).astype(int).clip(0,479);h_=tam[lb_[q_[:,1],q_[:,0]]]|(pm[q_[:,1],q_[:,0]]>0);_drop[n_i[h_]]=1
+    if h_.sum(): print('eski parca cikti',k_,int(h_.sum()),'tam kume',int(tam.sum()))
+i=i[~_drop];np.savez('gen/mon_kalan.npz',v=v,i=i,c=D['c'])
 c=np.c_[D['c'],np.zeros(len(D['c']),np.uint8)]
 k=json.load(open('k.json'));t=k['terrain'];a_=np.frombuffer(base64.b64decode(t['b64']),'<i2').reshape(t['ny'],t['nx']).astype(np.float32)/100+33.2
 E=(v[:,0]/84034+28.979-28.978)*84013;N=(-v[:,2]/110574+41.0235-41.0075)*111050;Told=ndi.map_coordinates(a_,[np.clip((N-t['n0'])/5,0,t['ny']-1),np.clip((E-t['e0'])/5,0,t['nx']-1)],order=1)
 cl=np.zeros((MH,MW),bool);cl[((v[:,2]-Z0)/PX).astype(int),((v[:,0]-X0)/PX).astype(int)]=1;lb,n=ndi.label(cl,np.ones((3,3)));q=lb[((v[:,2]-Z0)/PX).astype(int),((v[:,0]-X0)/PX).astype(int)]
 dif=ground(v[:,0],v[:,2])-Told;off=np.array([0]+[float(np.median(dif[q==j])) if (q==j).any() else 0 for j in range(1,n+1)]);v[:,1]+=off[q];print('eski anit kume',n,'kayma',np.percentile(off[1:],[5,50,95]).round(2))
-V=np.vstack([V,v]);I=np.vstack([I,i+len(C)]);C=np.vstack([C,c]);_m2=np.load('gen/v2mos.npz');V=np.vstack([V,_m2['v']]);I=np.vstack([I,_m2['i']+len(C)]);C=np.vstack([C,np.c_[_m2['c'],np.zeros(len(_m2['c']),np.uint8)]])
+from pencere import pencere
+_pv,_pi,_pc=pencere(v,i,D['c'],X0,Z0,MW,MH)
+V=np.vstack([V,v]);I=np.vstack([I,i+len(C)]);C=np.vstack([C,c]);I=np.vstack([I,_pi+len(C)]);V=np.vstack([V,_pv]);C=np.vstack([C,np.c_[_pc,np.zeros(len(_pc))]]).astype(np.uint8);_m2=np.load('gen/v2mos.npz');V=np.vstack([V,_m2['v']]);I=np.vstack([I,_m2['i']+len(C)]);C=np.vstack([C,np.c_[_m2['c'],np.zeros(len(_m2['c']),np.uint8)]])
+for s in YS: I=np.vstack([I,s['i']+len(C)]);V=np.vstack([V,s['v']]);C=np.vstack([C,np.c_[s['c'],np.zeros(len(s['c']),np.uint8)]])
 cen=V[I].mean(1);tx=((cen[:,0]-X0)//1000).astype(int);tz=((cen[:,2]-Z0)//1000).astype(int);idx=[]
 [os.remove(f) for f in glob.glob(OUT+'lm/*')]
 for key in sorted(set(zip(tx,tz))):
@@ -104,10 +128,12 @@ H=np.array(H)
 _h=int(Z1-Z0);_w=int(X1-X0);_r=np.zeros((_h,_w),np.uint8);_t=((V[I][:,:,[0,2]]-[X0,Z0])).round().astype(np.int32);_y=V[I][:,:,1];_e=_t[:,1]-_t[:,0];_g=_t[:,2]-_t[:,0];_ok=np.abs(_e[:,0]*_g[:,1]-_e[:,1]*_g[:,0])>1
 for t_ in _t[_ok]: cv2.fillConvexPoly(_r,t_,1)
 cv2.fillPoly(_r,[(np.array([(-32,-95),(-95,-3),(3,95),(81,-14)])+[-190-X0,2007-Z0]).astype(np.int32)],1)
+for k_,P_ in YP: cv2.fillPoly(_r,[(P_-[X0,Z0]).round().astype(np.int32)],1)
 _k=np.zeros(len(H))
 for s_ in(-.35,0,.35):
     for t_ in(-.35,0,.35):
         ux,uz=np.cos(H[:,2]),np.sin(H[:,2]);px_=H[:,0]+ux*H[:,3]*s_-uz*H[:,4]*t_;pz_=H[:,1]+uz*H[:,3]*s_+ux*H[:,4]*t_;_k+=_r[(pz_-Z0).astype(int).clip(0,_h-1),(px_-X0).astype(int).clip(0,_w-1)]
+_se=np.load('gen/sea2.npy');_ks=_se.shape[1]/(X1-X0);_su=_se[((H[:,1]-Z0)*_ks).astype(int).clip(0,_se.shape[0]-1),((H[:,0]-X0)*_ks).astype(int).clip(0,_se.shape[1]-1)]>0;print('suda ev',int(_su.sum()),(H[_su][:8,:2]).round().tolist());_k[_su]=9
 print('yapi ustunde ev',int((_k>=4).sum()),(H[_k>=4][:12,:2]).round().tolist());H=H[_k<4]
 rx=((H[:,0]-X0)//REG).astype(int);rz=((H[:,1]-Z0)//REG).astype(int);u=np.stack([np.cos(H[:,2]),np.sin(H[:,2])],1);nn=np.stack([-u[:,1],u[:,0]],1)
 gy=np.stack([ground(H[:,0]+u[:,0]*H[:,3]*s*.5+nn[:,0]*H[:,4]*t_*.5,H[:,1]+u[:,1]*H[:,3]*s*.5+nn[:,1]*H[:,4]*t_*.5) for s in(-1,1) for t_ in(-1,1)]);by=gy.min(0);top=gy.max(0)-by;hs={}
@@ -119,7 +145,7 @@ for key in sorted(set(zip(rx,rz))):
     open(OUT+'h_%d_%d.bin'%key,'wb').write(r.tobytes());hs['%d_%d'%key]=int(m.sum())
 print('ev',len(H),hs)
 # ---------- surlar ----------
-wv=json.load(open('/tmp/v/istanbul3d-v2/data/walls.json'));tr=json.load(open('traced.json'));B=[[round(q,2) for q in b[:6]]+[b[6]] for b in wv['b'] if b[0]<-2900 and not(b[1]>2250 and b[0]>-4600)];TP=[t_ for t_ in wv['t'] if t_[1]<-2900];print('kara suru parca',len(B),len(TP))
+tr=json.load(open('traced.json'));SF=json.load(open('gen/surfix.json'));B=[[round(q,2) for q in b[:6]]+[b[6]] for b in SF['b']];TP=SF['t'];print('kara suru parca',len(B),len(TP))
 from shapely.geometry import LineString
 def seg(P,Hh,T,gap,tw,skip=()):
     l=LineString(P).simplify(7);c_=list(l.coords);s=0
@@ -131,11 +157,13 @@ def seg(P,Hh,T,gap,tw,skip=()):
     for i in range(1,n):
         p=l.interpolate(i*gap);q=l.interpolate(i*gap+3);B.append([round(p.x,1),round(p.y,1),tw,Hh+3.5,tw,round(-math.atan2(q.y-p.y,q.x-p.x),4),3])
 seg(tr['HALIC_SUR'],9,3,72,8);seg(tr['MARMARA_SUR'],11,3.4,70,9);seg(tr['GALATA_SUR'],8.5,2.4,62,7)
+B=[b_ for b_ in B if not(b_[6]==3 and b_[0]>-4700 and any(math.hypot(b_[0]-k_[0],b_[1]-k_[1])<11 for k_ in SF['K'] if not k_[9]))]
 json.dump(dict(b=B,t=TP),open(OUT+'walls.json','w'),separators=(',',':'))
 # ---------- arazi, deniz ----------
 open(OUT+'terrain.bin','wb').write(open('gen/terrain.bin','rb').read())
 sea=json.load(open('gen/sea.json'))
 # ---------- ağaçlar: [x,y,z,ölçek,tür] tür 0 yayvan, 1 servi ----------
+for k_,P_ in YP: cv2.fillPoly(occ,[(P_-[X0,Z0]).round().astype(np.int32)],5)
 free=(occ==0);TR=[];sm=np.load('gen/sea2.npy')[::2,::2]
 def pts(P,dn,kind,s0,s1,gl=None):
     P=np.array(P);a=cv2.contourArea(P.astype(np.float32));n=int(a/dn);x0,z0=P.min(0);x1,z1=P.max(0);xs=rng.uniform(x0,x1,n*3);zs=rng.uniform(z0,z1,n*3);k_=0

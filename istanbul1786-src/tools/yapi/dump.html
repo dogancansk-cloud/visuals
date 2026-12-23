@@ -1,0 +1,19 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/istanbul3d-v2/lib/three.module.min.js"}}</script><script type="module">
+const V='?v=20261222b',B='/istanbul3d-v2/src/';
+const THREE=await import((await (await fetch('/istanbul3d-v2/index.html')).text()).match(/"three":\s*"([^"]+)"/)?.[1]?.replace(/^\.\//,'/istanbul3d-v2/')||'three');
+const D=await (await fetch('/istanbul3d-v2/data/yapi.json')).json();Object.assign(D,await (await fetch('/__y/ek.json')).json());const T=new Int16Array(await (await fetch('/__y/T.bin')).arrayBuffer());
+const X0=-6300,Z0=-8400,NX=609,NZ=569;
+const g=(x,z)=>{const fx=(x-X0)/25,fz=(z-Z0)/25,i=Math.min(NX-2,Math.max(0,Math.floor(fx))),j=Math.min(NZ-2,Math.max(0,Math.floor(fz))),u=Math.min(1,Math.max(0,fx-i)),v=Math.min(1,Math.max(0,fz-j)),q=(a,b)=>T[b*NX+a]/10,a=q(i,j),b=q(i+1,j),c=q(i,j+1),d=q(i+1,j+1);return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)};
+for(const k in D){const y=D[k],P=y.P,us=P.map(p=>p[0]),vs=P.map(p=>p[1]),W=y.w[0];y.y0=Math.min(...W.map(p=>g(p[0],p[1])));const m=Math.min,M=Math.max;y.g=[[m(...us),m(...vs)],[M(...us),m(...vs)],[M(...us),M(...vs)],[m(...us),M(...vs)]].map(([u,v])=>+(g(y.ox+y.ux*u-y.uz*v,y.oz+y.uz*u+y.ux*v)-y.y0).toFixed(1));}
+const O=await import(B+'osmanli.js'+V),K=await import(B+'kuzey.js'+V),T2=await import(B+'tarihi2.js'+V),T3=await import(B+'tarihi3.js'+V),P2=await import(B+'pera2.js'+V),KS=await import(B+'kosk.js'+V);
+const out={};const enc=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let k=0;k<u.length;k+=32768)s+=String.fromCharCode.apply(null,u.subarray(k,k+32768));return btoa(s)};
+const put=(n,o)=>{const q=o.isBufferGeometry?o:o.geometry,p=q.attributes.position,c=q.attributes.color;const P=new Float32Array(p.count*3),C=new Uint8Array(p.count*3),nz=c.normalized?1:1;for(let k=0;k<p.count;k++){P[3*k]=p.getX(k);P[3*k+1]=p.getY(k);P[3*k+2]=p.getZ(k);for(let a=0;a<3;a++)C[3*k+a]=Math.min(255,Math.round(255*Math.pow(Math.max(0,c.getComponent(k,a)),1/2.2)));}out[n]={p:enc(P),c:enc(C),i:q.index?enc(new Uint32Array(q.index.array)):null,n:p.count}};
+window.err=[];const tr=(n,f)=>{try{put(n,f())}catch(e){window.err.push(n+': '+e)}};
+const YOK=['selimiye-hamam','hobyar','mevlevihane-turbe'];let q=0;
+for(const id in D){if(!D[id].t||YOK.includes(id))continue;q++;const S={};for(let i=0;i<q%3;i++)S['_'+i]={};S[id]=D[id];for(let m=0;m<O.MERKEZ.length;m++){let r=null;const [cx,cz]=O.MERKEZ[m];const d=(D[id].ox-cx)**2+(D[id].oz-cz)**2;if(O.MERKEZ.every(([a,b])=>(D[id].ox-a)**2+(D[id].oz-b)**2>=d-1e-6)){tr(id,()=>O.buildOsmanli(THREE,S,m));break}}}
+const TY=['naksidil','mahmut2','hamid1','mecid','fuadpasa','resad','merkez','husnu'],DT={...D};TY.forEach(k=>delete DT[k]);
+for(const id of ['fatih','yhafsa','ysehzade','sinanpasa','mahmutpasa','kilicali','ferhat','siyavus','hacipasa','gahmet','sumbul','ahmet','sokullu'])tr('t_'+id,()=>T2.buildTurbeler(THREE,DT,(x,z)=>Math.hypot(x-D[id].ox,z-D[id].oz)<.5));
+tr('t_gulbahar',()=>T2.buildTurbeler(THREE,DT,(x,z)=>x===-2431&&z===474));
+tr('hurrem',()=>O.buildHurrem(THREE,D.hurrem));globalThis.KAPI=await (await fetch('/__y/kapi.json')).json();const KP=await import('/__y/kapi.js'),YD=await import('/__y/yedikule.js');tr('surkapi',()=>KP.buildSurKapilari(THREE,D,g));tr('yedikule',()=>YD.buildYedikule(THREE,g));tr('hisar',()=>K.buildHisar(THREE,g));tr('tekfur',()=>T3.buildTekfur(THREE));tr('sepetci',()=>KS.buildSepetciler(THREE,D.sepetci));tr('tophane',()=>P2.buildTophane(THREE,D));tr('ibrahimpasa',()=>T3.buildIbrahimPasa(THREE,D.ibrahimpasa));tr('cemberlitas',()=>T3.buildCemberlitas(THREE,D.cemberlitas));
+window.W=Object.fromEntries(Object.entries(D).map(([k,y])=>[k,y.w]));window.out=out;window.done=1;
+</script>
