@@ -20,6 +20,7 @@ function frame(now){
   for(var i=puffs.length-1;i>=0;i--){ var u=puffs[i]; u.l+=dt; if(u.l>=u.m){ puffs.splice(i,1); continue; } u.x+=u.vx*dt; u.y+=u.vy*dt; u.z+=u.vz*dt; if(!u.a) u.vz-=26*dt; if(u.z<0) u.z=0; }
   if(camGo){ camGo.t+=dt*1.6; var k=Math.min(1,camGo.t); k=k*k*(3-2*k); cam.x=camGo.x0+(camGo.x-camGo.x0)*k; cam.y=camGo.y0+(camGo.y-camGo.y0)*k; cam.z=camGo.z0+(camGo.z-camGo.z0)*k; clampCam(); if(camGo.t>=1) camGo=null; }
   if(G.playing){ uiT-=dt; if(uiT<=0){ uiT=0.5; clockUI(); goalTick(); waveUI(); updateBar(); cardLive(); } saveT-=dt; if(saveT<=0){ saveT=12; save(); } }
+  sesTick(dt);
   skip=!skip; if(cam.z<1.1&&skip&&!nPtr&&!camGo) return;   // uzak görünümde boştayken yarı hızda çiz
   draw(now);
 }
@@ -56,6 +57,6 @@ img.onload=function(){
 img.src=ATLAS_SRC;
 
 // test için
-window.ISO={N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
+window.ISO={ses:ses,sndLog:sndLog,sndPlayed:sndPlayed,sesRender:sesRender,sesSet:sesSet,audio:function(){ return AC?AC.state:'yok'; },musMode:function(){ return mus.mode; },N:N,T:T,DEF:DEF,RULES:RULES,map:map,buildings:buildings,villagers:villagers,foes:foes,soldiers:soldiers,specials:specials,arrows:arrows,pois:pois,found:found,explored:explored,walk:walk,cam:cam,res:res,AT:AT,puffs:puffs,wear:wear,
   G:function(){ return G; },booted:function(){ return booted; },toScreen:toScreen,pick:pick,check:check,sel:function(){return sel;},card:function(){return cardSel;},play:play,toTitle:toTitle,runEvent:runEvent,build:build,refresh:refreshUI,
   revealAll:function(){ explored.fill(1); recalcWalk(); fogNow(); },setPhase:function(p){ G.t=(dayNo()-1)*RULES.day+p*RULES.day; },tick:function(s){ step(s); updateBar(); },phase:phase,day:dayNo,save:save,costOf:costOf,upCost:upCost,upgrade:upgrade,openTrade:openTrade,openStock:openStock,ayarPut:ayarPut,ayarText:ayarText,openAyar:openAyar,cutD:cutD,treeN:treeN,statics:statics,cap:function(){ return cap; },mask:wallMask,lostV:function(){ return lostV; },draw:function(){ var t=performance.now(); draw(t); return performance.now()-t; }};

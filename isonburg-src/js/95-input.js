@@ -3,7 +3,7 @@ function demolish(b){
   var i=buildings.indexOf(b); if(i<0) return;
   buildings.splice(i,1); if(cardSel&&cardSel.b===b) cardSel=null;
   b.dead=true; fireAll(b);
-  removeResidents(b); refund(b.t); puff(b.x+DEF[b.t].s/2,b.y+DEF[b.t].s/2,12,'#a89a80',3);
+  snd('demo'); removeResidents(b); refund(b.t); puff(b.x+DEF[b.t].s/2,b.y+DEF[b.t].s/2,12,'#a89a80',3);
   rebuild(); updateNeeds(); save(); refreshUI();
 }
 function build(t,fp,quiet){
@@ -12,11 +12,11 @@ function build(t,fp,quiet){
   payC(costOf(t));
   if(t==='gate'){ var w=bAt(fp.x,fp.y); if(w){ buildings.splice(buildings.indexOf(w),1); w.dead=true; } }
   var b=addB(t,fp.x,fp.y,{born:now}); rebuild(); puff(fp.x+fp.s/2,fp.y+fp.s/2,6+fp.s*4,'#c9b48a',1);
-  reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[t].rev); spawnFor(b,false); return null;
+  reveal(fp.x+(fp.s-1)/2,fp.y+(fp.s-1)/2,DEF[t].rev); spawnFor(b,false); if(!quiet) snd(t==='wall'||t==='gate'?'stone':'place'); return null;
 }
 function placeLine(){
   var n=0, bad=null; line.t.forEach(function(q){ var r=build('wall',{x:q[0],y:q[1],s:1},true); if(r) bad=r; else n++; });
-  if(bad&&!n){ var l=line.t[line.t.length-1]; flash={x:l[0],y:l[1],s:1,t0:performance.now()}; } if(bad&&(bad==='e_poor'||!n)) toast(bad); line=null; if(n){ updateNeeds(); save(); } refreshUI();
+  if(bad&&!n){ var l=line.t[line.t.length-1]; flash={x:l[0],y:l[1],s:1,t0:performance.now()}; } if(bad&&(bad==='e_poor'||!n)) toast(bad); line=null; if(n){ snd('stone'); updateNeeds(); save(); } refreshUI();
 }
 function tap(p,sx,sy){
   var hx2=Math.floor(p.fx), hy2=Math.floor(p.fy), inMap=tileAt(hx2,hy2)!==-1, i;

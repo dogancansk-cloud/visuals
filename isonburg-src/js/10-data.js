@@ -1,5 +1,5 @@
 /* ---------- sabitler ---------- */
-var VER='0.5';
+var VER='0.6';
 var N=80;                       // harita 80x80 kare
 var HW=16, HH=8;                // kare yarı genişlik / yarı yükseklik (dünya pikseli)
 var AD=2;                       // 1 dünya pikselinde görsel pikseli

@@ -50,6 +50,7 @@ tr:{house:'Ev',house2:'Büyük Ev',well:'Kuyu',wood:'Oduncu',field:'Tarla',quarr
   upped:'Geliştirildi!',morn:'Günaydın',m_tax:'Vergi',m_eat:'Yemek',m_pay:'Asker maaşı',m_short:'Altın yetmedi, bazı askerler bugün yok',
   stock:'Depo',st_day:'Dün',st_now:'Bugün',st_work:'Çalışan',st_idle:'Boşta',st_in:'giren',st_out:'çıkan',st_eat:'Günlük yemek ihtiyacı',st_tax:'Beklenen vergi',st_pay:'Asker maaşı',ayar:'Ayar paneli',
   g_trade1:'Pazarda alım satım yap',g_up1:'Bir binayı geliştir',
+  snd:'Ses',snd_fx:'Efektler',snd_mu:'Müzik',
   g_house1:'İlk evini kur',g_wood:'Bir oduncu kur',g_house3:'3 ev kur',g_field:'Bir tarla kur',g_well:'Bir kuyu kur',g_poi1:'Sisin içinde bir gizem bul',g_market:'Bir pazar kur',g_tower:'Bir kule kur',g_pop10:'10 köylüye ulaş',g_wave3:'3 dalgaya dayan',g_grow:'Bir evi büyüt',g_store:'Bir depo kur',g_poi5:'5 gizem bul',g_pop25:'25 köylüye ulaş',g_wave10:'10 dalgaya dayan',g_ev5:'5 garip olay yaşa',g_pop40:'40 köylüye ulaş',g_poi14:'Bütün gizemleri bul',g_wave20:'20 dalgaya dayan',g_end:'Bütün hedefler tamam'},
 en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Field',quarry:'Quarry',fisher:'Fisher',market:'Market',store:'Storehouse',tower:'Tower',wall:'Wall',gate:'Gate',barracks:'Barracks',
   home:'Homes',prod:'Production',trade:'Trade',def:'Defence',demolish:'Demolish',close:'Close',day:'Day',
@@ -101,6 +102,7 @@ en:{house:'House',house2:'Large House',well:'Well',wood:'Woodcutter',field:'Fiel
   upped:'Upgraded!',morn:'Good morning',m_tax:'Taxes',m_eat:'Food',m_pay:'Soldier pay',m_short:'Not enough gold, some soldiers are away today',
   stock:'Storage',st_day:'Yesterday',st_now:'Today',st_work:'Working',st_idle:'Idle',st_in:'in',st_out:'out',st_eat:'Food needed per day',st_tax:'Expected taxes',st_pay:'Soldier pay',ayar:'Tuning panel',
   g_trade1:'Trade at the market',g_up1:'Upgrade a building',
+  snd:'Sound',snd_fx:'Effects',snd_mu:'Music',
   g_house1:'Build your first house',g_wood:'Build a woodcutter',g_house3:'Build 3 houses',g_field:'Build a field',g_well:'Build a well',g_poi1:'Find a mystery in the fog',g_market:'Build a market',g_tower:'Build a tower',g_pop10:'Reach 10 villagers',g_wave3:'Survive 3 waves',g_grow:'Grow a house',g_store:'Build a storehouse',g_poi5:'Find 5 mysteries',g_pop25:'Reach 25 villagers',g_wave10:'Survive 10 waves',g_ev5:'Witness 5 strange events',g_pop40:'Reach 40 villagers',g_poi14:'Find every mystery',g_wave20:'Survive 20 waves',g_end:'All goals complete'}
 };
 var lang='tr';

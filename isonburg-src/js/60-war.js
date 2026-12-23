@@ -19,7 +19,7 @@ function planWave(){ // sabah: gece nereden gelecekleri belli olur
 var _ow=new Uint8Array(N*N);
 function openW(){ for(var i=0;i<N*N;i++){ var t=map[i]; _ow[i]=(t===T.GRASS||t===T.SAND||t===T.FOREST)?1:0; } return _ow; }
 function startWave(){
-  var p=G.plan, n=p.n, cnt=Math.round(RULES.waveBase+n*RULES.waveAdd), i, t=0; G.waveDay=dayNo(); G.waveOn=true; spawnQ.length=0;
+  var p=G.plan, n=p.n, cnt=Math.round(RULES.waveBase+n*RULES.waveAdd), i, t=0; G.waveDay=dayNo(); G.waveOn=true; spawnQ.length=0; snd('horn');
   if(n%5===0) spawnQ.push({k:'chief',t:3});
   for(i=0;i<cnt;i++){ spawnQ.push({k:(n>=4&&h2(n,i,8)<0.3)?'axer':'bandit',t:t}); t+=0.7+h2(n,i,9)*0.8; }
   G.speed=1; banner('wavecome',tx('wave')+' '+n+' · '+dirPhrase(p.a),'i_bandit',{x:p.x,y:p.y,w:1},true); refreshUI();
@@ -43,13 +43,13 @@ function foeFlee(f){
   f.state='flee'; f.tb=null; if(r.length){ f.path=pathTo(r[0]); f.pi=1; } else f.dead=true;
 }
 function hurt(b,d){
-  b.hp-=d; b.hit=performance.now(); puff(b.x+DEF[b.t].s/2,b.y+DEF[b.t].s/2,3,'#cdbfa0',6);
+  b.hp-=d; b.hit=performance.now(); snd('bash',b.x+0.5,b.y+0.5,0.16); puff(b.x+DEF[b.t].s/2,b.y+DEF[b.t].s/2,3,'#cdbfa0',6);
   if(b.hp<=0&&!b.dead) ruin(b);
 }
 function ruin(b){
   var i=buildings.indexOf(b); if(i<0) return; var s=DEF[b.t].s;
   buildings.splice(i,1); b.dead=true; if(cardSel&&cardSel.b===b) cardSel=null; fireAll(b);
-  removeResidents(b); puff(b.x+s/2,b.y+s/2,26,'#8c8274',4); puff(b.x+s/2,b.y+s/2,10,'#e2813a',6); rebuild();
+  snd('crash',b.x+s/2,b.y+s/2); removeResidents(b); puff(b.x+s/2,b.y+s/2,26,'#8c8274',4); puff(b.x+s/2,b.y+s/2,10,'#e2813a',6); rebuild();
   addSpecial('rubble',b.x+(s>1?1:0),b.y+(s>1?1:0)); shake=performance.now();
   if(b.t!=='wall') toast('lostb'); refreshUI();
   if(G.mode==='defend'&&!buildings.some(function(q){ return q.t==='house'; })) lose();
@@ -68,7 +68,7 @@ function simWar(dt){
   for(i=spawnQ.length-1;i>=0;i--){ spawnQ[i].t-=dt; if(spawnQ[i].t<=0){ addFoe(spawnQ[i].k,G.plan.x,G.plan.y); spawnQ.splice(i,1); } }
   if(G.waveOn&&p>=RULES.waveEnd){ spawnQ.length=0; foes.forEach(function(q){ if(q.state!=='flee') foeFlee(q); }); }
   if(G.waveOn&&!spawnQ.length&&!foes.length){
-    G.waveOn=false; G.cleared=G.plan.n; G.plan=null; var g=Math.round(RULES.waveGold+G.cleared*2); give('gold',g); banner('waveclear','+'+g,'i_gold'); save();
+    G.waveOn=false; G.cleared=G.plan.n; G.plan=null; snd('win'); var g=Math.round(RULES.waveGold+G.cleared*2); give('gold',g); banner('waveclear','+'+g,'i_gold'); save();
     if(G.cleared>=RULES.waves&&!G.won){ G.won=true; showEnd('win'); }
     refreshUI();
   }
@@ -78,7 +78,7 @@ function simWar(dt){
     var d=FOE[f.k]; f.cd-=dt; f.rt-=dt;
     if(f.state==='flee'){ var m=moveOn(f,d.sp*1.7*dt,walkW); if(m===true||m==='blok') f.dead=true; continue; }
     var s=null; for(j=0;j<soldiers.length;j++) if(!soldiers[j].hidden&&Math.hypot(soldiers[j].x-f.x,soldiers[j].y-f.y)<1.15){ s=soldiers[j]; break; }
-    if(s){ faceTo(f,s.x,s.y); f.state='hit'; if(f.cd<=0){ f.cd=d.cd; f.sw=performance.now(); s.hp-=f.dmg; s.hit=performance.now(); } continue; }
+    if(s){ faceTo(f,s.x,s.y); f.state='hit'; if(f.cd<=0){ f.cd=d.cd; f.sw=performance.now(); s.hp-=f.dmg; s.hit=performance.now(); snd('clang',s.x,s.y,0.13); } continue; }
     if(f.tb&&!f.tb.dead){ faceTo(f,f.tb.x+DEF[f.tb.t].s/2,f.tb.y+DEF[f.tb.t].s/2); f.state='hit'; if(f.cd<=0){ f.cd=d.cd; f.sw=performance.now(); hurt(f.tb,f.dmg); } if(f.rt<=0&&(f.tb.t==='wall'||f.tb.t==='gate')) f.rt=6; continue; }
     if(f.state!=='walk'||!f.path||f.rt<=0){ foeThink(f); if(f.state!=='walk') continue; }
     var r=moveOn(f,d.sp*dt,walkB);
@@ -89,9 +89,9 @@ function simWar(dt){
   for(i=0;i<buildings.length;i++){
     var t=buildings[i]; if(t.t!=='tower') continue; t.cd=(t.cd||0)-dt; if(t.cd>0||!foes.length) continue;
     var best=null,bd=RULES.towerRange+(t.lv-1)*RULES.upRange; for(j=0;j<foes.length;j++){ f=foes[j]; var q=Math.hypot(f.x-t.x-0.5,f.y-t.y-0.5); if(q<bd&&explored[Math.floor(f.y)*N+Math.floor(f.x)]){ bd=q; best=f; } }
-    if(best){ t.cd=RULES.towerCd; arrows.push({d:RULES.towerDmg*(1+(t.lv-1)*RULES.upTower),x:t.x+0.5,y:t.y+0.5,z:36,f:best,t:0,m:0.18+bd*0.07}); }
+    if(best){ t.cd=RULES.towerCd; snd('arrow',t.x+0.5,t.y+0.5,0.1); arrows.push({d:RULES.towerDmg*(1+(t.lv-1)*RULES.upTower),x:t.x+0.5,y:t.y+0.5,z:36,f:best,t:0,m:0.18+bd*0.07}); }
   }
-  for(i=arrows.length-1;i>=0;i--){ var a=arrows[i]; a.t+=dt; if(a.t>=a.m){ if(!a.f.dead){ a.f.hp-=a.d; a.f.hit=performance.now(); } arrows.splice(i,1); } }
+  for(i=arrows.length-1;i>=0;i--){ var a=arrows[i]; a.t+=dt; if(a.t>=a.m){ if(!a.f.dead){ a.f.hp-=a.d; a.f.hit=performance.now(); snd('hit',a.f.x,a.f.y,0.09); } arrows.splice(i,1); } }
   // askerler
   for(i=0;i<soldiers.length;i++){
     s=soldiers[i]; s.cd-=dt; s.rt-=dt;
@@ -101,7 +101,7 @@ function simWar(dt){
     for(j=0;j<foes.length;j++){ f=foes[j]; if(f.state==='flee'||!explored[Math.floor(f.y)*N+Math.floor(f.x)]) continue; q=Math.min(Math.hypot(f.x-s.x,f.y-s.y),Math.hypot(f.x-ra[0]-0.5,f.y-ra[1]-0.5)); if(q<bd){ bd=q; foe=f; } }
     if(foe){
       q=Math.hypot(foe.x-s.x,foe.y-s.y);
-      if(q<1.2){ s.path=null; s.state='hit'; faceTo(s,foe.x,foe.y); if(s.cd<=0){ s.cd=0.9; s.sw=performance.now(); foe.hp-=RULES.soldierDmg; foe.hit=performance.now(); } continue; }
+      if(q<1.2){ s.path=null; s.state='hit'; faceTo(s,foe.x,foe.y); if(s.cd<=0){ s.cd=0.9; s.sw=performance.now(); foe.hp-=RULES.soldierDmg; foe.hit=performance.now(); snd('clang',foe.x,foe.y,0.13); } continue; }
       if(s.rt<=0){ s.rt=0.45; if(!soldierTo(s,Math.floor(foe.x),Math.floor(foe.y),1)) foe=null; }
     }
     if(!foe){

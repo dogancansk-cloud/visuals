@@ -135,6 +135,7 @@ function arrive(v){
     v.state='wait'; v.t=1+Math.random()*2; v.waitFor='idle'; }
   else{ v.carry=null; v.hidden=true; v.state='rest'; v.t=v.job?1+Math.random():2+Math.random()*4; }
 }
+var WSND={wood:'chop',quarry:'pick',field:'reap',fisher:'splash'};
 function afterWork(v){
   var j=v.job;
   if(!j||j.dead){ quit(v); decide(v); return; }
@@ -179,7 +180,7 @@ function simPeople(dt){
         var a=doorTile(v.home); if(a<0){ v.x=v.home.x+0.5; v.y=v.home.y+0.5; } else { v.x=(a%N)+0.5; v.y=((a/N)|0)+0.5; } v.hidden=false; decide(v); }
     }
     else if(v.state==='walk'){ var m=moveOn(v,sp*dt,v.thru?walkT:walk); if(m==='blok'){ if(!go(v,v.pred,v.arr)) fail(v); } else if(m) arrive(v); }
-    else if(v.state==='work'){ v.t-=dt*(v.home.sick?0.5:1); if(v.t<=0) afterWork(v); }
+    else if(v.state==='work'){ v.t-=dt*(v.home.sick?0.5:1); v.sn=(v.sn||0.3)-dt; if(v.sn<=0&&v.job){ v.sn=v.job.t==='fisher'?1.8:0.64; snd(WSND[v.job.t],v.x,v.y,0.13); } if(v.t<=0) afterWork(v); }
     else if(v.state==='wait'){ v.t-=dt; if(v.t<=0) afterWait(v); }
   }
 }

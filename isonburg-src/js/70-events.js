@@ -7,7 +7,7 @@ function addSpecial(k,x,y,o){
 function dropSpecial(e){ var i=specials.indexOf(e); if(i>=0) specials.splice(i,1); if(cardSel&&cardSel.e===e){ cardSel=null; refreshUI(); } if(e.ground) rebuild(); }
 function specialAt(x,y){ for(var i=0;i<specials.length;i++) if(specials[i].k==='star'&&specials[i].x===x&&specials[i].y===y) return specials[i]; return null; }
 function hubB(){ for(var i=0;i<buildings.length;i++) if(buildings[i].t==='house') return buildings[i]; return buildings[0]||null; }
-function witness(k){ if(!G.seen[k]){ G.seen[k]=1; refreshUI(); save(); } }
+function witness(k){ if(!G.seen[k]){ G.seen[k]=1; snd('mystery'); refreshUI(); save(); } }
 
 /* ---------- garip olaylar ---------- */
 var EV={
@@ -60,7 +60,7 @@ function simEvents(dt){
     if(G.evNight!==d&&p>0.70+0.06*h2(d,2,3)&&p<0.9&&!G.waveOn){ G.evNight=d; if(!G.once.w){ G.once.w=1; runEvent('wisps'); } else if(Math.random()<RULES.eventNight) pickEvent('night'); }
   }
   if(lostV){ lostV.lostT-=dt; if(lostV.lostT<=0){ var v=lostV, q=nextPoi(v.home.x,v.home.y); lostV=null; v.state='rest'; v.t=0.5; if(q){ reveal(q.x,q.y,3); banner('v_lost',tx('tv_lost2'),'i_people',{x:q.x+0.5,y:q.y+0.5}); } else give('gold',8,v.home.x+0.5,v.home.y+0.5); } }
-  if(skyStar){ skyStar.t+=dt; if(skyStar.t>=1.5){ var sx=skyStar.x, sy=skyStar.y; skyStar=null; if(!occ[sy*N+sx]){ e=addSpecial('star',sx,sy); puff(sx+0.5,sy+0.5,26,'#c8f8ff',2); puff(sx+0.5,sy+0.5,14,'#8a6a4c',2); shake=performance.now(); banner('v_star',tx('tv_star'),'star',{x:sx+0.5,y:sy+0.5}); } } }
+  if(skyStar){ skyStar.t+=dt; if(skyStar.t>=1.5){ var sx=skyStar.x, sy=skyStar.y; skyStar=null; if(!occ[sy*N+sx]){ e=addSpecial('star',sx,sy); snd('star'); puff(sx+0.5,sy+0.5,26,'#c8f8ff',2); puff(sx+0.5,sy+0.5,14,'#8a6a4c',2); shake=performance.now(); banner('v_star',tx('tv_star'),'star',{x:sx+0.5,y:sy+0.5}); } } }
   for(i=specials.length-1;i>=0;i--){
     e=specials[i];
     if(e.k==='rubble'){ if(performance.now()-e.born>90000||occ[e.y*N+e.x]) { specials.splice(i,1); rebuild(); } }
@@ -80,7 +80,7 @@ function simEvents(dt){
 
 /* ---------- keşif noktaları ---------- */
 function discover(po){
-  if(found[po.k]) return; found[po.k]=1; toast('newfound',true); puff(po.x+0.5,po.y+0.5,16,'#ffe08a',10);
+  if(found[po.k]) return; found[po.k]=1; snd('mystery'); toast('newfound',true); puff(po.x+0.5,po.y+0.5,16,'#ffe08a',10);
   if(!free()||REWARD[po.k].gold) giveAll(REWARD[po.k],po.x+0.5,po.y+0.5); save();
 }
 function poiAction(k){ // karttaki düğme: null ise düğme yok

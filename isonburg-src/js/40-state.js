@@ -36,7 +36,7 @@ function giveAll(o,fx,fy){ var i=0; for(var k in o){ (function(k,i){ give(k,o[k]
 function gain(k,n,b){
   var s=DEF[b.t].s, fx=b.x+s/2, fy=b.y+s/2;
   if(k!=='gold'&&res[k]>=cap){ addFloat(fx,fy,tx('full'),null,true); return false; }
-  give(k,n,fx,fy); return true;
+  give(k,n,fx,fy); snd(k==='gold'?'coin':'drop',fx,fy,0.14); return true;
 }
 function puff(fx,fy,n,col,up){ // toz, duman, kıvılcım
   for(var i=0;i<n;i++) puffs.push({x:fx+(Math.random()-0.5)*0.7,y:fy+(Math.random()-0.5)*0.7,z:Math.random()*4+(up||0),vx:(Math.random()-0.5)*0.5,vy:(Math.random()-0.5)*0.5,vz:6+Math.random()*9,l:0,m:0.5+Math.random()*0.5,c:col,r:1.2+Math.random()*1.6});
