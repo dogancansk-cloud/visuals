@@ -81,5 +81,6 @@ const tr=document.getElementById('tr'),en=document.getElementById('en'),bT=docum
 function set(l){tr.hidden=l!=='tr';en.hidden=l!=='en';bT.setAttribute('aria-pressed',l==='tr');bE.setAttribute('aria-pressed',l==='en');document.documentElement.lang=l}
 bT.onclick=()=>set('tr');bE.onclick=()=>set('en');if(!navigator.language.startsWith('tr'))set('en');
 </script>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
