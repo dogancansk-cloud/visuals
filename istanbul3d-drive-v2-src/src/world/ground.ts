@@ -3,6 +3,7 @@
 // Yol yüzeyi ayrı şeritler değildir: asfalt, kaldırım ve yaya taşı her zemin karosunun dokusuna çizilir (roadpaint.ts),
 // zemin gölgelendiricisi de o dokuya göre boyar. Kavşaklar kendiliğinden birleşir; üst üste binme, boşluk ya da titreme olmaz.
 import * as THREE from 'three';
+import { skyU } from '../env';
 
 export interface GridMeta { x0: number; z0: number; step: number; nx: number; nz: number }
 export const KIND_LAND = 0, KIND_WATER = 1, KIND_PARK = 2, KIND_PLAZA = 3;
@@ -46,13 +47,17 @@ const COLS: Record<number, THREE.Color> = {
   [KIND_PLAZA]: new THREE.Color('#a89c8c'),
 };
 export const groundUniforms = { uWet: { value: 0 }, uTime: { value: 0 } };
+/** bilgisayarda ayrıntılı zemin: asfalt dokusu (taneler, yamalar, çatlaklar), ıslakken gökyüzünü yansıtan su birikintileri */
+export const groundFx = { on: false };
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 
 function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   sh.uniforms.uWet = groundUniforms.uWet; sh.uniforms.uTime = groundUniforms.uTime;
+  for (const k of ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const) sh.uniforms[k] = skyU[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nattribute vec3 kw;\nvarying vec3 vKw;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vKw = kw;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP; varying vec3 vKw; uniform float uWet; uniform float uTime;
+uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uSunAmt; float gSpec = 0.0;
 float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`)
     // doku renk değil maske: R = asfalt, G = kaldırım, B = yaya taşı
@@ -68,7 +73,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   soil = mix(soil, vec3(0.2, 0.25, 0.09) * (0.75 + 0.5 * vn(vWP.xz * 1.6)), tuft * 0.7);
   soil *= mix(1.0, 0.9 + 0.2 * hsh(floor(vWP.xz * 7.0)), near);
   // park: iki tonlu çim, yakında ot dokusu
-  vec3 grass = mix(vec3(0.13, 0.25, 0.055), vec3(0.25, 0.36, 0.085), vn(vWP.xz * 0.07) * 0.6 + vn(vWP.xz * 0.6) * 0.4);
+  vec3 grass = mix(vec3(0.085, 0.15, 0.045), vec3(0.17, 0.225, 0.07), vn(vWP.xz * 0.07) * 0.6 + vn(vWP.xz * 0.6) * 0.4);
   grass *= mix(1.0, 0.84 + 0.32 * hsh(floor(vWP.xz * 11.0)), near);
   // meydan: taş plakalar
   vec2 sl = vWP.xz / 1.4, sg = abs(fract(sl) - 0.5);
@@ -98,18 +103,45 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   vec2 cb = abs(fract(vec2(vWP.x + floor(vWP.z / 0.22) * 0.11, vWP.z) / vec2(0.22)) - 0.5);
   vec3 pave = vec3(0.30, 0.265, 0.23) * (0.88 + 0.2 * vn(vWP.xz * 1.3)) * mix(1.0, 0.8 + 0.2 * (1.0 - smoothstep(0.38, 0.48, max(cb.x, cb.y))), 1.0 - smoothstep(0.015, 0.06, px));
   // asfalt: nötr koyu gri, hafif lekeler ve ince pürüz
-  vec3 asph = vec3(0.082, 0.09, 0.108) * (0.86 + 0.22 * vn(vWP.xz * 0.11) + 0.1 * vn(vWP.xz * 3.0) * (1.0 - smoothstep(0.02, 0.2, px)));
+  #ifdef GROUND_FX
+    vec3 asph = vec3(0.1, 0.101, 0.105) * (0.84 + 0.2 * vn(vWP.xz * 0.11) + 0.12 * vn(vWP.xz * 0.9));
+    asph *= 1.0 - 0.16 * smoothstep(0.6, 0.82, vn(vWP.xz * 0.31 + 11.0));                                   // yağ ve aşınma lekeleri
+    { vec2 pc = floor(vWP.xz / vec2(6.0, 3.4)), pf = fract(vWP.xz / vec2(6.0, 3.4)); float pr = hsh(pc + 3.7);     // onarım yamaları: kenarları belirgin, tonu farklı dikdörtgenler
+      vec2 lo = vec2(0.08 + 0.25 * hsh(pc + 1.3), 0.1 + 0.2 * hsh(pc + 2.1)), hi = vec2(0.6 + 0.3 * hsh(pc + 5.9), 0.62 + 0.3 * hsh(pc + 8.2));
+      float inP = step(0.9, pr) * step(lo.x, pf.x) * step(pf.x, hi.x) * step(lo.y, pf.y) * step(pf.y, hi.y) * (1.0 - smoothstep(0.1, 0.5, px));
+      asph *= 1.0 + inP * (hsh(pc + 9.1) > 0.5 ? -0.2 : 0.14); }
+    { float cr = abs(vn(vWP.xz * 0.75 + 4.0) - 0.5) + 0.04 * vn(vWP.xz * 6.0);                              // kılcal çatlaklar
+      asph *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.008 + px * 0.6, cr - 0.012)) * smoothstep(0.6, 0.68, vn(vWP.xz * 0.09 + 21.0)) * (1.0 - smoothstep(0.02, 0.14, px)); }
+    asph *= 1.0 + (hsh(floor(vWP.xz * 85.0)) - 0.5) * 0.5 * (1.0 - smoothstep(0.004, 0.028, px)) + (hsh(floor(vWP.xz * 27.0) + 5.1) - 0.5) * 0.22 * (1.0 - smoothstep(0.012, 0.08, px)); // mıcır taneleri
+  #else
+    vec3 asph = vec3(0.082, 0.09, 0.108) * (0.86 + 0.22 * vn(vWP.xz * 0.11) + 0.1 * vn(vWP.xz * 3.0) * (1.0 - smoothstep(0.02, 0.2, px)));
+  #endif
   asph *= 1.0 - uWet * 0.3;
   vec3 gc = mix(base, pave, pv);
   gc = mix(gc, walk, sw * (1.0 - pv * 0.0));
   gc = mix(gc, asph, as); // (kenar bantları yok: doku aradeğerlemesi onları dalgalı gösteriyordu)
-  diffuseColor.rgb = gc;`);
+  #ifdef GROUND_FX
+    // parlaklık: kuru asfalt yatık bakışta hafifçe parlar; ıslanınca film gibi, çukurlarda su birikintisi olarak gökyüzünü yansıtır
+    float pud = smoothstep(0.62 - 0.14 * uWet, 0.74 - 0.14 * uWet, vn(vWP.xz * 0.17 + 2.0) * 0.8 + vn(vWP.xz * 0.61) * 0.3) * uWet;
+    gSpec = mix(mix(0.05, 0.22, as) + uWet * mix(0.25, 0.5, max(as, sw)), 1.0, pud * max(as, max(sw, pv)));
+    gc *= 1.0 - 0.3 * pud - 0.12 * uWet * (1.0 - as);
+  #endif
+  diffuseColor.rgb = gc;`)
+    .replace('#include <envmap_fragment>', `#ifdef GROUND_FX
+  { vec3 Vv = normalize(vViewPosition); float fr = pow(1.0 - max(dot(normal, Vv), 0.0), 5.0), F = 0.04 + 0.96 * fr;
+    vec3 Rw = inverseTransformDirection(reflect(-Vv, normal), viewMatrix); Rw.y = abs(Rw.y);
+    float tR = pow(1.0 - clamp(Rw.y, 0.0, 1.0), 3.4), muR = max(dot(Rw, uSunDir), 0.0);
+    vec3 skyR = mix(uZen, uHor, tR) + uGlow * (pow(muR, 5.0) * 0.16 + pow(muR, 40.0) * 0.5) * (0.35 + 0.65 * tR);
+    outgoingLight = mix(outgoingLight, skyR, F * gSpec) + uSunCol * uSunAmt * pow(muR, mix(60.0, 600.0, gSpec)) * mix(0.6, 5.0, gSpec) * F * gSpec; }
+  #endif
+  #include <envmap_fragment>`);
 }
 
 /** karo malzemesi: hepsi aynı programı paylaşır, yalnız yol maskesi dokusu farklıdır */
 function tileMaterial(mask: THREE.Texture | null) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: mask || blank });
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v3';
+  if (groundFx.on) m.defines = { GROUND_FX: 1 };
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v4' + (groundFx.on ? 'fx' : '');
   return m;
 }
 

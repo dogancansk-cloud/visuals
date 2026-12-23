@@ -6,7 +6,7 @@ import type { Ground } from '../world/ground';
 import type { Roads } from '../world/roads';
 import type { Controls } from './input';
 import { glowTexture } from '../world/props';
-import { sedanBody, wheelGeom, lampGeomSide, paintMaterial, wheelMaterial, CAR } from './carmodel';
+import { sedanBody, wheelGeom, lampGeomSide, paintMaterial, wheelMaterial, plateTexture, plateSpot, CAR, GLASS as GLASSC, MIRROR } from './carmodel';
 
 // ---------- görünüm (oyuncu ve trafik aynı modeli kullanır) ----------
 function box(w: number, h: number, l: number, x: number, y: number, z: number, c: THREE.Color) {
@@ -148,21 +148,30 @@ export function obbHit(ax: number, az: number, ayaw: number, ahl: number, ahw: n
   HIT.nx = nx; HIT.nz = nz; HIT.d = best; HIT.cx = cx; HIT.cz = cz; return HIT;
 }
 
-// ---------- fizik ----------
-const GEARS = [0, 11, 19, 27, 35, 44]; // vites başına üst hız (m/s)
-/** lastiğin taşıyabildiği en büyük yan ivme (m/s², kuru asfalt) */
-const LAT = 10.6;
-/** dönüşte hız vektörünün gövdeyi hemen izleyen payı (1 = raylı, 0 = buz) */
-const CARRY = 0.64;
-/** motor gücü / kütle (m²/s³), çekişin taşıyabildiği en büyük ivme, tam fren (m/s²) */
-const PWR = 86, TRAC = 5.1, BRAKE = 9.3;
+// ---------- fizik: gerçek ölçülere yakın, önden çekişli modern sedan ----------
+// Araba artık "ray üstünde" dönmez: ön ve arka lastiklerin yana kayma açısından doğan kuvvetler hesaplanır.
+// Lastik belli bir açıya kadar tutar, ötesinde kaymaya başlar; gaz ve fren aynı lastiğin tutuşunu paylaşır (frenle viraja girince araba dışa açılır),
+// ağırlık frende öne, gazda arkaya biner. Motorun devre göre gücü, 6 ileri vitesi ve vites geçişleri vardır.
+const G9 = 9.81;
+/** kütle (kg), dönme ataleti, ağırlık merkezinin ön/arka dingile uzaklığı ve yüksekliği (m), hava direnci alanı, yuvarlanma direnci */
+const VEH = { mass: 1400, iz: 2500, a: 1.12, b: 1.6, h: 0.54, cda: 0.66, crr: 0.013 }, WB = VEH.a + VEH.b;
+/** vites oranları (1-6), diferansiyel, aktarma verimi, tekerlek yarıçapı */
+const RATIO = [0, 3.55, 2.05, 1.36, 1.0, 0.8, 0.66], FINAL = 3.9, EFF = 0.9, RW = 0.33;
+/** motor torku (devir → Nm): 1,5 litre turbo benzinli, ~160 beygir */
+const TORQUE = [[800, 120], [1500, 215], [2000, 238], [4500, 238], [5500, 212], [6500, 165], [6900, 50]];
+const torque = (rpm: number) => { if (rpm <= TORQUE[0][0]) return TORQUE[0][1]; for (let i = 1; i < TORQUE.length; i++) if (rpm <= TORQUE[i][0]) { const t = (rpm - TORQUE[i - 1][0]) / (TORQUE[i][0] - TORQUE[i - 1][0]); return TORQUE[i - 1][1] + (TORQUE[i][1] - TORQUE[i - 1][1]) * t; } return 0; };
+/** lastik: kayma açısına (radyan) göre yan kuvvet oranı. ~7° civarında en çok tutar, ötesinde kayar ve tutuş %15 düşer */
+const tyre = (al: number) => Math.sin(1.35 * Math.atan(18 * al));
+/** kuru asfaltta lastik tutuşu (yer çekimi katı) */
+const MU = 1.0;
+/** yanal tutuş, boyuna (fren) tutuşa göre biraz düşüktür (gövde yatar, yük dış lastiğe biner) */
+const LATK = 0.93;
 /** oyuncu arabasının çarpışma dikdörtgeni, kütlesi ve dönme ataleti */
 export const BODY = { hl: 2.2, hw: 0.88, mass: 1400, inertia: 2700 };
-const GLASSC = new THREE.Color('#0d1218');
 export class Car {
   x = 0; z = 0; y = 0; vy = 0; yaw = 0; vx = 0; vz = 0; yawRate = 0; steer = 0;
   rpm = 900; gear = 1; slip = 0; pitch = 0; roll = 0; airborne = false;
-  vmax = 38; damage = 0; lastHit = 0; inWater = 0;
+  vmax = 50; damage = 0; lastHit = 0; inWater = 0;
   /** hasar %100'e ulaşınca araba yürümez (ana döngü onarıp yola koyar) */
   broken = false;
   /** ıslak zemin (0-1): tutuş ve fren azalır */
@@ -180,13 +189,13 @@ export class Car {
   private pv = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0 };
   private thr = 0; private brk = 0; private gripK = 6.6; private stopT = 0; private brakedIn = false; private slide = 0;
   /** çarpışmadan gelen dönme (rad/sn, söner) ve çarpışma sonrası lastiklerin kısa süre tutmaması */
-  spinV = 0; private loose = 0; private shiftT = 0; private clock = 1;
+  spinV = 0; private loose = 0; private shiftT = 0; private shiftLock = 0; private escOff = 0; private clock = 1;
   /** sürüş hissi: boyuna ivme (yumuşatılmış), yol dışı oranı (0-1), gövdenin süspansiyon üstünde dalması/yatması/çökmesi, sarsıntı */
   aLong = 0; offroad = 0; private offT = 0; private bodyP = 0; private bodyR = 0; private bodyPv = 0; private bodyRv = 0; private bodyY = 0; private bodyYv = 0; private rumble = 0;
   private shell = new THREE.Group();
   safe = { x: 0, z: 0, yaw: 0 }; private safeT = 0;
   readonly obj = new THREE.Group(); private body: THREE.Mesh; private wheels: THREE.Mesh[] = []; private spin = 0;
-  private lampMat: THREE.MeshBasicMaterial[] = []; readonly headMat: THREE.MeshBasicMaterial;
+  private lampMat: THREE.MeshStandardMaterial[] = []; readonly headMat: THREE.MeshStandardMaterial;
   private basePos: Float32Array; private baseCol: Float32Array; private dented = false;
   readonly headlight: THREE.SpotLight | null; private pool: THREE.Mesh; private poolMat: THREE.MeshBasicMaterial;
   onHit: ((power: number, info?: HitInfo) => void) | null = null; onSplash: (() => void) | null = null;
@@ -194,12 +203,14 @@ export class Car {
   onPart: ((what: 'mirror' | 'lamp', x: number, y: number, z: number, dx: number, dz: number) => void) | null = null;
   constructor(private G: Ground, private R: Roads, private walls: Walls, withLight: boolean) {
     // görünüm: carmodel.ts (yuvarlak hatlı gövde, parlak boya, jantlı tekerlek)
-    this.body = new THREE.Mesh(sedanBody('#1b4f8f', 1), paintMaterial()); this.body.castShadow = true; this.obj.add(this.shell); this.shell.add(this.body);
+    this.body = new THREE.Mesh(sedanBody('#153a78', 1), paintMaterial(true)); this.body.castShadow = true; this.obj.add(this.shell); this.shell.add(this.body);
     this.basePos = new Float32Array(this.body.geometry.attributes.position.array as Float32Array); this.baseCol = new Float32Array(this.body.geometry.attributes.color.array as Float32Array);
-    const wg = wheelGeom(1), wm = wheelMaterial();
-    for (const [x, z] of [[-CAR.wheelX, CAR.wheelZ], [CAR.wheelX, CAR.wheelZ], [-CAR.wheelX, -CAR.wheelZ], [CAR.wheelX, -CAR.wheelZ]]) { const w = new THREE.Mesh(wg, wm); w.position.set(x, CAR.wheelR, z); w.castShadow = true; this.obj.add(w); this.wheels.push(w); }
+    const wgL = wheelGeom(1, 1), wgR = wheelGeom(1, -1), wm = wheelMaterial();
+    for (const [x, z] of [[-CAR.wheelX, CAR.wheelZ], [CAR.wheelX, CAR.wheelZ], [-CAR.wheelX, -CAR.wheelZ], [CAR.wheelX, -CAR.wheelZ]]) { const w = new THREE.Mesh(x > 0 ? wgL : wgR, wm); w.position.set(x, CAR.wheelR, z); w.castShadow = true; this.obj.add(w); this.wheels.push(w); }
     // farlar ve stoplar ayrı ayrı (çarpınca teker teker söner): [ön sol, ön sağ, arka sol, arka sağ]
-    for (let i = 0; i < 4; i++) { const m = new THREE.MeshBasicMaterial({ color: i < 2 ? '#fff6dc' : '#5a0d0d' }); this.lampMat.push(m); this.shell.add(new THREE.Mesh(lampGeomSide(i < 2, i % 2 ? -1 : 1), m)); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.MeshStandardMaterial({ color: i < 2 ? '#c9d2da' : '#4a0806', metalness: i < 2 ? 0.9 : 0.3, roughness: 0.12, emissive: i < 2 ? '#fff4dc' : '#ff1a0c', emissiveIntensity: 0 }); this.lampMat.push(m); this.shell.add(new THREE.Mesh(lampGeomSide(i < 2, i % 2 ? -1 : 1), m)); }
+    { const pm = new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.45, metalness: 0 }); // plakalar
+      for (const front of [true, false]) { const q = plateSpot(front), g = new THREE.PlaneGeometry(q.hw * 2, q.y1 - q.y0); if (!front) g.rotateY(Math.PI); this.shell.add(new THREE.Mesh(g.translate(0, (q.y0 + q.y1) / 2, q.z), pm)); } }
     this.headMat = this.lampMat[0];
     if (withLight) {
       const L = new THREE.SpotLight(0xfff0d0, 0, 70, 0.55, 0.5, 1.2); L.position.set(0, 0.9, 2.0); L.target.position.set(0, 0, 20); this.obj.add(L, L.target); this.headlight = L;
@@ -269,9 +280,9 @@ export class Car {
   private dropMirror(side: 0 | 1) {
     if (this.mirrorOut[side]) return; this.mirrorOut[side] = true; const sx = side === 0 ? 1 : -1;
     const g = this.body.geometry, pos = g.attributes.position.array as Float32Array, base = this.basePos, n = pos.length / 3;
-    for (let i = 0; i < n; i++) { const o = i * 3; if (base[o] * sx > 0.83 && base[o + 1] > 0.97 && base[o + 1] < 1.11 && base[o + 2] > 0.78 && base[o + 2] < 0.93) { pos[o] = sx * 0.84; pos[o + 1] = 1.0; pos[o + 2] = 0.86; } }
+    for (let i = 0; i < n; i++) { const o = i * 3; if (base[o] * sx > MIRROR.x && base[o + 1] > MIRROR.y0 && base[o + 1] < MIRROR.y1 && base[o + 2] > MIRROR.z0 && base[o + 2] < MIRROR.z1) { pos[o] = sx * MIRROR.to[0]; pos[o + 1] = MIRROR.to[1]; pos[o + 2] = MIRROR.to[2]; } }
     g.attributes.position.needsUpdate = true; this.dented = true;
-    const [fx, fz] = this.fwd; this.onPart?.('mirror', this.x + fx * 0.86 + fz * sx * 0.95, this.y + 1.04, this.z + fz * 0.86 - fx * sx * 0.95, fz * sx, -fx * sx);
+    const [fx, fz] = this.fwd; this.onPart?.('mirror', this.x + fx * 0.7 + fz * sx * 0.97, this.y + 1.02, this.z + fz * 0.7 - fx * sx * 0.97, fz * sx, -fx * sx);
   }
   /** çarpma kaydı: bölge hasarı, göçük, kırılan far/ayna, gövde sarsıntısı, bildirim. (nx, nz): arabayı iten yön; dv: hız değişimi (m/sn) */
   private crash(cx: number, cz: number, nx: number, nz: number, dv: number, kind: HitInfo['kind']) {
@@ -312,80 +323,84 @@ export class Car {
     let vL = this.vx * fx + this.vz * fz, vS = this.vx * rx + this.vz * rz;
     const sp = Math.abs(vL);
     const surf = (1 - 0.24 * this.wet) * (1 - 0.35 * this.offroad); // zemin tutuşu: yağmurda ve yol dışında azalır
-    // direksiyon: hız arttıkça açı azalır ve daha sakin döner (yüksek hızda savrulmasın); yan hasar direksiyonu o yana çeker
-    const maxSteer = 0.6 / (1 + sp / 13), pull = (this.zone[2] - this.zone[3]) * 0.024 * Math.min(1, sp / 9);
-    this.steer += (c.steer * maxSteer - pull - this.steer) * Math.min(1, dt * (12 - Math.min(6, sp / 6)));
-    // pedallar düğme olsa da aniden değil, kısa sürede dolar (kalkış ve fren yumuşak)
-    const cthr = this.broken ? 0 : c.throttle, hurt = Math.min(1, this.damage / 100 + this.zone[0] * 0.25); // hasar: motor zayıflar, son hız düşer (ön darbeler motoru daha çok yorar)
+    const onGround = !this.airborne, m = VEH.mass, w0 = this.yawRate + this.spinV; // w: sağa dönüş hızı (rad/sn)
+    const mu = MU * surf * (this.loose > 0 ? 0.35 : 1); if (this.loose > 0) this.loose -= dt; // çarpışmadan hemen sonra lastikler tutmaz
+    // ---- direksiyon: tuşla sürüşte teker bir anda dönmez; hız arttıkça hem daha yavaş hem daha az döner.
+    // En büyük açı, lastiğin tutabileceğinin biraz fazlasıdır (fazlası lastiği kaydırır); kayarken ters direksiyon için pay kalır. Yan hasar direksiyonu o yana çeker.
+    const bF = vL > 2 ? Math.atan2(vS + VEH.a * w0, vL) : 0, lim = 0.6 + (0.15 - 0.6) * THREE.MathUtils.smoothstep(sp, 3, 10); // ön tekerleğin gittiği yön ve ona göre izin verilen sapma
+    const pull = (this.zone[2] - this.zone[3]) * 0.024 * Math.min(1, sp / 9);
+    { const tgt = Math.max(-0.6, Math.min(0.6, Math.max(bF - lim, Math.min(bF + lim, c.steer * 0.6)))) - pull, back = Math.abs(tgt) < Math.abs(this.steer) || tgt * this.steer < 0, k = THREE.MathUtils.smoothstep(sp, 4, 42), rate = ((back ? 2.4 : 1) * 1.3 * dt) / (1 + (sp / 12) * (sp / 12) * (0.4 + 0.6 * k));
+      this.steer += Math.max(-rate, Math.min(rate, tgt - this.steer)); }
+    // pedallar düğme olsa da aniden değil, kısa sürede dolar
+    const cthr = this.broken ? 0 : c.throttle, hurt = Math.min(1, this.damage / 100 + this.zone[0] * 0.25); // hasar: motor zayıflar (ön darbeler motoru daha çok yorar)
     this.thr += (cthr - this.thr) * Math.min(1, dt * (cthr > this.thr ? 6 : 14));
     this.brk += (c.brake - this.brk) * Math.min(1, dt * (c.brake > this.brk ? 11 : 16));
-    if (this.shiftT > 0) this.shiftT -= dt;
-    // motor / fren
-    const onGround = !this.airborne;
-    let a = 0, spinT = 0;
+    if (this.shiftT > 0) this.shiftT -= dt; if (this.shiftLock > 0) this.shiftLock -= dt; if (this.escOff > 0) this.escOff -= dt; if (c.handbrake) this.escOff = 0.9;
+    const thr = this.thr, brk = this.brk, sg = vL > 0.05 ? 1 : vL < -0.05 ? -1 : 0;
+    let spinT = 0, abs = false, a = 0, alF = 0, alR = 0, vpF = 0, vyR = 0;
     if (onGround) {
-      const thr = this.thr * (this.shiftT > 0 ? 0.12 : 1), brk = this.brk; // vites geçişinde gaz bir an kesilir
+      // ---- motor: devir tekerlek hızından gelir; kalkışta kavrama kaçırır (devir tekerlekten bağımsız yükselir) ----
+      const gr = RATIO[this.gear] * FINAL, rpmE = Math.max((Math.abs(vL) / RW) * gr * 9.549, 950 + thr * 1500);
       if (c.brake > 0 && vL > 1.5) this.brakedIn = true; else if (c.brake === 0) { this.brakedIn = false; this.stopT = 0; }
+      let Fd = 0, Fbf = 0, Fbr = 0; const vTop = this.vmax * (1 - 0.3 * hurt);
       if (thr > 0.02) {
-        if (vL < -0.5) a += 11 * thr;
-        else {
-          // düşük hızda çekiş (lastik) sınırlar, yüksek hızda motor gücü: kalkış güçlü ama araba ağır hızlanır
-          const trac = TRAC * (0.68 + 0.32 * surf), vTop = this.vmax * (1 - 0.3 * hurt);
-          a += Math.min(trac, (PWR * (1 - 0.3 * hurt)) / Math.max(vL, 3)) * Math.max(0, Math.min(1, (vTop - vL) / 4)) * thr;
-          if (this.thr > 0.85 && vL < 7) spinT = (1 - Math.max(0, vL) / 7) * (0.85 + 0.15 * this.wet); // tam gazla kalkışta arka lastikler bir an boşa döner
-        }
+        if (vL < -0.5) { Fbf = thr * m * G9 * 0.8; Fbr = thr * m * G9 * 0.42; } // geri giderken gaz: fren
+        else Fd = (torque(rpmE) * (1 - 0.3 * hurt) * thr * gr * EFF / RW) * (this.shiftT > 0 ? 0.04 : 1) * Math.max(0, Math.min(1, (vTop - vL) / 3)); // vites geçişinde güç bir an kesilir
       }
       if (brk > 0.02) {
-        if (vL > 0.5) a -= BRAKE * brk * (0.2 + 0.8 * surf); // ıslak zeminde fren mesafesi belirgin uzar
+        if (vL > 0.5) { Fbf += brk * m * G9 * 0.8; Fbr += brk * m * G9 * 0.42; }
         else if (c.throttle === 0) {
           // frenle durduktan sonra hemen geri kaçmasın: kısa bir duraklama, sonra geri vites
           if (this.brakedIn) { this.stopT += dt; vL *= Math.max(0, 1 - dt * 10); if (this.stopT > 0.4) this.brakedIn = false; }
-          else a -= 4.4 * brk * (vL > -8.5 ? 1 : 0);
+          else if (vL > -9) Fd = -m * 3.4 * brk;
         }
       }
-      if (c.handbrake && Math.abs(vL) > 0.2) a -= Math.sign(vL) * 4.2;
-      // yuvarlanma + hava direnci + gaz kesilince motor freni
-      a -= Math.sign(vL) * (0.22 + 0.0011 * vL * vL + (thr < 0.05 ? 0.7 + 0.02 * sp : 0)) * (Math.abs(vL) > 0.05 ? 1 : 0);
-      if (c.throttle === 0 && c.brake === 0 && Math.abs(vL) < 0.5) vL *= Math.max(0, 1 - dt * 4);
-      // yokuş
-      a -= 9.81 * Math.sin(this.pitch) * 0.9;
-      // yol dışı (toprak, çim, kaldırım ötesi): tekerlek gömülür, araba yavaşlar
-      a -= Math.sign(vL) * this.offroad * (1.0 + 0.02 * vL * vL) * (Math.abs(vL) > 0.3 ? 1 : 0); // yol dışında ~50 km/sa üstüne çıkamaz
-      a -= Math.sign(vL) * this.slide * 2.2; // lastik kayarken hız kaybeder
-    }
+      // ---- ağırlık aktarımı: gazda arkaya, frende öne biner ----
+      const Fzf = Math.max(900, (m * (G9 * VEH.b - this.aLong * VEH.h)) / WB), Fzr = Math.max(900, m * G9 - Fzf);
+      // ---- boyuna kuvvetler (çekiş önde). Patinaj ve kilitlenme önleyici: lastiğin taşıyabileceğinden fazlası verilmez ----
+      let Fxf = Fd - sg * Fbf, Fxr = -sg * Fbr; const capF = 0.9 * mu * Fzf, capR = 0.9 * mu * Fzr;
+      if (Math.abs(Fxf) > capF) { if (Fd > capF && thr > 0.5) spinT = Math.min(0.9, (Fd / capF - 1) * 1.4 + 0.2) * (1 - THREE.MathUtils.smoothstep(vL, 1.5, 6 + 5 * this.wet)); else if (Fbf > 0) abs = true; Fxf = Math.sign(Fxf) * capF; }
+      if (Math.abs(Fxr) > capR) { abs = true; Fxr = Math.sign(Fxr) * capR; }
+      // ---- yan kuvvetler: her dingilin kayma açısı. Gaz/fren lastiğin tutuşunu paylaşır (tutuş çemberi) ----
+      const d = this.steer, cd = Math.cos(d), sd = Math.sin(d), vyF = vS + VEH.a * w0; vyR = vS - VEH.b * w0;
+      const vlF = vL * cd + vyF * sd; vpF = -vL * sd + vyF * cd;
+      alF = -Math.atan2(vpF, Math.max(3, Math.abs(vlF))); alR = -Math.atan2(vyR, Math.max(3, Math.abs(vL)));
+      const kF = Math.sqrt(Math.max(0.05, 1 - (Fxf / (mu * Fzf)) ** 2)), kR = Math.sqrt(Math.max(0.05, 1 - (Fxr / (mu * Fzr)) ** 2));
+      const FpF = LATK * mu * Fzf * tyre(alF) * kF * (1 - 0.3 * this.spinW); let FyR = LATK * mu * Fzr * tyre(alR) * kR;
+      if (c.handbrake && sp > 0.4) { // el freni arka tekerlekleri kilitler: kilitli lastik yön tutmaz, yalnızca kaydığı yönün tersine sürtünür
+        const n = Math.hypot(vL, vyR) || 1, f = 0.88 * mu * Fzr; Fxr = (-f * vL) / n; FyR = (-f * vyR) / n;
+      } else if (c.handbrake) vL *= Math.max(0, 1 - dt * 8);
+      // ---- gövdeye etkiyen toplam: hava ve yuvarlanma direnci, motor freni, yokuş, yol dışı ----
+      let Fx = Fxf * cd - FpF * sd + Fxr, Fy = Fxf * sd + FpF * cd + FyR, Mz = VEH.a * (Fxf * sd + FpF * cd) - VEH.b * FyR;
+      Fx -= 0.5 * 1.2 * VEH.cda * vL * Math.abs(vL) + sg * VEH.crr * m * G9;
+      if (thr < 0.05 && vL > 0.5) Fx -= ((22 + 0.011 * rpmE) * gr) / RW; // gaz kesilince motor freni (küçük viteste belirgin)
+      Fx -= m * G9 * Math.sin(this.pitch) * 0.9;
+      Fx -= sg * m * this.offroad * (1.0 + 0.02 * vL * vL); // yol dışında tekerlek gömülür
+      // ---- denge sistemi (her modern arabada var): kuyruk kaymaya başlayınca burnu toplar ve gazı keser; el freni çekilince kısa süre devre dışı ----
+      if (this.escOff <= 0 && vL > 7) {
+        const beta = Math.atan2(vS, vL), ex = Math.abs(beta) - (brk > 0.3 ? 0.05 : 0.085);
+        if (ex > 0) { const rMax = (mu * G9) / vL, rDes = Math.max(-rMax, Math.min(rMax, (vL * Math.tan(d)) / (WB * (1 + 0.0028 * vL * vL)))); Mz += VEH.iz * (Math.sign(beta) * Math.min(0.5, ex) * 16 - (w0 - rDes) * 2.6); Fx -= m * Math.min(2.4, ex * 14); }
+      }
+      a = Fx / m;
+      vL += (a + w0 * vS) * dt; vS += (Fy / m - w0 * vL) * dt; this.yawRate += (Mz / VEH.iz) * dt;
+      // dururken lastikler arabayı yerinde tutar (kendi kendine kaymasın)
+      if (sp < 0.5 && thr < 0.05 && Math.abs(Fd) < 1) { const k = Math.max(0, 1 - dt * 7); vL *= k; vS *= k; this.yawRate *= k; }
+    } else { vL += w0 * vS * dt; vS -= w0 * vL * dt; }
     this.spinW += (spinT - this.spinW) * Math.min(1, dt * (spinT > this.spinW ? 12 : 5));
-    vL += a * dt; this.aLong += (a - this.aLong) * Math.min(1, dt * 6);
+    this.aLong += (a - this.aLong) * Math.min(1, dt * 6);
     // yol üstünde miyiz? (saniyede ~20 kez bakılır)
     this.offT -= dt; if (this.offT <= 0) {
       this.offT = 0.05; const n = this.R.nearest(this.x, this.z, 16, undefined, this.y);
       const on = !!n && n.d < this.R.halfAt(n.w, n.k, n.t) + 2.6; this.offroad += ((on ? 0 : 1) - this.offroad) * 0.25;
     }
-    // ağırlık aktarımı: sert frende yük öne biner, arka hafifler. Virajın içinde frene basılırsa kuyruk gevşer ve araba dışa açılır (fren virajdan önce yapılır)
-    const aLat = Math.abs(this.yawRate * vL), brkHard = this.brk * Math.min(1, sp / 14) * (vL > 0 ? 1 : 0);
-    // yan tutuş: el freninde hemen kayar, bırakınca tutuş yarım saniyede geri gelir (kaymadan yumuşak çıkış)
-    let gripT = (!onGround ? 0.2 : c.handbrake ? 1.3 : (6.6 - Math.min(2.6, sp / 12)) * (1 - 0.3 * brkHard * Math.min(1, aLat / 6)) * (1 - 0.5 * this.spinW)) * (0.6 + 0.4 * surf);
-    if (this.loose > 0) { this.loose -= dt; gripT *= 0.3; } // çarpışmadan hemen sonra lastikler tutmaz: araba darbenin yönünde savrulur
-    this.gripK += (gripT - this.gripK) * Math.min(1, dt * (gripT < this.gripK ? 20 : 3.2));
-    const vS0 = vS; vS *= Math.exp(-this.gripK * dt);
-    // dönüş: lastiğin taşıyabileceği yan ivmeyle sınırlı (hızlı girilen viraj genişler, lastik öter)
-    const wb = 2.6; let targetYaw = (vL * Math.tan(this.steer)) / wb; if (c.handbrake) targetYaw *= 1.45; targetYaw *= 1 + 0.5 * this.spinW; // patinajda kuyruk dışa atar
-    const yawMax = (LAT * surf * (1 - 0.2 * brkHard) * (1 - 0.05 * this.thr) * (c.handbrake ? 1.9 : 1)) / Math.max(3, sp), over = Math.abs(targetYaw) / yawMax;
-    let slideT = 0;
-    if (over > 1 && onGround) { slideT = Math.min(1, (over - 1) * 1.2); targetYaw = Math.sign(targetYaw) * yawMax * (1 + 0.12 * Math.min(1, over - 1)); vS -= Math.sign(targetYaw) * slideT * vL * 0.5 * dt; }
+    // lastik sesi ve iz için: kayma oranı (0-1) ve lastiğin yana kayma hızı (m/sn)
+    const slideT = onGround && sp > 4 ? Math.min(1, Math.max(0, (Math.max(Math.abs(alF), Math.abs(alR)) - 0.135) / 0.15)) : 0;
     this.slide += (slideT - this.slide) * Math.min(1, dt * 8);
-    // denge yardımı: araba yan kaymaya başlayınca burun kendiliğinden kayma yönüne döner (kolay toplanır)
-    if (onGround && !c.handbrake && vL > 5) { const beta = Math.atan2(vS, vL), ex = Math.abs(beta) - 0.17; if (ex > 0) targetYaw += Math.sign(beta) * Math.min(0.6, ex) * 3; }
-    this.slip = Math.abs(vS0) + this.slide * Math.min(5, sp * 0.3) + (this.brk > 0.5 && sp > 8 && vL > 0 ? sp * 0.15 : 0) + (c.handbrake && sp > 4 ? 4 : 0) + this.spinW * 6;
-    if (!onGround) targetYaw = this.yawRate;
-    // ağır gövde: dönüş isteği anında değil, hız arttıkça daha geç karşılık bulur
-    this.yawRate += (targetYaw - this.yawRate) * Math.min(1, dt * (c.handbrake ? 4 : 9.5 - Math.min(3.5, sp / 9)));
+    this.slip = (sp > 2 ? Math.max(Math.abs(vpF), Math.abs(vyR)) * 1.15 : 0) + (abs && sp > 8 ? sp * 0.07 : 0) + (c.handbrake && sp > 4 ? 4 : 0) + this.spinW * 6;
     this.spinV *= Math.exp(-dt * (onGround ? 3 : 0.4));
-    // ağırlık hissi: gövde döner ama hız vektörü dönüşün yalnız CARRY kadarını hemen izler; kalanı yana kayma olur, lastik tutuşu (gripK) onu eritir.
-    // Böylece araba virajda hafifçe dışa taşar, burun önce döner; el freninde kuyruk belirgin biçimde savrulur.
-    const yawV = this.yaw - this.yawRate * dt * (onGround ? CARRY : 1);
     this.yaw -= (this.yawRate + this.spinV) * dt;
-    { const mfx = Math.sin(yawV), mfz = Math.cos(yawV); this.vx = mfx * vL - mfz * vS; this.vz = mfz * vL + mfx * vS; }
     let [nfx, nfz] = this.fwd; let nrx = -nfz, nrz = nfx;
+    this.vx = nfx * vL - nfz * vS; this.vz = nfz * vL + nfx * vS;
     this.x += this.vx * dt; this.z += this.vz * dt;
     // binalar: arabanın boyunca üç daire
     let scrape = false, wallHit = 0, wnx = 0, wnz = 0, wcx = 0, wcz = 0;
@@ -470,14 +485,15 @@ export class Car {
       this.inWater = 0; this.safeT += dt;
       if (this.safeT > 1 && !this.airborne) { this.safeT = 0; const n = this.R.nearest(this.x, this.z, 6, undefined, this.y); if (n) this.safe = { x: this.x, z: this.z, yaw: this.yaw }; }
     }
-    // vites ve devir
-    const v = Math.abs(vL), g0 = this.gear;
-    while (this.gear < GEARS.length - 1 && v > GEARS[this.gear] * 0.93) this.gear++;
-    while (this.gear > 1 && v < GEARS[this.gear - 1] * 0.62) this.gear--;
-    if (this.gear > g0 && this.thr > 0.3) { this.shiftT = 0.17; this.bodyPv += 0.55; } // vites büyürken gaz kesilir, burun hafifçe öne eğilir
-    const lo = GEARS[this.gear - 1] * 0.5, hi = GEARS[this.gear];
-    const targetRpm = vL < -0.3 ? 900 + v * 260 : 850 + Math.max(0, (v - lo) / (hi - lo)) * 5200 + c.throttle * (this.gear === 1 && v < 3 ? 1800 : 300) + this.spinW * 2400;
-    this.rpm += (Math.min(6800, targetRpm) - this.rpm) * Math.min(1, dt * 8);
+    // vites ve devir: otomatik şanzıman. Gaza göre geç ya da erken vites büyütür, gaza basınca vites küçültür (kickdown)
+    const v = Math.abs(vL), rpmAt = (g: number) => (v / RW) * RATIO[g] * FINAL * 9.549, rN = rpmAt(this.gear);
+    if (this.shiftLock <= 0 && vL > -0.3 && !this.airborne) {
+      if (this.gear < 6 && rN > 2350 + (6150 - 2350) * this.thr) { this.gear++; this.shiftLock = 0.55; if (this.thr > 0.3) { this.shiftT = 0.24; this.bodyPv += 0.6; } } // vites büyürken güç kesilir, burun hafifçe öne eğilir
+      else if (this.gear > 1 && (rN < 1250 + 1300 * this.thr || (this.thr > 0.9 && rN < 3400 && rpmAt(this.gear - 1) < 5300))) { this.gear--; this.shiftLock = 0.5; if (this.thr > 0.3) this.shiftT = 0.1; }
+    }
+    if (vL < -0.3) this.gear = 1;
+    const targetRpm = vL < -0.3 ? 950 + v * 620 : Math.max(rpmAt(this.gear), 900 + this.thr * (v < 6 ? 1700 : 250)) + this.spinW * 1500;
+    this.rpm += (Math.min(6800, targetRpm) - this.rpm) * Math.min(1, dt * 9);
     this.spin += ((vL + this.spinW * 9) * dt) / CAR.wheelR;
   }
   /** görünümü fizik durumuna eşitle */
@@ -497,8 +513,9 @@ export class Car {
     this.shell.rotation.set(this.bodyP + Math.sin(this.rumble * 1.7) * 0.008 * shake, 0, this.bodyR + Math.sin(this.rumble * 2.3) * 0.012 * shake);
     this.shell.position.y = Math.abs(Math.sin(this.rumble)) * 0.035 * shake - Math.abs(this.bodyP) * 0.25 + this.bodyY;
     this.wheels.forEach((w, i) => { w.rotation.set(this.spin, i < 2 ? -this.steer : 0, 0, 'YXZ'); });
-    const stop = c.brake > 0 && this.vLong > 0.3 ? '#ff2a1a' : night > 0.3 ? '#b3160f' : '#7a1210', head = night > 0.3 ? '#ffffff' : '#dfe3e6';
-    for (let i = 0; i < 4; i++) this.lampMat[i].color.set(this.lampOut[i] ? '#17181a' : i < 2 ? head : stop);
+    // far ve stoplar: gündüz cam gibi durur, gece ve frende ışır (parlaklık 1'in üstünde: ışık parlaması bunu yakalar)
+    const stopE = c.brake > 0 && this.vLong > 0.3 ? 5 : night > 0.3 ? 1.3 : 0.1, headE = night > 0.3 ? 6 : 1.1;
+    for (let i = 0; i < 4; i++) { const m = this.lampMat[i]; m.emissiveIntensity = this.lampOut[i] ? 0 : i < 2 ? headE : stopE; m.color.set(this.lampOut[i] ? '#0c0d0e' : i < 2 ? '#c9d2da' : '#4a0806'); }
     const lit = (this.lampOut[0] ? 0 : 0.5) + (this.lampOut[1] ? 0 : 0.5);
     if (this.headlight) this.headlight.intensity = night * 60 * lit;
     this.poolMat.opacity = night * (this.headlight ? 0.25 : 0.55) * lit; this.pool.visible = night > 0.05 && lit > 0;

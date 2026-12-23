@@ -1,13 +1,13 @@
 // İstanbul 3D Sürüş v2 — giriş noktası: yükleme, sahne, döngü, arayüz.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './style.css';
-import { Ground, GroundView, groundUniforms } from './world/ground';
+import { Ground, GroundView, groundUniforms, groundFx } from './world/ground';
 import { makeRoadPainter } from './world/roadpaint';
 import { Roads } from './world/roads';
 import { Buildings, loadFacadeTextures } from './world/buildings';
 import { Props } from './world/props';
 import type { LM } from './world/landmarks';
+import { Post, postSupported } from './post';
 import { Env, WEATHER_TR, type Weather } from './env';
 import { Input } from './game/input';
 import { Notes } from './game/notes';
@@ -51,6 +51,10 @@ const qAuto = !QS.get('q') && (!qStored || qStored === 'oto');
 let qName: QName = (QS.get('q') as QName) || (qStored && qStored !== 'oto' ? (qStored as QName) : 'orta');
 if (!QUAL[qName]) qName = 'orta';
 const Q = QUAL[qName];
+/** bilgisayarda gelişmiş görüntü (kamera efektleri, ayrıntılı zemin, yapraklı ağaç); telefonda ve Düşük kalitede kapalı */
+const FX = !PHONE && qName !== 'dusuk' && QS.get('fx') !== '0';
+const HI = FX && qName === 'yuksek';
+const FXP = FX && postSupported(); // kamera efektleri bu cihazda çalışabiliyor mu
 
 // ---------- yükleme ----------
 const lbar = $('lbar'), ltext = $('ltext');
@@ -77,7 +81,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 30));
 
   // ---------- çizici ----------
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: !FXP, powerPreference: 'high-performance' }); // efektler açıkken kenar yumuşatma ara görüntüde yapılır
   let pr = Math.min(devicePixelRatio, Q.pr); renderer.setPixelRatio(pr);
   const PR_MIN = Math.min(devicePixelRatio, 1.1);
   renderer.setSize(innerWidth, innerHeight);
@@ -85,13 +89,14 @@ async function main() {
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   $('app').appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  // araba boyasındaki yansımalar için basit ortam (yalnız parlak malzemeleri etkiler)
-  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
+  const post = FXP ? new Post(renderer, 4) : null;
+  const draw = () => { if (post) post.render(scene, camera); else renderer.render(scene, camera); };
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
   // ---------- dünya ----------
   const G = new Ground(meta.grid, groundBuf);
+  groundFx.on = FX;
   const groundView = new GroundView(G); scene.add(groundView.group);
   const roads = new Roads(roadsData, G); scene.add(roads.group);
   groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy())); groundView.res = [Q.mask, 192];
@@ -99,7 +104,7 @@ async function main() {
   // köprü lambaları (yalnız ışık noktası): 35 m'de bir, iki yanda
   const bridgeLights: number[] = [];
   for (const w of roads.ways) { if (!w.bridge || !w.ys || w.code > 6) continue; for (let k = 3; k < w.pts.length / 2 - 1; k += 7) { const dx = w.pts[2 * k + 2] - w.pts[2 * k], dz = w.pts[2 * k + 3] - w.pts[2 * k + 1], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) bridgeLights.push(w.pts[2 * k] - dz / l * (w.width / 2 + 0.6) * s, w.ys[k] + 6.5, w.pts[2 * k + 1] + dx / l * (w.width / 2 + 0.6) * s); } }
-  const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights); scene.add(props.group);
+  const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights, FX); scene.add(props.group);
   const sea = new Sea(PHONE); scene.add(sea.mesh);
   const cfTerms = (meta as unknown as { carferry?: Terminal[] }).carferry || []; // arabalı vapur iskeleleri
   const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy()), cfTerms.map((q) => ({ x: q.x, z: q.z }))); scene.add(shore.group);
@@ -109,7 +114,7 @@ async function main() {
   const city = new CityLife(cityData, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }); scene.add(city.group);
   const galata = galataLower(roads); if (galata) scene.add(galata.group);
   const nightLights = new NightLights(nightData); scene.add(nightLights.group); // şerefe kandilleri, mahya, boğaz köprüsü ışıkları
-  const env = new Env(scene, Q.shadows, Q.fog, PHONE);
+  const env = new Env(scene, Q.shadows, Q.fog, PHONE, renderer, { shadowMap: HI ? 4096 : PHONE ? 1024 : 2048, shadowExt: HI ? 150 : 90 }); // yansımalar gökyüzünden üretilir
   const walls = new Walls(); blds.onCollidersChanged = () => { wallsDirty = true; }; let wallsDirty = false;
 
   // ---------- oyun ----------
@@ -210,7 +215,7 @@ async function main() {
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch'); audio.start(); }, { capture: true });
   addEventListener('keydown', () => audio.start(), { capture: true });
-  let camMode = 0; const CAMS = ['Takip', 'Uzak', 'Kaput'];
+  let camMode = 0; const CAMS = ['Takip', 'Uzak', 'Sürücü'];
   const weathers: Weather[] = ['acik', 'bulutlu', 'yagmur', 'sis'];
   const wIcon: Record<Weather, string> = { acik: '🌤', bulutlu: '☁︎', yagmur: '🌧', sis: '🌫' };
   const nextWeather = () => { const w = weathers[(weathers.indexOf(env.weather) + 1) % weathers.length]; env.setWeather(w); $('b-weather').textContent = wIcon[w]; toast(`Hava: ${WEATHER_TR[w]}`); };
@@ -223,7 +228,7 @@ async function main() {
   $('b-reset').onclick = () => { if (!carFerry.active) car.resetToRoad(); };
   // hata notu: o anın görüntüsü (yalnız 3B sahne, en çok 1280 px JPEG) + konum, saat, hava
   const notes = new Notes(() => {
-    renderer.render(scene, camera); const src = renderer.domElement, k = Math.min(1, 1280 / src.width), c = document.createElement('canvas');
+    draw(); const src = renderer.domElement, k = Math.min(1, 1280 / src.width), c = document.createElement('canvas');
     c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
   }, () => ({ x: car.x, z: car.z, yaw: car.yaw, hour: env.hour, hourText: env.hourText(), weather: env.weather, quality: qAuto ? 'oto' : qName, street: $('street').textContent || '', speed: car.speed, spawn: QS.get('spawn') || '' }), toast);
   $('b-sound').onclick = () => { audio.start(); audio.setMuted(!audio.muted); $('b-sound').textContent = audio.muted ? '🔇' : '🔊'; };
@@ -268,21 +273,22 @@ async function main() {
   let camYaw = 0, camY = 0, camLookY = 0, camPull = 1, vSm = 0, laS = 0, shakeT = 0, ferryK = 0, aSm = 0, camRoll = 0; const fV = new THREE.Vector3();
   const updateCamera = (dt: number) => {
     const [fx, fz] = car.rfwd; const v = car.speed; const cx = car.rx, cy = car.ry, cz = car.rz;
-    let dist = 7.6, h = 2.7, look = 1.4;
+    let dist = 6.3, h = 2.05, look = 1.1; // alçak ve yakın takip: yol kameranın altından akar, hız hissedilir
     if (camMode === 1) { dist = 14; h = 5.5; look = 1.2; }
     const tallScreen = camera.aspect < 0.8; if (tallScreen) { dist *= 1.25; h *= 1.25; } // dik telefon: biraz geriden, geniş açı
     vSm += (v - vSm) * (1 - Math.exp(-dt * 3)); aSm += (car.aLong - aSm) * (1 - Math.exp(-dt * 3.5));
     if (camMode === 2) {
-      camPos.set(cx + fx * 0.3, cy + 1.45, cz + fz * 0.3); camLook.set(cx + fx * 20, cy + 1.2 + Math.sin(car.rpitch) * 20, cz + fz * 20); camInit = false;
+      // sürücü gözü: ön camın hemen arkasından, kaput görünür; gaz ve frende baş hafifçe geri/ileri gider
+      const nod = THREE.MathUtils.clamp(aSm * 0.012, -0.09, 0.07); camPos.set(cx + fx * (0.62 - nod), cy + 1.13 + Math.abs(nod) * 0.15, cz + fz * (0.62 - nod)); camLook.set(cx + fx * 20, cy + 1.02 + Math.sin(car.rpitch) * 20 - nod * 4, cz + fz * 20); camInit = false;
     } else {
       // arkadan takip: kamera arabaya sabit uzaklıkta kalır, yalnız yönü gecikmeyle döner (araba ekranda ileri geri oynamaz)
-      const useV = car.vLong > 0 ? 0.3 * THREE.MathUtils.smoothstep(v, 3, 9) : 0, vy = Math.atan2(car.vx, car.vz);
+      const useV = car.vLong > 0 ? 0.5 * THREE.MathUtils.smoothstep(v, 3, 9) : 0, vy = Math.atan2(car.vx, car.vz);
       const dirYaw = Math.atan2(fx * (1 - useV) + Math.sin(vy) * useV, fz * (1 - useV) + Math.cos(vy) * useV);
       const tgtY = cy + h + vSm * 0.02;
       if (!camInit) { camYaw = dirYaw; camY = tgtY; camLookY = cy + look; camPull = 1; laS = 0; camInit = true; }
       let dy = dirYaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); camYaw += dy * (1 - Math.exp(-dt * 4.8));
       // ağırlık hissi: hızlanırken araba kameradan uzaklaşır, frende kamera arabaya yaklaşır
-      const D = dist + Math.min(2.4, vSm * 0.07) + THREE.MathUtils.clamp(aSm * 0.05, -0.45, 0.5), wx = cx - Math.sin(camYaw) * D, wz = cz - Math.cos(camYaw) * D;
+      const D = dist + Math.min(2.2, vSm * 0.055) + THREE.MathUtils.clamp(aSm * 0.07, -0.6, 0.55), wx = cx - Math.sin(camYaw) * D, wz = cz - Math.cos(camYaw) * D;
       // kamera binanın içine girmesin: arabadan geriye doğru duvar varsa yaklaş (yumuşak geçişle)
       let f = 1; for (let k = 1; k <= 8; k++) { const q = k / 8; if (walls.push(cx + (wx - cx) * q, cz + (wz - cz) * q, 0.6)) { f = Math.max(0.25, (k - 1) / 8); break; } }
       camPull += (f - camPull) * (1 - Math.exp(-dt * (f < camPull ? 14 : 2.5)));
@@ -303,15 +309,15 @@ async function main() {
     { const kd = Math.exp(-dt * 6.5); camKx *= kd; camKz *= kd; if (camMode !== 2) { camera.position.x += camKx; camera.position.z += camKz; }
       camRoll += (THREE.MathUtils.clamp(car.yawRate * car.vLong * 0.0022, -0.028, 0.028) - camRoll) * (1 - Math.exp(-dt * 4)); camera.rotation.z += camRoll * (1 - ferryK); }
     // sarsıntı: çarpma (söner) + yol dışında hafif titreme (rastgele değil, dalgalı: görüntü kırpışmaz)
-    shake *= Math.exp(-dt * 5); shakeT += dt; const sk = shake * 0.22 + car.offroad * Math.min(1, v / 10) * 0.02;
+    shake *= Math.exp(-dt * 5); shakeT += dt; const buzz = THREE.MathUtils.smoothstep(v, 16, 46) * (car.airborne ? 0 : 1), sk = shake * 0.22 + car.offroad * Math.min(1, v / 10) * 0.02 + buzz * 0.011; // hız arttıkça yol titreşimi kameraya geçer
     if (sk > 0.002) { camera.position.x += Math.sin(shakeT * 53) * sk * 0.5; camera.position.y += Math.sin(shakeT * 41 + 1.3) * sk * 0.5; camera.rotation.z += Math.sin(shakeT * 37 + 0.6) * sk * 0.03; }
-    const fov = (camMode === 2 ? 70 : 58) + (tallScreen ? 16 : 0) + Math.min(14, vSm * 0.32) + THREE.MathUtils.clamp(aSm * 0.22, -1.6, 2.4); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+    const fov = (camMode === 2 ? 68 : 55) + (tallScreen ? 16 : 0) + Math.min(19, vSm * 0.4) + THREE.MathUtils.clamp(aSm * 0.3, -2.2, 3); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   };
 
   // ---------- döngü ----------
   let acc = 0, lastNow = 0, dtS = 1 / 60; const FIX = 1 / 120;
   const propHits: PropHit[] = []; let brokenT = 0, smokeT = 0, sparkT = 0; const dmgEl = $('dmg');
-  let ftAvg = 16, adaptT = 0, lodT = 0, hudT = 0, t = 0, raiseT = 0, prCeil = 9;
+  let ftAvg = 16, adaptT = 0, lodT = 0, hudT = 0, t = 0, raiseT = 0, prCeil = 9, slowN = 0;
   const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street'), ferryBtn = $('b-ferry');
   const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, horn: false };
   const frame = (now: number) => {
@@ -346,7 +352,7 @@ async function main() {
     }
     env.update(dt, camera.position, car.obj.position.set(car.rx, car.ry, car.rz));
     sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); city.night(env.night); galata?.night(env.night); nightLights.night(env.night, t); shore.update(car.x, car.z, t); shore.night(env.night);
-    car.sync(ctl, env.night, dt); scene.environmentIntensity = 1 - 0.8 * env.night;
+    car.sync(ctl, env.night, dt); scene.environmentIntensity = 1 + 1.5 * env.night;
     { // lastik izi ve duman: arka tekerlekler kayarken
       const [fx, fz] = car.fwd, rx = -fz, rz = fx, amt = car.airborne ? 0 : THREE.MathUtils.clamp((car.slip - 3.2) / 5, 0, 1) * Math.min(1, car.speed / 5);
       const wl = [car.x - fx * 1.36 - rx * 0.8, 0, car.z - fz * 1.36 - rz * 0.8], wr = [car.x - fx * 1.36 + rx * 0.8, 0, car.z - fz * 1.36 + rz * 0.8];
@@ -376,18 +382,20 @@ async function main() {
       const nr = roads.nearest(car.x, car.z, 12, undefined, car.y); streetEl.textContent = carFerry.active ? carFerry.label : nr?.w.name || '';
       { const pr = carFerry.prompt; if (ferryBtn.hidden !== !pr) ferryBtn.hidden = !pr; if (pr && ferryBtn.dataset.t !== pr.label) { ferryBtn.dataset.t = pr.label; ferryBtn.firstChild!.textContent = pr.label; } }
     }
-    renderer.render(scene, camera);
+    if (post) { const N = env.night; post.bloomThreshold = 1.3 - 0.8 * N; post.bloomStrength = 0.05 + 0.05 * N + 0.02 * env.wet; }
+    draw();
     // telefon akıcılığı: kare süresine göre çözünürlük
     ftAvg += (dtRaw * 1000 - ftAvg) * 0.05; adaptT += dtRaw; raiseT += dtRaw;
     if (qAuto && adaptT > 1.5) {
       adaptT = 0;
       // 45 kare/sn'nin altına düşerse çözünürlük azalır (görüntü asla bloklaşacak kadar düşmez); rahatsa yavaşça geri yükselir
       if (ftAvg > 22.5 && pr > PR_MIN) { if (raiseT < 6) prCeil = Math.max(PR_MIN, pr - 0.15); pr = Math.max(PR_MIN, pr - 0.15); renderer.setPixelRatio(pr); }
+      else if (post && post.level > 1 && ftAvg > 30 && pr <= PR_MIN) { if (++slowN >= 3) { post.level--; slowN = 0; } } // en düşük çözünürlükte de yavaşsa kamera efektleri sırayla kapanır
       else if (ftAvg < 18.2 && raiseT > 8 && pr < Math.min(prCeil, devicePixelRatio, Q.pr)) { pr = Math.min(prCeil, devicePixelRatio, Q.pr, pr + 0.15); renderer.setPixelRatio(pr); raiseT = 0; }
     }
     requestAnimationFrame(frame);
   };
-  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
+  (window as unknown as Record<string, unknown>).__drv2 = { nightLights, carFerry, city, nostalgic, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, post, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);
 }
 

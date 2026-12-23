@@ -11,7 +11,7 @@ const same = (r: number, g: number, b: number, c: THREE.Color) => Math.abs(r - c
 
 /** parçaları birleştirir; aFx = (boyanır mı, ışır mı) köşe özniteliğini renklerden çıkarır */
 export function finish(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = mergeGeometries(parts.map((q) => { const o = q.index ? q.toNonIndexed() : q; o.deleteAttribute('uv'); return o; }))!;
+  const g = mergeGeometries(parts.map((q) => { const o = q.index ? q.toNonIndexed() : q; o.deleteAttribute('uv'); o.deleteAttribute('aMat'); return o; }))!;
   const c = g.attributes.color, n = c.count, fx = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const r = c.getX(i), gg = c.getY(i), b = c.getZ(i); fx[2 * i] = same(r, gg, b, PAINT) ? 1 : 0; fx[2 * i + 1] = same(r, gg, b, HEAD) || same(r, gg, b, TAIL) || same(r, gg, b, AMBER) ? 1 : 0; }
   g.setAttribute('aFx', new THREE.BufferAttribute(fx, 2)); return g;
@@ -29,7 +29,7 @@ export function fxPatch<T extends THREE.Material>(m: T): T {
 }
 export const fleetMaterial = () => fxPatch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.42, envMapIntensity: 0.8 }));
 
-const wheels = (zs: number[], xw: number, r: number) => zs.flatMap((z) => (xw ? [-xw, xw] : [0]).map((x) => { const k = r / CAR.wheelR; return wheelGeom(0).scale(xw ? k : k * 0.6, k, k).translate(x, r, z); }));
+const wheels = (zs: number[], xw: number, r: number) => zs.flatMap((z) => (xw ? [-xw, xw] : [0]).flatMap((x) => { const k = r / CAR.wheelR, w = (s: 1 | -1) => wheelGeom(0, s).scale(xw ? k : k * 0.6, k, k).translate(x, r, z); return xw ? [w(x > 0 ? 1 : -1)] : [w(1), w(-1)]; }));
 const lamps = (x: number, yh: number, yt: number, zf: number, zr: number) => [-1, 1].flatMap((s) => [boxp(0.3, 0.13, 0.05, s * x, yh, zf, HEAD), boxp(0.13, 0.26, 0.05, s * (x + 0.08), yt, zr, TAIL)]);
 /** kutu gibi gövde: yan cam bandı (direkli), üstü ayrı renk */
 function shell(L: number, w: number, y0: number, top: number[][], ns: number, n: number, band: [number, number], colors: { low?: THREE.Color; roof?: THREE.Color; stripe?: [number, number, THREE.Color]; glassFrom?: number; glassTo?: number; every?: number }, endTaper = 0.08, z0 = -L, z1 = L) {

@@ -10,7 +10,7 @@ import type { Ground } from '../world/ground';
 import type { Signals } from './signals';
 import { glowTexture } from '../world/props';
 import { obbHit, type Obstacle } from './car';
-import { sedanBody, wheelGeom, lampGeom, paintMaterial, boxp, CAR } from './carmodel';
+import { sedanBody, wheelGeom, lampGeom, paintMaterial, tag, MATS, CAR } from './carmodel';
 import { vanGeom, busGeom, truckGeom, motoGeom, ambulanceGeom, fireTruckGeom, garbageTruckGeom, fleetMaterial, fxPatch } from './vehicles';
 import { bodyGeom, armGeom, legGeom, PED, staticPerson } from './people';
 
@@ -121,14 +121,15 @@ export class Traffic {
   private rl = [0, 0];
   constructor(private R: Roads, private G: Ground, private sig: Signals, scene: THREE.Scene, private nCar: number, private nPed: number, private nPark = 90) {
     // otomobiller oyuncununkiyle aynı modelin hafif hâli (parlak boya, örnek rengiyle boyanır)
-    const wheels = (zs: number[], xw: number, y: number, sc = 1) => zs.flatMap((z) => [-xw, xw].map((x) => wheelGeom(0).scale(sc, sc, sc).translate(x, y, z)));
-    const sedanW = () => [sedanBody('#ffffff', 0), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
+    const wheels = (zs: number[], xw: number, y: number, sc = 1) => zs.flatMap((z) => [-xw, xw].map((x) => wheelGeom(0, x > 0 ? 1 : -1).scale(sc, sc, sc).translate(x, y, z)));
+    const tb = (w: number, h: number, l: number, x: number, y: number, z: number, c: string, m = MATS.plate) => tag(new THREE.BoxGeometry(w, h, l).translate(x, y, z), new THREE.Color(c), m);
+    const sedanW = (taxi = false) => [sedanBody('#ffffff', 0, taxi), ...wheels([CAR.wheelZ, -CAR.wheelZ], CAR.wheelX, CAR.wheelR)];
     this.carMesh = new THREE.InstancedMesh(mergeGeometries(sedanW())!, paintMaterial(), nCar + 8);
     const fleet = fleetMaterial(), cap = (f: number) => Math.max(4, Math.ceil(nCar * f) + 4);
-    const taxi = new THREE.InstancedMesh(mergeGeometries([...sedanW(), boxp(0.56, 0.15, 0.22, 0, 1.55, -0.3, new THREE.Color('#fff6c8'))])!, this.carMesh.material, cap(0.3));
+    const taxi = new THREE.InstancedMesh(mergeGeometries(sedanW(true))!, this.carMesh.material, cap(0.3));
     // polis otosu: beyaz sedan, mavi kuşak, tepe lambası
-    const BLUE = new THREE.Color('#1d3f8f'), BAR = new THREE.Color('#22252a');
-    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(), boxp(0.014, 0.2, 2.7, 0.9, 0.7, -0.1, BLUE), boxp(0.014, 0.2, 2.7, -0.9, 0.7, -0.1, BLUE), boxp(1.1, 0.07, 0.3, 0, 1.52, -0.3, BAR), boxp(0.5, 0.11, 0.26, 0.29, 1.6, -0.3, new THREE.Color('#16306e')), boxp(0.5, 0.11, 0.26, -0.29, 1.6, -0.3, new THREE.Color('#6e1616'))])!, this.carMesh.material, 4);
+    const BLUE = '#1d3f8f', BAR = '#22252a';
+    const police = new THREE.InstancedMesh(mergeGeometries([...sedanW(), tb(0.014, 0.17, 1.55, 0.912, 0.68, -0.1, BLUE), tb(0.014, 0.17, 1.55, -0.912, 0.68, -0.1, BLUE), tb(1.1, 0.07, 0.3, 0, 1.49, -0.35, BAR, MATS.gloss), tb(0.5, 0.11, 0.26, 0.29, 1.57, -0.35, '#16306e', MATS.gloss), tb(0.5, 0.11, 0.26, -0.29, 1.57, -0.35, '#6e1616', MATS.gloss)])!, this.carMesh.material, 4);
     // çöp kamyonunun arka basamağında iki görevli
     const crew = [-0.72, 0.72].flatMap((x) => staticPerson('#f47b20', '#3a3f46', 0).map((g) => g.translate(x, 0.54, -3.95)));
     this.kindMesh = [this.carMesh, new THREE.InstancedMesh(busGeom(), fleet, cap(0.14)), taxi, new THREE.InstancedMesh(vanGeom(), fleet, cap(0.22)), new THREE.InstancedMesh(truckGeom(), fleet, cap(0.18)), new THREE.InstancedMesh(motoGeom(), fleet, cap(0.22)),
