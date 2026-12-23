@@ -62,7 +62,8 @@ Doku dosyası yok; hepsi parça gölgelendiricide işlemsel çizilir ve uzaklaş
 - **Harita dışı** (`main.js`, `disGuncelle`): harita kenarında kesilmesin diye kara ve deniz ufka kadar sürer. Açık deniz batı kenarı ile güneybatı
   köşesinden dışarı uzar; kuzey ve doğu kenarına dayanan koy ve göller yarım elipsle kapanır. Kenara 14 hücre kala arazi rengi dış düzlemin rengine yaklaşır.
   Harita dışı yalnız görüntüdür; coğrafi doğruluk harita sınırları içindedir.
-- Renk ayarı: `SAT 1.06`, `CON 1.08`; güneş `#fff0d8` 3.05, gök ışığı `#cfe0ff / #a8906f` 0.86, dolgu 0.22.
+- Renk ayarı (23 Aralık, canlı palet): `SAT 1.12`, `CON 1.06`; güneş `#ffeccb` 3.1, gök ışığı `#d6e6ff / #c79a66` 1.0, dolgu `#ffeedd` 0.36. Arazi renkleri `main.js` `PAL`, çatı `yapi.js` `RENK.kiremit`, deniz `#2ba6cc`, gök `gokKur`.
+  Canlılık asıl olarak renklerin kendisinden gelir; `SAT` 1.2'yi geçince yeşiller neona, çatılar turuncuya döner (denendi).
 
 ## Yürüyüşte çarpışma (`main.js`, `carp`)
 Sıradan evler taban dikdörtgeniyle (24 m'lik ızgarada aranır), anıtlar bel hizasından (zeminden 1 m) atılan ışınla durdurur; duvara çarpınca duvar boyunca kayılır.

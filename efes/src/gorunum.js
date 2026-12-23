@@ -12,7 +12,7 @@ float ef(vec2 p){ return en(p) * 0.5 + en(p * 2.03 + 7.1) * 0.3 + en(p * 4.01 + 
 const WP_V = ['#include <common>', '#include <common>\nvarying vec3 vWp;'], WP_P = ['#include <project_vertex>', '#include <project_vertex>\n{ vec4 wq_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq_ = instanceMatrix * wq_;\n#endif\n vWp = (modelMatrix * wq_).xyz; }'];
 
 export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
-  const U = { t: { value: 0 }, gok: { value: new THREE.Color('#bcd6ea') }, gunes: { value: SUN.clone() } };
+  const U = { t: { value: 0 }, gok: { value: new THREE.Color('#9fd0f0') }, gunes: { value: SUN.clone() } };
   // yama zinciri: her yamanın kendi önbellek anahtarı olur (yoksa three.js aynı programı paylaştırır)
   const yama = (m, anahtar, f) => { const once = m.onBeforeCompile, ok = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); f(sh); }; m.customProgramCacheKey = () => ok + '|' + anahtar; return m; };
   const dunya = (sh) => { sh.vertexShader = sh.vertexShader.replace(...WP_V).replace(...WP_P); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GURULTU); };
@@ -85,11 +85,11 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
         if (f2 > 0.0) diffuseColor.rgb *= mix(1.0, (0.87 + 0.2 * (1.0 - kaba * kaba)) * (0.8 + 0.36 * en(vec2(vL.x * 1.7, s * 0.22) + vRn * 57.0)), f2 * (1.0 - f1 * 0.7));
         if (f3 > 0.0) diffuseColor.rgb *= mix(1.0, 0.8 + 0.38 * en(vec2(vL.x * 0.33, s * 0.5) + vRn * 19.0), f3);
         { float r2 = fract(vRn * 9.7), ac = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));                               // kimi çatı solmuş, kimi yeni
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ac) * vec3(1.1, 0.98, 0.86), 0.5 * r2 * r2); }`}
-        diffuseColor.rgb *= mix(vec3(0.9, 0.94, 0.99), vec3(1.14, 1.05, 0.94), fract(vRn * 5.3)); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ac) * vec3(1.16, 0.98, 0.8), 0.26 * r2 * r2); }`}
+        diffuseColor.rgb *= mix(vec3(0.94, 0.94, 0.94), vec3(1.18, 1.06, 0.92), fract(vRn * 5.3)); }
       else if (abs(vNo.y) < 0.3) { bool uzun = abs(vNo.z) > 0.5; float al = uzun ? vL.x : vL.z, len = uzun ? vSc.x : vSc.z, yb = vL.y, ye = vSc.y - vL.y, f = 1.0 - smoothstep(0.06, 0.55, px);
         float fo = 1.0 - smoothstep(0.4, 2.4, px);
-        diffuseColor.rgb *= (fo > 0.0 ? mix(1.0, 0.84 + 0.3 * ef(vec2(al * 0.5 + vRn * 31.0, yb * 0.8)), fo) : 1.0) * mix(vec3(1.04, 0.99, 0.92), vec3(0.9, 0.93, 0.97), fract(vRn * 3.7));   // sıva lekeleri, evden eve ton farkı
+        diffuseColor.rgb *= (fo > 0.0 ? mix(1.0, 0.84 + 0.3 * ef(vec2(al * 0.5 + vRn * 31.0, yb * 0.8)), fo) : 1.0) * mix(vec3(1.08, 1.01, 0.9), vec3(1.0, 0.98, 0.95), fract(vRn * 3.7));   // sıva lekeleri, evden eve ton farkı
         diffuseColor.rgb *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 1.6, yb - 0.7)) * fo;                                  // dipte kirlenme
         if (uzun) diffuseColor.rgb *= 1.0 - 0.3 * (1.0 - smoothstep(0.05, 0.6, ye)) * fo;                              // saçak gölgesi
         float n = max(1.0, floor(len / ${o.ara.toFixed(2)})), g = (al / len + 0.5) * n, fx = abs(fract(g) - 0.5) * len / n, yuz = uzun ? (vNo.z > 0.0 ? 4.0 : 2.0) : (vNo.x > 0.0 ? 5.0 : 1.0);
@@ -109,13 +109,13 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
     renkten(sh, `diffuseColor.rgb *= mix(0.62, 1.12, smoothstep(0.12, 0.95, vH)) * (0.86 + 0.28 * en(vWp.xz * 0.9 + vWp.y * 0.6));`); });
 
   // ---- gökyüzü: ufukta pus, tepede mavi, güneşin çevresinde aydınlık, yüksekte ince bulut ----
-  const gokKur = (scene, camera) => { const ufuk = new THREE.Color('#d9e4ea'), tepe = new THREE.Color('#4f8fce');
+  const gokKur = (scene, camera) => { const ufuk = new THREE.Color('#cfe6f3'), tepe = new THREE.Color('#2b7bd4');
     const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uUfuk: { value: ufuk }, uTepe: { value: tepe }, uGunes: U.gunes },
       vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uUfuk; uniform vec3 uTepe; uniform vec3 uGunes; varying vec3 vD;
         float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float en(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1.0, 0.0)), f.x), mix(eh(i + vec2(0.0, 1.0)), eh(i + vec2(1.0, 1.0)), f.x), f.y); }
-        void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(uUfuk, uTepe, pow(y, 0.55));
+        void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(uUfuk, uTepe, pow(y, 0.48));
           float g = max(dot(d, normalize(uGunes)), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(g, 24.0) * 0.22 + pow(g, 900.0) * 1.6);
           vec2 q = d.xz / (d.y + 0.18) * 1.6; float b = en(q) * 0.55 + en(q * 2.1 + 4.0) * 0.3 + en(q * 4.3 + 9.0) * 0.15; c = mix(c, vec3(1.0), smoothstep(0.56, 0.86, b) * 0.5 * smoothstep(0.03, 0.3, d.y));
           gl_FragColor = vec4(c, 1.0);
@@ -123,7 +123,7 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE }) {
           #include <colorspace_fragment>
         }` });
     const gok = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), mat); gok.frustumCulled = false; gok.renderOrder = -10; scene.add(gok);
-    scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), PHONE ? 4500 : 4000, 30000);
+    scene.background = ufuk.clone(); scene.fog = new THREE.Fog(ufuk.clone(), 7000, 34000);
     return { gok, izle: () => gok.position.copy(camera.position) }; };
 
   return { U, vivid, arazi, su, tas, bina, ev, agac, gokKur };
