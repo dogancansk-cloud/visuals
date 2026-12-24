@@ -9,6 +9,7 @@ export function makeUI() {
     muted = false,
     best = null,
     endTimer = 0,
+    fadeTimer = 0,
     toastTimer = 0;
   for (const [id, ev] of [
     ['go', 'start'],
@@ -48,7 +49,15 @@ export function makeUI() {
     },
     show(name) {
       clearTimeout(endTimer);
+      clearTimeout(fadeTimer);
+      const load = $('load'),
+        fade = name === 'menu' && !load.hidden;
       for (const s of SCREENS) $(s).hidden = s !== name;
+      load.classList.toggle('out', fade);
+      if (fade) {
+        load.hidden = false;
+        fadeTimer = setTimeout(() => (load.hidden = true), 700);
+      }
       $('hud').hidden = name === 'load' || name === 'menu';
       $('bl').hidden = name === 'end' || name === 'pause';
       if (name === 'menu') $('go').focus({ preventScroll: true });

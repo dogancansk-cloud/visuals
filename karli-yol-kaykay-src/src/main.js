@@ -470,6 +470,10 @@ function resize(size = quality.now[0], detail = quality.now[1]) {
     quality.pause();
   } else if (detail !== pipe.scale) pipe.setScale(detail);
 }
+function refit() {
+  resize();
+  if (G.mode === 'pause') frame(0); // nothing else draws then
+}
 let paused = null,
   goTimer = 0; // paused: the mode to return to
 function begin() {
@@ -481,6 +485,7 @@ function begin() {
   paused = null;
   ui.show('hud');
   pipe.cut();
+  quality.measure(9);
 }
 function pause() {
   if (G.mode !== 'run' && G.mode !== 'count') return;
@@ -498,6 +503,7 @@ function resume() {
   if (G.mode !== 'pause') return;
   G.mode = paused;
   quality.pause();
+  quality.measure(9);
   ui.show('hud');
 }
 function finish(r) {
@@ -550,10 +556,7 @@ function listen() {
   ui.on('again', begin);
   ui.on('resume', resume);
   ui.on('mute', () => ui.mute(Sound.toggle()));
-  addEventListener('resize', () => {
-    resize();
-    if (G.mode === 'pause') frame(0);
-  });
+  addEventListener('resize', refit);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     G.mode = 'load';
@@ -563,12 +566,20 @@ function listen() {
 }
 
 // ---------------------------------------------------------------- the loop
-const DEMO = location.hash === '#demo';
-let last = 0;
+const DEMO = location.hash === '#demo',
+  screenId = () => `${screen.width},${screen.height},${screen.availLeft},${screen.availTop},${devicePixelRatio}`;
+let last = 0,
+  onScreen = screenId();
 function tick(now) {
   requestAnimationFrame(tick);
   const raw = now - last;
-  if (G.mode === 'pause' || G.mode === 'load') {
+  if (screenId() !== onScreen) {
+    // moved to another screen: other pixels, perhaps another rhythm
+    onScreen = screenId();
+    refit();
+    quality.measure(9);
+  }
+  if (G.mode === 'pause' || G.mode === 'load' || quality.measuring(raw)) {
     last = now;
     return;
   }
@@ -633,6 +644,13 @@ function tick(now) {
     resize();
     G.mode = 'menu';
     G.s = 118;
+    G.d = 0.9;
+    Object.assign(view, { back: 4.75, d: G.d * 0.72 + 0.06, fov: 37 }); // where the camera would settle, as on the loading picture
+    for (let i = 0; i < 12; i++) {
+      // the picture is there, and sharp, before the loading screen fades
+      G.t += 1 / 60;
+      frame(1 / 60);
+    }
     ui.best(parseFloat(store.get('best')) || null);
     listen();
     ui.show('menu');
@@ -670,7 +688,7 @@ function tick(now) {
     window.__ready = true;
   }
   if (DBG !== 1) {
-    await quality.probe();
+    quality.measure(26);
     requestAnimationFrame((t) => {
       last = t;
       tick(t);

@@ -32,6 +32,7 @@ button{font:600 21px/1 var(--h);min-height:48px;padding:0 26px;border:0;border-r
 button:hover{background:#a81823}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.quiet{background:rgba(22,34,46,.62);font-size:17px;min-height:44px;padding:0 16px}button.quiet:hover{background:rgba(22,34,46,.85)}
 #load{background:linear-gradient(#8fb4da,#b8d0e8 58%,#a9c0da);display:grid;align-content:end;gap:18px;color:var(--deep)}
+#load.out{pointer-events:none;animation:out .65s ease-in-out forwards}#load.out>*{visibility:hidden}@keyframes out{to{opacity:0}}
 .track{height:6px;background:rgba(22,34,46,.18);max-width:420px;border-radius:3px;overflow:hidden}#bar{height:100%;width:0;background:var(--red)}
 #menu{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%)}
 #menu p{max-width:33ch;font-size:18px;margin:18px 0 26px}
@@ -55,7 +56,7 @@ kbd{font:inherit;min-width:30px;height:30px;display:inline-grid;place-items:cent
 @media(max-width:640px){.top{width:46vw}#menu p{font-size:16px}.keys{font-size:15px}}
 @media(max-height:620px){h1{font-size:56px}#menu p{margin:8px 0 12px}.keys{gap:5px 14px;font-size:14px}}
 </style>
-<style>#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),linear-gradient(transparent 45%,rgba(22,34,46,.55)),url(kapak.jpg?v=f6fb24c5) center/cover #8fb4da}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}</style>
+<style>:root{--kapak:url(kapak.jpg?v=e5b95774) center/max(100vw,240vh) auto;--alt:linear-gradient(transparent 45%,rgba(22,34,46,.55))}#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),var(--alt),var(--kapak) #8fb4da}#load.out{background:var(--alt),var(--kapak)}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}</style>
 </head>
 <body>
 <canvas id="c" aria-label="Karlı yol kaykay oyunu"></canvas>
@@ -67,6 +68,6 @@ kbd{font:inherit;min-width:30px;height:30px;display:inline-grid;place-items:cent
 <section id="end" class="screen" hidden><div class="card"><h2 id="etitle"></h2><div id="ebig"></div><dl class="stats"><dt data-t="e1"></dt><dd id="e1"></dd><dt data-t="e2"></dt><dd id="e2"></dd><dt data-t="e3"></dt><dd id="e3"></dd><dt data-t="e4"></dt><dd id="e4"></dd></dl><button id="again" data-t="again"></button></div></section>
 <div id="toast" role="status"></div>
 <script>window.__F={"A_alb.jpg":{"file":"A_alb.jpg","size":500902,"v":"c4b0640d"},"A_nor.jpg":{"file":"A_nor.jpg","size":835124,"v":"55ac6a7e"},"B_alb.jpg":{"file":"B_alb.jpg","size":231617,"v":"d43ce5f3"},"B_nor.jpg":{"file":"B_nor.jpg","size":277573,"v":"53fc0cf9"},"bitki.webp":{"file":"bitki.webp","size":1107320,"v":"9ddfdb24"},"photo_1680_500.jpg":{"file":"photo_1680_500.jpg","size":134910,"v":"14130a52"},"photo_1685_1180.jpg":{"file":"photo_1685_1180.jpg","size":186908,"v":"985af2f7"},"photo_1692_250.jpg":{"file":"photo_1692_250.jpg","size":184819,"v":"da6033a8"},"rock.jpg":{"file":"rock.jpg","size":49136,"v":"ec3bb8b8"},"sk.gz":{"file":"sk.bin","size":11305881,"v":"eec2378b"},"sk.json":{"file":"sk.json","size":4563,"v":"5bf2448a"},"world.bin":{"file":"world.bin","size":2867488,"v":"99f61105"},"world.json":{"file":"world.json","size":2235,"v":"49a8ed94"},"yol00.jpg":{"file":"yol00.jpg","size":377801,"v":"48217d38"},"yol01.jpg":{"file":"yol01.jpg","size":378619,"v":"d19f50c1"},"yol02.jpg":{"file":"yol02.jpg","size":396079,"v":"d7912080"},"yol03.jpg":{"file":"yol03.jpg","size":391368,"v":"9d98e98f"},"yol04.jpg":{"file":"yol04.jpg","size":390114,"v":"7c3bfcfc"},"yol05.jpg":{"file":"yol05.jpg","size":393118,"v":"988b70ff"},"yol06.jpg":{"file":"yol06.jpg","size":501514,"v":"b263337e"},"yol07.jpg":{"file":"yol07.jpg","size":546828,"v":"25ba6c99"},"yol08.jpg":{"file":"yol08.jpg","size":537921,"v":"527a6356"},"yol09.jpg":{"file":"yol09.jpg","size":552899,"v":"084c0f3f"},"yol10.jpg":{"file":"yol10.jpg","size":445459,"v":"ae6130ac"},"yol11.jpg":{"file":"yol11.jpg","size":393084,"v":"6e68e942"},"yol12.jpg":{"file":"yol12.jpg","size":338850,"v":"11b6bb96"},"yol13.jpg":{"file":"yol13.jpg","size":323635,"v":"b32a7ddf"}}</script>
-<script src="game.js?v=1c3b7847"></script>
+<script src="game.js?v=4adf8ee7"></script>
 </body>
 </html>

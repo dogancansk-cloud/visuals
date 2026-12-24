@@ -70,7 +70,7 @@ if (!SITE) {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238fb4da'/%3E%3Cpath d='M0 24 11 8l7 9 4-5 10 12v1a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%23f4f8fc'/%3E%3Cpath d='M14 32l1.4-11h1.2L18 32z' fill='%23c4212d'/%3E%3C/svg%3E">
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 `;
-  const poster = `<style>#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),linear-gradient(transparent 45%,rgba(22,34,46,.55)),url(kapak.jpg?v=${ver(fs.readFileSync(SITE + '/kapak.jpg'))}) center/cover #8fb4da}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}</style>\n`;
+  const poster = `<style>:root{--kapak:url(kapak.jpg?v=${ver(fs.readFileSync(SITE + '/kapak.jpg'))}) center/max(100vw,240vh) auto;--alt:linear-gradient(transparent 45%,rgba(22,34,46,.55))}#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),var(--alt),var(--kapak) #8fb4da}#load.out{background:var(--alt),var(--kapak)}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}</style>\n`;
   const p2 = fill({
     back: '<a class="vback" href="../?b=oyunlar" data-t="back">← Projeler</a>',
     go: ' data-goatcounter-click="karli-yol-basla" data-goatcounter-title="Karlı Yol: Başla"',

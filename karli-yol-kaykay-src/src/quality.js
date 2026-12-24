@@ -21,9 +21,11 @@ export function makeQuality(gl, apply) {
   const g = gl.getContext(),
     ext = g.getExtension('EXT_disjoint_timer_query_webgl2'),
     pending = [],
-    late = [];
+    late = [],
+    beat = [];
   let query = null;
   let level = FIRST,
+    wanted = 0,
     hold = 60,
     avg = 0,
     seen = 0,
@@ -57,23 +59,24 @@ export function makeQuality(gl, apply) {
     get now() {
       return LADDER[level];
     },
-    // the screen's own rhythm, measured while nothing is being drawn
-    probe: () =>
-      new Promise((ok) => {
-        const d = [];
-        let l = 0;
-        const f = (t) => {
-          if (l) d.push(t - l);
-          l = t;
-          if (d.length < 26) requestAnimationFrame(f);
-          else {
-            d.sort((a, b) => a - b);
-            refresh = Math.max(4, d[8]);
-            ok();
-          }
-        };
-        requestAnimationFrame(f);
-      }),
+    // the screen's own rhythm, measured over n refreshes in which nothing is drawn
+    measure(n) {
+      beat.length = 0;
+      wanted = n;
+    },
+    measuring(raw) {
+      if (!wanted) return false;
+      if (beat.push(raw) <= wanted) return true;
+      const r = beat.slice(1).sort((a, b) => a - b)[(wanted / 3) | 0]; // the first one still belongs to the last picture
+      wanted = 0;
+      hold = Math.max(hold, 20);
+      if (r > 45 || Math.abs(r - refresh) < refresh * 0.15) return false; // a window in the background only gets a refresh per second
+      refresh = Math.max(4, r);
+      half = false;
+      ceiling = LADDER.length;
+      tries = late.length = 0;
+      return false;
+    },
     skip() {
       return half && (odd = !odd);
     }, // true: leave this screen refresh out
