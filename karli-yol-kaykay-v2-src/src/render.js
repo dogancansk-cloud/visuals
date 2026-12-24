@@ -276,7 +276,7 @@ export function makePipeline(gl, U) {
       soft = sM ? new THREE.WebGLRenderTarget(glow.width, glow.height, { ...o, depthBuffer: false }) : null;
       // the skater, and his board when it has left him
       sk = [
-        [0.64, 0.6],
+        [0.64, 0.7],
         [0.3, 0.2],
       ].map(([a, b]) => new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * a)), Math.ceil(H * b), { ...o, samples: 4 }));
       reset = true;
@@ -295,7 +295,7 @@ export function makePipeline(gl, U) {
     cut() {
       reset = true;
     },
-    // skater: { scene, mesh, parts: [{ balls (x, y, z, radius: where it is), from, count (its triangles) }] }; shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null;
+    // skater: { scene, mesh, parts: [{ balls (x, y, z, radius: where it is), from, count (its triangles) }], loose: the board may have left him }; shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null;
     // rehearse: draw body and board apart although they are together, so that the card has done it once before the first fall
     render({ cam, dt, shutter, worldScene, skater, overlay, sunAt, rehearse }) {
       cam.updateMatrixWorld();
@@ -351,10 +351,10 @@ export function makePipeline(gl, U) {
           pass(sM, soft);
         }
       }
-      // the skater: only the rectangle he covers. When the board has gone its own way, body and board get a rectangle each
+      // the skater: only the rectangle he covers. When the board has gone its own way, body and board get a rectangle each: only then, for so nobody asks which part of the one hides the other
       const [b0, b1] = skater.parts.map((q) => frame(q.balls, cam, pm)),
         both = { x0: Math.min(b0.x0, b1.x0), y0: Math.min(b0.y0, b1.y0), x1: Math.max(b0.x1, b1.x1), y1: Math.max(b0.y1, b1.y1) },
-        apart = rehearse || both.x1 - both.x0 > sk[0].width || both.y1 - both.y0 > sk[0].height,
+        apart = rehearse || (skater.loose && Math.min(sk[0].width / (both.x1 - both.x0), sk[0].height / (both.y1 - both.y0)) < 0.85),
         geo = skater.mesh.geometry;
       f.uBox2.value.set(0, 0, 0, 0);
       f.tS.value = f.tS2.value = sk[0].texture;

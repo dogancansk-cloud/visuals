@@ -465,7 +465,7 @@ function frame(dt, rehearse = false) {
     dt,
     shutter: SHUTTER,
     worldScene: world,
-    skater: { scene: front, mesh: SK.mesh, parts: SK.parts },
+    skater: { scene: front, mesh: SK.mesh, parts: SK.parts, loose: !!ride.falling },
     overlay: fx.overlay,
     sunAt: IS_IZ ? sunScreen : null,
     rehearse,
