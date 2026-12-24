@@ -92,13 +92,12 @@ export function roadPatch(m: THREE.MeshLambertMaterial, mark: boolean) {
 
 function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   sh.uniforms.uWet = groundUniforms.uWet; sh.uniforms.uTime = groundUniforms.uTime;
-  for (const k of ['uZen', 'uHor', 'uGlow', 'uSunCol', 'uSunDir', 'uSunAmt'] as const) sh.uniforms[k] = skyU[k];
+  for (const k of SKYU) sh.uniforms[k] = skyU[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nattribute vec3 kw;\nvarying vec3 vKw;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vKw = kw;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP; varying vec3 vKw; uniform float uWet; uniform float uTime;
-uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uSunAmt; float gSpec = 0.0;
-float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`)
+${SKYDECL}
+${NOISE}`)
     // doku renk değil maske: R = asfalt, G = kaldırım, B = yaya taşı
     .replace('#include <map_fragment>', '')
     .replace('#include <color_fragment>', `#include <color_fragment>
@@ -157,7 +156,7 @@ ${ASPHALT}  #else
   #endif
   asph *= 1.0 - uWet * 0.3;
   vec3 gc = mix(base, pave, pv);
-  gc = mix(gc, walk, sw * (1.0 - pv * 0.0));
+  gc = mix(gc, walk, sw);
   gc = mix(gc, asph, as);
   if (texm < 1.0) {
     // bordür: asfaltın hemen dışında açık beton şerit, dibinde koyu gölge çizgisi; içeride kir tutan su oluğu

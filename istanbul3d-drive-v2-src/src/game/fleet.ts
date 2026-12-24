@@ -95,6 +95,9 @@ interface Slot { body: THREE.InstancedMesh; glass: THREE.InstancedMesh | null; n
 const CAP = (k: number, l: number) => (k === 0 ? [90, 34, 12][l] : k === 1 || k === -1 ? [14, 10, 5][l] : k === 2 ? [30, 16, 8][l] : k >= 6 ? 6 : [24, 14, 7][l]);
 /** çizilecek araç: modeli, son düzeyi, rengi, göçükleri [x, z, derinlik, tohum] × 2 */
 export interface Veh { m: FleetModel; lod: number; col: THREE.Color; dent: Float32Array }
+/** kendi kendine duran araç (vapur güvertesinde, tamircide): yeri mt ile verilir, trafikle birlikte çizilir */
+export interface Still extends Veh { mt: THREE.Matrix4; id: number }
+export function still(id: string, color?: string): Still { fleetModels(); const m = modelById(id); return { m, lod: 0, col: new THREE.Color(color ?? pickColor(m)), dent: new Float32Array(8), mt: new THREE.Matrix4(), id: Math.random() }; }
 export class Fleet {
   readonly group = new THREE.Group(); private slots = new Map<string, (Slot | null)[]>(); private queue: [FleetModel, Lod][] = []; private asked = new Set<string>(); private cast = new Map<string, THREE.InstancedMesh>(); private nCast = new Map<string, number>();
   private blob: THREE.InstancedMesh; private nb = 0; private eye = new THREE.Vector3(); private fr = new THREE.Frustum(); private fr2 = new THREE.Frustum(); private two = false; private pm = new THREE.Matrix4(); private sp = new THREE.Sphere(); private hasCam = false; private wait = 0; private T = new THREE.Matrix4(); private SC = new THREE.Vector3();
@@ -119,6 +122,8 @@ export class Fleet {
   /** sade düzeyler ve en sık görülen modeller baştan kurulur (yükleme ekranında); kalanlar arka planda */
   preload(remote: Remote | null) {
     this.remote = remote; const put = (m: FleetModel, l: Lod) => { this.install(this.make(m, l)); this.asked.add(m.id + l); }; for (const m of fleetModels()) put(m, 0); for (const id of ['sedan', 'hatch', 'suv', 'taksi', 'kurye', 'citybus']) put(modelById(id), 1);
+    { // en ayrıntılı düzeyin malzemeleri de baştan hazırlansın (ilk yakın araçta takılmasın): görünmeyen iki örnek
+      const m = modelById('sedan'), g = this.slots.get('sedan')![0]!.body.geometry; for (const q of [bodyMaterial(m.d, true), paneMaterial(m.d)]) { const e = new THREE.InstancedMesh(g, q, 1); e.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); e.visible = false; this.group.add(e); } }
     if (remote) { remote.done = (b) => { this.flight--; this.ready.push(b); }; remote.fail = (e) => { console.warn('araç modelleri arka planda kurulamadı', e); if (!this.remote) return; this.remote = null; for (const k of this.sent) this.queue.push([modelById(k.slice(0, -1)), Number(k.slice(-1)) as Lod]); this.sent.clear(); }; }
     if (!LITE.on && remote) { const L = [...fleetModels()].sort((a, b) => (b.kind === 0 ? b.w : 0) - (a.kind === 0 ? a.w : 0)); for (const l of [1, 2] as Lod[]) for (const m of L) this.want(m, l); }
   }

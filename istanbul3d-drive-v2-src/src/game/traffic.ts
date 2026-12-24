@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import { lightAdd } from '../world/night';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Roads, Way } from '../world/roads';
+import { PARKW, type Roads, type Way } from '../world/roads';
 import type { Ground } from '../world/ground';
 import type { Signals } from './signals';
 import { glowTexture } from '../world/props';
-import { obbHit, type Obstacle } from './car';
-import { Fleet, fleetModels, fleetRange, modelById, pickModel, pickParked, pickColor, type FleetModel, type Remote, type Veh } from './fleet';
+import { obbHit, LEVEL, type Obstacle } from './car';
+import { Fleet, fleetModels, fleetRange, modelById, pickModel, pickParked, pickColor, type FleetModel, type Remote, type Still, type Veh } from './fleet';
 import { FL } from './carmat';
 import { HITCH } from './heavy';
 import { Crowd, Actor, MASK, HOLD, type Role } from './crowd';
@@ -26,7 +26,7 @@ interface Plan { kind: number; way: Way; s: number; st: 0 | 1 | 2; t: number; pe
 type Ref = Agent | Zone | Parked | 'player';
 /** rol: 0 olağan trafik, 1 acil (sirenli), 2 sabit (olay yeri, bozulmuş), 3 çöp kamyonu. svc: 1 otobüs, 2 dolmuş, 3 taksi */
 export interface Agent extends Veh {
-  way: Way; dir: 1 | -1; s: number; v: number; lane: number; laneT: number; laneB: number; kind: number; x: number; y: number; z: number; yaw: number;
+  way: Way; dir: 1 | -1; s: number; v: number; /** merkez çizgisinden sağa: şimdiki yer, hedef, sürdüğü şeridin ortası */ lane: number; laneT: number; laneB: number; /** yeğlediği şerit (0 sağ … 1 sol), yeni şerit değişimine kalan sn */ taste: number; laneCd: number; kind: number; x: number; y: number; z: number; yaw: number;
   stun: number; honk: number; honkCd: number; len: number; hw: number; mass: number; alive: boolean; ob: Obstacle; pitch: number; roll: number; ox: number; oz: number; sf: number; brk: number; acc: number;
   pedWait: number; nx: { w: number; end: number } | null; left: boolean; turn: number; nd: number; yieldT: number; faceT: number; stuckT: number; ghostT: number; atRed: boolean;
   free: boolean; fvx: number; fvz: number; fw: number; restT: number; hurt: number; smokeT: number; pushAcc: number; crashT: number; down: number;
@@ -34,6 +34,8 @@ export interface Agent extends Veh {
   occupied: boolean; fare: number; siren: boolean; beacon: boolean; smoke: boolean; life: number; id: number; passed: boolean; pk: boolean; passL: number; pool: boolean;
   /** neden yavaş/duruyor (deneme için): 0 serbest, 1 ışık/kavşak/durak tavanı, 2 öndeki araç, 3 oyuncu, 4 yaya/tramvay, 5 olay yeri/park, 6 bekleme */
   why: number; lead: number; gap: number;
+  /** dururken beklediği araç; rule: önü kapalı değil, yalnız geçiş sırası bekliyor; goT: sırayı beklemeden geçeceği süre (kilit çözücü: unlock) */
+  wait: number; rule: boolean; goT: number; /** gireceği yolun başında duran araç (0: boş) */ full: number;
   /** tekerlek dönüşü için gidilen yol (m), ön tekerlek açısı, önceki yön */
   odo: number; str: number; yp: number;
   /** önü dolaşılabilir bir engelle (ya da onun arkasındaki kuyrukla) kapalı: arkadakiler de şerit değiştirmeyi düşünür */
@@ -54,9 +56,9 @@ interface Ped {
   obs: { x: number; z: number; r: number }[]; obT: number; glT: number; spk: number; sayT: number; job: string; walkJob: string; umb: number; umbT: number; ck: boolean; cn: number; cw: number; own: boolean; cT: number; gT: number; avT: number; avS: number;
 }
 const BAGC = [0xb98a5a, 0xe8e2d6, 0x2c3340, 0x9a2f2a, 0x3f5d4a, 0xc9b48a, 0x1d1f24], UMBC = [0x16181d, 0x1f2a44, 0x7a1f28, 0x3a3f46, 0x24453a, 0x8a7a62, 0x16181d, 0x4a3a5a];
-interface Parked extends Veh { key: number; x: number; z: number; yaw: number; y: number; pitch: number; roll: number; id: number; mt: THREE.Matrix4; jolt: number; vx: number; vz: number; w: number; act: boolean; alarm: number; moved: boolean; ob: Obstacle }
-export interface PlayerLike { x: number; z: number; y: number; vx: number; vz: number; fwd: [number, number]; speed: number; yaw: number }
-type Pose = { x: number; y: number; z: number; dx: number; dz: number };
+interface Parked extends Veh { key: number; x: number; z: number; yaw: number; y: number; pitch: number; /** motosikletin ayağına yatışı */ roll: number; /** yolun yan eğimi */ bank: number; id: number; mt: THREE.Matrix4; jolt: number; vx: number; vz: number; w: number; act: boolean; alarm: number; moved: boolean; ob: Obstacle }
+export interface PlayerLike { x: number; z: number; y: number; vx: number; vz: number; fwd: [number, number]; speed: number }
+type Pose = ReturnType<Roads['pose']>;
 
 const walkable = (w: Way) => w.code >= 2 && w.code <= 7 && !w.bridge && w.len > 20;
 const drivable = (w: Way) => w.code !== 8 && w.code !== 7 && w.len > 25;
@@ -81,37 +83,45 @@ export class Traffic {
   /** saate göre yoğunluk (0-1): araç ve yaya sayısını çarpar */
   dens = { car: 1, ped: 1 };
   /** bina duvarı itmesi (savrulan araçlar duvara çarpsın diye) */
-  wallPush: ((x: number, z: number, r: number) => [number, number, number] | null) | null = null;
+  wallPush: ((x: number, z: number, r: number, y: number) => [number, number, number] | null) | null = null;
   /** ses isteği: 'honk' | 'honk1' (uzun) | 'bip' (dolmuş) | 'air' (otobüs, kamyon) | 'door' | 'alarm' | 'shout' | 'crash' */
   onSound: ((type: string, x: number, z: number, v: number) => void) | null = null;
   /** bir araç çarpıştı: parça ve toz için (yer, savrulma yönü, şiddet 0-1, araç rengi, cam) */
   onCrash: ((x: number, y: number, z: number, nx: number, nz: number, power: number, col: THREE.Color, glass: boolean) => void) | null = null;
   onPuff: ((x: number, y: number, z: number, shade: number) => void) | null = null;
   /** oyuncu bir yayaya çarptı: yer, hız, çocuk mu */
-  onPedHit: ((x: number, z: number, speed: number, pitch: number) => void) | null = null;
+  onPedHit: ((speed: number, pitch: number) => void) | null = null;
   /** ışıksız kavşaklarda geçiş hakkı: düğüm → kavşağı tutan araç ve süresi (ilk gelen geçer) */
   private hold = new Map<number, { a: Agent; t: number; pri: boolean; in: boolean; age: number }>();
   /** acil aracın yaklaştığı ışıklı kavşaklar: öbür yönler bekler */
   private emgNode = new Map<number, { t: number; way: number }>();
-  /** kavşak bilgisi: trafiğe açık yol sayısı, en büyük yol sınıfı, ve o sınıf kavşaktan düz geçen tek bir yol mu (öyleyse küçük yollar ona yol verir) */
-  private jn = new Map<number, { n: number; top: number; pri: boolean }>();
-  private rank(code: number) { return code === 9 ? 3.5 : code; }
+  /** kavşak bilgisi: trafiğe açık yol sayısı, en büyük yol sınıfı, ve o sınıf kavşaktan düz geçen tek bir yol mu (öyleyse küçük yollar ona yol verir). flow: yollar yalnız ayrılıyor ya da birleşiyor, kesişme yok (sıra beklenmez, birleşenler fermuar yapar) */
+  private jn = new Map<number, { n: number; top: number; pri: boolean; flow: boolean }>();
+  /** dönel kavşaklar: halkadaki yol → halkanın içindeki araç sayısı ve alabileceği */
+  private rings = new Map<number, { n: number; cap: number }>();
+  /** yolun kavşaktaki sınıfı (küçük olan önce geçer); dönel kavşağın halkasındaki araç girenden önce geçer */
+  private rank(w: Way) { return this.rings.has(w.i) ? 0 : w.code === 9 ? 3.5 : w.code; }
   private junc(id: number) {
     let j = this.jn.get(id);
     if (!j) {
       let n = 0, top = 99, low = 0; const tops: [number, number][] = [];
-      for (const r of this.R.nodes[id].ways) { const q = this.R.ways[r.w]; if (q.code === 7 || q.code === 8) continue; n++; const k = this.rank(q.code); if (k < top) { top = k; tops.length = 0; } if (k === top) tops.push(this.R.dirAt(q, r.end)); low = Math.max(low, k); }
-      const through = tops.length === 1 || (tops.length === 2 && tops[0][0] * tops[1][0] + tops[0][1] * tops[1][1] < -0.5);
-      this.jn.set(id, (j = { n, top, pri: low > top && through }));
+      for (const r of this.R.nodes[id].ways) { const q = this.R.ways[r.w]; if (q.code === 7 || q.code === 8) continue; n++; const k = this.rank(q); if (k < top) { top = k; tops.length = 0; } if (k === top) tops.push(this.R.dirAt(q, r.end)); low = Math.max(low, k); }
+      const through = top === 0 || tops.length === 1 || (tops.length === 2 && tops[0][0] * tops[1][0] + tops[0][1] * tops[1][1] < -0.5);
+      const E = this.R.nodes[id].ways.map((r) => ({ q: this.R.ways[r.w], e: r.end, d: this.R.dirAt(this.R.ways[r.w], r.end) })).filter((r) => r.q.code !== 7 && r.q.code !== 8);
+      const flow = E.every((i) => (i.q.oneway && i.e === 0) || E.every((o) => { if (o === i || (o.q.oneway && o.e === 1)) return true; const c = -(i.d[0] * o.d[0] + i.d[1] * o.d[1]); return c > 0.5 || c < -0.7; })); // giren her araç düz gider (geri dönüş sayılmaz)
+      this.jn.set(id, (j = { n, top, pri: low > top && through, flow }));
     }
     return j;
   }
-  /** araçların arkasında bekleyeceği başka engeller (tramvay vagonları): x, z çiftleri */
+  /** trafiğe karışmayan duran araçlar (vapur güvertesi, tamirci) */
+  extras: Still[] = [];
+  /** araçların arkasında bekleyeceği başka engeller (tramvay vagonları): x, z, yön x, yön z, y beşlileri */
   blockers: number[] = [];
-  private px = 0; private pz = 0; private t = 0; private nextId = 1; private stillT = 0; private shoutCd = 0; private emgT = 25 + Math.random() * 30; private garbT = 20 + Math.random() * 40; private crashCd = 0;
+  private px = 0; private pz = 0; private py = 0; private t = 0; private nextId = 1; private stillT = 0; private shoutCd = 0; private emgT = 25 + Math.random() * 30; private garbT = 20 + Math.random() * 40; private crashCd = 0;
   private tmpM = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1); private ONE = new THREE.Vector3(1, 1, 1); private C = new THREE.Color();
   private rl = [0, 0];
   constructor(private R: Roads, private G: Ground, private sig: Signals, private scene: THREE.Scene, private nCar: number, private nPed: number, private nPark = 90, hi = false, remote: Remote | null = null) {
+    for (const L of R.rings) { const r = { n: 0, cap: Math.max(1, Math.floor(L.reduce((s, w) => s + w.len, 0) / 13)) }; for (const w of L) this.rings.set(w.i, r); }
     fleetModels(); this.fleet = new Fleet(fleetRange(hi)); this.fleet.preload(remote); scene.add(this.fleet.group);
     const NL = nCar + 16;
     // gece: her aracın önünde yola düşen far ışığı
@@ -120,43 +130,33 @@ export class Traffic {
     // tepe lambasının yola vuran renkli ışığı
     this.flashMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(false), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 }));
     this.flashMesh = new THREE.InstancedMesh(flashDisc(), this.flashMat, 12); this.flashMesh.renderOrder = 4;
-    this.flashMesh.count = 0; this.flashMesh.frustumCulled = false; scene.add(this.flashMesh);
+    this.flashMesh.setColorAt(0, this.C); this.flashMesh.count = 0; this.flashMesh.frustumCulled = false; scene.add(this.flashMesh);
   }
   private rnd<T>(a: T[]) { return a[Math.floor(Math.random() * a.length)]; }
   private sound(type: string, a: { x: number; z: number }, v = 1) { this.onSound?.(type, a.x, a.z, v); }
   // ---------- araçlar ----------
-  private pose(w: Way, s: number, dir: 1 | -1, lat: number): Pose {
-    const ss = dir === 1 ? s : w.len - s; const cum = w.cum; let k = 0; let lo = 0, hi = cum.length - 1;
-    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= ss) lo = m; else hi = m - 1; } k = Math.min(lo, cum.length - 2);
-    const t = Math.max(0, Math.min(1, (ss - cum[k]) / (cum[k + 1] - cum[k] || 1)));
-    const ax = w.pts[2 * k], az = w.pts[2 * k + 1], bx = w.pts[2 * k + 2], bz = w.pts[2 * k + 3];
-    let dx = (bx - ax) * dir, dz = (bz - az) * dir; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-    const rx = -dz, rz = dx; // sağ
-    if (w.hw) { const h = this.R.halfAt(w, k, t), full = w.width / 2; lat = Math.abs(lat) <= full ? lat * (h / full) : Math.sign(lat) * Math.max(0.3, h - 0.5); } // dar sokak: şerit ve yaya içeride kalsın
-    const x = ax + (bx - ax) * t + rx * lat, z = az + (bz - az) * t + rz * lat;
-    const y = w.ys ? this.R.yAt(w, k) * (1 - t) + this.R.yAt(w, k + 1) * t : this.G.H(x, z);
-    return { x, y, z, dx, dz };
+  private pose(w: Way, s: number, dir: 1 | -1, lat: number): Pose { return this.R.pose(w, s, dir, lat); }
+  /** aracın yeğlediği şerit: 0 sağ … 1 sol. Durup kalkanlar ve ağır araçlar sağdan, acelesi olanlar soldan gider */
+  private taste(m: FleetModel, sf: number) { return m.svc || m.mass > 6000 ? Math.random() * 0.45 : clamp((sf / m.sf - 0.85) / 0.3 + (Math.random() - 0.5) * 0.6, 0, 0.999); }
+  /** aracın yoldaki yeri (merkez çizgisinden sağa). Sirenli araç çok şeritli yolda en sol iki şeridin arasından gider; q verilirse o şerit */
+  private laneFor(a: Agent, w: Way, q = Math.floor(a.taste * w.nl)) {
+    if (a.role === 1 && w.nl > 1) return w.width / 2 - (w.nl - 1) * w.lw + (w.nl > 2 ? 0.25 : 0);
+    return this.R.laneAt(w, q) + (a.kind === 5 && !w.park ? 0.45 : 0);
   }
-  /** bu yolda kenara park var mı? 0 yok, 1 tek taraf, 2 iki taraf */
-  private parkSides(w: Way) { if (w.bridge || w.code < 4 || w.code > 6 || w.len < 30) return 0; return (w.oneway ? w.width >= 8 : w.width >= 10) ? 2 : w.oneway && w.width >= 6 ? 1 : 0; }
-  private laneOff(w: Way) {
-    const ps = this.parkSides(w), hw = w.width / 2;
-    if (ps && w.oneway) return ps === 2 ? 0 : -Math.max(0, Math.min(0.6, hw - 2.4)); // park eden araçlara sürtünmesin
-    const base = w.oneway ? (w.lanes >= 2 ? (Math.random() < 0.5 ? -1 : 1) * w.width / 4 : 0) : Math.min(w.width / 4, 2.2) * (w.lanes >= 4 ? 1.4 : 1);
-    return ps ? Math.min(base, hw - 3.2) : base;
-  }
+  /** merkezden lat kadar sağdaki yer kaçıncı şerit (0 en sağdaki) */
+  private laneIdx(w: Way, lat: number) { return clamp(Math.floor((w.width / 2 - lat) / w.lw), 0, w.nl - 1); }
   /** aracın gidebileceği en sağ ve en sol konum (merkez çizgisinden; park eden araçlara ve kaldırıma değmeden) */
-  private rightLim(w: Way, hw: number) { const ps = this.parkSides(w); return Math.max(0, w.width / 2 - hw - 0.3 - (ps ? 2.1 : 0)); }
-  private leftLim(w: Way, hw: number) { const ps = this.parkSides(w); return -Math.max(0, w.width / 2 - hw - 0.3 - (ps === 2 ? 2.1 : 0)); }
+  private rightLim(w: Way, hw: number) { return Math.max(0, w.width / 2 - hw - 0.3 - (w.park ? PARKW : 0)); }
+  private leftLim(w: Way, hw: number) { return -Math.max(0, w.width / 2 - hw - 0.3 - (w.park === 2 ? PARKW : 0)); }
   private mk(kind: number, w: Way, dir: 1 | -1, s: number, into: Agent | null, m: FleetModel = pickModel(kind)): Agent {
     const K = m, a: Agent = into || ({} as Agent); kind = m.kind;
-    const laneB = this.laneOff(w) + (kind === 5 ? 0.45 : 0);
-    Object.assign(a, { way: w, dir, s, v: 0, lane: laneB, laneT: laneB, laneB, kind, m, lod: 0, dent: new Float32Array(8), col: new THREE.Color(pickColor(m)), sp: 0, spv: 0, sr: 0, srv: 0, lean: 0, doorO: 0, thrown: false, yr: 0, tr: null, stun: 0, honk: 0, honkCd: Math.random() * 3, len: K.len, hw: K.hw, mass: K.mass, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ox: 0, oz: 0, brk: 0, acc: 0,
-      pedWait: 0, sf: (0.85 + Math.random() * 0.3) * K.sf, nx: null, left: false, turn: 0, nd: 1, yieldT: 0, faceT: 0, stuckT: 0, ghostT: 0, atRed: false, free: false, fvx: 0, fvz: 0, fw: 0, restT: 0, hurt: 0, smokeT: 0, pushAcc: 0, crashT: 0, down: 0,
+    const sf = (0.85 + Math.random() * 0.3) * K.sf;
+    Object.assign(a, { way: w, dir, s, v: 0, lane: 0, laneT: 0, laneB: 0, taste: this.taste(m, sf), laneCd: Math.random() * 4, kind, m, lod: 0, dent: new Float32Array(8), col: new THREE.Color(pickColor(m)), sp: 0, spv: 0, sr: 0, srv: 0, lean: 0, doorO: 0, thrown: false, yr: 0, tr: null, stun: 0, honk: 0, honkCd: Math.random() * 3, len: K.len, hw: K.hw, mass: K.mass, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ox: 0, oz: 0, brk: 0, acc: 0,
+      pedWait: 0, sf, nx: null, left: false, turn: 0, nd: 1, yieldT: 0, faceT: 0, stuckT: 0, ghostT: 0, atRed: false, free: false, fvx: 0, fvz: 0, fw: 0, restT: 0, hurt: 0, smokeT: 0, pushAcc: 0, crashT: 0, down: 0,
       odo: Math.random() * 3, str: 0, yp: NaN,
       blink: 0, role: 0, svc: m.svc, plan: null, passRef: null, passT: 0, blockT: 0, patience: 1.2 + Math.random() * 2.8, curveT: Math.random() * 0.3, vCurve: 99, pullT: 0, hurry: 0,
-      occupied: kind === 2 && Math.random() < 0.5, fare: 150 + Math.random() * 450, siren: false, beacon: false, smoke: false, life: 0, id: this.nextId++, passed: false, pk: false, passL: 0, why: 0, lead: 0, gap: 0, blk: false });
-    if (!into) a.pool = false;
+      occupied: kind === 2 && Math.random() < 0.5, fare: 150 + Math.random() * 450, siren: false, beacon: false, smoke: false, life: 0, id: this.nextId++, passed: false, pk: false, passL: 0, why: 0, lead: 0, gap: 0, wait: 0, rule: false, goT: 0, full: 0, blk: false });
+    if (!into) a.pool = false; a.lane = a.laneT = a.laneB = this.laneFor(a, w);
     const ps = this.pose(w, s, dir, a.lane); a.x = ps.x; a.z = ps.z; a.y = ps.y; a.yaw = Math.atan2(ps.dx, ps.dz);
     a.ob = { x: a.x, z: a.z, r: K.hw, vx: 0, vz: 0, hl: K.len / 2, hw: K.hw, yaw: a.yaw, mass: K.mass, w: 0, impulse: (jx, jz, cx, cz, power) => this.knock(a, jx, jz, cx, cz, power, true) };
     if (m.tail) this.hitch(a); return a;
@@ -170,8 +170,8 @@ export class Traffic {
     const a = t.a, h = a.len / 2 + HITCH, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), hx = a.x - fx * h, hz = a.z - fz * h, ax = t.m.d.z[0], D = t.hl + HITCH - ax; // mafsaldan dingile
     if (isNaN(t.ax) || Math.hypot(hx - t.ax, hz - t.az) > D * 1.7) { t.ax = hx - fx * D; t.az = hz - fz * D; }
     let dx = hx - t.ax, dz = hz - t.az; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; t.ax = hx - dx * D; t.az = hz - dz * D; t.yaw = Math.atan2(dx, dz); t.x = t.ax - dx * ax; t.z = t.az - dz * ax;
-    const y = (k: number) => this.height(t.x + dx * k, t.z + dz * k, t.y), f = y(t.hl * 0.8), b = y(-t.hl * 0.6), hy = a.y - Math.sin(a.pitch) * h; t.pitch = Math.atan2(hy - b, t.hl * 1.6 + HITCH); t.y = Math.max((f + b) / 2, b + Math.sin(t.pitch) * t.hl * 0.6); t.roll += (a.roll - t.roll) * 0.1;
-    const o = t.ob; o.x = t.x; o.z = t.z; o.yaw = t.yaw; o.vx = a.ob.vx; o.vz = a.ob.vz;
+    const y = (k: number) => this.height(t.x + dx * k, t.z + dz * k, t.y + 0.8), f = y(t.hl * 0.8), b = y(-t.hl * 0.6), hy = a.y - Math.sin(a.pitch) * h; t.pitch = Math.atan2(hy - b, t.hl * 1.6 + HITCH); t.y = Math.max((f + b) / 2, b + Math.sin(t.pitch) * t.hl * 0.6); t.roll += (a.roll - t.roll) * 0.1;
+    const o = t.ob; o.x = t.x; o.y = t.y; o.z = t.z; o.yaw = t.yaw; o.vx = a.ob.vx; o.vz = a.ob.vz;
   }
   /** süspansiyon ve gövde hareketi: frende dalar, gazda çöker, virajda yatar; motosiklet viraja yatar; kapılar durakta açılır */
   private body(a: Agent, dt: number) {
@@ -224,10 +224,14 @@ export class Traffic {
     const [ex, ez] = (() => { const p = this.pose(w, Math.max(0, w.len - 3), a.dir, 0); return [p.dx, p.dz]; })();
     // acil araç oyuncunun yanından geçsin diye ona doğru olan yolu yeğler; otobüs ve ağır araç ara sokağa sapmaz
     const seek = a.role === 1 && !a.passed, tx = this.px - node.x, tz = this.pz - node.z, tl = Math.hypot(tx, tz) || 1, heavy = a.kind === 1 || a.kind === 8 || a.kind === 9;
-    let best = opts[0], bs = -1e9, bl = 0, bd = 1;
+    let best = opts[0], bs = -1e9, bl = 0, bd = 1; const li = this.laneIdx(w, a.laneB), me = this.pose(w, w.len, a.dir, a.laneB);
     for (const o of opts) {
       const nw = this.R.ways[o.w]; const dir: 1 | -1 = o.end === 0 ? 1 : -1; const p = this.pose(nw, Math.min(3, nw.len * 0.5), dir, 0);
       const al = p.dx * ex + p.dz * ez; let score = al * 0.6 + (5 - Math.min(5, nw.code)) * 0.15 + Math.random() * 1.1;
+      if (w.nl > 1) { // çok şeritli yoldan çıkış, o çıkışın hizasındaki şeritten; keskin dönüş kenar şeritten yapılır
+        if (al > 0.5) { const q = this.pose(nw, 0, dir, 0); if (Math.abs((me.z - q.z) * q.dx - (me.x - q.x) * q.dz) > nw.width / 2 - 0.4) score -= 1.6; } else score -= 0.8 * (p.dx * -ez + p.dz * ex > 0 ? li : w.nl - 1 - li);
+      }
+      if (al < -0.7) score -= 4; // yol ağzında geri dönülmez
       if (seek && tl > 50) score += 1.6 * (p.dx * tx + p.dz * tz) / tl; if (heavy && nw.code > (a.kind === 9 ? 6 : 4)) score -= 2.5; if (a.role === 1 && nw.code > 5) score -= 1.5;
       if (score > bs) { bs = score; best = o; bd = al; bl = p.dx * -ez + p.dz * ex; } // bl < 0: sola (karşı şeridi keserek) dönüş
     }
@@ -235,10 +239,14 @@ export class Traffic {
   }
   private nextWay(a: Agent): boolean {
     const w = a.way; if (!a.nx) this.pickNext(a);
-    const best = a.nx; a.nx = null; a.pk = false; a.left = false; a.nd = 1; a.yieldT = 0; a.turn = 0; a.passRef = null; a.blockT = 0;
+    const best = a.nx, nd = a.nd, turn = a.turn; a.nx = null; a.pk = false; a.left = false; a.nd = 1; a.yieldT = 0; a.turn = 0; a.passRef = null; a.blockT = 0;
     if (a.plan && a.plan.st === 0) this.dropPlan(a);
     if (!best) { if (w.oneway || a.role || Math.hypot(a.x - this.px, a.z - this.pz) > 70) return false; a.dir = a.dir === 1 ? -1 : 1; a.s = 0; return true; } // çıkmaz: oyuncu yakındaysa geri döner, uzaktaysa başka yerde yeniden doğar
-    a.way = this.R.ways[best.w]; a.dir = best.end === 0 ? 1 : -1; a.s = 0; a.laneB = this.laneOff(a.way) + (a.kind === 5 ? 0.45 : 0); if (a.role === 1 && a.way.oneway && Math.abs(a.laneB) > 1) a.laneB = 0; a.lane = a.laneT = a.laneB; this.planFor(a); return true;
+    const nw = (a.way = this.R.ways[best.w]); a.dir = best.end === 0 ? 1 : -1; a.s = 0;
+    // düz giderken yanal yerini korur ve en yakın şeride yerleşir (yol parçasının sınırında yana sıçramaz); sağa dönen sağ, sola dönen sol şeride girer
+    const p = this.pose(nw, 0, a.dir, 0), lat = (a.z - p.z) * p.dx - (a.x - p.x) * p.dz, on = nd > 0.8 && Math.abs(lat) < nw.width / 2 + 1;
+    a.laneB = a.laneT = this.laneFor(a, nw, on ? this.laneIdx(nw, lat) : turn === 1 ? nw.nl - 1 : 0);
+    a.lane = on ? Math.max(lat, nw.oneway ? -99 : Math.min(a.laneB, 0.9)) : a.laneB; this.planFor(a); return true;
   }
   // ---------- duraklar ve yol kenarına yanaşma (otobüs, dolmuş, taksi, çöp kamyonu) ----------
   private stopList: number[][] = []; private stopsByWay: Map<number, Stop[]> | null = null; private allStops: Stop[] = []; private nearStops: Stop[] = []; private nearAt = [1e9, 1e9];
@@ -297,27 +305,50 @@ export class Traffic {
   }
   private board(a: Agent, stop: Stop | null) { if (!stop) return; let k = 0; for (const p of this.peds) { if (!p.alive || p.st !== 6 || p.stop !== stop) continue; const [dx, dz] = this.door(a, k++); p.st = 7; p.ref = a; p.lx = dx; p.lz = dz; p.stT = 10; } }
   // ---------- sürüş ----------
-  /** (x, z) noktasının aracın yoluna göre yeri: ilerideki uzaklık ve merkez çizgisinden sağa sapma (viraja göre düzeltilir) */
-  private rel(a: Agent, c0: Pose, x: number, z: number, out: number[]) {
-    const ddx = x - c0.x, ddz = z - c0.z; let along = ddx * c0.dx + ddz * c0.dz, lat = -ddx * c0.dz + ddz * c0.dx;
-    if (along > 7 && Math.abs(lat) < 16) { const al0 = Math.min(along, Math.max(0, a.way.len - a.s - 0.5)), p1 = this.pose(a.way, a.s + al0, a.dir, 0), ex = x - p1.x, ez = z - p1.z; along = al0 + ex * p1.dx + ez * p1.dz; lat = -ex * p1.dz + ez * p1.dx; }
-    out[0] = along; out[1] = lat;
+  /** (x, y, z) noktasının aracın yoluna göre yeri: ilerideki uzaklık ve merkez çizgisinden sağa sapma (viraja göre düzeltilir).
+   *  Yolun o yerdeki yüksekliğinden bir kat aşağıda ya da yukarıda olan (köprünün altından/üstünden geçen) nesne çok geride sayılır */
+  private rel(a: Agent, c0: Pose, x: number, y: number, z: number, out: number[]) {
+    const ddx = x - c0.x, ddz = z - c0.z; let along = ddx * c0.dx + ddz * c0.dz, lat = -ddx * c0.dz + ddz * c0.dx, h = c0.y;
+    if (along > 7 && Math.abs(lat) < 16) { const al0 = Math.min(along, Math.max(0, a.way.len - a.s - 0.5)), p1 = this.pose(a.way, a.s + al0, a.dir, 0), ex = x - p1.x, ez = z - p1.z; along = al0 + ex * p1.dx + ez * p1.dz; lat = -ex * p1.dz + ez * p1.dx; h = p1.y; }
+    if (Math.abs(y - h) > 3.4 + Math.abs(lat) * 0.15) { out[0] = -1e9; out[1] = 1e9; } else { out[0] = along; out[1] = lat; }
   }
-  private rp = [0, 0, 0];
-  private refPos(r: Ref): number[] | null { const o = this.rp; if (r === 'player') { o[0] = this.px; o[1] = this.pz; o[2] = 2.25; return o; } if ('alive' in r) { if (!r.alive) return null; o[0] = r.x; o[1] = r.z; o[2] = r.len / 2; return o; } o[0] = r.x; o[1] = r.z; o[2] = 'hl' in r ? r.hl : r.m.len / 2; return o; }
+  private rp = [0, 0, 0, 0];
+  private refPos(r: Ref): number[] | null { const o = this.rp; if (r === 'player') { o[0] = this.px; o[1] = this.pz; o[2] = 2.25; o[3] = this.py; return o; } if ('alive' in r) { if (!r.alive) return null; o[0] = r.x; o[1] = r.z; o[2] = r.len / 2; o[3] = r.y; return o; } o[0] = r.x; o[1] = r.z; if ('hl' in r) { o[2] = r.hl; o[3] = this.G.H(r.x, r.z); } else { o[2] = r.m.len / 2; o[3] = r.y; } return o; }
   /** tgt yanal konumunda, önümüzdeki range metre boş mu (geçiş için)? */
   private laneFree(a: Agent, c0: Pose, tgt: number, range: number, except: Ref | null, car: PlayerLike) {
     const rl = this.rl;
     for (const b of this.cars) {
       if (b === a || b === except || !b.alive || Math.abs(b.x - c0.x) > 90 || Math.abs(b.z - c0.z) > 90) continue;
-      this.rel(a, c0, b.x, b.z, rl); const cr = Math.sin(b.yaw) * c0.dx + Math.cos(b.yaw) * c0.dz, ac = Math.abs(cr), hw = ac * b.hw + (1 - ac) * b.len / 2;
+      this.rel(a, c0, b.x, b.y, b.z, rl); const cr = Math.sin(b.yaw) * c0.dx + Math.cos(b.yaw) * c0.dz, ac = Math.abs(cr), hw = ac * b.hw + (1 - ac) * b.len / 2;
       if (Math.abs(rl[1] - tgt) > a.hw + hw + 0.3) continue;
       if (rl[0] > -7 - (cr > 0.5 ? b.v * 1.5 : 0) && rl[0] < range + (cr < -0.5 ? b.v * 3.2 : 0)) return false;
     }
-    if (except !== 'player') { this.rel(a, c0, this.px, this.pz, rl); const cr = car.fwd[0] * c0.dx + car.fwd[1] * c0.dz; if (Math.abs(rl[1] - tgt) < a.hw + 1.3 && rl[0] > -7 - (cr > 0.5 ? car.speed * 1.5 : 0) && rl[0] < range + (cr < -0.5 ? car.speed * 3.2 : 0)) return false; }
-    for (const q of this.trail) { if (q.a === a || q.a === except || Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60) continue; this.rel(a, c0, q.x, q.z, rl); const ac = Math.abs(Math.sin(q.yaw) * c0.dx + Math.cos(q.yaw) * c0.dz); if (Math.abs(rl[1] - tgt) < a.hw + ac * q.hw + (1 - ac) * q.hl + 0.3 && rl[0] > -9 && rl[0] < range) return false; }
-    for (const q of this.zones) { if (q === except || Math.abs(q.x - c0.x) > 70 || Math.abs(q.z - c0.z) > 70) continue; this.rel(a, c0, q.x, q.z, rl); if (rl[0] > -4 && rl[0] < range && Math.abs(rl[1] - tgt) < a.hw + Math.max(q.hw, q.hl * 0.5) + 0.3) return false; }
+    if (except !== 'player') { this.rel(a, c0, this.px, this.py, this.pz, rl); const cr = car.fwd[0] * c0.dx + car.fwd[1] * c0.dz; if (Math.abs(rl[1] - tgt) < a.hw + 1.3 && rl[0] > -7 - (cr > 0.5 ? car.speed * 1.5 : 0) && rl[0] < range + (cr < -0.5 ? car.speed * 3.2 : 0)) return false; }
+    for (const q of this.trail) { if (q.a === a || q.a === except || Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60) continue; this.rel(a, c0, q.x, q.y, q.z, rl); const ac = Math.abs(Math.sin(q.yaw) * c0.dx + Math.cos(q.yaw) * c0.dz); if (Math.abs(rl[1] - tgt) < a.hw + ac * q.hw + (1 - ac) * q.hl + 0.3 && rl[0] > -9 && rl[0] < range) return false; }
+    for (const q of this.zones) { if (q === except || Math.abs(q.x - c0.x) > 70 || Math.abs(q.z - c0.z) > 70) continue; this.rel(a, c0, q.x, this.G.H(q.x, q.z), q.z, rl); if (rl[0] > -4 && rl[0] < range && Math.abs(rl[1] - tgt) < a.hw + Math.max(q.hw, q.hl * 0.5) + 0.3) return false; }
     return true;
+  }
+  private lockT = 0;
+  /** birbirini halka hâlinde bekleyen araçlar (A, B'yi; B, C'yi; C, A'yı): önü açık olup yalnız sıra bekleyen biri varsa sırayı beklemeden geçer; yoksa kavşaktan çıkmaya en yakın olanı birkaç saniye ötekileri yok sayıp ilerler */
+  private unlock() {
+    const by = new Map<number, Agent>(); for (const a of this.cars) if (a.alive && !a.free && a.wait) by.set(a.id, a);
+    for (const a of by.values()) {
+      if (a.stuckT < 3) continue; const seen = new Set<number>(); let b: Agent | undefined = a; while (b && !seen.has(b.id)) { seen.add(b.id); b = by.get(b.wait); }
+      if (!b) continue; const ring = [b]; for (let c = by.get(b.wait)!; c !== b; c = by.get(c.wait)!) ring.push(c);
+      const idle = ring.filter((q) => q.rule), best = (idle.length ? idle : ring).reduce((p, q) => (q.way.len - q.s < p.way.len - p.s ? q : p));
+      if (idle.length) best.goT = 4; else if (best.ghostT <= 0) best.ghostT = 4; best.wait = 0; by.delete(best.id);
+    }
+  }
+  /** araç nw yoluna girdiğinde onun merkezinden ne kadar sağda olacak: düz giderken yanal yerini korur, sağa dönen sağ, sola dönen sol şeride girer */
+  private entry(a: Agent, nw: Way, dir: 1 | -1) {
+    if (a.nd > 0.8) { const p = this.pose(a.way, a.way.len, a.dir, a.laneB), q = this.pose(nw, 0, dir, 0), lat = (p.z - q.z) * q.dx - (p.x - q.x) * q.dz; if (Math.abs(lat) < nw.width / 2 + 1) return lat; }
+    return this.laneFor(a, nw, a.turn === 1 ? nw.nl - 1 : 0);
+  }
+  /** çok şeritli yolda yandaki şeride geç: yönler sırayla denenir (1 sol, -1 sağ); o şerit range metre boş olmalı */
+  private shift(a: Agent, c0: Pose, dirs: number[], range: number, car: PlayerLike) {
+    const w = a.way, li = this.laneIdx(w, a.laneB);
+    for (const d of dirs) { const q = li + d; if (q < 0 || q >= w.nl) continue; const L = this.laneFor(a, w, q); if (this.laneFree(a, c0, L, range, null, car)) { a.laneB = L; a.blockT = 0; a.laneCd = 6; return true; } }
+    return false;
   }
   /** raydaki araç: hız, şerit, kavşak, durak; false dönerse araç yok olmuştur */
   private drive(a: Agent, dt: number, car: PlayerLike): boolean {
@@ -325,15 +356,17 @@ export class Traffic {
     let v0 = (SPEED[w.code] ?? 9) * a.sf; if (emg) v0 = Math.min(19.5, v0 * 1.55); else if (a.role === 3) v0 = 3.4;
     if (a.hurry > 0) { a.hurry -= dt; v0 *= 1.12; }
     if (a.hurt > 0.25) v0 *= 0.7;
-    // sirenli araca yol verme: sol şeritteki sola, ötekiler sağa çekilir; çekilecek yer yoksa (dar yol) oyalanmadan yoluna devam eder
-    let pullL = a.laneB;
-    if (a.pullT > 0) { a.pullT -= dt; pullL = w.oneway && a.laneB < -0.5 ? Math.min(a.laneB, this.leftLim(w, a.hw)) : Math.max(a.laneB, this.rightLim(w, a.hw)); if (Math.abs(pullL - a.laneB) > 0.8) v0 *= 0.3; }
+    // sirenli araca yol verme: en sol şeritteki sola, ötekiler sağa çekilir (arada geçecek yer açılır); çekilecek yer yoksa (dar yol) oyalanmadan yoluna devam eder
+    let pullL = a.laneB; a.laneCd -= dt;
+    if (a.pullT > 0) { a.pullT -= dt; const li = this.laneIdx(w, a.laneB); pullL = w.nl > 1 ? (li === w.nl - 1 ? Math.min(a.laneB, this.leftLim(w, a.hw)) : li > 0 ? a.laneB + 0.9 : Math.max(a.laneB, this.rightLim(w, a.hw))) : w.park === 1 ? Math.min(a.laneB, this.leftLim(w, a.hw)) : Math.max(a.laneB, this.rightLim(w, a.hw)); if (Math.abs(pullL - a.laneB) > 0.8) v0 *= 0.3; }
     let target = v0;
     if (a.stun > 0) { a.stun -= dt; target = 0; }
     const dec = (d: number, b = 3.5) => Math.sqrt(Math.max(0, 2 * b * d));
     const c0 = this.pose(w, a.s, a.dir, 0), dx = c0.dx, dz = c0.dz;
     // kavşak / ışık
-    const rem = w.len - a.s, nodeId = a.dir === 1 ? w.b : w.a;
+    const rem = w.len - a.s, nodeId = a.dir === 1 ? w.b : w.a; let waitId = 0;
+    // kilit çözücü: 30 sn'dir (kırmızıda değilken) kıpırdayamayan araç birkaç saniye öndeki araç/tramvayı yok sayıp ilerler (birbirini bekleyenler için: unlock)
+    if (a.ghostT > 0) a.ghostT -= dt; else if (a.stuckT > 30 && !a.atRed) { a.ghostT = 5; a.stuckT = 0; } const ghost = a.ghostT > 0; if (a.goT > 0) a.goT -= dt;
     if (rem < 38 && !a.pk) { a.pk = true; this.pickNext(a); }
     const sd = this.sig.stopDist(nodeId); a.atRed = false;
     if (sd > 0) {
@@ -345,6 +378,7 @@ export class Traffic {
         a.atRed = L !== 'g' && toStop > -1 && toStop < 60;
         if (L !== 'g' && toStop > -1 && !(L === 'y' && toStop < a.v * 0.9)) target = Math.min(target, dec(toStop - 1));
         else if (L === 'g' && toStop > -1 && toStop < 16) {
+          if (a.full && toStop > 0.5) target = Math.min(target, dec(toStop - 1)); // yeşilde de çıkışı dolu kavşağa girilmez
           if (a.left && a.yieldT < 7) {
             // sola dönüş: karşıdan kavşağa gelen araç (ya da oyuncu) varsa dur çizgisinde bekle
             let onc = false;
@@ -358,16 +392,20 @@ export class Traffic {
           }
         }
       }
-    } else if (rem < 30) {
-      const J = this.junc(nodeId);
-      if (J.n >= 3) {
-        const h = this.hold.get(nodeId), stopAt = dec(rem - 7);
+    } else if (rem < 30 && !ghost && a.goT <= 0) {
+      const J = this.junc(nodeId), h = this.hold.get(nodeId), stopAt = dec(rem - 7), ring = a.nx ? this.rings.get(a.nx.w) : undefined;
+      const out = !emg && J.n >= 3 && !J.flow && w.len > 10 && !this.rings.has(w.i), wait = out && ring !== undefined && rem > 6.8 && ring.n >= ring.cap;
+      if (wait || (out && a.full && rem > 4)) {
+        // çıkışı ya da dönel kavşağın içi dolu: dur çizgisinde bekler, kavşağı kapatmaz
+        target = Math.min(target, stopAt); waitId = a.full; if (wait && rem < 14) a.atRed = true; if (h && h.a === a) this.hold.delete(nodeId);
+      } else if (J.n >= 3 && !J.flow) {
+        if (out && ring && rem > 6.8 && rem < 8) ring.n++; // yerini ayırttı
         if (emg) { if (a.stuckT < 3) this.hold.set(nodeId, { a, t: 2.5, pri: true, in: true, age: 0 }); if (rem < 16) target = Math.min(target, 9); }
-        else if (h && h.a !== a && h.a.role === 1 && h.a.way !== w) { if (rem > 8) target = Math.min(target, stopAt); } // sirenli araca yol ver (onun önündeki araçlar beklemez, kavşağı boşaltır)
-        else if (J.pri && this.rank(w.code) === J.top) {
+        else if (h && h.a !== a && h.a.role === 1 && h.a.way !== w) { if (rem > 8) { target = Math.min(target, stopAt); waitId = h.a.id; } } // sirenli araca yol ver (onun önündeki araçlar beklemez, kavşağı boşaltır)
+        else if (J.pri && this.rank(w) === J.top) {
           // ana yoldaki araç ara sokak için yavaşlamaz; yalnız kavşağın içine çoktan girmiş bir araç varsa bekler, kendisi dönecekse yavaşlar
           if (a.nd < 0.75 && rem < 18) target = Math.min(target, 6.5);
-          if (h && h.a !== a && h.in && !h.pri) target = Math.min(target, stopAt);
+          if (h && h.a !== a && h.in && !h.pri && h.age < 6 && a.yieldT < 7 && J.top > 0) { target = Math.min(target, stopAt); waitId = h.a.id; if (a.v < 0.5) a.yieldT += dt; } // (dönel kavşağın içindeki beklemez)
           else if (!h || !h.pri || h.a === a) this.hold.set(nodeId, { a, t: 2.5, pri: true, in: rem < 7, age: h && h.a === a ? h.age : 0 });
         } else if (rem < 18) {
           target = Math.min(target, 6.5);
@@ -377,7 +415,7 @@ export class Traffic {
           // oyuncu yan yoldan kavşağa bizden önce varacaksa ona yol ver
           let pl = false;
           if (rem > 8 && car.speed > 3 && a.yieldT < 6) { const nd = this.R.nodes[nodeId], tx = nd.x - px, tz = nd.z - pz, td = Math.hypot(tx, tz); pl = td < 24 && td > 2 && (car.vx * tx + car.vz * tz) / (td * car.speed) > 0.8 && Math.abs(car.fwd[0] * dx + car.fwd[1] * dz) < 0.7 && td / car.speed < (rem - 3) / Math.max(a.v, 2.5) + 0.4; }
-          if (pl || (h && h.a !== a && !stale && !(force && !h.in))) { target = Math.min(target, stopAt); if (a.v < 0.5) a.yieldT += dt; }
+          if (pl || (h && h.a !== a && !stale && !(force && !h.in))) { target = Math.min(target, stopAt); if (h && !pl) waitId = h.a.id; if (a.v < 0.5) a.yieldT += dt; }
           else if (rem < 11) this.hold.set(nodeId, { a, t: 5, pri: false, in: rem < 7 || force || stale || (!!h && h.a === a && h.in), age: h && h.a === a ? h.age : 0 });
         }
       }
@@ -391,42 +429,43 @@ export class Traffic {
     // öndeki araç, oyuncu, tramvay, yaya, olay yeri
     let gap = 1e9, lv = 0, ls0 = 2, lref = null as Ref | null, lpass = false as boolean, llat = 0, lhw = 0, lhl = 0, facing = false as boolean;
     const take = (along: number, lat: number, hl: number, hw: number, v: number, ref: Ref | null, pass: boolean, s0: number) => {
-      if (along <= 0 || Math.abs(lat - a.lane) > a.hw + hw + (moto ? 0.22 : 0.4)) return;
+      if (along <= 0 || Math.abs(lat - a.lane) > a.hw + hw + (moto ? 0.22 : emg ? 0.15 : 0.4)) return;
       const g = along - hl - a.len / 2; if (g < gap) { gap = g; lv = v; lref = ref; lpass = pass; llat = lat; lhw = hw; lhl = hl; ls0 = s0; }
     };
-    // kilit çözücü: 30 sn'dir (kırmızıda değilken) kıpırdayamayan araç birkaç saniye öndeki araç/tramvayı yok sayıp ilerler
-    if (a.ghostT > 0) a.ghostT -= dt; else if (a.stuckT > 30 && !a.atRed) { a.ghostT = 5; a.stuckT = 0; }
-    const ghost = a.ghostT > 0, rl = this.rl, nxw = a.nx ? a.nx.w : -1, nxd = a.nx ? (a.nx.end === 0 ? 1 : -1) : 0;
+    const rl = this.rl, nxw = a.nx && rem < 45 ? a.nx.w : -1, nxd: 1 | -1 = a.nx && a.nx.end === 1 ? -1 : 1, nw = nxw >= 0 ? this.R.ways[nxw] : w, en = nxw >= 0 ? this.entry(a, nw, nxd) : 0; // en: gireceği yoldaki yanal yeri
     // yanımızdaki araçlar: şerit değiştirirken (geçiş, sağa çekilme, şeride dönüş) onlara doğru kayılmaz
-    let sideL = -1e9, sideR = 1e9;
+    let sideL = -1e9, sideR = 1e9, full = 0;
     const side = (al: number, lat: number, hl: number, hw: number) => { if (Math.abs(al) > hl + a.len / 2 + 0.5 || Math.abs(lat - a.lane) < hw + a.hw) return; if (lat > a.lane) sideR = Math.min(sideR, lat - hw - a.hw - 0.25); else sideL = Math.max(sideL, lat + hw + a.hw + 0.25); };
     for (const b of this.cars) {
       if (b === a || !b.alive) continue; if (Math.abs(b.x - c0.x) > 64 || Math.abs(b.z - c0.z) > 64) continue;
       const still = b.role === 2 || b.free, passable = still || (b.plan !== null && b.plan.st >= 1) || b.role === 3 || (b.hurt > 0.5 && b.v < 0.5) || (b.blk && b.v < 1.5);
       if (!still && b.way === w && b.dir === a.dir) { const al = b.s - a.s; side(al, b.lane, b.len / 2, b.hw); if (al > 0 && al < 60) take(al, b.lane, b.len / 2, b.hw, b.v, b, passable, passable ? 5 : 2); continue; }
-      if (!still && b.way.i === nxw && b.dir === nxd) { if (rem < 45 && b.s < 60 - rem) take(rem + b.s, a.lane, b.len / 2, b.hw, b.v, b, false, 2); continue; }
-      // birleşme: aynı yola başka koldan giren araçlar fermuar gibi sıraya girer (kavşağa yakın olan önde)
-      if (!still && nxw >= 0 && b.nx && b.nx.w === nxw && b.way !== w && rem < 40 && (b.dir === 1 ? b.way.b : b.way.a) === nodeId) { const rb = b.way.len - b.s; if (rb < 40) { const pa = rem + (emg ? -1000 : a.pullT > 0 ? -500 : 0), pb = rb + (b.role === 1 ? -1000 : b.pullT > 0 ? -500 : 0); if (pb < pa - 0.3 || (Math.abs(pb - pa) <= 0.3 && b.id < a.id)) take(Math.max(0.5, rem - rb - Math.min(10, rb * 0.6)), a.lane, b.len / 2, b.hw, b.v, b, false, 2); continue; } }
+      if (!still && b.way.i === nxw && b.dir === nxd) { if (b.s < 60 - rem) take(rem + b.s, a.lane + b.lane - en, b.len / 2, b.hw, b.v, b, false, 2); if (b.v < 0.8 && b.s - b.len / 2 < a.len + 1.5 && Math.abs(b.lane - en) < 2) full = b.id; continue; }
+      // birleşme: aynı şeride başka koldan giren araçlar fermuar gibi sıraya girer (kavşağa yakın olan önde); aralık kavşağa yaklaştıkça açılır
+      if (!still && !ghost && nxw >= 0 && b.nx && b.nx.w === nxw && b.way !== w && rem < 40 && (b.dir === 1 ? b.way.b : b.way.a) === nodeId) {
+        const rb = b.way.len - b.s; if (rb < 40 && (nw.nl < 2 || Math.abs(en - this.entry(b, nw, nxd)) < 2.3)) { const pa = rem + (emg ? -1000 : a.pullT > 0 ? -500 : 0), pb = rb + (b.role === 1 ? -1000 : b.pullT > 0 ? -500 : 0); if (pb < pa - 0.3 || (Math.abs(pb - pa) <= 0.3 && b.id < a.id)) take(Math.max(0.5, rem - rb + 0.5 * Math.min(rem, rb)), a.lane, b.len / 2, b.hw, b.v, b, false, 2); continue; }
+      }
       if (ghost && !still) continue; // kilit çözücü yalnız başka yoldan gelen araçları yok sayar: aynı şeritteki kuyruk bozulmaz, araçlar üst üste binmez
-      this.rel(a, c0, b.x, b.z, rl); const al = rl[0], cr = Math.sin(b.yaw) * dx + Math.cos(b.yaw) * dz, ac = Math.abs(cr), hl = ac * b.len / 2 + (1 - ac) * b.hw, hw = ac * b.hw + (1 - ac) * b.len / 2;
+      this.rel(a, c0, b.x, b.y, b.z, rl); const al = rl[0], cr = Math.sin(b.yaw) * dx + Math.cos(b.yaw) * dz, ac = Math.abs(cr), hl = ac * b.len / 2 + (1 - ac) * b.hw, hw = ac * b.hw + (1 - ac) * b.len / 2;
       side(al, rl[1], hl, hw); if (al <= 0 || al > (still ? 50 : 28)) continue;
       if (!still && cr < -0.5) { if (Math.abs(rl[1] - a.lane) > a.hw + hw + 0.1) continue; if (al < 14) facing = true; } // karşıdan gelen kendi şeridindeyse engel değildir
       take(al, rl[1], hl, hw, still ? b.ob.vx * dx + b.ob.vz * dz : b.v * cr, b, passable, passable ? 5 : 2);
     }
     // körüklü otobüsün arka bölümü ayrı bir engeldir
     for (const q of this.trail) {
-      const b = q.a; if (b === a || Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60 || (ghost && b.way !== w)) continue; this.rel(a, c0, q.x, q.z, rl); const cr = Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz, ac = Math.abs(cr), hl = ac * q.hl + (1 - ac) * q.hw, hw = ac * q.hw + (1 - ac) * q.hl; side(rl[0], rl[1], hl, hw);
+      const b = q.a; if (b === a || Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60 || (ghost && b.way !== w)) continue; this.rel(a, c0, q.x, q.y, q.z, rl); const cr = Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz, ac = Math.abs(cr), hl = ac * q.hl + (1 - ac) * q.hw, hw = ac * q.hw + (1 - ac) * q.hl; side(rl[0], rl[1], hl, hw);
       if (rl[0] <= 0 || rl[0] > 50 || (cr < -0.5 && Math.abs(rl[1] - a.lane) > a.hw + hw + 0.1)) continue; const ps = b.role === 2 || b.free || (b.plan !== null && b.plan.st >= 1); take(rl[0], rl[1], hl, hw, b.v * cr, b, ps, ps ? 4 : 2);
     }
+    a.full = full;
     // burun buruna gelip duran iki araçtan her biri 2,5 sn sonra yol bulur (yanından sıyrılıp geçer)
     if (facing && a.v < 0.4) { a.faceT += dt; if (a.faceT > 2.5) { a.ghostT = 4; a.faceT = 0; } } else a.faceT = 0;
-    { this.rel(a, c0, px, pz, rl); side(rl[0], rl[1], 2.25, 0.9); if (rl[0] > 0 && rl[0] < 50) { const cr = car.fwd[0] * dx + car.fwd[1] * dz, ac = Math.abs(cr), st = this.stillT > 2.2; take(rl[0], rl[1], ac * 2.25 + (1 - ac) * 0.9, ac * 0.9 + (1 - ac) * 2.25, car.vx * dx + car.vz * dz, 'player', st || emg || moto, st ? 4.5 : 2); } }
+    { this.rel(a, c0, px, this.py, pz, rl); side(rl[0], rl[1], 2.25, 0.9); if (rl[0] > 0 && rl[0] < 50) { const cr = car.fwd[0] * dx + car.fwd[1] * dz, ac = Math.abs(cr), st = this.stillT > 2.2; take(rl[0], rl[1], ac * 2.25 + (1 - ac) * 0.9, ac * 0.9 + (1 - ac) * 2.25, car.vx * dx + car.vz * dz, 'player', st || emg || moto, st ? 4.5 : 2); } }
     // tramvay vagonları (x, z, yön x, yön z): karşıdan gelen tramvay kendi rayında geçer, engel sayılmaz
-    if (!ghost) for (let i = 0; i < this.blockers.length; i += 4) if (Math.abs(this.blockers[i] - c0.x) < 34 && Math.abs(this.blockers[i + 1] - c0.z) < 34) { const bv = this.blockers[i + 2] * dx + this.blockers[i + 3] * dz; if (bv < -0.3) continue; this.rel(a, c0, this.blockers[i], this.blockers[i + 1], rl); if (rl[0] < 30) take(rl[0], rl[1], 4.8, 1.3, 0, null, false, 2); }
-    for (const q of this.zones) { if (Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60) continue; this.rel(a, c0, q.x, q.z, rl); if (rl[0] <= 0 || rl[0] > 50) continue; const cr = Math.abs(Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz); take(rl[0], rl[1], cr * q.hl + (1 - cr) * q.hw, cr * q.hw + (1 - cr) * q.hl, 0, q, true, 5); }
-    for (const q of this.parkBlock) { if (Math.abs(q.x - c0.x) > 55 || Math.abs(q.z - c0.z) > 55) continue; this.rel(a, c0, q.x, q.z, rl); if (rl[0] <= 0 || rl[0] > 50) continue; const cr = Math.abs(Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz); const ql = q.m.len / 2, qw = q.m.hw; take(rl[0], rl[1], cr * ql + (1 - cr) * qw, cr * qw + (1 - cr) * ql, 0, q, true, 4); }
+    if (!ghost) for (let i = 0; i < this.blockers.length; i += 5) if (Math.abs(this.blockers[i] - c0.x) < 34 && Math.abs(this.blockers[i + 1] - c0.z) < 34) { const bv = this.blockers[i + 2] * dx + this.blockers[i + 3] * dz; if (bv < -0.3) continue; this.rel(a, c0, this.blockers[i], this.blockers[i + 4], this.blockers[i + 1], rl); if (rl[0] < 30) take(rl[0], rl[1], 4.8, 1.3, 0, null, false, 2); }
+    for (const q of this.zones) { if (Math.abs(q.x - c0.x) > 60 || Math.abs(q.z - c0.z) > 60) continue; this.rel(a, c0, q.x, this.G.H(q.x, q.z), q.z, rl); if (rl[0] <= 0 || rl[0] > 50) continue; const cr = Math.abs(Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz); take(rl[0], rl[1], cr * q.hl + (1 - cr) * q.hw, cr * q.hw + (1 - cr) * q.hl, 0, q, true, 5); }
+    for (const q of this.parkBlock) { if (Math.abs(q.x - c0.x) > 55 || Math.abs(q.z - c0.z) > 55) continue; this.rel(a, c0, q.x, q.y, q.z, rl); if (rl[0] <= 0 || rl[0] > 50) continue; const cr = Math.abs(Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz); const ql = q.m.len / 2, qw = q.m.hw; take(rl[0], rl[1], cr * ql + (1 - cr) * qw, cr * qw + (1 - cr) * ql, 0, q, true, 4); }
     // yayaya dur: şeridin içinde, önünde yaya varsa (en çok 6 sn bekler, sonra yavaşça ilerler)
-    if (a.pedWait < 6) { let ped = false; for (const p of this.peds) { if (!p.alive || Math.abs(p.x - c0.x) > 18 || Math.abs(p.z - c0.z) > 18) continue; const ex = p.x - c0.x, ez = p.z - c0.z, along = ex * dx + ez * dz; if (along <= a.len / 2 || along > 14 + a.len / 2) continue; if (Math.abs(-ex * dz + ez * dx - a.lane) > a.hw + 0.45) continue; const g = along - a.len / 2 - 0.4; if (g < gap) { gap = g; lv = 0; lref = null; lpass = false; ls0 = 1.2; } ped = true; } if (ped && a.v < 0.5) a.pedWait += dt; else if (!ped) a.pedWait = 0; } else { a.pedWait += dt; if (a.pedWait > 9) a.pedWait = 0; }
+    if (a.pedWait < 6) { let ped = false; for (const p of this.peds) { if (!p.alive || Math.abs(p.x - c0.x) > 18 || Math.abs(p.z - c0.z) > 18 || Math.abs(p.y - c0.y) > 4) continue; const ex = p.x - c0.x, ez = p.z - c0.z, along = ex * dx + ez * dz; if (along <= a.len / 2 || along > 14 + a.len / 2) continue; if (Math.abs(-ex * dz + ez * dx - a.lane) > a.hw + 0.45) continue; const g = along - a.len / 2 - 0.4; if (g < gap) { gap = g; lv = 0; lref = null; lpass = false; ls0 = 1.2; } ped = true; } if (ped && a.v < 0.5) a.pedWait += dt; else if (!ped) a.pedWait = 0; } else { a.pedWait += dt; if (a.pedWait > 9) a.pedWait = 0; }
     // sirenli araç: aynı yoldaki ve gireceği yoldaki araçlar sağa çekilip yavaşlar
     if (emg && a.siren) for (const b of this.cars) { if (b === a || !b.alive || b.role || b.free) continue; if (b.way === w) { const al = b.dir === a.dir ? b.s - a.s : w.len - b.s - a.s; if (al > -4 && al < 75) b.pullT = 1.2; } else if (b.way.i === nxw && rem < 60) { const al = b.dir === nxd ? b.s : b.way.len - b.s; if (al < 80 - rem) b.pullT = 1.2; } }
     // yol kenarına yanaşma (durak, yolcu, çöp)
@@ -449,11 +488,11 @@ export class Traffic {
     // geçiş: duran ya da yavaş engelin yanından dolaşma (motokurye her yavaş aracın yanından süzülür)
     if (a.passRef) {
       const rp = this.refPos(a.passRef); let done = !rp;
-      if (rp) { this.rel(a, c0, rp[0], rp[1], rl); a.passT -= dt; if (rl[0] < -(rp[2] + a.len / 2 + 1.5) || rl[0] > 60 || a.passT <= 0) done = true; }
+      if (rp) { this.rel(a, c0, rp[0], rp[3], rp[1], rl); a.passT -= dt; if (rl[0] < -(rp[2] + a.len / 2 + 1.5) || rl[0] > 60 || a.passT <= 0) done = true; }
       if (done) a.passRef = null;
-    } else if (lref && lpass && !moto && !emg && w.oneway && Math.abs(a.laneB) > 1 && gap < 34 && !a.plan && a.stun <= 0 && rem > 12) {
-      // çok şeritli yolda şeridi kapalıysa (olay yeri, duran otobüs, onların kuyruğu) öbür şeride geçer ve orada kalır
-      if (lv < 0.5 * v0 && this.laneFree(a, c0, -a.laneB, 20, null, car)) { a.laneB = -a.laneB; a.blockT = 0; }
+    } else if (lref && w.nl > 1 && !moto && !emg && !a.plan) {
+      // çok şeritli yol: şeridi kapalıysa (olay yeri, duran otobüs, onların kuyruğu) ya da önündeki yavaşsa yandaki boş şeride geçip orada kalır; önce sola bakar
+      if ((lpass ? gap < 34 && lv < 0.5 * v0 : a.laneCd <= 0 && a.v > 5 && gap < 8 + a.v * 1.3 && lv < 0.82 * v0) && a.stun <= 0 && a.pullT <= 0 && rem > 12 && Math.abs(a.laneB - a.lane) < 0.5) this.shift(a, c0, [1, -1], gap + (lpass ? 10 : 14), car); // (bir değişim bitmeden yenisine başlamaz)
     } else if (lref && (lpass || moto || emg) && gap < 15 && !(a.plan && a.plan.st > 0) && a.stun <= 0) {
       let ok = false;
       if (moto) ok = lv < 0.6 * v0 && a.blockT > 0.3; else if (emg) ok = lv < 0.7 * v0;
@@ -465,13 +504,16 @@ export class Traffic {
         if (!isNaN(tgt) && this.laneFree(a, c0, tgt, gap + 2 * lhl + 10 + (!w.oneway && tgt - a.hw < 0 ? 30 : 0), lref, car)) { a.passRef = lref; a.passL = tgt; a.passT = 14; a.blockT = 0; }
       }
     } else a.blockT = Math.max(0, a.blockT - dt * 0.5);
+    // önü boşken yavaş yavaş yeğlediği şeride döner
+    if (w.nl > 1 && a.laneCd <= 0 && gap > 25 && a.v > 4 && rem > 30 && !emg && !a.plan && !a.passRef && a.pullT <= 0) { a.laneCd = 3 + Math.random() * 5; const d = Math.sign(Math.floor(a.taste * w.nl) - this.laneIdx(w, a.laneB)); if (d) this.shift(a, c0, [d], 16, car); }
     // şerit: hedefe doğru kayar (hızla orantılı: dururken yana kaymaz)
     let laneT = a.laneB;
     if (curb) { laneT = Math.max(a.laneB, this.rightLim(w, a.hw)); if (!blinkWant) blinkWant = 2; }
     else if (a.pullT > 0 && !emg) { laneT = pullL; if (!blinkWant && Math.abs(pullL - a.lane) > 0.3) blinkWant = pullL < a.lane ? 1 : 2; }
+    if (!blinkWant && w.nl > 1 && Math.abs(a.laneB - a.lane) > 0.8) blinkWant = a.laneB < a.lane ? 1 : 2;
     if (a.passRef) { laneT = a.passL; blinkWant = a.passL < a.lane - 0.3 ? 1 : a.passL > a.lane + 0.3 ? 2 : blinkWant; }
     a.laneT = laneT;
-    { const dl = laneT - a.lane, mx = (moto ? Math.min(2.6, 0.4 + 0.9 * a.v) : Math.min(1.7, 0.2 + 0.5 * a.v)) * dt; let nl = a.lane + (Math.abs(dl) <= mx ? dl : Math.sign(dl) * mx); if (nl > a.lane) nl = Math.max(a.lane, Math.min(nl, sideR)); else nl = Math.min(a.lane, Math.max(nl, sideL)); a.lane = nl; }
+    { const dl = laneT - a.lane, mx = (moto ? Math.min(2.6, 0.3 + 0.7 * a.v) : Math.min(1.7, 0.2 + 0.4 * a.v)) * dt; let nl = a.lane + (Math.abs(dl) <= mx ? dl : Math.sign(dl) * mx); if (nl > a.lane) nl = Math.max(a.lane, Math.min(nl, sideR)); else nl = Math.min(a.lane, Math.max(nl, sideL)); a.lane = nl; }
     if (a.hurt > 0.2 && (a.stun > 0 || a.hurt > 0.5)) blinkWant = 3;
     a.blink = moto ? 0 : blinkWant;
     // hız: serbest yolda hedef hıza yumuşak çıkış; öndekine hız farkına ve aralığa göre uyum (akıllı sürücü modeli)
@@ -485,7 +527,7 @@ export class Traffic {
     const vCap = target >= a.v ? Math.min(target, a.v + aMax * dt) : a.v - Math.min(a.v - target, 6.5 * dt);
     let vNew = Math.max(0, Math.min(a.v + accI * dt, vCap)); if (vNew < 0.2 && a.v < 0.2 && gap < ls0 + 0.4 && lv < 0.3) vNew = 0;
     a.acc = (vNew - a.v) / Math.max(dt, 1e-4); a.v = vNew; a.blk = lref !== null && lpass && gap < 22 && lv < 1.5;
-    { const L = lref as Ref | null; a.gap = gap < 1e8 ? gap : -1; a.lead = L && L !== 'player' && 'id' in L ? L.id : 0; a.why = a.stun > 0 ? 6 : target < v0 * 0.5 && (gap > 1e8 || target < a.v + 0.5) ? 1 : gap > 1e8 || accI > 0 ? 0 : L === 'player' ? 3 : L === null ? 4 : 'id' in L ? 2 : 5; }
+    { const L = lref as Ref | null; a.gap = gap < 1e8 ? gap : -1; a.lead = L && L !== 'player' && 'id' in L ? L.id : 0; a.rule = false; if (a.v > 0.3 || a.atRed || a.stun > 0 || (a.plan && a.plan.st > 0)) a.wait = 0; else if (a.lead && gap < ls0 + 1.5) a.wait = a.lead; else { a.wait = waitId; a.rule = true; } a.why = a.stun > 0 ? 6 : target < v0 * 0.5 && (gap > 1e8 || target < a.v + 0.5) ? 1 : gap > 1e8 || accI > 0 ? 0 : L === 'player' ? 3 : L === null ? 4 : 'id' in L ? 2 : 5; }
     a.brk = a.acc < -0.6 || (a.v < 0.25 && (target < 0.3 || gap < ls0 + 2)) ? 1 : Math.max(0, a.brk - dt * 4);
     // korna: önünde duran oyuncuya, ani frende
     a.honkCd -= dt; a.pushAcc = Math.max(0, a.pushAcc - dt * 0.6); if (a.crashT > 0) a.crashT -= dt;
@@ -502,28 +544,27 @@ export class Traffic {
     const p = this.pose(a.way, a.s, a.dir, a.lane);
     // kavşakta yeni yolun şeridine sıçramak yerine kayarak geç: eski konumla fark zamanla erir
     if (turned && a.x !== 0) { a.ox = a.x + Math.sin(a.yaw) * a.v * dt - p.x; a.oz = a.z + Math.cos(a.yaw) * a.v * dt - p.z; const l = Math.hypot(a.ox, a.oz); if (l > 9) { a.ox = a.oz = 0; } }
-    const fade = Math.exp(-dt * Math.max(0.8, a.v * 0.28)); a.ox *= fade; a.oz *= fade;
+    { const l = Math.hypot(a.ox, a.oz); if (l > 1e-3) { const k = Math.max(Math.exp(-dt * Math.max(0.8, a.v * 0.28)), 1 - (4.5 * dt) / l); a.ox *= k; a.oz *= k; } }
     const nx = p.x + a.ox, nz = p.z + a.oz, mvx = nx - a.x, mvz = nz - a.z, mv = Math.hypot(mvx, mvz);
     // burun gidiş yönüne bakar (dönüşlerde yay çizer); dönüş hızı aracın hızıyla sınırlıdır (yerinde fırıl dönmez)
-    const yaw = mv > 0.02 && a.x !== 0 && mv < 3 ? Math.atan2(mvx, mvz) : mv <= 0.02 && a.v < 0.3 ? a.yaw : Math.atan2(p.dx, p.dz);
+    const fw = 1.6 * dt; // ağır ağır yana kayarken burnu yan dönmesin: yolun yönü de katılır
+    const yaw = mv > 0.02 && a.x !== 0 && mv < 3 ? Math.atan2(mvx + p.dx * fw, mvz + p.dz * fw) : mv <= 0.02 && a.v < 0.3 ? a.yaw : Math.atan2(p.dx, p.dz);
     let dy = yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += clamp(dy * Math.min(1, dt * 7), -(0.6 + a.v * 0.5) * dt, (0.6 + a.v * 0.5) * dt);
     a.ob.vx = mvx / Math.max(dt, 1e-3); a.ob.vz = mvz / Math.max(dt, 1e-3); a.ob.w = 0;
     a.x = nx; a.z = nz;
-    const hf = a.way.ys ? p.y : this.G.H(p.x + p.dx * 1.5, p.z + p.dz * 1.5), hb = a.way.ys ? p.y : this.G.H(p.x - p.dx * 1.5, p.z - p.dz * 1.5);
-    a.y = a.way.ys ? p.y + 0.05 : (hf + hb) / 2; a.pitch = Math.atan2(hf - hb, 3);
-    // yan eğim: yol yamaçta yatıksa araç da yatar (yoksa bir yanı havada kalıyordu)
-    if (a.way.ys) a.roll = 0; else { const hr = this.G.H(p.x - p.dz * 0.8, p.z + p.dx * 0.8), hl = this.G.H(p.x + p.dz * 0.8, p.z - p.dx * 0.8); a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * Math.min(1, dt * 8); a.y = Math.max(a.y, (hr + hl) / 2 - 0.05); }
+    // eğim: yokuşta öne, yamaçta yana (yoksa bir ucu havada kalıyordu); köprüde güvertenin eğimi
+    if (a.way.ys) { a.y = p.y + 0.05; a.pitch = Math.atan(p.up); a.roll = 0; } else { const hf = this.G.H(p.x + p.dx * 1.5, p.z + p.dz * 1.5), hb = this.G.H(p.x - p.dx * 1.5, p.z - p.dz * 1.5); a.y = (hf + hb) / 2; a.pitch = Math.atan2(hf - hb, 3); const hr = this.G.H(p.x - p.dz * 0.8, p.z + p.dx * 0.8), hl = this.G.H(p.x + p.dz * 0.8, p.z - p.dx * 0.8); a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * Math.min(1, dt * 8); a.y = Math.max(a.y, (hr + hl) / 2 - 0.05); }
     if (a.down > 0 && !a.thrown) a.down = Math.max(0, a.down - dt * 1.5); // devrilmiş motosiklet doğrulur
-    a.ob.x = a.x; a.ob.z = a.z; a.ob.yaw = a.yaw;
+    a.ob.x = a.x; a.ob.y = a.y; a.ob.z = a.z; a.ob.yaw = a.yaw;
     return true;
   }
   // ---------- çarpışma: raydan çıkma, savrulma, yola dönüş ----------
-  private height(x: number, z: number, ref: number) { const g = this.G.H(x, z), d = this.R.deckAt(x, z, ref + 1); return d !== null && d > g - 0.5 ? d + 0.05 : g; }
+  private height(x: number, z: number, ref: number) { const g = this.G.H(x, z), d = this.R.deckAt(x, z, ref); return d !== null && d > g - 0.5 ? d + 0.05 : g; }
   /** aracı bulunduğu yerde zemine oturt (yükseklik, eğim) ve çarpışma gövdesini güncelle */
   private settle(a: Agent, dt = 1) {
     const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), hf = this.height(a.x + fx * 1.5, a.z + fz * 1.5, a.y), hb = this.height(a.x - fx * 1.5, a.z - fz * 1.5, a.y), hr = this.height(a.x - fz * 0.8, a.z + fx * 0.8, a.y), hl = this.height(a.x + fz * 0.8, a.z - fx * 0.8, a.y), k = Math.min(1, dt * 10);
     a.y += ((hf + hb) / 2 - a.y) * k; a.pitch += (Math.atan2(hf - hb, 3) - a.pitch) * k; a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * k;
-    const o = a.ob; o.x = a.x; o.z = a.z; o.yaw = a.yaw;
+    const o = a.ob; o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = a.yaw;
   }
   /** araca itki (J, kg·m/sn). Hafif dokunuşta araç yalnız duraklar; güçlü darbede raydan çıkar, kendi ataletiyle savrulur */
   private knock(a: Agent, jx: number, jz: number, cx: number, cz: number, power: number, byPlayer: boolean) {
@@ -556,20 +597,20 @@ export class Traffic {
     a.x += a.fvx * dt; a.z += a.fvz * dt; a.yaw += a.fw * dt; if (a.crashT > 0) a.crashT -= dt; a.pushAcc = Math.max(0, a.pushAcc - dt * 0.6);
     // duvarlar
     if (this.wallPush) for (const off of [a.len * 0.3, -a.len * 0.3]) {
-      const cx = a.x + fx * off, cz = a.z + fz * off, p = this.wallPush(cx, cz, a.hw + 0.15); if (!p) continue;
+      const cx = a.x + fx * off, cz = a.z + fz * off, p = this.wallPush(cx, cz, a.hw + 0.15, a.y); if (!p) continue;
       a.x += p[0]; a.z += p[1]; const l = Math.hypot(p[0], p[1]) || 1, nx = p[0] / l, nz = p[1] / l, vn = a.fvx * nx + a.fvz * nz;
       if (vn < 0) { a.fvx -= vn * nx * 1.1; a.fvz -= vn * nz * 1.1; a.fw *= 0.5; if (-vn > 3 && a.crashT <= 0) { a.crashT = 0.4; a.hurt = Math.min(1, a.hurt + -vn * 0.03); this.dent(a, a.x, a.z, a.yaw, a.len / 2, cx - nx * a.hw, cz - nz * a.hw, 0.02 + -vn * 0.02); this.onCrash?.(cx - nx * a.hw, a.y + 0.6, cz - nz * a.hw, nx, nz, Math.min(1, -vn / 14), a.col, false); this.sound('crash', a, Math.min(1, -vn / 12)); } }
     }
     // başka araçlar ve park etmiş arabalar
     for (const b of this.cars) {
-      if (b === a || !b.alive || Math.abs(a.x - b.x) > 10 || Math.abs(a.z - b.z) > 10) continue;
+      if (b === a || !b.alive || Math.abs(a.x - b.x) > 10 || Math.abs(a.z - b.z) > 10 || Math.abs(a.y - b.y) > LEVEL) continue;
       const h = obbHit(a.x, a.z, a.yaw, a.len / 2, a.hw, b.x, b.z, b.yaw, b.len / 2, b.hw); if (!h) continue;
       const nx = h.nx, nz = h.nz, cx = h.cx, cz = h.cz; a.x += nx * h.d * 0.6; a.z += nz * h.d * 0.6;
       const bvx = b.free ? b.fvx : b.role === 2 ? 0 : b.ob.vx, bvz = b.free ? b.fvz : b.role === 2 ? 0 : b.ob.vz, rvn = (a.fvx - bvx) * nx + (a.fvz - bvz) * nz;
       if (rvn < 0) { const J = (-1.2 * rvn) / (1 / a.mass + 1 / b.mass); a.fvx += (J * nx) / a.mass; a.fvz += (J * nz) / a.mass; this.knock(b, -J * nx, -J * nz, cx, cz, -rvn, false); }
     }
     for (const b of this.parkedL) {
-      if (Math.abs(a.x - b.x) > 8 || Math.abs(a.z - b.z) > 8) continue;
+      if (Math.abs(a.x - b.x) > 8 || Math.abs(a.z - b.z) > 8 || Math.abs(a.y - b.y) > LEVEL) continue;
       const h = obbHit(a.x, a.z, a.yaw, a.len / 2, a.hw, b.x, b.z, b.yaw, b.m.len / 2, b.m.hw); if (!h) continue;
       const nx = h.nx, nz = h.nz, cx = h.cx, cz = h.cz; a.x += nx * h.d; a.z += nz * h.d; const rvn = (a.fvx - b.vx) * nx + (a.fvz - b.vz) * nz;
       if (rvn < 0) { const J = (-1.15 * rvn) / (1 / a.mass + 1 / b.m.mass); a.fvx += (J * nx) / a.mass; a.fvz += (J * nz) / a.mass; this.hitParked(b, -J * nx, -J * nz, cx, cz, -rvn); }
@@ -585,8 +626,7 @@ export class Traffic {
     if (!n) { if (a.role !== 2) { a.role = 2; a.life = 40 + Math.random() * 30; a.smoke = a.hurt > 0.6; a.siren = false; } a.blink = a.kind === 5 ? 0 : 3; return; }
     const w = n.w, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); let dir: 1 | -1 = fx * n.dx + fz * n.dz >= 0 ? 1 : -1; if (w.oneway) dir = 1;
     const s1 = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, ddx = a.x - n.px, ddz = a.z - n.pz;
-    a.way = w; a.dir = dir; a.s = clamp(dir === 1 ? s1 : w.len - s1, 0, w.len - 0.5); a.laneB = this.laneOff(w) + (a.kind === 5 ? 0.45 : 0); a.laneT = a.laneB;
-    a.lane = clamp((-ddx * n.dz + ddz * n.dx) * dir, -w.width / 2, w.width / 2);
+    a.way = w; a.dir = dir; a.s = clamp(dir === 1 ? s1 : w.len - s1, 0, w.len - 0.5); a.lane = clamp((-ddx * n.dz + ddz * n.dx) * dir, -w.width / 2, w.width / 2); a.laneB = a.laneT = this.laneFor(a, w, this.laneIdx(w, a.lane));
     const p = this.pose(w, a.s, dir, a.lane); a.ox = a.x - p.x; a.oz = a.z - p.z;
     a.nx = null; a.pk = false; a.left = false; a.turn = 0; a.nd = 1; a.yieldT = 0; a.stuckT = 0; a.blockT = 0; a.plan = null; a.stun = 0.8 + a.hurt * 5; a.blink = a.hurt > 0.2 && a.kind !== 5 ? 3 : 0; this.planFor(a);
   }
@@ -602,8 +642,8 @@ export class Traffic {
       if (w.oneway) { if (dir === -1 && role === 1) continue; dir = 1; }
       const s = dir === 1 ? s1 : w.len - s1; if (s > w.len - 30) continue;
       if (this.cars.some((c) => c.alive && Math.abs(c.x - n.px) < 14 && Math.abs(c.z - n.pz) < 14)) continue;
-      const a = this.mk(kind, w, dir, s, null); a.pool = false; a.role = role; a.svc = 0; a.occupied = false; a.sf = 1; a.beacon = true;
-      if (role === 1) { a.siren = true; a.v = 8; if (w.oneway && Math.abs(a.laneB) > 1) a.laneB = a.laneT = a.lane = 0; } else this.planFor(a);
+      const a = this.mk(kind, w, dir, s, null); a.pool = false; a.role = role; a.svc = 0; a.occupied = false; a.sf = 1; a.taste = 0; a.beacon = true; a.lane = a.laneT = a.laneB = this.laneFor(a, w);
+      if (role === 1) { a.siren = true; a.v = 8; } else this.planFor(a);
       this.cars.push(a); return a;
     }
     return null;
@@ -640,7 +680,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       if (!a.alive || a.free || a.role === 2) continue; const dx = a.x - px, dz = a.z - pz, along = dx * fx + dz * fz; if (along < 2 || along > 32 || Math.abs(-dx * fz + dz * fx) > 2.6) continue;
       if (Math.sin(a.yaw) * fx + Math.cos(a.yaw) * fz < 0.5) continue; // aynı yöne gidenler
       a.hurry = 4; a.pedWait = Math.max(a.pedWait, 5); a.yieldT += 3; if (a.plan && a.plan.st === 1 && a.plan.kind !== 0) a.plan.t = Math.min(a.plan.t, 0.6);
-      if (a.way.oneway && a.way.lanes >= 2 && Math.abs(a.laneB) > 1 && !a.plan && this.laneFree(a, this.pose(a.way, a.s, a.dir, 0), -a.laneB, 14, null, car)) a.laneB = -a.laneB; // çok şeritli yolda öbür şeride geçip yol verir
+      if (a.way.nl > 1 && !a.plan) this.shift(a, this.pose(a.way, a.s, a.dir, 0), [-1, 1], 14, car); // çok şeritli yolda yandaki şeride geçip yol verir
       if (a.honkCd <= 0 && Math.random() < 0.2) { this.sound('honk', a); a.honkCd = 4; }
     }
   }
@@ -653,10 +693,16 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
   }
   /** yol üstünde bir nokta (olaylar için): s yol boyunca, lat merkezden sağa */
   poseAt(w: Way, s: number, dir: 1 | -1, lat: number) { return this.pose(w, s, dir, lat); }
-  /** bu yolda araçların gittiği şeridin merkezden uzaklığı */
-  laneCenter(w: Way) { return this.laneOff(w); }
-  /** (x, z) çevresinde r metre içinde trafik aracı var mı */
-  near(x: number, z: number, r: number) { for (const a of this.cars) if (a.alive && Math.abs(a.x - x) < r && Math.abs(a.z - z) < r) return true; return false; }
+  /** bu yolda en sağ şeridin ortasının merkezden uzaklığı */
+  laneCenter(w: Way) { return this.R.laneAt(w, 0); }
+  /** (x, z) çevresinde r metre içinde trafik aracı var mı (y verilirse yalnız o katta) */
+  near(x: number, z: number, r: number, y?: number) { for (const a of this.cars) if (a.alive && Math.abs(a.x - x) < r && Math.abs(a.z - z) < r && (y === undefined || Math.abs(a.y - y) < LEVEL)) return true; return false; }
+  /** (x, z)'ye araba konabilir mi: çevresinde trafik, park etmiş araç, tramvay yok */
+  free(x: number, z: number, y: number) {
+    const hit = (o: { x: number; z: number; y: number }, len: number) => Math.abs(o.y - y) < LEVEL && Math.hypot(o.x - x, o.z - z) < len / 2 + 3.2;
+    if (this.cars.some((a) => a.alive && hit(a, a.len)) || this.trail.some((t) => hit(t, t.hl * 2)) || this.parkedL.some((p) => Math.abs(p.y - y) < LEVEL && Math.hypot(p.x - x, p.z - z) < 2.4)) return false;
+    for (let i = 0; i < this.blockers.length; i += 5) if (Math.abs(this.blockers[i + 4] - y) < LEVEL && Math.hypot(this.blockers[i] - x, this.blockers[i + 1] - z) < 5.2) return false; return true;
+  }
   /** küçük haritada nokta olarak çizmek için */
   dots() { return this.cars.filter((a) => a.alive).map((a) => [a.x, a.z]); }
   /** deneme ve hata ayıklama için sayılar */
@@ -665,7 +711,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
   get people() { return this.peds; }
   // ---------- her kare ----------
   update(dt: number, car: PlayerLike, night: number) {
-    const px = car.x, pz = car.z, [fx, fz] = car.fwd; this.px = px; this.pz = pz; this.t += dt;
+    const px = car.x, pz = car.z, [fx, fz] = car.fwd; this.px = px; this.pz = pz; this.py = car.y; this.t += dt;
     this.stillT = car.speed < 0.8 ? this.stillT + dt : 0; this.shoutCd -= dt; this.crashCd -= dt;
     if (!this.stopsByWay && this.stopList.length) this.stopsOf(this.R.ways[0]);
     if (Math.hypot(px - this.nearAt[0], pz - this.nearAt[1]) > 40) { this.nearAt = [px, pz]; this.nearStops = this.allStops.filter((q) => Math.hypot(q.x - px, q.z - pz) < 230); }
@@ -690,6 +736,8 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     if (dead) this.cars = this.cars.filter((a) => a.pool || a.alive);
     this.emgT -= dt; if (this.emgT <= 0) { this.emgT = 8; if (!emg && this.spawnSpecial(6 + Math.floor(Math.random() * 3), 1, car)) this.emgT = 110 + Math.random() * 110; }
     this.garbT -= dt; if (this.garbT <= 0) { this.garbT = 10; if (!garb && this.spawnSpecial(9, 3, car)) this.garbT = 120 + Math.random() * 120; }
+    for (const r of this.rings.values()) r.n = 0; for (const a of this.cars) if (a.alive && !a.free) { const r = this.rings.get(a.way.i) || (a.nx && a.way.len - a.s < 6.8 ? this.rings.get(a.nx.w) : undefined); if (r) r.n++; } // girmek üzere olan da içeride sayılır
+    if ((this.lockT -= dt) <= 0) { this.lockT = 1; this.unlock(); }
     for (const [k, h] of this.hold) { h.t -= dt; h.age += dt; if (h.t <= 0 || !h.a.alive || h.a.free) this.hold.delete(k); }
     for (const [k, v] of this.emgNode) { v.t -= dt; if (v.t <= 0) this.emgNode.delete(k); }
     // hareket
@@ -711,13 +759,13 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     this.trail.length = 0; for (const a of this.cars) if (a.alive && a.tr) this.trail.push(a.tr);
     this.obstacles = []; for (const t of this.trail) if (Math.abs(t.x - px) < 34 && Math.abs(t.z - pz) < 34) this.obstacles.push(t.ob); for (const a of this.cars) if (a.alive && Math.abs(a.x - px) < 34 && Math.abs(a.z - pz) < 34) this.obstacles.push(a.ob);
     this.updateParked(px, pz, dt);
-    this.draw(night, car);
+    this.draw(night);
     this.updatePeds(dt, car);
   }
   /** kameranın yeri: takip kamerası arkadaki otobüs ya da kamyonun içine girerse o araç çizilmez (görüntüyü kapatmasın) */
   eye = { x: 1e9, y: 0, z: 1e9 };
   private hides(a: { x: number; y: number; z: number; yaw: number; m: FleetModel }) { const h = a.m.h; if (h < 1.95 || this.eye.y > a.y + h + 0.3) return false; const dx = this.eye.x - a.x, dz = this.eye.z - a.z, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); return Math.abs(dx * fx + dz * fz) < a.m.len / 2 + 0.7 && Math.abs(-dx * fz + dz * fx) < a.m.hw + 0.5; }
-  private draw(night: number, car: PlayerLike) {
+  private draw(night: number) {
     let nl = 0, nf = 0; const m = this.tmpM, q = this.q, P = this.P, S = this.S, C = this.C, F = this.fleet, blinkOn = (this.t * 1.45) % 1 < 0.5; F.begin(this.cam, this.cam2);
     for (const a of this.cars) {
       if (!a.alive || Math.abs(a.x - this.px) > 700 || Math.abs(a.z - this.pz) > 700) continue;
@@ -730,11 +778,11 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       const t = a.tr; if (t && !this.hides(t)) { this.e.set(-t.pitch, t.yaw, -t.roll, 'YXZ'); q.setFromEuler(this.e); P.set(t.x, t.y, t.z); m.compose(P, q, S); F.draw(t, m, fl, wh, 0, id, a.sp * 0.4, a.sr * 0.8, 0, a.doorO); }
     }
     // park etmiş araçlar: lambaları sönük, içi boş; alarmı çalan dörtlülerini yakar
+    for (const p of this.extras) F.draw(p, p.mt, FL.off, p.id * 6, 0, -p.id - 0.0001, 0, 0, 0, 0);
     for (const p of this.parkedL) F.draw(p, p.mt, FL.off + (p.alarm > 0 && blinkOn ? FL.left + FL.right : 0), p.id * 6, p.m.kind === 5 ? 0.35 : (p.id - 0.5) * 0.3, -p.id - 0.0001, p.jolt * Math.sin(this.t * 17) * 0.02, p.jolt * Math.sin(this.t * 13 + 1) * 0.03, 0, p.m.kind === 5 ? 1 : 0);
     F.end();
     this.beamMesh.count = nl; this.beamMat.opacity = night * 0.3; this.beamMesh.visible = night > 0.05; this.beamMesh.instanceMatrix.needsUpdate = true;
     this.flashMesh.count = nf; this.flashMesh.instanceMatrix.needsUpdate = true; if (this.flashMesh.instanceColor) this.flashMesh.instanceColor.needsUpdate = true; this.flashMat.opacity = 0.1 + 0.5 * night;
-    void car;
   }
   private tmpM2 = new THREE.Matrix4();
   // ---------- yayalar ----------
@@ -844,7 +892,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
   private fell(p: Ped, car: PlayerLike, side: number) {
     const sp = Math.max(0.1, car.speed), [cfx, cfz] = car.fwd, sg = side >= 0 ? 1 : -1;
     let fx = car.vx / sp + -cfz * sg * 0.55, fz = car.vz / sp + cfx * sg * 0.55; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; this.tumble(p, fx, fz, sp);
-    this.onPedHit?.(p.x, p.z, sp, this.pitch(p));
+    this.onPedHit?.(sp, this.pitch(p));
     if (this.crashCd <= 0) { this.crashCd = 2; this.gawk(p.x, p.z, 24, 5); }
   }
   /** (fx, fz) yönünde yere savrulma */
@@ -920,7 +968,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     }
     { const dx = wx - p.vx, dz = wz - p.vz, m = Math.hypot(dx, dz), lim = (p.run > 0.3 || p.hold > 0 ? 9 : 3) * dt; if (m > lim) { p.vx += (dx / m) * lim; p.vz += (dz / m) * lim; } else { p.vx = wx; p.vz = wz; } }
     p.x += p.vx * dt; p.z += p.vz * dt; const sp = Math.hypot(p.vx, p.vz);
-    if (sp > 0.22) { let dy = Math.atan2(p.vx, p.vz) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const r = (p.run > 0.3 ? 9 : 4.5) * dt; p.yaw += clamp(dy * Math.min(1, dt * 8), -r, r); a.v = sp; } else { const vx = p.vx, vz = p.vz; this.stand(p, p.fx, p.fz, dt); p.x -= p.vx * dt; p.z -= p.vz * dt; void vx; void vz; }
+    if (sp > 0.22) { let dy = Math.atan2(p.vx, p.vz) - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const r = (p.run > 0.3 ? 9 : 4.5) * dt; p.yaw += clamp(dy * Math.min(1, dt * 8), -r, r); a.v = sp; } else { this.stand(p, p.fx, p.fz, dt); p.x -= p.vx * dt; p.z -= p.vz * dt; }
     // bakışlar
     p.glT -= dt; const G = L || p, spk = G.spk;
     if (!moving && sp < 0.5) { if (p.glT <= 0) { p.glT = 0.6 + Math.random() * 0.9; const s = a.lyT > 0 ? -1 : 1; a.lyT = s * (0.7 + Math.random() * 0.45); a.lpT = 0; } } // kaldırımda: bir sola bir sağa
@@ -953,13 +1001,13 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     this.near2 = this.peds.filter((p) => p.alive && Math.abs(p.x - px) < 95 && Math.abs(p.z - pz) < 95);
     for (const p of this.peds) {
       if (!p.alive) continue; const a = p.a;
-      const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz); p.run = Math.max(0, p.run - dt * (p.cu < 1 ? 0.5 : 1.2)); if (p.gk > 0) p.gk -= dt;
+      const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz), same = Math.abs(p.y - car.y) < LEVEL; p.run = Math.max(0, p.run - dt * (p.cu < 1 ? 0.5 : 1.2)); if (p.gk > 0) p.gk -= dt;
       if (p.lead && (!p.lead.alive || p.lead.lead)) { p.lead = null; p.idx = 0; p.slot = 0; p.back = 0; } // öncüsü gittiyse kendi yoluna gider
       // arabanın gövdesine değiyor mu? (arabanın kendi eksenlerinde: ileri, sağ)
       let clz = 0, clx = 0, touch = false;
-      if (d < 4.6 && p.st !== 1 && p.st !== 2) { clz = dx * cfx + dz * cfz; clx = dx * crx + dz * crz; touch = Math.abs(clz) < 2.5 && Math.abs(clx) < 1.18; }
+      if (d < 4.6 && same && p.st !== 1 && p.st !== 2) { clz = dx * cfx + dz * cfz; clx = dx * crx + dz * crz; touch = Math.abs(clz) < 2.5 && Math.abs(clx) < 1.18; }
       if (touch && sp > 1.5) { this.fell(p, car, clx); touch = false; }
-      if ((p.st === 0 || p.st === 8) && d < 30 && sp > 1.5) {
+      if ((p.st === 0 || p.st === 8) && same && d < 30 && sp > 1.5) {
         // araba üstüne geliyorsa yolundan çekil: koşma hızıyla sınırlı, dalgın yayalar geç fark eder (yetişemezse çarpılır)
         const ux = car.vx / sp, uz = car.vz / sp, along = dx * ux + dz * uz, lat = -dx * uz + dz * ux;
         if (along > -1.5 && along < (3 + sp * 1.25) * p.alert * (p.walkJob === 'text' ? 0.7 : 1) && Math.abs(lat) < 2.4) { if (p.st === 8) this.toWalk(p); const sg = lat >= 0 ? 1 : -1, need = 3.1 - Math.abs(lat), r = this.pose(p.way, p.s, p.dir, p.side); let rx = r.x, rz = r.z; if (p.cu < 1) { rx = p.cx0 + (r.x - p.cx0) * p.cu; rz = p.cz0 + (r.z - p.cz0) * p.cu; } if (p.hold < 1.2) { p.tx = p.x - rx - uz * sg * need; p.tz = p.z - rz + ux * sg * need; } p.hold = 1.6; p.run = 1; this.see(p, px, pz, 1.3); p.glT = 1; }
@@ -969,7 +1017,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       // yağmur: kimi şemsiye açar, kimi adımını sıklaştırır
       if (this.rain > 0.12 && p.umb < 0.62 && !p.kid && !(a.hold & HOLD.umbrella) && p.st !== 1 && p.st !== 2) { p.umbT -= dt; if (p.umbT <= 0) { p.umbT = Math.random() * 6; if (p.walkJob) this.walkJob(p, ''); a.hold |= HOLD.umbrella; a.holdCol = UMBC[Math.floor(p.umb * 97) % UMBC.length]; F.gesture(a, 'umb', MASK.left, 0, 0); if (p.st === 8) this.toWalk(p); } }
       else if (this.rain < 0.05 && a.hold & HOLD.umbrella) { p.umbT -= dt; if (p.umbT <= 0) { p.umbT = Math.random() * 5; a.hold &= ~HOLD.umbrella; F.gesture(a, null); } }
-      if (d < 60 && (p.obT -= dt) < 0) { p.obT = 0.5 + Math.random() * 0.3; if (this.obstAt) { this.obsTmp.length = 0; this.obstAt(p.x, p.z, this.obsTmp); p.obs = this.obsTmp.filter((o) => Math.abs(o.x - p.x) < 4.5 && Math.abs(o.z - p.z) < 4.5).map((o) => ({ x: o.x, z: o.z, r: Math.min(o.r, 0.9) })); } const q = this.wallPush?.(p.x, p.z, 0.32); if (q && p.st === 0) { const m = Math.min(0.5, Math.hypot(q[0], q[1])), T = p.lead || p; p.x += q[0] * 0.6; p.z += q[1] * 0.6; if (T.way.code !== 7 && T.cu >= 1 && Math.abs(T.side) > 1) T.side -= Math.sign(T.side) * Math.min(m, Math.abs(T.side) - 0.9); } } else if (d >= 60 && p.obs.length) p.obs = [];
+      if (d < 60 && (p.obT -= dt) < 0) { p.obT = 0.5 + Math.random() * 0.3; if (this.obstAt) { this.obsTmp.length = 0; this.obstAt(p.x, p.z, this.obsTmp); p.obs = this.obsTmp.filter((o) => Math.abs(o.x - p.x) < 4.5 && Math.abs(o.z - p.z) < 4.5 && (o.y === undefined || Math.abs(o.y - p.y) < LEVEL)).map((o) => ({ x: o.x, z: o.z, r: Math.min(o.r, 0.9) })); } const q = this.wallPush?.(p.x, p.z, 0.32, p.y); if (q && p.st === 0) { const m = Math.min(0.5, Math.hypot(q[0], q[1])), T = p.lead || p; p.x += q[0] * 0.6; p.z += q[1] * 0.6; if (T.way.code !== 7 && T.cu >= 1 && Math.abs(T.side) > 1) T.side -= Math.sign(T.side) * Math.min(m, Math.abs(T.side) - 0.9); } } else if (d >= 60 && p.obs.length) p.obs = [];
       if (p.st === 0) {
         const L = p.lead; if (L && L.st !== 0) { this.stand(p, L.x - p.x, L.z - p.z, dt); this.see(p, L.lx || L.x, L.lz || L.z); if (L.st === 7) { p.lead = null; p.idx = 0; } } else this.walk(p, dt, d, car);
         if (touch && p.st === 0) { const ox = 1.2 - Math.abs(clx), oz = 2.52 - Math.abs(clz); let sx = 0, sz = 0; if (ox < oz) { const s = (clx >= 0 ? 1 : -1) * ox; sx = crx * s; sz = crz * s; } else { const s = (clz >= 0 ? 1 : -1) * oz; sx = cfx * s; sz = cfz * s; } p.x += sx; p.z += sz; p.tx += sx; p.tz += sz; p.hold = Math.max(p.hold, 0.5); } // yavaş giden arabanın gövdesinden kenara çekilir
@@ -1008,7 +1056,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     }
     this.updateCats(px, pz, sp);
   }
-  private obsTmp: { x: number; z: number; r: number }[] = [];
+  private obsTmp: { x: number; z: number; r: number; y?: number }[] = [];
   /** taksi: yaklaşan boş taksiye el kaldır ya da kenarda bekleyen boş taksiye bin */
   private hail(p: Ped) {
     const w = p.way, S1 = p.dir === 1 ? p.s : w.len - p.s, L1 = p.dir === 1 ? p.side : -p.side;
@@ -1033,8 +1081,8 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     if (Math.hypot(px - this.catAt[0], pz - this.catAt[1]) > 40) {
       this.catAt = [px, pz]; const R = 150, list: number[][] = []; const COL = ['#d98a3d', '#2a2a2a', '#f1ede4', '#8a8a86', '#c9a26b', '#5b4a3a', '#e6c9a0'];
       const h = (a: number, b: number, c: number) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
-      for (const w of this.R.ways) {
-        if (w.code < 4 || w.code > 7 || w.bridge || w.len < 24 || Math.hypot(w.pts[0] - px, w.pts[1] - pz) > R + w.len) continue;
+      for (const w of this.R.waysNear(px, pz, R)) {
+        if (w.code < 4 || w.code > 7 || w.bridge || w.len < 24) continue;
         for (let i = 0, n = Math.max(1, Math.round(w.len / 35)); i < n; i++) { if (h(w.i, i, 3) > 0.16 * Math.min(1, w.len / 35)) continue; const side = h(w.i, i, 5) < 0.5 ? -1 : 1, p = this.pose(w, Math.min(w.len - 6, 12 + i * 35), 1, side * (w.width / 2 + 2.1)), d = Math.hypot(p.x - px, p.z - pz); if (d < R) list.push([p.x, p.z, Math.atan2(p.dx, p.dz) - side * (1.2 + h(w.i, i, 9)), Math.floor(h(w.i, i, 11) * COL.length), d]); }
       }
       list.sort((a, b) => a[4] - b[4]); this.cats = list.slice(0, 14); const c = new THREE.Color();
@@ -1051,14 +1099,18 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     if (power > 2) { this.dent(p, p.x, p.z, p.yaw, p.m.len / 2, cx, cz, 0.02 + power * 0.021); if (p.m.kind === 5 && Math.abs(p.roll) < 1) p.roll = Math.sign(p.roll || 1) * 1.35; }
     if (power > 3) { const l = Math.hypot(jx, jz) || 1; this.onCrash?.(cx, p.y + 0.6, cz, jx / l, jz / l, Math.min(1, power / 14), p.col, power > 9 && p.m.kind !== 5); if (this.crashCd <= 0) { this.crashCd = 2.5; this.gawk(cx, cz, 30, 6); } }
   }
-  private parkMatrix(p: Parked) { this.e.set(-p.pitch, p.yaw, p.roll, 'YXZ'); this.q.setFromEuler(this.e); this.P.set(p.x, p.y + (Math.abs(p.roll) > 1 ? 0.22 : 0), p.z); p.mt.compose(this.P, this.q, this.ONE); }
+  /** park etmiş aracı zemine oturt: yokuş ve yan eğim */
+  private parkSit(p: Parked) {
+    const s = Math.sin(p.yaw), c = Math.cos(p.yaw), H = this.G, hf = H.H(p.x + s * 1.4, p.z + c * 1.4), hb = H.H(p.x - s * 1.4, p.z - c * 1.4), hr = H.H(p.x - c * 0.8, p.z + s * 0.8), hl = H.H(p.x + c * 0.8, p.z - s * 0.8);
+    p.y = Math.max((hf + hb) / 2, (hr + hl) / 2 - 0.05); p.pitch = Math.atan2(hf - hb, 2.8); p.bank = Math.atan2(hr - hl, 1.6);
+  }
+  private parkMatrix(p: Parked) { this.e.set(-p.pitch, p.yaw, p.roll - p.bank, 'YXZ'); this.q.setFromEuler(this.e); this.P.set(p.x, p.y + (Math.abs(p.roll) > 1 ? 0.22 : 0), p.z); p.mt.compose(this.P, this.q, this.ONE); }
   private updateParked(px: number, pz: number, dt: number) {
     if (Math.hypot(px - this.parkAt[0], pz - this.parkAt[1]) > 50 && !this.parkedL.some((p) => p.act)) {
       this.parkAt = [px, pz]; const R = 230, list: [number, number, number, number, number, number][] = []; // x, z, yaw, model/renk sayısı, uzaklık, anahtar
       const h = (a: number, b: number, c: number) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
-      for (const w of this.R.ways) {
-        const ps = this.parkSides(w); if (!ps) continue; const both = ps === 2;
-        if (Math.hypot(w.pts[0] - px, w.pts[1] - pz) > R + w.len) continue;
+      for (const w of this.R.waysNear(px, pz, R)) {
+        if (!w.park) continue; const both = w.park === 2;
         const SLOT = 6.4, n = Math.floor((w.len - 22) / SLOT);
         for (let i = 0; i < n; i++) for (const side of both ? [-1, 1] : [1]) {
           if (h(w.i, i, side) > 0.42) continue;
@@ -1073,10 +1125,9 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       }
       list.sort((a, b) => a[4] - b[4]); const old = new Map(this.parkedL.map((p) => [p.key, p])); this.parkedL = []; this.parkBlock = [];
       for (const [x, z, yaw, ci, , key] of list.slice(0, this.nPark)) {
-        const hf = this.G.H(x + Math.sin(yaw) * 1.4, z + Math.cos(yaw) * 1.4), hb = this.G.H(x - Math.sin(yaw) * 1.4, z - Math.cos(yaw) * 1.4), o = old.get(key);
-        const m = o ? o.m : pickParked(ci), hl = m.len / 2, r2 = (ci * 137.31) % 1, mv = this.parkMoved.get(key), col = o ? o.col : new THREE.Color(pickColor(m, (ci * 57.17) % 1));
-        const p: Parked = { key, m, lod: o ? o.lod : 0, col, dent: o ? o.dent : mv ? mv.dent : new Float32Array(8), x, z, yaw: o || mv ? yaw : yaw + (r2 - 0.5) * 0.05, y: (hf + hb) / 2, pitch: Math.atan2(hf - hb, 2.8), roll: o ? o.roll : m.kind === 5 ? -0.17 : 0, id: r2, mt: new THREE.Matrix4(), jolt: 0, vx: 0, vz: 0, w: 0, act: false, alarm: o ? o.alarm : 0, moved: this.parkMoved.has(key), ob: null as unknown as Obstacle };
-        p.ob = { x, z, r: m.hw, vx: 0, vz: 0, hl, hw: m.hw, yaw: p.yaw, mass: m.mass, w: 0, impulse: (jx, jz, cx, cz, power) => this.hitParked(p, jx, jz, cx, cz, power) };
+        const o = old.get(key), m = o ? o.m : pickParked(ci), hl = m.len / 2, r2 = (ci * 137.31) % 1, mv = this.parkMoved.get(key), col = o ? o.col : new THREE.Color(pickColor(m, (ci * 57.17) % 1));
+        const p: Parked = { key, m, lod: o ? o.lod : 0, col, dent: o ? o.dent : mv ? mv.dent : new Float32Array(8), x, z, yaw: o || mv ? yaw : yaw + (r2 - 0.5) * 0.05, y: 0, pitch: 0, bank: 0, roll: o ? o.roll : m.kind === 5 ? -0.17 : 0, id: r2, mt: new THREE.Matrix4(), jolt: 0, vx: 0, vz: 0, w: 0, act: false, alarm: o ? o.alarm : 0, moved: this.parkMoved.has(key), ob: null as unknown as Obstacle };
+        this.parkSit(p); p.ob = { x, y: p.y, z, r: m.hw, vx: 0, vz: 0, hl, hw: m.hw, yaw: p.yaw, mass: m.mass, w: 0, impulse: (jx, jz, cx, cz, power) => this.hitParked(p, jx, jz, cx, cz, power) };
         this.parkMatrix(p); this.parkedL.push(p); if (p.moved) this.parkBlock.push(p);
       }
     }
@@ -1086,9 +1137,9 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       if (!p.act) continue;
       const sp = Math.hypot(p.vx, p.vz), k = sp > 1e-3 ? Math.max(0, sp - 6.5 * dt) / sp : 0; p.vx *= k; p.vz *= k; p.w *= Math.exp(-3 * dt); p.w -= Math.sign(p.w) * Math.min(Math.abs(p.w), 1.2 * dt);
       p.x += p.vx * dt; p.z += p.vz * dt; p.yaw += p.w * dt;
-      if (this.wallPush) { const q = this.wallPush(p.x, p.z, 1.1); if (q) { p.x += q[0]; p.z += q[1]; const l = Math.hypot(q[0], q[1]) || 1, vn = (p.vx * q[0] + p.vz * q[1]) / l; if (vn < 0) { p.vx -= (vn * q[0]) / l; p.vz -= (vn * q[1]) / l; } } }
-      const hf = this.G.H(p.x + Math.sin(p.yaw) * 1.4, p.z + Math.cos(p.yaw) * 1.4), hb = this.G.H(p.x - Math.sin(p.yaw) * 1.4, p.z - Math.cos(p.yaw) * 1.4); p.y = (hf + hb) / 2; p.pitch = Math.atan2(hf - hb, 2.8);
-      const o = p.ob; o.x = p.x; o.z = p.z; o.yaw = p.yaw; o.vx = p.vx; o.vz = p.vz; o.w = p.w; this.parkMatrix(p);
+      if (this.wallPush) { const q = this.wallPush(p.x, p.z, 1.1, p.y); if (q) { p.x += q[0]; p.z += q[1]; const l = Math.hypot(q[0], q[1]) || 1, vn = (p.vx * q[0] + p.vz * q[1]) / l; if (vn < 0) { p.vx -= (vn * q[0]) / l; p.vz -= (vn * q[1]) / l; } } }
+      this.parkSit(p);
+      const o = p.ob; o.x = p.x; o.y = p.y; o.z = p.z; o.yaw = p.yaw; o.vx = p.vx; o.vz = p.vz; o.w = p.w; this.parkMatrix(p);
       if (sp < 0.05 && Math.abs(p.w) < 0.05) { p.act = false; p.vx = p.vz = p.w = 0; o.vx = o.vz = 0; o.w = 0; this.parkMoved.set(p.key, { x: p.x, z: p.z, yaw: p.yaw, dent: p.dent }); if (!p.moved) { p.moved = true; this.parkBlock.push(p); } if (this.parkMoved.size > 300) this.parkMoved.delete(this.parkMoved.keys().next().value as number); }
     }
     for (const p of this.parkedL) if (Math.abs(p.x - px) < 14 && Math.abs(p.z - pz) < 14) this.obstacles.push(p.ob);

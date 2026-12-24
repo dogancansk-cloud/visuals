@@ -1,10 +1,14 @@
 // Binalar: 250 m parçalar, yakında detaylı, uzakta sade.
 // Görünüm eski haritadan: duvar/çatı dokuları (FreeStylized, tek KTX2 doku dizisi) bina rengini taşır; pencereler gölgelendiricide,
 // piksel boyutuna göre yumuşatılarak çizilir (uzakta kum gibi titremez).
+import { getJson, retry } from '../net';
 import * as THREE from 'three';
+import type { Packed } from './pack';
+import { packed } from './packed';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import BWorker from './buildings.worker.ts?worker';
 import { FACADE_GLSL } from './facade.glsl';
+import type { WallSet } from '../game/car';
 
 export interface ChunkInfo { ci: number; cx: number; cz: number }
 const blank = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1); blank.needsUpdate = true;
@@ -23,12 +27,12 @@ export const facadeFx = { room: true, hq: true };
 /** duvar/çatı dokularını yükle (haritanın tex klasöründen). Başarısız olursa binalar düz renkle kalır. */
 export async function loadFacadeTextures(base: string, renderer: THREE.WebGLRenderer, small: boolean) {
   try {
-    const info = await (await fetch(`${base}tex/tex.json`)).json();
+    const info = await getJson<{ means: number[][] }>(`${base}tex/tex.json`);
     const ktx = new KTX2Loader().setTranscoderPath(`${base}basis/`).detectSupport(renderer);
-    const tex = await ktx.loadAsync(`${base}tex/walls_${small ? 512 : 1024}.ktx2`);
+    const tex = await retry(() => ktx.loadAsync(`${base}tex/walls_${small ? 512 : 1024}.ktx2`));
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = small ? 2 : 4; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
     ktx.dispose();
-    facadeUniforms.uMean.value = info.means.map((c: number[]) => new THREE.Vector3(c[0], c[1], c[2]));
+    facadeUniforms.uMean.value = info.means.map((c) => new THREE.Vector3(c[0], c[1], c[2]));
     facadeUniforms.tArr.value = tex; facadeUniforms.uTex.value = 1;
     return true;
   } catch (e) { console.warn('cephe dokuları yüklenemedi, düz renk kullanılıyor', e); return false; }
@@ -70,7 +74,7 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
   return m;
 }
 
-interface Slot { lod: number; mesh?: THREE.Mesh; pending?: number; seg?: Float32Array }
+interface Slot { lod: number; mesh?: THREE.Mesh; pending?: number }
 
 export class Buildings {
   readonly group = new THREE.Group();
@@ -82,8 +86,8 @@ export class Buildings {
   private slots = new Map<number, Slot>();
   private reqId = 0; private inflight = 0;
   private chunks: ChunkInfo[];
-  /** çarpışma: parçalara göre duvar parçaları */
-  readonly colliders = new Map<number, Float32Array>();
+  /** çarpışma: parçalara göre duvarlar ve üst yükseklikleri */
+  readonly colliders = new Map<number, WallSet>();
   onCollidersChanged: (() => void) | null = null;
   constructor(buf: ArrayBuffer, index: number[][], look: { oldZ: number; sa: number[]; gk: number[] }, readonly CH: number, ground?: { grid: { x0: number; z0: number; step: number; nx: number; nz: number }; gh: ArrayBuffer }, zones?: (string | number)[][]) {
     this.chunks = index.map((r, ci) => ({ ci, cx: (r[0] + 0.5) * CH, cz: (r[1] + 0.5) * CH }));
@@ -92,21 +96,16 @@ export class Buildings {
     this.w.onmessage = (e) => this.done(e.data);
     this.group.name = 'buildings';
   }
-  private done(d: { id: number; chunk: number; lod: number; pos: Float32Array; nor: Float32Array; col: Float32Array; wa: Float32Array; wb: Float32Array; seg: Float32Array }) {
+  private done(d: { id: number; chunk: number; lod: number; geo: Packed; seg: Float32Array; segH: Float32Array }) {
     this.inflight--;
     const s = this.slots.get(d.chunk); if (!s || s.pending !== d.id) return;
     s.pending = undefined;
     if (s.mesh) { this.group.remove(s.mesh); s.mesh.geometry.dispose(); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(d.col, 3));
-    g.setAttribute('wa', new THREE.BufferAttribute(d.wa, 4)); g.setAttribute('wb', new THREE.BufferAttribute(d.wb, 4));
-    g.computeBoundingSphere();
+    const g = packed(d.geo, [['wa', 4], ['wb', 4]]);
     const m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = false; m.castShadow = d.lod < 2; m.receiveShadow = true;
     if (this.prepass) { const z = new THREE.Mesh(g, this.depthMat); z.matrixAutoUpdate = false; z.renderOrder = -20; m.add(z); }
     this.group.add(m); s.mesh = m; s.lod = d.lod;
-    if (d.lod < 2) { this.colliders.set(d.chunk, d.seg); this.onCollidersChanged?.(); }
+    if (d.lod < 2) { this.colliders.set(d.chunk, { s: d.seg, hi: d.segH }); this.onCollidersChanged?.(); }
   }
   /** yakın / uzak yarıçapına göre parçaları iste */
   update(px: number, pz: number, near: number, far: number, detail = 0) {

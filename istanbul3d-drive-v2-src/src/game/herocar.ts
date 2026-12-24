@@ -17,7 +17,7 @@ interface Skin { g: THREE.BufferGeometry; base: Float32Array; mat: ArrayLike<num
 export class HeroCar {
   /** gövdeyle birlikte yatan iç mekân */
   readonly shell = new THREE.Group(); readonly dash = new Dash(); readonly body: THREE.Mesh; private pane: THREE.Mesh; private skins: Skin[] = []; private mats: ReturnType<typeof bodyMaterial>[] = [];
-  private rim: THREE.Mesh; private driver: THREE.Mesh; private dented = false; private wipe: THREE.Mesh; private wp = 0; private wOn = 0; private t = 0; private wpU = new THREE.Vector4(0, 0, 0, 1);
+  private rim: THREE.Mesh; private driver: THREE.Mesh; /** gövdede göçük, çizik, kırık far ya da kopuk ayna var */ dented = false; private wipe: THREE.Mesh; private wp = 0; private wOn = 0; private t = 0; private wpU = new THREE.Vector4(0, 0, 0, 1);
   /** ayna düzlemleri (sürücü kamerasında gerçek görüntü): iç, sol, sağ */
   readonly mirrors: THREE.Mesh[] = []; mirrorOut = [false, false];
   constructor(paint: string, parent: THREE.Object3D) {

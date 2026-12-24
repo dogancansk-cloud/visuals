@@ -27,7 +27,7 @@ function leafyTree(detail: 0 | 1): THREE.BufferGeometry {
   const hsh = (a: number, b: number, c: number) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
   const blobs = detail ? [[0, 5.3, 0, 2.5], [1.5, 4.7, 0.6, 1.8], [-1.3, 4.9, -0.7, 1.9], [0.2, 6.6, -0.4, 1.9], [-0.4, 4.6, 1.5, 1.6]] : [[0, 5.2, 0, 2.8], [0.9, 6.3, 0.3, 1.9]];
   for (const [bx, by, bz, r] of blobs) {
-    const g = new THREE.IcosahedronGeometry(r, detail ? 1 : 0).toNonIndexed(); g.deleteAttribute('uv');
+    const g = new THREE.IcosahedronGeometry(r, detail ? 1 : 0); g.deleteAttribute('uv');
     const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) {
       let x = P.getX(i), y = P.getY(i) * 0.9, z = P.getZ(i);
@@ -117,7 +117,7 @@ export class Props {
   readonly trees: Float32Array; readonly nTrees: number;
   private poolMesh: THREE.InstancedMesh; private poolMat: THREE.MeshBasicMaterial; private treeMesh: THREE.InstancedMesh; private treeNear!: THREE.InstancedMesh; private nearCap = 260; private pineMesh: THREE.InstancedMesh; private lampMesh: THREE.InstancedMesh; private bulbMesh: THREE.InstancedMesh;
   private last = new THREE.Vector2(1e9, 1e9); private cityMat: THREE.PointsMaterial;
-  constructor(treeBuf: ArrayBuffer, private lamps: number[][], private G: Ground, private maxTrees: number, private maxLamps: number, extraLights: number[] = [], fx = false) {
+  constructor(treeBuf: ArrayBuffer, private lamps: number[][], private G: Ground, maxTrees: number, private maxLamps: number, extraLights: number[] = [], fx = false) {
     const dv = new DataView(treeBuf); this.nTrees = treeBuf.byteLength / 10; this.trees = new Float32Array(this.nTrees * 4);
     for (let i = 0; i < this.nTrees; i++) { this.trees[i * 4] = dv.getFloat32(i * 10, true); this.trees[i * 4 + 1] = dv.getFloat32(i * 10 + 4, true); this.trees[i * 4 + 2] = dv.getUint8(i * 10 + 8) / 100; this.trees[i * 4 + 3] = dv.getUint8(i * 10 + 9); }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -168,7 +168,7 @@ export class Props {
     const ci = Math.floor(x / 10), cj = Math.floor(z / 10);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.cgrid.get((ci + a) * 100003 + cj + b); if (!l) continue;
       for (const id of l) { if (id >= 0) { const tx = this.trees[id * 4], tz = this.trees[id * 4 + 1]; if (Math.abs(tx - x) < 7 && Math.abs(tz - z) < 7) out.push({ x: tx, z: tz, r: 0.26 * Math.max(0.6, Math.min(1.6, this.trees[id * 4 + 2] || 1)), solid: true, slow: 0, dmg: 0 }); }
-        else { const li = -id - 1, L = this.lamps[li]; if (!this.lampDown.has(li) && Math.abs(L[0] - x) < 7 && Math.abs(L[1] - z) < 7) out.push({ x: L[0], z: L[1], r: 0.14, solid: true, slow: 0, dmg: 0, breakAt: 12.5, hit: (dx, dz) => { if (this.lampDown.has(li)) return; this.lampDown.set(li, { dx, dz, t: 0 }); this.falling++; this.onLamp?.(L[0], L[1]); } }); } } }
+        else { const li = -id - 1, L = this.lamps[li]; if (!this.lampDown.has(li) && Math.abs(L[0] - x) < 7 && Math.abs(L[1] - z) < 7) out.push({ x: L[0], z: L[1], r: 0.14, solid: true, slow: 0, dmg: 0, breakAt: 12.5, hit: (dx, dz) => { if (this.lampDown.has(li)) return; this.lampDown.set(li, { dx, dz, t: 0 }); this.falling++; this.onLamp?.(L[0], L[1]); { const P = this.cityPts.geometry.attributes.position; P.setY(li, -999); P.needsUpdate = true; } } }); } } } // uzaktan görünen ışık noktası da söner
   }
   night(n: number) { this.poolMat.opacity = n * 0.6; this.poolMesh.visible = n > 0.05; this.cityMat.opacity = n; this.cityPts.visible = n > 0.05; }
   update(px: number, pz: number, rTree: number, rLamp: number) {

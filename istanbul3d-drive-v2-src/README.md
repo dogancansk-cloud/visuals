@@ -3,13 +3,22 @@
 Temiz yeniden yazım. `npm run build` → `../istanbul3d-drive-v2/` (yayınlanan sayfa). Eski oyun (`../istanbul3d-drive/`) dokunulmadan yayında kalır.
 
 - `npm run prep` — veriyi bir kez hazırlar: `../istanbul3d/data` (binalar, arazi) + `../istanbul3d-drive/data/drive_world.json` (yollar) → `../istanbul3d-drive-v2/data/`
-- `node tools/tramnet.mjs` — tramvay hatları; **her `prep`'ten sonra bir kez** çalıştırılır (OpenStreetMap ray verisi `tools/data/osm_trams.json` → `data/trams.json`; ray altındaki zemini ve üç köprü ucunu düzelttiği için `ground.bin` ve `roads.json`'u da yazar)
+- **Her `prep`'ten sonra sırayla bir kez** (2-5 zararsızca yeniden çalıştırılabilir ve `VERI=klasör/` ile başka bir klasörde denenebilir):
+  1. `node tools/tramnet.mjs` — tramvay hatları (OpenStreetMap ray verisi `tools/data/osm_trams.json` → `data/trams.json`; ray altındaki zemini ve üç köprü ucunu da düzeltir)
+  2. `node tools/bridgefix.mjs` — köprü ve rampa yükseklikleri (uçurumlar, yan yana kollar, yumuşak kavis)
+  3. `node tools/roadsteps.mjs` — ana yollardaki zemin basamakları
+  4. `node tools/forks.mjs` — çatallar: ayrılan ve birleşen yolların uçları yana kayar, şeritler yan yana gelir (değerler `roads.json`'da yolun 10. alanı, bükme `src/world/bend.ts`)
+  5. `node tools/lastfix.mjs` — yolun içinde duran lamba/ağaç/eşya, güverteyi delen ve altı açık kalan binalar
 - `npm run dev` — yerel geliştirme sunucusu
 - `npm run build` — yayın dosyaları
 
-Klasörler: `src/world` (zemin, yollar, binalar, ağaç/lamba, deniz, önemli yapılar), `src/game` (araba, kontroller, ses, trafik ışıkları, trafik/yaya, görevler, küçük harita), `src/env.ts` (gün/gece, hava).
+Klasörler: `src/world` (zemin, yollar, binalar, ağaç/lamba, deniz, önemli yapılar), `src/game` (araba, kontroller, ses, trafik ışıkları, trafik/yaya, tramvay, arabalı vapur, keşif, küçük harita, hata notları), `src/env.ts` (gün/gece, hava), `src/post.ts` (bilgisayarda gölge/parlama/ıslak yol), `src/net.ts` (dosya indirme, bağlantı koparsa yeniden deneme).
 
-Adres parametreleri (test için): `?spawn=eminonu|karakoy|sultanahmet|taksim|besiktas`, `?hour=21`, `?weather=yagmur|sis|bulutlu|acik`, `?q=dusuk|orta|yuksek`.
+Bellek: bütün haritayı kaplayan parçalar (yollar, tramvay hattı, rıhtım, binalar) `src/world/pack.ts` ile kurulur (ortak köşe bir kez, normal ve renk bayt); düz `Float32` dizisiyle kurulunca telefonda bellek iki katına çıkıyor.
+
+`data/` klasörünü başka projeler de okur (`bosphorus-drift-src`, `bosphorus-drift-yeni-src`, `istanbul3d-v2-src`): dosya biçimleri değiştirilmez.
+
+Adres parametreleri (test için): `?spawn=eminonu|karakoy|sultanahmet|taksim|besiktas|uskudar|kadikoy|ortakoy`, `?at=x,z,yön,yükseklik`, `?hour=21`, `?weather=yagmur|sis|bulutlu|acik`, `?q=dusuk|orta|yuksek`, `?auto=0` (hava kendiliğinden değişmez), `?fx=0` (kamera efektleri kapalı).
 
 İnsanlar: `src/game/crowd.ts` (iskeletli modeller, hareket), `src/game/spots.ts` (yerinde duranlar), `src/game/figures.ts` (araçların içindekiler), davranış `src/game/traffic.ts`. Veri `../istanbul3d-drive-v2/data/people/`; Microsoft Rocketbox (MIT) FBX'lerinden `tools/people/*.mjs` ile üretildi (avatars → textures → anims → figures).
 

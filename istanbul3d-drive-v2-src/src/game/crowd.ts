@@ -1,6 +1,7 @@
 // İnsanlar: iskeletli gerçekçi modeller (Microsoft Rocketbox, MIT) ve gerçek insandan kaydedilmiş hareketler.
 // Her kişinin duruşu işlemcide hesaplanır (yürüyüş + jest + bakış + yokuş), kemik matrisleri tek dokuda ekran kartına gider;
 // aynı modelden herkes tek çağrıda çizilir. Modeller oyun açıldıktan sonra arka planda, birer birer gelir.
+import { getBin, getJson, retry } from '../net';
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
@@ -12,7 +13,7 @@ const CH = 3 + NB * 3; // bir karedeki sayı: kalça yeri + 28 dönüşün x, y,
 
 interface ClipMeta { o: number; n: number; fps: number; v: number }
 export interface Clip extends ClipMeta { dur: number; name: string }
-interface AvMeta { v: number; lod: number[]; upto: number[]; h: number; top: number[] | null; bot: number[] | null; scarf?: number[] }
+interface AvMeta { v: number; lod: number[]; top: number[] | null; bot: number[] | null; scarf?: number[] }
 export type Role = 'f' | 'm' | 'girl' | 'boy' | 'worker' | 'police';
 interface Avatar {
   name: string; role: Role; sex: 'm' | 'f'; w: number; meta: AvMeta; ready: boolean; loading: boolean; tints: number; // tints: 1 üst boyanır, 2 alt boyanır, 4 başörtüsü boyanır
@@ -41,13 +42,11 @@ export class Layer {
     if (!this.c) return; if (this.f < 1) { this.f = Math.min(1, this.f + dt / this.fd); this.pt = Math.min(this.pt + dt, this.pc ? this.pc.dur - 0.001 : 0); }
     this.t += dt * this.rate; if (this.t >= this.b) { if (this.once) this.t = this.b - 0.001; else if (this.a > 0 || this.b < this.c.dur - 0.05) { const c = this.c; this.pc = c; this.pt = Math.min(this.t, c.dur - 0.001); this.f = 0; this.fd = 0.7; this.t = this.a; } else this.t -= this.b - this.a; }
   }
-  get done() { return this.once && !!this.c && this.t >= this.b - 0.01; }
 }
 /** eldeki nesneler: telefon (sağ), şemsiye (sol), torba (sağ), olta */
 export const HOLD = { phone: 1, umbrella: 2, bag: 4, rod: 8 };
-let actorId = 0;
 export class Actor {
-  id = actorId++; av: Avatar; x = 0; y = 0; z = 0; yaw = 0; sc = 1; top: [number, number, number, number] = [0, 0, 0, 0]; bot: [number, number, number, number] = [0, 0, 0, 0]; acc: [number, number, number, number] = [0, 0, 0, 0];
+  av: Avatar; x = 0; y = 0; z = 0; yaw = 0; sc = 1; top: [number, number, number, number] = [0, 0, 0, 0]; bot: [number, number, number, number] = [0, 0, 0, 0]; acc: [number, number, number, number] = [0, 0, 0, 0];
   /** yer hızı (m/sn) ve yürüyüş evresi 0-1 */
   v = 0; ph = Math.random(); wl = 0; gait: Clip; gaitK = 1;
   act = new Layer(); over = new Layer(); wo = 0; woT = 0; mask: Float32Array = MASK.arms;
@@ -104,9 +103,8 @@ export class Crowd {
     this.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); this.depth.onBeforeCompile = (sh) => { sh.uniforms.uBones = this.uB; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', 'vec3 transformed = (skinM() * vec4(position * 2.0, 1.0)).xyz;'); }; this.depth.customProgramCacheKey = () => 'crowd-depth';
     this.buildProps(); this.buildSoles(); void this.start().catch((e) => console.warn('insanlar yüklenemedi', e));
   }
-  private async get(f: string) { const r = await fetch(this.o.base + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r; }
   private async start() {
-    const [aj, an, ab] = await Promise.all([this.get('avatars.json').then((r) => r.json() as Promise<Record<string, AvMeta>>), this.get('anims.json').then((r) => r.json() as Promise<{ hip: { m: number; f: number }; clips: Record<string, ClipMeta> }>), this.get('anims.bin').then((r) => r.arrayBuffer())]);
+    const [aj, an, ab] = await Promise.all([getJson<Record<string, AvMeta>>(this.o.base + 'avatars.json'), getJson<{ hip: { m: number; f: number }; clips: Record<string, ClipMeta> }>(this.o.base + 'anims.json'), getBin(this.o.base + 'anims.bin')]);
     this.hipRef = an.hip; const raw = gunzipSync(new Uint8Array(ab)), n = raw.length / 2, d = new Int16Array(n); let k = 0;
     for (const [name, c] of Object.entries(an.clips)) { this.clips.set(name, { ...c, dur: c.n / c.fps, name }); k = c.o; for (let ch = 0; ch < CH; ch++) { let p = 0; const s = c.o + ch * c.n; for (let i = 0; i < c.n; i++) { p = (p + (raw[s + i] | (raw[n + s + i] << 8))) & 65535; d[k + i * CH + ch] = p; } } }
     this.data = d;
@@ -120,7 +118,7 @@ export class Crowd {
     if (!this.busy && this.ktx) { this.ktx.dispose(); this.ktx = null; }
   }
   private async loadAv(a: Avatar) {
-    const small = this.o.phone || this.o.low, [buf, tex] = await Promise.all([this.get(a.name + '.bin').then((r) => r.arrayBuffer()), this.ktx!.loadAsync(this.o.base + a.name + (small ? '_s' : '') + '.ktx2')]);
+    const small = this.o.phone || this.o.low, [buf, tex] = await Promise.all([getBin(this.o.base + a.name + '.bin'), retry(() => this.ktx!.loadAsync(this.o.base + a.name + (small ? '_s' : '') + '.ktx2'))]);
     const raw = gunzipSync(new Uint8Array(buf)), dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength), m = a.meta.v;
     for (let i = 0; i < NB; i++) { for (let k = 0; k < 3; k++) a.bp[i * 3 + k] = dv.getFloat32((i * 7 + k) * 4, true); for (let k = 0; k < 4; k++) a.bq[i * 4 + k] = dv.getFloat32((i * 7 + 3 + k) * 4, true); }
     const q = new THREE.Quaternion(), v = new THREE.Vector3(); for (let i = 1; i < NB; i++) { const p = PARENT[i]; q.fromArray(a.bq, p * 4).invert(); v.set(a.bp[i * 3] - a.bp[p * 3], a.bp[i * 3 + 1] - a.bp[p * 3 + 1], a.bp[i * 3 + 2] - a.bp[p * 3 + 2]).applyQuaternion(q); v.toArray(a.off, i * 3); }
@@ -294,7 +292,7 @@ export class Crowd {
     const umb = join([paint(can.translate(0, 0.86, 0), '#ffffff'), paint(new THREE.CylinderGeometry(0.008, 0.008, 1.0, 6).translate(0, 0.43, 0), '#3a3d42'), paint(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8).translate(0, -0.03, 0), '#1c1d20')]);
     const bag = join([paint(new THREE.BoxGeometry(0.27, 0.32, 0.12).translate(0, -0.36, 0), '#ffffff'), paint(new THREE.TorusGeometry(0.075, 0.006, 4, 10, Math.PI).translate(0, -0.2, 0.04).scale(1, 1, 1), '#ffffff'), paint(new THREE.TorusGeometry(0.075, 0.006, 4, 10, Math.PI).translate(0, -0.2, -0.04), '#ffffff')]);
     const rod = join([paint(new THREE.CylinderGeometry(0.004, 0.013, 3.6, 5).translate(0, 1.5, 0), '#2a2a2a'), paint(new THREE.CylinderGeometry(0.017, 0.017, 0.4, 6).translate(0, -0.1, 0), '#7a5a3a'), paint(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0.035), '#9aa0a6')]);
-    this.props = [phone, umb, bag, rod].map((g, i) => { const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: i ? 0.8 : 0.35, side: i === 1 ? THREE.DoubleSide : THREE.FrontSide }), 60); m.count = 0; m.frustumCulled = false; m.castShadow = i > 0; m.receiveShadow = true; this.group.add(m); return m; });
+    this.props = [phone, umb, bag, rod].map((g, i) => { const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: i ? 0.8 : 0.35, side: i === 1 ? THREE.DoubleSide : THREE.FrontSide }), 60); m.setColorAt(0, this.C); m.count = 0; m.frustumCulled = false; m.castShadow = i > 0; m.receiveShadow = true; this.group.add(m); return m; });
   }
   private hm(bone: number, a: Actor) { const p = bone * 4, t = bone * 3; this.H.compose(this.P.set(this.wt[t], this.wt[t + 1], this.wt[t + 2]), this.qa.set(this.wq[p], this.wq[p + 1], this.wq[p + 2], this.wq[p + 3]), this.S.set(1, 1, 1)); this.H.premultiply(this.M); void a; return this.H; }
   private X = new THREE.Vector3(); private Y = new THREE.Vector3(); private Z = new THREE.Vector3(); private T = new THREE.Vector3(); private PM = new THREE.Matrix4();

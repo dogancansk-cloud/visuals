@@ -44,9 +44,11 @@ function cargoGeom(seed: number) { // 110 m konteyner gemisi
 interface Kind { geom: THREE.BufferGeometry; v: number; turn: number; len: number; bob: number; wake: [number, number, number] | null; wide: boolean; heel: number }
 interface Boat { k: Kind; path: number[]; cum: number[]; len: number; s: number; v: number; obj: THREE.Group; ph: number; end: number; edge: boolean }
 
+const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1]; // komşu hücreler
+
 export class SeaTraffic {
   readonly group = new THREE.Group();
-  private boats: Boat[] = []; private wide: Uint8Array; private near: Uint8Array = new Uint8Array(0); private edges: number[] = [];
+  private boats: Boat[] = []; private wide: Uint8Array; private near: Uint8Array = new Uint8Array(0); private edges: number[] = []; private prev = new Int32Array(0); private dist = new Int32Array(0); private queue = new Int32Array(0);
   private anchored: THREE.InstancedMesh; private anch: number[][] = []; private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1);
   constructor(G: Ground, private nav: WaterNav, piers: { x: number; z: number }[], amount: number) {
     const { ok, nx, nz } = nav, mat = boatMaterial(), wakeMat = wakeMaterial();
@@ -111,11 +113,12 @@ export class SeaTraffic {
       for (let t = 0; t < 30; t++) { const c = this.edges[Math.floor(Math.random() * this.edges.length)]; if (Math.hypot((c % nx) - (a % nx), ((c / nx) | 0) - ((a / nx) | 0)) > 40) { a = c; break; } }
     }
     if (!ok[a]) return false;
-    const prev = new Int32Array(nx * nz).fill(-2), dist = new Int32Array(nx * nz); prev[a] = -1; const q = [a];
-    for (let h = 0; h < q.length; h++) { const c = q[h], i = c % nx, j = (c / nx) | 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const m = jj * nx + ii; if (!ok[m] || prev[m] !== -2) continue; prev[m] = c; dist[m] = dist[c] + 1; q.push(m); } }
-    let cand = b.edge ? this.edges.filter((c) => prev[c] !== -2 && dist[c] > 40) : q.filter((c) => dist[c] > 14 && this.near[c]);
+    // oyun sırasında çalışır: diziler bir kez ayrılır, yeniden kullanılır
+    const N = nx * nz; if (this.prev.length !== N) { this.prev = new Int32Array(N); this.dist = new Int32Array(N); this.queue = new Int32Array(N); } const { prev, dist, queue } = this; let n = 1; prev.fill(-2); prev[a] = -1; dist[a] = 0; queue[0] = a;
+    for (let h = 0; h < n; h++) { const c = queue[h], i = c % nx; for (let k = 0; k < 8; k++) { if ((i === 0 && DI[k] < 0) || (i === nx - 1 && DI[k] > 0)) continue; const m = c + DI[k] + DJ[k] * nx; if (m < 0 || m >= N || !ok[m] || prev[m] !== -2) continue; prev[m] = c; dist[m] = dist[c] + 1; queue[n++] = m; } }
+    const q = queue.subarray(0, n); let cand: ArrayLike<number> = b.edge ? this.edges.filter((c) => prev[c] !== -2 && dist[c] > 40) : q.filter((c) => dist[c] > 14 && this.near[c] === 1);
     if (!cand.length && !b.edge) cand = q.filter((c) => dist[c] > 14);
-    if (!cand.length) { if (q.length < 8) return false; cand = q.slice(Math.floor(q.length * 0.7)); }
+    if (!cand.length) { if (n < 8) return false; cand = q.slice(Math.floor(n * 0.7)); }
     const dst = cand[Math.floor(Math.random() * cand.length)];
     let pts: number[][] = []; for (let c = dst; c >= 0; c = prev[c]) pts.push([x0 + ((c % nx) + 0.5) * ST, z0 + (((c / nx) | 0) + 0.5) * ST]); pts.reverse();
     if (pts.length < 2) return false;
@@ -151,5 +154,4 @@ export class SeaTraffic {
     }
     this.anchored.instanceMatrix.needsUpdate = true;
   }
-  get count() { return this.boats.length + this.anch.length; }
 }

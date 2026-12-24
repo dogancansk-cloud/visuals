@@ -116,8 +116,6 @@ export class Furniture {
   }
   /** otobüs durakları: [x, z] (trafik: otobüsler burada durur, yolcular burada bekler) */
   stops(): number[][] { const out: number[][] = []; for (let i = 0; i < this.items.length; i += 5) if (this.items[i] === 1) out.push([this.items[i + 1] / 10, this.items[i + 2] / 10]); return out; }
-  /** çöp kutuları: [x, z] */
-  bins(): number[][] { const out: number[][] = []; for (let i = 0; i < this.items.length; i += 5) if (this.items[i] === 0) out.push([this.items[i + 1] / 10, this.items[i + 2] / 10]); return out; }
   /** (px, pz) çevresinde insanların durduğu yerler: tezgâh başı, durak, bank */
   people(px: number, pz: number, R: number, out: Spot[]) {
     const c0 = Math.floor((px - R) / 200), c1 = Math.floor((px + R) / 200), d0 = Math.floor((pz - R) / 200), d1 = Math.floor((pz + R) / 200), it = this.items;

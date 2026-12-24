@@ -23,7 +23,7 @@ const AT = 1024;
 /** sayfadaki yerler: [u0, v0, u1, v1] (v aşağıdan yukarı) */
 export const TILE: Record<string, [number, number, number, number]> = {};
 const at = (n: string, x: number, y: number, w: number, h: number) => { const e = 1.5; TILE[n] = [(x + e) / AT, 1 - (y + h - e) / AT, (x + w - e) / AT, 1 - (y + e) / AT]; };
-export const SIGNS = ['28T  BEŞİKTAŞ', '99A  EYÜPSULTAN', '37E  EMİNÖNÜ', '30D  ORTAKÖY', '25E  SARIYER', '32  KARAKÖY', '61B  TAKSİM', '12A  KADIKÖY'], DOLM = ['TAKSİM', 'BEŞİKTAŞ', 'KADIKÖY', 'AKSARAY', 'TOPKAPI', 'ÜSKÜDAR', 'BAKIRKÖY', 'ŞİŞLİ'];
+const SIGNS = ['28T  BEŞİKTAŞ', '99A  EYÜPSULTAN', '37E  EMİNÖNÜ', '30D  ORTAKÖY', '25E  SARIYER', '32  KARAKÖY'], DOLM = ['TAKSİM', 'BEŞİKTAŞ', 'KADIKÖY', 'AKSARAY', 'TOPKAPI', 'ÜSKÜDAR', 'BAKIRKÖY', 'ŞİŞLİ'];
 { const T: [string, number, number, number, number][] = [['taksi', 0, 512, 256, 64], ['polis', 256, 512, 256, 64], ['ambulans', 512, 512, 256, 64], ['112', 768, 512, 128, 64], ['155', 896, 512, 128, 64], ['itfaiye', 0, 576, 256, 64], ['okul', 256, 576, 256, 64], ['turizm', 512, 576, 256, 64], ['110', 768, 576, 128, 64], ['belediye', 896, 576, 128, 64],
   ['tour', 0, 640, 512, 96], ['kargo', 512, 640, 256, 96], ['kurye', 768, 640, 128, 96], ['nakliyat', 896, 640, 128, 96], ['mesh', 0, 736, 128, 128], ['perf', 128, 736, 128, 128], ['check', 256, 736, 256, 64], ['chev', 256, 800, 256, 64], ['ad1', 512, 736, 512, 128], ['ad2', 0, 864, 512, 128], ['ad3', 512, 864, 512, 128]];
   for (const [n, x, y, w, h] of T) at(n, x, y, w, h); }

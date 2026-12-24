@@ -64,7 +64,7 @@ export class Leaves {
   readonly mesh: THREE.InstancedMesh; private L: { x: number; y: number; z: number; g: number; vx: number; vz: number; ph: number; sp: number; life: number; k: number }[] = [];
   /** yakında ağaç var mı (yoksa yaprak dökülmez) */
   hasTree: ((x: number, z: number) => boolean) | null = null;
-  constructor(private G: Ground, private count: number) {
+  constructor(private G: Ground, count: number) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.07, 0, 0, 0, 0, 0.045, 0.07, 0, 0, -0.07, 0, 0, 0.07, 0, 0, 0, 0, -0.045], 3));
     this.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count); this.mesh.count = 0; this.mesh.frustumCulled = false;
     const C = ['#b9862c', '#a55f24', '#c9a23a', '#8a4a20', '#7d8a34', '#d0b050'].map((h) => new THREE.Color(h));
@@ -107,7 +107,8 @@ export class Leaves {
 /** yere düşen damlalar: kameranın önündeki zeminde açılıp sönen halkalar */
 export class Splashes {
   readonly mesh: THREE.InstancedMesh; private S: { x: number; y: number; z: number; t: number }[] = []; private uT: THREE.InstancedBufferAttribute;
-  constructor(private G: Ground, count: number) {
+  /** top: yerin (ya da köprü güvertesinin) yüksekliği */
+  constructor(private top: (x: number, z: number) => number, count: number) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.uT = new THREE.InstancedBufferAttribute(new Float32Array(count), 1); this.uT.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', this.uT);
     const m = new THREE.MeshBasicMaterial({ color: 0xc8d4e0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -124,7 +125,7 @@ export class Splashes {
     const act = Math.floor(this.S.length * Math.min(1, rain)); let n = 0; const a = this.uT.array as Float32Array;
     for (let i = 0; i < act; i++) {
       const s = this.S[i]; s.t += dt * 3.2;
-      if (s.t >= 1) { const d = 2 + Math.pow(Math.random(), 1.6) * 26, l = (Math.random() - 0.5) * (6 + d * 1.1); s.x = cam.x + fwd[0] * d + fwd[1] * l; s.z = cam.z + fwd[1] * d - fwd[0] * l; s.y = this.G.H(s.x, s.z) + 0.03; s.t = 0; }
+      if (s.t >= 1) { const d = 2 + Math.pow(Math.random(), 1.6) * 26, l = (Math.random() - 0.5) * (6 + d * 1.1); s.x = cam.x + fwd[0] * d + fwd[1] * l; s.z = cam.z + fwd[1] * d - fwd[0] * l; s.y = this.top(s.x, s.z) + 0.03; s.t = 0; }
       this.M.makeTranslation(s.x, s.y, s.z); this.mesh.setMatrixAt(n, this.M); a[n] = s.t; n++;
     }
     this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; this.uT.needsUpdate = true;

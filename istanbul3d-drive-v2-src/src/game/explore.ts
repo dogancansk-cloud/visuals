@@ -1,7 +1,9 @@
 // Keşif: görev yok, ama yapılacak bir şey var. Anıtlara yaklaşınca "keşfedildi" olur ve kısa bir bilgi kartı çıkar;
 // gezilen sokakların yüzdesi ve toplam yol sayılır. Hepsi tarayıcıda saklanır (aynı cihazda kaldığın yerden devam).
 import type { Roads } from '../world/roads';
-import type { LM } from '../world/landmarks';
+
+/** keşif noktası (önemli yapı): yeri, yarıçapı, kısa bilgi */
+export interface LM { id: string; name: string; x: number; z: number; r?: number; fact?: string }
 
 // kısa, bilinen bilgiler (anıt kimliği -> metin)
 const FACTS: Record<string, string> = {
@@ -32,7 +34,7 @@ export class Explore {
   constructor(private R: Roads, private lms: LM[], private ui: UI) {
     for (const w of R.ways) if (w.code !== 8) this.total += w.len;
     const byKey = new Map<string, number>();
-    R.ways.forEach((w, i) => { const half = w.len / 2; let k = 0; while (k < w.cum.length - 2 && w.cum[k + 1] < half) k++; const t = (half - w.cum[k]) / ((w.cum[k + 1] - w.cum[k]) || 1), x = w.pts[2 * k] + (w.pts[2 * k + 2] - w.pts[2 * k]) * t, z = w.pts[2 * k + 1] + (w.pts[2 * k + 3] - w.pts[2 * k + 1]) * t;
+    R.ways.forEach((w, i) => { const [x, z] = w.mid;
       const key = `${Math.round(x / 2)},${Math.round(z / 2)}`; this.keys.push(key); if (!byKey.has(key)) byKey.set(key, i); });
     try {
       const s = JSON.parse(localStorage.getItem('drv2_explore') || 'null');
@@ -47,12 +49,12 @@ export class Explore {
       }
     } catch { /* kayıt yoksa sıfırdan */ }
     this.chip();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); }); addEventListener('pagehide', () => this.save()); // sekme kapanırken son saniyeler de saklanır
   }
   get markers(): Marker[] { return this.lms.map((l) => ({ x: l.x, z: l.z, found: this.found.has(l.id), name: l.name })); }
   get percent() { return this.total ? (this.done / this.total) * 100 : 0; }
   private chip() { this.ui.chip.textContent = `🧭 ${this.found.size}/${this.lms.length} · %${this.percent.toFixed(1).replace('.', ',')} sokak · ${this.km.toFixed(1).replace('.', ',')} km`; }
   private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ v: 3, lm: [...this.found], wk: [...this.ways].map((i) => this.keys[i]), km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
-  reset() { this.found.clear(); this.ways.clear(); this.km = 0; this.done = 0; this.save(); this.chip(); }
   update(dt: number, car: { x: number; z: number; y: number; speed: number }) {
     // yol sayacı
     if (!Number.isNaN(this.lastX)) { const d = Math.hypot(car.x - this.lastX, car.z - this.lastZ); if (d < 20) this.km += d / 1000; }

@@ -16,7 +16,7 @@ const SPEC = [[0.2, 0.02, 0.3], [0.5, 0.06, 1.5], [0.2, 0.01, 0]];
 export class StreetEvents {
   readonly group = new THREE.Group();
   private scenes: Scene[] = []; private meshes: THREE.InstancedMesh[]; private patch: THREE.InstancedMesh; private timer = 10; private dirty = true; private moving = 0;
-  private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qa = new THREE.Quaternion(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1); private A = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0);
+  private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qa = new THREE.Quaternion(); private P = new THREE.Vector3(); private S = new THREE.Vector3(1, 1, 1); private A = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0); private eu = new THREE.Euler();
   /** olay kuruldu (deneme için) */
   onScene: ((kind: number, x: number, z: number) => void) | null = null;
   constructor(private R: Roads, private G: Ground, private traffic: Traffic, private max = 2) {
@@ -47,7 +47,7 @@ export class StreetEvents {
       const w: Way = n.w, s1 = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, d = Math.hypot(n.px - px, n.pz - pz);
       if (!at && (d < 150 || d > 340 || s1 < 40 || s1 > w.len - 40)) continue;
       if (!at && this.scenes.some((q) => Math.hypot(q.x - n.px, q.z - n.pz) < 150)) continue;
-      const dir: 1 | -1 = w.oneway ? 1 : Math.random() < 0.5 ? 1 : -1, s = dir === 1 ? s1 : w.len - s1, L0 = T.laneCenter(w), L = Math.abs(L0) > 1 ? Math.abs(L0) : L0, curb = w.width / 2 + 1.1; // çok şeritli yolda olay hep sağ şeritte: trafik soldan dolaşır, insanlar kaldırım yanında durur
+      const dir: 1 | -1 = w.oneway ? 1 : Math.random() < 0.5 ? 1 : -1, s = dir === 1 ? s1 : w.len - s1, L = T.laneCenter(w), curb = w.width / 2 + 1.1; // olay sağ şeritte: trafik soldan dolaşır, insanlar kaldırım yanında durur
       const at2 = (ds: number, lat: number) => T.poseAt(w, Math.max(1, Math.min(w.len - 1, s + ds)), dir, lat), c = at2(0, L), yaw = Math.atan2(c.dx, c.dz);
       if (!at && T.near(c.x, c.z, 16)) continue; // tam o sırada oradan araç geçiyorsa başka yer
       const sc: Scene = { kind, x: c.x, z: c.z, cars: [], people: [], props: [], zone: { x: c.x, z: c.z, yaw, hl: 8, hw: 1.3 }, gawkT: 2 };
@@ -85,6 +85,12 @@ export class StreetEvents {
     }
     return false;
   }
+  /** araçları oyuncunun darbesiyle olay yerinden çıktıysa trafik orayı kapalı saymaz; şeritte kalan reflektör yatar */
+  private reopen(sc: Scene) {
+    const Z = sc.zone, L = this.traffic.zones, i = L.indexOf(Z), s = Math.sin(Z.yaw), c = Math.cos(Z.yaw); if (i < 0) return;
+    if (sc.cars.some((a) => { const dx = a.x - Z.x, dz = a.z - Z.z; return a.alive && Math.abs(dx * s + dz * c) < Z.hl + 1 && Math.abs(dz * s - dx * c) < Z.hw + 1.4; })) return;
+    L.splice(i, 1); for (const p of sc.props) if (!p.down) { p.down = true; p.fdx = s; p.fdz = c; this.moving++; }
+  }
   private remove(sc: Scene) {
     const T = this.traffic; for (const a of sc.cars) T.removeFixed(a); for (const p of sc.people) T.removeStander(p);
     const i = T.zones.indexOf(sc.zone); if (i >= 0) T.zones.splice(i, 1); this.scenes.splice(this.scenes.indexOf(sc), 1); this.dirty = true;
@@ -93,6 +99,7 @@ export class StreetEvents {
     const px = car.x, pz = car.z;
     for (const sc of [...this.scenes]) {
       const d = Math.hypot(sc.x - px, sc.z - pz); if (d > 430) { this.remove(sc); continue; }
+      if (sc.kind !== 1) this.reopen(sc);
       sc.gawkT -= dt; if (sc.gawkT <= 0 && d < 220) { sc.gawkT = 4 + Math.random() * 3; if (sc.kind !== 1) this.traffic.gawk(sc.x, sc.z, 20, sc.kind === 0 ? 6 : 3); }
     }
     this.timer -= dt; if (this.timer <= 0) { this.timer = 7; if (this.scenes.length < this.max) { const r = Math.random(); if (this.spawn(r < 0.36 ? 0 : r < 0.7 ? 1 : 2, car)) this.timer = 25 + Math.random() * 30; } }
@@ -106,7 +113,9 @@ export class StreetEvents {
           this.q.setFromAxisAngle(this.up, p.yaw); if (p.fall > 0) { const e = 1 - (1 - p.fall) * (1 - p.fall); this.qa.setFromAxisAngle(this.A.set(p.fdz, 0, -p.fdx), 1.5 * e); this.q.premultiply(this.qa); }
           this.P.set(p.x, p.y + (p.fall > 0 ? 0.08 * p.fall : 0), p.z); this.M.compose(this.P, this.q, this.S); m.setMatrixAt(cnt[p.type]++, this.M);
         }
-        if (sc.kind === 1 && np < 4) { this.q.setFromAxisAngle(this.up, sc.zone.yaw); this.P.set(sc.zone.x + Math.cos(sc.zone.yaw) * -0.1, this.G.H(sc.zone.x, sc.zone.z) + 0.05, sc.zone.z); this.M.compose(this.P, this.q, this.A.set(2.3, 1, 12)); this.patch.setMatrixAt(np++, this.M); }
+        if (sc.kind === 1 && np < 4) {
+          const { x, z, yaw } = sc.zone, s = Math.sin(yaw), c = Math.cos(yaw), H = (a: number, b: number) => this.G.H(x + s * a - c * b, z + c * a + s * b), hf = H(5, 0), hb = H(-5, 0), hr = H(0, 1), hl = H(0, -1); // yama yokuşa ve yan eğime yatar
+          this.q.setFromEuler(this.eu.set(-Math.atan2(hf - hb, 10), yaw, -Math.atan2(hr - hl, 2), 'YXZ')); this.P.set(x, Math.max((hf + hb) / 2, (hr + hl) / 2) + 0.05, z); this.M.compose(this.P, this.q, this.A.set(2.3, 1, 12)); this.patch.setMatrixAt(np++, this.M); }
       }
       this.meshes.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = true; }); this.patch.count = np; this.patch.instanceMatrix.needsUpdate = true;
     }

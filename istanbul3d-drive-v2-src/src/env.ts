@@ -39,7 +39,7 @@ export class Env {
   private pmrem: THREE.PMREMGenerator | null = null; private envScene = new THREE.Scene(); private envRT: THREE.WebGLRenderTarget | null = null; private envKey = ''; private envT = 0;
   private ext: number;
   /** renderer: gökyüzünden yansıma ortamı üretmek için; ext: gölgenin arabanın çevresinde kapsadığı yarı genişlik (m) */
-  constructor(private scene: THREE.Scene, private shadows: boolean, private farFog: number, private phone: boolean, private renderer: THREE.WebGLRenderer | null = null, opts: { shadowMap?: number; shadowExt?: number } = {}) {
+  constructor(private scene: THREE.Scene, private shadows: boolean, private farFog: number, private phone: boolean, renderer: THREE.WebGLRenderer | null = null, opts: { shadowMap?: number; shadowExt?: number } = {}) {
     this.fog = new THREE.Fog(0xd6e2ea, 200, farFog); scene.fog = this.fog;
     this.hemi = new THREE.HemisphereLight(0xdfe8f0, 0x8a7d66, 1.2); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1dc, 2.4);

@@ -6,8 +6,13 @@ export class Audio {
   private tireG!: GainNode; private windG!: GainNode; private windF!: BiquadFilterNode; private rainG!: GainNode; private seaG!: GainNode;
   private hornG!: GainNode; private noise!: AudioBuffer; private cityG!: GainNode;
   private scrapeG!: GainNode; private sirenO!: OscillatorNode; private sirenG!: GainNode; private sirenO2!: OscillatorNode; private engSub!: OscillatorNode;
+  /** sesin durması için nedenler (sekme arkada, not penceresi açık); hiçbiri kalmayınca sürer */
+  private held = new Set<string>();
+  pause(why: string, on: boolean) { if (on) this.held.add(why); else this.held.delete(why); if (this.ctx) void (this.held.size ? this.ctx.suspend() : this.ctx.resume()); }
+  constructor() { document.addEventListener('visibilitychange', () => this.pause('sekme', document.hidden)); }
   start() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
+    if (this.held.size) return;
+    if (this.ctx) { if (this.ctx.state !== 'running') void this.ctx.resume(); return; }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return;
     const ctx = (this.ctx = new AC());
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.7; this.master.connect(ctx.destination);
@@ -97,9 +102,9 @@ export class Audio {
     o.connect(og).connect(this.master); o.start(t); o.stop(t + 0.3);
   }
   /** kısa melodi: görev başarı/başarısız, para */
-  chime(ok: boolean) {
+  chime() {
     if (!this.ctx) return; const ctx = this.ctx, t = ctx.currentTime;
-    (ok ? [660, 880, 1320] : [440, 330]).forEach((fr, i) => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t + i * 0.11); g.gain.linearRampToValueAtTime(0.18, t + i * 0.11 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.3); o.connect(g).connect(this.master); o.start(t + i * 0.11); o.stop(t + i * 0.11 + 0.35); });
+    [660, 880, 1320].forEach((fr, i) => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t + i * 0.11); g.gain.linearRampToValueAtTime(0.18, t + i * 0.11 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.3); o.connect(g).connect(this.master); o.start(t + i * 0.11); o.stop(t + i * 0.11 + 0.35); });
   }
   splash() {
     if (!this.ctx) return; const ctx = this.ctx, t = ctx.currentTime; const s = ctx.createBufferSource(); s.buffer = this.noise;
@@ -136,11 +141,11 @@ export class Audio {
     if (!this.ctx) return; this.burst('highpass', 3200, 0.7, 0.28, vol * 0.3);
     for (let i = 0; i < 9; i++) { const f = 2600 + Math.random() * 4200; this.tone('sine', [[0, f], [1, f * 0.97]], 0.06 + Math.random() * 0.14, vol * 0.05, 0.02 + Math.random() * 0.4); }
   }
-  /** yumuşak darbe (yaya, çöp torbası) */
   /** gök gürültüsü: önce çatırtı, ardından uzayan alçak uğultu */
   thunder(vol: number) { if (!this.ctx) return; this.burst('bandpass', 900, 0.5, 0.25, vol * 0.5, 0, 200); this.burst('lowpass', 220, 0.6, 2.8, vol * 1.1, 0.05, 60); this.burst('lowpass', 120, 0.7, 4.2, vol * 0.8, 0.5, 40); }
   /** karga sesi */
   caw(vol: number) { if (!this.ctx) return; const b = 520 + Math.random() * 120; for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) this.tone('sawtooth', [[0, b * 1.15], [0.3, b], [1, b * 0.8]], 0.2, vol * 0.05, i * 0.3, 1300); }
+  /** yumuşak darbe (yaya, çöp torbası) */
   thud(vol: number) { if (!this.ctx) return; this.burst('lowpass', 420, 0.8, 0.18, vol * 0.5); this.tone('sine', [[0, 120], [1, 55]], 0.16, vol * 0.3); }
   /** kopan parçanın yere düşmesi (ayna, far) */
   clatter(vol: number) { if (!this.ctx) return; for (let i = 0; i < 4; i++) this.burst('bandpass', 1800 + Math.random() * 2500, 3, 0.04 + Math.random() * 0.05, vol * 0.16 * (1 - i * 0.2), 0.12 + i * 0.11 + Math.random() * 0.04); }

@@ -143,7 +143,7 @@ function tramMaterial(map: THREE.Texture, mask: THREE.Texture, mode: 'near' | 'g
 export const tramDepth = (() => { let m: THREE.Material | null = null; return () => (m ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); })();
 
 const RED = '#d5301f', SILVER = '#a3a6aa', OFFW = '#e9e8e3', BLUEF = '#3d86d6', NAVY = '#1c2f73', TURQ = '#6fd3cf';
-const HEADC: V = [0.85, 0.86, 0.84], TAILC: V = [0.3, 0.012, 0.01], CHR: V = [0.55, 0.56, 0.58], AMB: V = [0.75, 0.32, 0.03];
+const HEADC: V = [0.85, 0.86, 0.84], TAILC: V = [0.3, 0.012, 0.01], AMB: V = [0.75, 0.32, 0.03];
 /** pencere: cam + ince siyah çerçeve (isteğe bağlı üstte açılır kanat) */
 const win = (p: Pen, a: number, b: number, v0: number, v1: number, hop = false, r = 0.05) => { p.rect(a, b, v0, v1, GLASSC, GLS, r); if (hop) { p.line(a + 0.02, v1 - 0.34, b - 0.02, v1 - 0.34, INK, 0.035, BLK); p.frame(a + 0.03, b - 0.03, v1 - 0.31, v1 - 0.03, '#191c1f', 0.02, BLK, 0.03); } };
 

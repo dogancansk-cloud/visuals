@@ -225,6 +225,7 @@ function combi(cargo: boolean): Style {
     grille: { g: 0.38, y: [0.62, 0.72], kind: 'slat', taper: 0.04 }, intake: [0.58, 0.32, 0.46, 0.04], fog: [0.64, 0.82, 0.33, 0.44], plate: [0.545, 0.68], hood: [0.7, 2.0], trunk: [0.52, 0.76], seats: { y: 0.68, f: 0.18, r: cargo ? undefined : -0.72 }, dash: [1.0, 0.98], exhaust: undefined,
     extra: (K) => { if (!K.near) return; K.wall((s, t) => [lerp(-1.95, -0.05, s), 1.075 + t * 0.02], BLACK, M.dark, 0.003, 12, 1); K.side((s, t) => [lerp(-0.9, 0.95, s), 0.55 + t * 0.045], PLASTIC, M.trim, 0.012, 10, 1); if (cargo) K.band(-1, boxS(0, 0.006, 0.45, 1.7), BLACK, M.dark, 0.0035, 1, 14); K.roof((s, t) => [0.5 + t * 0.02, lerp(-1.8, 0.2, s)], PLASTIC, M.trim, 0.004, 6, 1); } };
 }
+/** otomobil modellerinin adları (model garajı: tools/garage) */
 export const CAR_IDS = Object.keys(SD);
 /** otomobilin ölçüleri (kurmadan) */
 const cache = new Map<string, Style>();

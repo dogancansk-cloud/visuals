@@ -11,11 +11,14 @@ export class Input {
   constructor(private wheelEl: HTMLElement, steerZone: HTMLElement, gasEl: HTMLElement, brakeEl: HTMLElement, hbEl: HTMLElement, hornEl: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+S gibi tarayıcı kısayolları oyuna geçmez (Mac'te Cmd basılıyken bırakılan tuşun haberi de gelmez: tuş takılı kalırdı)
       const k = e.key.toLowerCase(); if (!this.keys.has(k)) this.onKey?.(k);
       this.keys.add(k); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('keyup', (e) => { if (e.key === 'Meta') this.keys.clear(); else this.keys.delete(e.key.toLowerCase()); });
+    addEventListener('blur', () => this.release()); document.addEventListener('visibilitychange', () => this.release());
+    // tıklanan düğme seçili kalmasın: yoksa boşluk ya da Enter o düğmeye yeniden basardı
+    addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.('button'); if (b && !b.closest('#notes')) b.blur(); });
     const W = () => Math.min(innerWidth * 0.22, 130);
     steerZone.addEventListener('pointerdown', (e) => { this.touch = true; this.steerId = e.pointerId; this.steerX0 = e.clientX; steerZone.setPointerCapture(e.pointerId); this.touchSteer = 0; e.preventDefault(); });
     steerZone.addEventListener('pointermove', (e) => { if (e.pointerId !== this.steerId) return; this.touchSteer = Math.max(-1, Math.min(1, (e.clientX - this.steerX0) / W())); });
@@ -28,6 +31,8 @@ export class Input {
     };
     hold(gasEl, (v) => (this.gas = v)); hold(brakeEl, (v) => (this.brk = v)); hold(hbEl, (v) => (this.hb = v)); hold(hornEl, (v) => (this.hornT = v));
   }
+  /** basılı sayılan her şeyi bırak (sekme değişti, not penceresi açıldı) */
+  release() { this.keys.clear(); this.gas = this.brk = this.hb = this.hornT = false; this.steerId = null; this.touchSteer = 0; }
   private has(...k: string[]) { return k.some((x) => this.keys.has(x)); }
   update(dt: number) {
     const c = this.c;

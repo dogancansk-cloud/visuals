@@ -107,5 +107,4 @@ export class Ferries {
       b.obj.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; b.obj.children[1].visible = b.wait <= 0;
     }
   }
-  get count() { return this.boats.length; }
 }

@@ -51,10 +51,24 @@ export class Gulls {
   }
 }
 
+// ---------- şehre dağılmış aynı nesneler ----------
+/** aynı nesne (simit arabası, çay bahçesi) şehrin birçok yerinde: yalnız yakındakiler çizilir. Konumlar: [x, y, z, yaw] */
+export class Spread {
+  readonly mesh: THREE.InstancedMesh; private lx = 1e9; private lz = 1e9;
+  constructor(g: THREE.BufferGeometry, private spots: number[][], private R = 340) {
+    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.min(24, Math.max(1, spots.length))); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
+  }
+  update(px: number, pz: number) {
+    if (Math.hypot(px - this.lx, pz - this.lz) < 25) return; this.lx = px; this.lz = pz; const m = new THREE.Matrix4(); let n = 0;
+    for (const [x, y, z, yaw] of this.spots) if (n < this.mesh.instanceMatrix.count && Math.hypot(x - px, z - pz) < this.R) this.mesh.setMatrixAt(n++, m.makeRotationY(yaw).setPosition(x, y, z));
+    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 // ---------- simitçi arabaları ----------
 /** tek geometri: kırmızı camekânlı araba, çizgili tente, simitler, satıcı. Konumlar: [x, y, z, yaw] */
 export function simitCarts(spots: number[][]) {
-  const C = (hex: string) => new THREE.Color(hex), parts: THREE.BufferGeometry[] = [];
+  const C = (hex: string) => new THREE.Color(hex);
   const col = (g: THREE.BufferGeometry, c: THREE.Color) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const box = (w: number, h: number, l: number, x: number, y: number, z: number, hex: string) => col(new THREE.BoxGeometry(w, h, l).translate(x, y, z), C(hex));
   const one: THREE.BufferGeometry[] = [];
@@ -63,9 +77,8 @@ export function simitCarts(spots: number[][]) {
   for (let i = 0; i < 6; i++) one.push(box(0.3, 0.05, 1.06, -0.75 + i * 0.3, 2.14, 0, i % 2 ? '#f2efe6' : '#c8281e')); // çizgili tente
   for (const x of [-0.5, 0.5]) one.push(col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, 0.42), C('#2a2c30')), col(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 14).rotateX(Math.PI / 2).translate(x, 0.24, -0.42), C('#2a2c30')));
   for (let i = 0; i < 18; i++) { const row = Math.floor(i / 6), k = i % 6; one.push(col(new THREE.TorusGeometry(0.09, 0.034, 5, 10).rotateX(Math.PI / 2 - 0.25).translate(-0.58 + k * 0.232, 1.19 + row * 0.075, 0.18 - row * 0.14), C(i % 4 ? '#b5732a' : '#9c5f1f'))); } // simitler
-  const base = mergeGeometries(one)!;
-  for (const [x, y, z, yaw] of spots) { parts.push(base.clone().rotateY(yaw).translate(x, y, z)); figures.push({ x: x - Math.sin(yaw) * 0.85, y, z: z - Math.cos(yaw) * 0.85, yaw, pose: 'vendor', role: 'm', key: 5e6 + figures.length }); }
-  const mesh = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
+  for (const [x, y, z, yaw] of spots) figures.push({ x: x - Math.sin(yaw) * 0.85, y, z: z - Math.cos(yaw) * 0.85, yaw, pose: 'vendor', role: 'm', key: 5e6 + figures.length });
+  return new Spread(mergeGeometries(one)!, spots);
 }
 
 // ---------- canlı noktalar: köprüde oltacılar, iskelelerde çay bahçesi, meydanlarda güvercinler ----------
@@ -90,17 +103,16 @@ export function anglers(R: Roads, G: Ground, at: { x: number; z: number } | unde
 }
 /** çay bahçesi: masalar, tabureler, oturan insanlar. Konumlar: [x, y, z, yaw] */
 export function teaGardens(spots: number[][]) {
-  const parts: THREE.BufferGeometry[] = []; let n = 0;
-  for (const [x, y, z, yaw] of spots) {
-    const one: THREE.BufferGeometry[] = [];
-    for (let t = 0; t < 4; t++) {
-      const tx = (t % 2) * 2.6 - 1.3, tz = Math.floor(t / 2) * 2.6;
-      one.push(paintG(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 10).translate(tx, 0.72, tz), '#e8e2d2'), paintG(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 5).translate(tx, 0.36, tz), '#2b2d31'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx + 0.12, 0.78, tz + 0.05), '#b3261e'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx - 0.14, 0.78, tz - 0.08), '#b3261e'));
-      for (let c = 0; c < 3; c++) { const a = c * 2.1 + t, sx = tx + Math.cos(a) * 0.85, sz = tz + Math.sin(a) * 0.85; one.push(paintG(new THREE.CylinderGeometry(0.17, 0.15, 0.44, 8).translate(sx, 0.22, sz), '#8a5a33')); if ((n + c + t) % 4 !== 0) { const cy = Math.cos(yaw), sy = Math.sin(yaw); figures.push({ x: x + cy * sx + sy * sz, y, z: z - sy * sx + cy * sz, yaw: yaw + Math.atan2(tx - sx, tz - sz), pose: 'table', seat: 0.44, open: true, key: 7e6 + figures.length }); } }
+  const one: THREE.BufferGeometry[] = [];
+  for (let t = 0; t < 4; t++) {
+    const tx = (t % 2) * 2.6 - 1.3, tz = Math.floor(t / 2) * 2.6;
+    one.push(paintG(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 10).translate(tx, 0.72, tz), '#e8e2d2'), paintG(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 5).translate(tx, 0.36, tz), '#2b2d31'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx + 0.12, 0.78, tz + 0.05), '#b3261e'), paintG(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 6).translate(tx - 0.14, 0.78, tz - 0.08), '#b3261e'));
+    for (let c = 0; c < 3; c++) {
+      const a = c * 2.1 + t, sx = tx + Math.cos(a) * 0.85, sz = tz + Math.sin(a) * 0.85; one.push(paintG(new THREE.CylinderGeometry(0.17, 0.15, 0.44, 8).translate(sx, 0.22, sz), '#8a5a33'));
+      spots.forEach(([x, y, z, yaw], n) => { if ((n + c + t) % 4 === 0) return; const cy = Math.cos(yaw), sy = Math.sin(yaw); figures.push({ x: x + cy * sx + sy * sz, y, z: z - sy * sx + cy * sz, yaw: yaw + Math.atan2(tx - sx, tz - sz), pose: 'table', seat: 0.44, open: true, key: 7e6 + figures.length }); }); // her dört tabureden biri boş
     }
-    parts.push(mergeGeometries(one)!.rotateY(yaw).translate(x, y, z)); n++;
   }
-  const m = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = true; m.receiveShadow = true; return m;
+  return new Spread(mergeGeometries(one)!, spots);
 }
 /** güvercinler: meydanda yem toplar; araba yaklaşınca toplu hâlde havalanır */
 export class Pigeons {

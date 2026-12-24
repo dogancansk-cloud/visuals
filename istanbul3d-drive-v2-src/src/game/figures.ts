@@ -1,11 +1,12 @@
 // Araçların içindeki insanlar: gerçekçi modellerin duruşa sokulmuş, renkleri köşelerine yazılmış sade hâli (tools/people/figures.mjs üretir).
 // Araç geometrisine katılır; ayrı çizim gerektirmez. Dosya gelmezse araçlar boş görünür, oyun sürer.
+import { getBin } from '../net';
 import * as THREE from 'three';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 
 let data: { dv: DataView; at: number; ids: Record<string, [number, number, number]> } | null = null;
 export async function loadFigures(url: string) {
-  try { const r = await fetch(url); if (!r.ok) return; const u = gunzipSync(new Uint8Array(await r.arrayBuffer())), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), n = dv.getUint32(0, true); data = { dv, at: 4 + n, ids: JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))) }; } catch (e) { console.warn('araç içi insanlar yüklenemedi', e); }
+  try { const u = gunzipSync(new Uint8Array(await getBin(url))), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), n = dv.getUint32(0, true); data = { dv, at: 4 + n, ids: JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))) }; } catch (e) { console.warn('araç içi insanlar yüklenemedi', e); }
 }
 /** aynı aracın her örneğinde başka kişi görünsün: 1-3 sürücü, 4-5 ön yolcu. Hangisinin çizileceğini araç gölgelendiricisi seçer (carmodel.ts) */
 export type Pick = 0 | 1 | 2 | 3 | 4 | 5;

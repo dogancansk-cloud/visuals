@@ -154,15 +154,18 @@ export class Post {
     if (u.uTexel && texelOf) (u.uTexel.value as THREE.Vector2).set(1 / texelOf.width, 1 / texelOf.height);
     this.quad.material = m; this.renderer.setRenderTarget(to); this.quad.render(this.renderer);
   }
+  /** sahnenin çizildiği ara görüntü (gölgelendiriciler buna göre hazırlanır) */
+  get view() { this.resize(); return this.scene; }
+  private first = true;
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const r = this.renderer, L = this.level; this.resize();
     r.setRenderTarget(this.scene); r.render(scene, camera);
     const th = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2); this.proj.set(th * camera.aspect, th, camera.near, camera.far); this.dof.set(this.dofStart, this.dofEnd); this.full.set(this.w, this.h);
     const depth = this.scene.depthTexture!, color = this.scene.texture, o = this.mOut.uniforms;
     if (L > 2) {
-      this.mAO.uniforms.tDepth.value = depth; this.pass(this.mAO, this.ao, undefined, this.ao); this.pass(this.mAOBlur, this.aoB, this.ao.texture, this.ao); (this.mAOBlur.uniforms.tAO).value = this.aoB.texture; (this.mAOBlur.uniforms.uTexel.value as THREE.Vector2).set(1.7 / this.ao.width, 1.7 / this.ao.height); this.quad.material = this.mAOBlur; r.setRenderTarget(this.ao); this.quad.render(r);
+      this.mAO.uniforms.tDepth.value = depth; this.pass(this.mAO, this.ao, undefined, this.ao); this.pass(this.mAOBlur, this.aoB, this.ao.texture, this.ao); (this.mAOBlur.uniforms.tAO).value = this.aoB.texture; (this.mAOBlur.uniforms.uTexel.value as THREE.Vector2).set(-1.7 / this.ao.width, -1.7 / this.ao.height); this.quad.material = this.mAOBlur; r.setRenderTarget(this.ao); this.quad.render(r);
       const wet = this.wet > 0.05; o.uWetOn.value = wet ? 1 : 0;
-      if (wet) { const u = this.mSsr.uniforms; u.tDepth.value = depth; u.tScene.value = color; (u.uUp.value as THREE.Vector3).set(0, 1, 0).transformDirection(camera.matrixWorldInverse); this.pass(this.mSsr, this.ssr); this.pass(this.mSsrBlur, this.ssrB, this.ssr.texture, this.ssr); o.tSsr.value = this.ssrB.texture; }
+      if (wet || this.first) { this.first = false; const u = this.mSsr.uniforms; u.tDepth.value = depth; u.tScene.value = color; (u.uUp.value as THREE.Vector3).set(0, 1, 0).transformDirection(camera.matrixWorldInverse); this.pass(this.mSsr, this.ssr); this.pass(this.mSsrBlur, this.ssrB, this.ssr.texture, this.ssr); o.tSsr.value = this.ssrB.texture; }
       this.mDofDown.uniforms.tDepth.value = depth; this.pass(this.mDofDown, this.dofA, color, this.scene);
       this.mDofBlur.uniforms.uR.value = Math.max(0.8, 1.6 * (this.h / 1080)); this.pass(this.mDofBlur, this.dofB, this.dofA.texture, this.dofA); this.pass(this.mDofTent, this.dofA, this.dofB.texture, this.dofB);
       o.tAO.value = this.ao.texture; o.tDof.value = this.dofA.texture; o.tDepth.value = depth;

@@ -13,7 +13,7 @@ export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
   const CELL = 160, grid = new Map<number, number[]>();
   const key = (i: number, j: number) => i * 100003 + j;
   for (const w of R.ways) {
-    if (w.bridge) continue; // köprüler ayrı geometri (güverte)
+    if (w.bridge && !w.solid) continue; // köprüler ayrı geometri (güverte). Dolgu yol zemine de boyanır: kenarında zemin yola değdiği yerde renk aynı kalır
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const P = w.pts;
     for (let k = 0; k < P.length; k += 2) { x0 = Math.min(x0, P[k]); x1 = Math.max(x1, P[k]); z0 = Math.min(z0, P[k + 1]); z1 = Math.max(z1, P[k + 1]); }
     const m = w.width / 2 + WALK + 2;
@@ -65,6 +65,7 @@ export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     t.anisotropy = res >= 512 ? maxAniso : 2; // yol kenarı yatık açıda da keskin kalsın
+    t.onUpdate = () => { cv.width = cv.height = 0; }; // ekran kartına geçince tuvalin belleği geri verilir (yakındaki karolarda toplam 50-60 MB)
     return t;
   };
 }

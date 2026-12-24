@@ -3,37 +3,45 @@
 import * as THREE from 'three';
 import { lightAdd } from '../world/night';
 import type { Ground } from '../world/ground';
-import type { Roads } from '../world/roads';
+import type { Roads, Way } from '../world/roads';
 import type { Controls } from './input';
 import { glowTexture } from '../world/props';
 import { HeroCar, HERO } from './herocar';
 
 // ---------- çarpışma: bina duvarları ızgarada ----------
+/** duvar öbeği: s = (ax, az, bx, bz) dörtlüleri; lo / hi = her duvarın alt ve üst yüksekliği (verilmezse sınırsız).
+ *  Yükseklik sayesinde köprüdeki araba altındaki binaya, köprünün altından geçen de korkuluğa çarpmaz */
+export interface WallSet { s: Float32Array; lo?: Float32Array; hi?: Float32Array }
+interface WallIndex extends WallSet { x0: number; x1: number; z0: number; z1: number; grid: Map<number, number[]>; seen: Uint32Array }
 export class Walls {
-  private grid = new Map<number, number[]>(); private segs: Float32Array[] = [];
   readonly C = 16;
-  rebuild(list: Iterable<Float32Array>) {
-    this.grid.clear(); this.segs = [...list];
-    this.segs.forEach((s, si) => {
-      for (let i = 0; i < s.length; i += 4) {
-        const x0 = Math.min(s[i], s[i + 2]), x1 = Math.max(s[i], s[i + 2]), z0 = Math.min(s[i + 1], s[i + 3]), z1 = Math.max(s[i + 1], s[i + 3]);
-        for (let a = Math.floor(x0 / this.C); a <= Math.floor(x1 / this.C); a++) for (let b = Math.floor(z0 / this.C); b <= Math.floor(z1 / this.C); b++) {
-          const k = a * 100003 + b; let l = this.grid.get(k); if (!l) this.grid.set(k, (l = [])); l.push(si, i);
-        }
-      }
-    });
+  private sets: WallIndex[] = []; private cache = new WeakMap<Float32Array, WallIndex>(); private mark = 0;
+  /** her öbeğin ızgarası bir kez kurulur: yeni bir bina parçası gelince öbürleri yeniden hesaplanmaz */
+  rebuild(list: Iterable<WallSet>) { this.sets = []; for (const w of list) if (w.s.length) this.sets.push(this.index(w)); }
+  private index(w: WallSet): WallIndex {
+    let q = this.cache.get(w.s); if (q) return q;
+    const s = w.s, C = this.C; q = { ...w, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, grid: new Map(), seen: new Uint32Array(s.length / 4) };
+    for (let i = 0; i < s.length; i += 4) {
+      const x0 = Math.min(s[i], s[i + 2]), x1 = Math.max(s[i], s[i + 2]), z0 = Math.min(s[i + 1], s[i + 3]), z1 = Math.max(s[i + 1], s[i + 3]);
+      q.x0 = Math.min(q.x0, x0); q.x1 = Math.max(q.x1, x1); q.z0 = Math.min(q.z0, z0); q.z1 = Math.max(q.z1, z1);
+      for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let b = Math.floor(z0 / C); b <= Math.floor(z1 / C); b++) { const k = a * 100003 + b; let l = q.grid.get(k); if (!l) q.grid.set(k, (l = [])); l.push(i); }
+    }
+    this.cache.set(s, q); return q;
   }
-  /** daire (x,z,r) ile çakışan duvarlardan itme vektörü; yoksa null */
-  push(x: number, z: number, r: number): [number, number, number] | null {
-    let px = 0, pz = 0, depth = 0; const seen = new Set<number>();
-    for (let a = Math.floor((x - r) / this.C); a <= Math.floor((x + r) / this.C); a++) for (let b = Math.floor((z - r) / this.C); b <= Math.floor((z + r) / this.C); b++) {
-      const l = this.grid.get(a * 100003 + b); if (!l) continue;
-      for (let q = 0; q < l.length; q += 2) {
-        const key = l[q] * 1e7 + l[q + 1]; if (seen.has(key)) continue; seen.add(key);
-        const s = this.segs[l[q]], i = l[q + 1];
-        const ax = s[i], az = s[i + 1], bx = s[i + 2] - ax, bz = s[i + 3] - az, L2 = bx * bx + bz * bz || 1e-6;
-        const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)); const dx = x - (ax + bx * t), dz = z - (az + bz * t), d = Math.hypot(dx, dz);
-        if (d < r && d > 1e-4) { const p = r - d; px += (dx / d) * p; pz += (dz / d) * p; depth = Math.max(depth, p); }
+  /** daire (x,z,r) ile çakışan duvarlardan itme vektörü; yoksa null. y: nesnenin tabanı (verilirse altında ya da üstünde kalan duvarlar sayılmaz) */
+  push(x: number, z: number, r: number, y?: number): [number, number, number] | null {
+    let px = 0, pz = 0, depth = 0; const C = this.C, m = ++this.mark, a0 = Math.floor((x - r) / C), a1 = Math.floor((x + r) / C), b0 = Math.floor((z - r) / C), b1 = Math.floor((z + r) / C);
+    for (const w of this.sets) {
+      if (x + r < w.x0 || x - r > w.x1 || z + r < w.z0 || z - r > w.z1) continue; const s = w.s;
+      for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) {
+        const l = w.grid.get(a * 100003 + b); if (!l) continue;
+        for (const i of l) {
+          const j = i >> 2; if (w.seen[j] === m) continue; w.seen[j] = m;
+          if (y !== undefined && ((w.hi && w.hi[j] < y + 0.3) || (w.lo && w.lo[j] > y + 1.6))) continue;
+          const ax = s[i], az = s[i + 1], bx = s[i + 2] - ax, bz = s[i + 3] - az, L2 = bx * bx + bz * bz || 1e-6;
+          const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)), dx = x - (ax + bx * t), dz = z - (az + bz * t), d = Math.hypot(dx, dz);
+          if (d < r && d > 1e-4) { const p = r - d; px += (dx / d) * p; pz += (dz / d) * p; depth = Math.max(depth, p); }
+        }
       }
     }
     return depth > 0 ? [px, pz, depth] : null;
@@ -42,6 +50,8 @@ export class Walls {
 
 export interface Obstacle {
   x: number; z: number; r: number; vx: number; vz: number; hit?: (power: number) => void;
+  /** yüksekliği: köprünün altındaki araç üstündekine çarpmaz */
+  y?: number;
   /** dikdörtgen gövde (verilirse daire yerine kullanılır): yarı boy, yarı en, yön */
   hl?: number; hw?: number; yaw?: number;
   /** kütle (kg); verilmezse yerinden oynamaz sayılır */
@@ -53,7 +63,7 @@ export interface Obstacle {
 }
 /** yol kenarı nesnesi: solid = sağlam (direk, ağaç, durak: araba çarpıp durur), değilse devrilir (çöp kutusu, levha, bank, saksı).
  *  breakAt: sağlam nesne bu hızın (m/sn) üstünde çarpılırsa devrilir (lamba direği) */
-export interface PropHit { x: number; z: number; r: number; solid: boolean; slow: number; dmg: number; hit?: (dx: number, dz: number, speed: number) => void; breakAt?: number }
+export interface PropHit { x: number; z: number; r: number; solid: boolean; slow: number; dmg: number; hit?: (dx: number, dz: number, speed: number) => void; breakAt?: number; y?: number }
 /** çarpma bilgisi (ses, kıvılcım, parça, kamera için): temas noktası, itme yönü, hız değişimi (m/sn), tür */
 export interface HitInfo { x: number; y: number; z: number; nx: number; nz: number; dv: number; kind: 'wall' | 'car' | 'prop' | 'land' | 'soft'; glass: boolean }
 
@@ -104,6 +114,8 @@ const MU = 1.0;
 const LATK = 0.93;
 /** oyuncu arabasının çarpışma dikdörtgeni, kütlesi ve dönme ataleti */
 export const BODY = { hl: 2.2, hw: 0.88, mass: 1400, inertia: 2700 };
+/** yükseklik farkı bundan çoksa (m) iki nesne ayrı kattadır: biri köprüde, öbürü altında */
+export const LEVEL = 2.6;
 export class Car {
   x = 0; z = 0; y = 0; vy = 0; yaw = 0; vx = 0; vz = 0; yawRate = 0; steer = 0;
   rpm = 900; gear = 1; slip = 0; pitch = 0; roll = 0; airborne = false;
@@ -128,8 +140,10 @@ export class Car {
   spinV = 0; private loose = 0; private shiftT = 0; private shiftLock = 0; private escOff = 0; private clock = 1;
   /** sürüş hissi: boyuna ivme (yumuşatılmış), yol dışı oranı (0-1), gövdenin süspansiyon üstünde dalması/yatması/çökmesi, sarsıntı */
   aLong = 0; offroad = 0; private offT = 0; private bodyP = 0; private bodyR = 0; private bodyPv = 0; private bodyRv = 0; private bodyY = 0; private bodyYv = 0; private rumble = 0;
-  
-  safe = { x: 0, z: 0, yaw: 0 }; private safeT = 0;
+  /** yolda bulunduğu son güvenli yer: sıkışınca ya da denize düşünce buranın yakınına konur */
+  safe = { x: 0, z: 0, y: 0, yaw: 0 }; private safeT = 0;
+  /** (x, z) boş mu (trafik, duvar, direk): yola dönerken başka aracın üstüne konmasın */
+  freeAt: ((x: number, z: number, y: number) => boolean) | null = null;
   readonly obj = new THREE.Group(); private spin = 0; inside = false;
   /** görünüm: gövde, cam, tekerlekler, iç mekân (herocar.ts) */
   readonly hero: HeroCar;
@@ -158,8 +172,14 @@ export class Car {
   get vLong() { const [fx, fz] = this.fwd; return this.vx * fx + this.vz * fz; }
   /** yRef: köprü üstüne koymak için güverte yüksekliği (verilmezse zemine konur) */
   place(x: number, z: number, yaw: number, yRef?: number) {
-    this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = 0; this.yawRate = 0; this.spinV = 0; this.loose = 0; this.y = this.groundY(x, z, yRef ?? this.G.H(x, z) + 2); this.inWater = 0; this.airborne = false;
-    this.safe = { x, z, yaw }; this.pv = { x, z, y: this.y, yaw, pitch: this.pitch, roll: this.roll }; this.interp(1);
+    this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = 0; this.yawRate = 0; this.spinV = 0; this.loose = 0; this.y = this.groundY(x, z, yRef ?? this.G.H(x, z) + 0.3); this.inWater = 0; this.airborne = false;
+    this.steer = this.thr = this.brk = this.aLong = this.offroad = this.slip = this.slide = this.scrape = this.spinW = 0; this.gear = 1; this.rpm = 900; [this.pitch, this.roll] = this.tilt();
+    this.safe = { x, z, y: this.y, yaw }; this.pv = { x, z, y: this.y, yaw, pitch: this.pitch, roll: this.roll }; this.interp(1);
+  }
+  /** dört tekerleğin altındaki yükseklikten öne ve yana eğim */
+  private tilt(): [number, number] {
+    const [fx, fz] = this.fwd, h = (a: number, b: number) => this.groundY(this.x + fx * a - fz * b, this.z + fz * a + fx * b, this.y);
+    return [Math.atan2(h(1.35, 0) - h(-1.35, 0), 2.7), Math.atan2(h(0, 0.85) - h(0, -0.85), 1.7)];
   }
   /** araba taşınırken (vapur): fizik çalışmaz, duruş dışarıdan verilir; v gösterge ve tekerlek dönüşü içindir */
   pose(x: number, y: number, z: number, yaw: number, v = 0, dt = 0) {
@@ -173,11 +193,13 @@ export class Car {
     this.rpitch = p.pitch + (this.pitch - p.pitch) * a; this.rroll = p.roll + (this.roll - p.roll) * a;
   }
   get rfwd(): [number, number] { return [Math.sin(this.ryaw), Math.cos(this.ryaw)]; }
-  /** en yakın yola koy (sıkışınca) */
+  /** en yakın yola koy (sıkışınca): gidilen yöne bakar (tek yönlü yolda yolun yönüne), sağ şeride, boş bir yere */
   resetToRoad() {
-    const n = this.R.nearest(this.safe.x, this.safe.z, 80, (w) => w.code <= 7);
-    // köprüden düşüldüyse güverteye konur (eskiden köprünün altına, denizin dibine konuyor ve "denize düştün" sonsuza dek yineleniyordu)
-    if (n) { const yaw = Math.atan2(n.dx, n.dz); this.place(n.px, n.pz, this.vLong < 0 ? yaw + Math.PI : yaw, n.w.ys ? n.y + 0.5 : undefined); } else this.place(this.safe.x, this.safe.z, this.safe.yaw);
+    const s = this.safe, road = (w: Way) => w.code <= 7 || w.code === 9, n = this.R.nearest(s.x, s.z, 80, road, s.y) || this.R.nearest(s.x, s.z, 80, road) || this.R.nearest(s.x, s.z, 3000, road); // önce son bulunduğu kattaki yol: köprüden düşen araba güverteye döner
+    if (!n) { this.place(s.x, s.z, s.yaw); return; }
+    const w = n.w, dir: 1 | -1 = w.oneway || Math.sin(s.yaw) * n.dx + Math.cos(s.yaw) * n.dz >= 0 ? 1 : -1, a = w.cum[n.k] + (w.cum[n.k + 1] - w.cum[n.k]) * n.t, s0 = dir === 1 ? a : w.len - a, lat = Array.from({ length: w.nl }, (_, q) => this.R.laneAt(w, q)); if (!w.oneway) lat.push(0); let p = this.R.pose(w, s0, dir, lat[0]);
+    if (this.freeAt) search: for (const d of [0, -7, 7, -14, 14, -21, 21, -30, 30]) for (const l of lat) { const q = this.R.pose(w, Math.max(1, Math.min(w.len - 1, s0 + d)), dir, l); if (this.freeAt(q.x, q.z, q.y)) { p = q; break search; } }
+    this.place(p.x, p.z, Math.atan2(p.dx, p.dz), p.y + 0.5);
   }
   /** rıhtım üstü (shore.ts): zemin oranın altında kalır, araba taşın üstünde gitmeli */
   extraGround: ((x: number, z: number) => number) | null = null;
@@ -188,6 +210,8 @@ export class Car {
     return d !== null && d > g - 0.5 ? d + 0.05 : g;
   }
   // ---------- hasar: bölge, göçük, kırılan parçalar ----------
+  /** onarılacak bir şeyi var mı (yalnız çizik ya da kopuk ayna da olsa) */
+  get scarred() { return this.damage > 0.5 || this.hero.dented; }
   /** tam onarım: hasar sıfırlanır, göçükler düzelir, farlar ve aynalar yerine gelir */
   repair() {
     this.damage = 0; this.zone = [0, 0, 0, 0]; this.lampOut = [false, false, false, false]; this.mirrorOut = [false, false];
@@ -325,7 +349,7 @@ export class Car {
     let scrape = false, wallHit = 0, wnx = 0, wnz = 0, wcx = 0, wcz = 0;
     for (const off of [1.35, 0, -1.35]) {
       const cx = this.x + nfx * off, cz = this.z + nfz * off;
-      const p = this.walls.push(cx, cz, 1.0);
+      const p = this.walls.push(cx, cz, 1.0, this.y);
       if (p) {
         this.x += p[0]; this.z += p[1]; const l = Math.hypot(p[0], p[1]) || 1, nx = p[0] / l, nz = p[1] / l;
         const vn = this.vx * nx + this.vz * nz;
@@ -345,7 +369,7 @@ export class Car {
     if (wallHit > 0) { this.crash(wcx, wcz, wnx, wnz, wallHit * 1.06, 'wall'); if (wallHit > 4) this.loose = Math.max(this.loose, 0.12); }
     // diğer araçlar / engeller: gövde gövdeye (dikdörtgen) çarpışma, kütleye göre itki ve dönme
     for (const o of obstacles) {
-      const ddx = o.x - this.x, ddz = o.z - this.z; if (Math.abs(ddx) > 12 || Math.abs(ddz) > 12) continue;
+      const ddx = o.x - this.x, ddz = o.z - this.z; if (Math.abs(ddx) > 12 || Math.abs(ddz) > 12 || (o.y !== undefined && Math.abs(o.y - this.y) > LEVEL)) continue;
       let nx = 0, nz = 0, depth = 0, cx = 0, cz = 0;
       if (o.hl !== undefined) {
         const h = obbHit(this.x, this.z, this.yaw, BODY.hl, BODY.hw, o.x, o.z, o.yaw ?? 0, o.hl, o.hw ?? 0.9); if (!h) continue;
@@ -374,6 +398,7 @@ export class Car {
     [nfx, nfz] = this.fwd; nrx = -nfz; nrz = nfx;
     // yol kenarı nesneleri: hafif olanlar devrilir (araba biraz yavaşlar, az hasar), sağlam olanlara çarpıp durur
     for (const o of props) {
+      if (o.y !== undefined && Math.abs(o.y - this.y) > LEVEL) continue;
       for (const off of [1.35, 0, -1.35]) {
         const ccx = this.x + nfx * off, ccz = this.z + nfz * off, dx = ccx - o.x, dz = ccz - o.z, d = Math.hypot(dx, dz), rr = 0.95 + o.r; if (d >= rr || d < 1e-3) continue;
         const sv = Math.hypot(this.vx, this.vz);
@@ -386,24 +411,22 @@ export class Car {
         if (off !== 0) this.yaw -= Math.sign(off) * (nx * p * nrx + nz * p * nrz) * 0.3;
       }
     }
-    // yükseklik: zemin ya da köprü; hızlı tepe aşımında havalanır
-    const gy = this.groundY(this.x, this.z, this.y);
-    this.vy -= 9.81 * dt; this.y += this.vy * dt;
+    // yükseklik: zemin ya da köprü. Tekerlek yoldayken süspansiyon arabayı yola bastırır (her rampa tepesinde uçmasın); yol çok hızlı kaçarsa havalanır
+    const gy = this.groundY(this.x, this.z, this.y), rise = gy - this.y;
+    this.vy -= (this.airborne ? 9.81 : 30) * dt; this.y += this.vy * dt;
     if (this.y <= gy) {
       if (this.airborne) { this.bodyYv -= Math.min(3.5, -this.vy * 0.45); if (this.vy < -6) { this.damage = Math.min(100, this.damage + (-this.vy - 6) * 0.6); this.onHit?.(Math.min(1, -this.vy / 20), { x: this.x, y: this.y, z: this.z, nx: 0, nz: 0, dv: -this.vy * 0.5, kind: 'land', glass: false }); } }
-      this.y = gy; this.vy = 0; this.airborne = false;
-    } else if (this.y > gy + 0.35) this.airborne = true;
+      this.y = rise < 1 ? Math.min(gy, this.y + (2 + sp * 0.5) * dt) : gy; this.vy = 0; this.airborne = false; // yolun ek yerindeki basamağa birden değil, kısa sürede çıkar
+    } else if (this.y > gy + 0.8) this.airborne = true;
     // eğim: dört tekerlek yüksekliği
-    const hF = this.groundY(this.x + nfx * 1.35, this.z + nfz * 1.35, this.y), hB = this.groundY(this.x - nfx * 1.35, this.z - nfz * 1.35, this.y);
-    const hR = this.groundY(this.x + nrx * 0.85, this.z + nrz * 0.85, this.y), hLf = this.groundY(this.x - nrx * 0.85, this.z - nrz * 0.85, this.y);
-    const tp = Math.atan2(hF - hB, 2.7), tr = Math.atan2(hR - hLf, 1.7);
+    const [tp, tr] = this.tilt();
     if (!this.airborne) { const p0 = this.pitch; this.pitch += (tp - this.pitch) * Math.min(1, dt * 12); this.roll += (tr - this.roll) * Math.min(1, dt * 12); this.bodyYv -= Math.abs(this.pitch - p0) * Math.min(20, sp) * 0.9; } // tümsek ve çukurda gövde yaylanır
     // deniz
     const water = this.G.kindAt(this.x, this.z) === 1 && this.y < 0.6;
     if (water) { this.inWater += dt; this.vx *= 1 - dt * 3; this.vz *= 1 - dt * 3; if (this.inWater > 0 && this.inWater - dt <= 0) this.onSplash?.(); if (this.inWater > 1.6) this.resetToRoad(); }
     else {
       this.inWater = 0; this.safeT += dt;
-      if (this.safeT > 1 && !this.airborne) { this.safeT = 0; const n = this.R.nearest(this.x, this.z, 6, undefined, this.y); if (n) this.safe = { x: this.x, z: this.z, yaw: this.yaw }; }
+      if (this.safeT > 1 && !this.airborne) { this.safeT = 0; const n = this.R.nearest(this.x, this.z, 6, undefined, this.y); if (n) this.safe = { x: this.x, z: this.z, y: this.y, yaw: this.yaw }; }
     }
     // vites ve devir: otomatik şanzıman. Gaza göre geç ya da erken vites büyütür, gaza basınca vites küçültür (kickdown)
     const v = Math.abs(vL), rpmAt = (g: number) => (v / RW) * RATIO[g] * FINAL * 9.549, rN = rpmAt(this.gear);
@@ -439,6 +462,9 @@ export class Car {
     const lit = (this.lampOut[0] ? 0 : 0.5) + (this.lampOut[1] ? 0 : 0.5);
     if (this.headlight) this.headlight.intensity = night * 60 * lit;
     this.poolMat.opacity = night * (this.headlight ? 0.25 : 0.55) * lit; this.pool.visible = night > 0.05 && lit > 0;
-    const [fx, fz] = this.rfwd; this.pool.position.set(this.rx, this.G.H(this.rx + fx * 12, this.rz + fz * 12) + 0.3, this.rz); this.pool.rotation.set(0, this.ryaw, 0);
+    if (this.pool.visible) { // far lekesi yola yatar: köprüde güverteye, yokuşta eğime
+      const [fx, fz] = this.rfwd, h = (d: number) => this.groundY(this.rx + fx * d, this.rz + fz * d, this.ry + 3), h4 = h(4), h22 = h(22), k = (h22 - h4) / 18, up = Math.max(0, h(13) - (h4 + h22) / 2);
+      this.pool.position.set(this.rx, h4 - 4 * k + up + 0.25, this.rz); this.pool.rotation.set(-Math.atan(k), this.ryaw, 0, 'YXZ');
+    }
   }
 }

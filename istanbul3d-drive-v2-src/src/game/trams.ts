@@ -16,15 +16,16 @@ interface Kit { type: TramType; near: THREE.InstancedMesh[]; glass: THREE.Instan
 const FLEET: Record<string, { types: string[]; gap: number; vmax: number; street: number; zone: number }> = {
   T1: { types: ['C', 'F', 'C'], gap: 1150, vmax: 12.5, street: 6.2, zone: 165 }, T5: { types: ['P'], gap: 1350, vmax: 12.5, street: 9, zone: 165 }, T4: { types: ['D'], gap: 1500, vmax: 13, street: 9, zone: 165 }, T2: { types: ['N'], gap: 1e9, vmax: 4.2, street: 4.2, zone: 0 },
 };
-const ACC = 0.95, DEC = 1.05, CAP = LITE.on ? 14 : 26;
+const ACC = 0.95, DEC = 1.05;
 
 export class TramFleet {
   readonly group = new THREE.Group(); obstacles: Obstacle[] = [];
-  /** yakındaki vagonların konumu ve yönü (x, z, yön x, yön z dörtlüleri): trafik araçları aynı yöndekinin arkasında bekler */
+  /** yakındaki vagonların konumu ve yönü (x, z, yön x, yön z, y beşlileri): trafik araçları aynı yöndekinin arkasında bekler */
   carPos: number[] = [];
   onBell: ((dist: number) => void) | null = null;
-  /** (x, z) çevresinde araba, oyuncu ya da yaya var mı */
-  blocked: ((x: number, z: number) => boolean) | null = null;
+  /** (x, z) çevresinde, y yüksekliğinde araba ya da oyuncu var mı */
+  blocked: ((x: number, z: number, y: number) => boolean) | null = null;
+  private readonly cap = LITE.on ? 14 : 26; // bir türden en çok kaç vagon çizilir
   readonly lines: Line[] = []; private kits = new Map<string, Kit>(); private light: ((node: number, dx: number, dz: number) => 'g' | 'y' | 'r') | null = null;
 
   private beam: THREE.InstancedMesh; private beamMat: THREE.MeshBasicMaterial;
@@ -66,7 +67,7 @@ export class TramFleet {
   private at(p: Path, s: number, o = this.o) { s = Math.max(0, Math.min(p.len - 0.001, s)); const k = this.idx(p, s), u = (s - p.s[k]) / (p.s[k + 1] - p.s[k] || 1); o[0] = p.x[k] + (p.x[k + 1] - p.x[k]) * u; o[1] = p.y[k] + (p.y[k + 1] - p.y[k]) * u; o[2] = p.z[k] + (p.z[k + 1] - p.z[k]) * u; o[3] = p.roll[k]; return o; }
   private kit(id: string): Kit {
     let k = this.kits.get(id); if (k) return k; const type = makeTram(id, this.renderer);
-    const mk = (g: THREE.BufferGeometry, m: THREE.Material) => { g.setAttribute('aDyn', new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4)); g.setAttribute('aSel', new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3)); const im = new THREE.InstancedMesh(g, m, CAP); im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; im.customDepthMaterial = tramDepth(); this.group.add(im); return im; };
+    const mk = (g: THREE.BufferGeometry, m: THREE.Material) => { g.setAttribute('aDyn', new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4)); g.setAttribute('aSel', new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3)); const im = new THREE.InstancedMesh(g, m, this.cap); im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; im.customDepthMaterial = tramDepth(); this.group.add(im); return im; };
     const near = !this.nearD ? [] : type.mods.map((m) => mk(m.near, type.mat));
     const glass = near.map((n, i) => { const g = type.mods[i].glass; g.setAttribute('aDyn', n.geometry.attributes.aDyn); g.setAttribute('aSel', n.geometry.attributes.aSel); const im = new THREE.InstancedMesh(g, type.matGlass, 1); im.instanceMatrix = n.instanceMatrix; im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.renderOrder = 5; this.group.add(im); return im; }); // camlar: aynı konumlar, saydam geçiş
     k = { type, near, glass, far: type.mods.map((m) => mk(m.far, type.matFar)) }; this.kits.set(id, k); return k;
@@ -97,7 +98,7 @@ export class TramFleet {
     for (const o of L.trams) { if (o === t || T2) continue; if (o.leg === t.leg && o.s > t.s) ahead(o.s - o.L - t.s - 9); if (L.zone && t.s < p.len - L.zone && (o.leg === t.leg ? o.s > p.len - L.zone : o.s - o.L < L.zone + 12)) ahead(p.len - L.zone - 4 - t.s); }
     // önündeki araba, oyuncu, yaya
     let hard = false;
-    if (d < 320 && this.blocked && t.stuck < 14) { for (const f of [2, 5, 8.5, 12.5, 17, 21.5, 26, 30.5]) { if (f > 6 && f > t.v * 2.6 + 4) break; const q = this.at(p, t.s + f, this.A); if (this.blocked(q[0], q[2])) { if (t.v > 2 && f < 12 && Math.random() < dt * 0.8) this.onBell?.(d); ahead(f - 5.8, 2.4); hard = true; break; } } }
+    if (d < 320 && this.blocked && t.stuck < 14) { for (const f of [2, 5, 8.5, 12.5, 17, 21.5, 26, 30.5]) { if (f > 6 && f > t.v * 2.6 + 4) break; if (p.hid.some(([u, v]) => t.s + f > u && t.s + f < v)) continue; /* tünelde: üstteki sokağın araçları engel değil */ const q = this.at(p, t.s + f, this.A); if (this.blocked(q[0], q[2], q[1])) { if (t.v > 2 && f < 12 && Math.random() < dt * 0.8) this.onBell?.(d); ahead(f - 5.8, 2.4); hard = true; break; } } }
     const dv = lim - t.v, a = dv >= 0 ? Math.min(ACC, dv / dt) : Math.max(-(hard ? 3.6 : lim < t.v - 2.5 ? 3 : 1.5), dv / dt); t.a += (a - t.a) * Math.min(1, dt * 5); t.v = Math.max(0, Math.min(Math.max(lim, t.v + Math.min(0, a) * dt), t.v + a * dt)); t.stuck = t.v < 0.15 ? t.stuck + dt : 0; if (t.stuck > 22) t.stuck = 0;
     t.s += t.v * dt; t.spin = (t.spin + (t.v * dt) / 0.3) % 6.28318;
     const end = t.s >= p.len - 1.1; if ((st && t.s >= hs - 0.25) || end) { const term = end || hs > p.len - 2; t.side = st ? st.side : 1; t.wait = term ? 22 : T2 ? 9 : 13 + ((t.next * 7) % 6); t.turn = term; t.v = 0; t.next++; if (T2 && st?.name === 'Galatasaray') { t.hold = true; } }
@@ -109,9 +110,9 @@ export class TramFleet {
       let lo = -1e3, hi = 1e3; for (const [q0, q1] of p.hid) { if (sm + len < q0 || sm - len > q1) continue; const u0 = q0 - sm, u1 = q1 - sm; if (u0 <= -len / 2 - 1 && u1 >= len / 2 + 1) { lo = 1e3; break; } if (u0 > -len / 2 - 1) hi = Math.min(hi, u0); if (u1 < len / 2 + 1) lo = Math.max(lo, u1); } if (lo > hi) return;
       const rl = (a[3] + b[3]) / 2, s = m.rev ? -1 : 1; this.e.set(-Math.atan2(dy, h) * s, Math.atan2(dx, dz) + (m.rev ? Math.PI : 0), rl * s, 'YXZ'); this.q.setFromEuler(this.e); this.M.compose(this.P.set(x, y, z), this.q, this.S);
       if (mi === 0 && d < 330 && this.beam.count < 12) { const f = this.at(p, t.s, this.F), f2 = this.at(p, t.s + 14, this.F2), g = Math.hypot(f2[0] - f[0], f2[2] - f[2]); if (g > 5) { this.e.set(-Math.atan2(f2[1] - f[1], g), Math.atan2(f2[0] - f[0], f2[2] - f[2]), 0, 'YXZ'); this.beam.setMatrixAt(this.beam.count++, this.M2.compose(this.P.set(f[0], f[1], f[2]), this.q.setFromEuler(this.e), this.S)); } }
-      const nearM = K.near.length && d < this.nearD, im = nearM ? K.near[m.m] : K.far[m.m]; if (im.count < CAP) { const i = im.count++; im.setMatrixAt(i, this.M); (im.geometry.attributes.aDyn as THREE.InstancedBufferAttribute).setXYZW(i, mi === 0 ? 1 : 0, t.a < -0.3 || t.wait > 0 ? 1 : 0, -t.side * s * t.door, t.spin * s); (im.geometry.attributes.aSel as THREE.InstancedBufferAttribute).setXYZ(i, sel, m.rev ? -hi : lo, m.rev ? -lo : hi); }
-      const ux = dx / h, uz = dz / h; if (dc < 400) for (let q = -len / 2 + 2.3; q <= len / 2 - 1.8; q += 4.6) this.carPos.push(x + ux * q, z + uz * q, ux, uz);
-      if (d < 60) this.obstacles.push({ x, z, r: len / 2 + 1, vx: ux * t.v, vz: uz * t.v, hl: len / 2, hw: ty.half, yaw: Math.atan2(dx, dz) }); });
+      const nearM = K.near.length && d < this.nearD, im = nearM ? K.near[m.m] : K.far[m.m]; if (im.count < this.cap) { const i = im.count++; im.setMatrixAt(i, this.M); (im.geometry.attributes.aDyn as THREE.InstancedBufferAttribute).setXYZW(i, mi === 0 ? 1 : 0, t.a < -0.3 || t.wait > 0 ? 1 : 0, -t.side * s * t.door, t.spin * s); (im.geometry.attributes.aSel as THREE.InstancedBufferAttribute).setXYZ(i, sel, m.rev ? -hi : lo, m.rev ? -lo : hi); }
+      const ux = dx / h, uz = dz / h; if (dc < 400) for (let q = -len / 2 + 2.3; q <= len / 2 - 1.8; q += 4.6) this.carPos.push(x + ux * q, z + uz * q, ux, uz, y);
+      if (d < 60) this.obstacles.push({ x, y, z, r: len / 2 + 1, vx: ux * t.v, vz: uz * t.v, hl: len / 2, hw: ty.half, yaw: Math.atan2(dx, dz) }); });
   }
   /** deneme: en yakın tramvay */
   nearest(px: number, pz: number, line = '') { let bd = 1e9, r: { line: string; type: string; x: number; z: number; yaw: number; s: number; tram: Tram; path: Path } | null = null; for (const L of this.lines) { if (line && L.id !== line) continue; for (const t of L.trams) { const p = L.legs[t.leg], a = this.at(p, t.s, this.A), d = Math.hypot(a[0] - px, a[2] - pz); if (d < bd) { bd = d; const b = this.at(p, t.s - 6, this.B); r = { line: L.id, type: t.type, x: a[0], z: a[2], yaw: Math.atan2(a[0] - b[0], a[2] - b[2]), s: t.s, tram: t, path: p }; } } } return r; }

@@ -649,7 +649,6 @@ const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * ST
     const bl = BOSB_LIGHTS.map((v) => +v.toFixed(1));
     fs.writeFileSync(`${OUT}/nightlights.json`, JSON.stringify({ note: 'gece ışıkları. minarets: [x, z, şerefe y, yarıçap] dörtlüleri; mahya: [x1, z1, x2, z2, y]; bridge: [x, y, z] üçlüleri (15 Temmuz Şehitler Köprüsü halatları ve kuleleri)', minarets: mins.flatMap((m) => [+m[0].toFixed(1), +m[1].toFixed(1), +m[2].toFixed(1), +m[4].toFixed(1)]), mahya, bridge: bl }));
     log(`gece ışıkları: ${mins.length} şerefe (${baked.length} hazır model minaresi dahil), ${mahya.length} mahya, köprüde ${bl.length / 3} ışık`); }
-  fs.writeFileSync(`${OUT}/worship.json`, JSON.stringify({ note: 'Yeniden kurulan camiler ve kiliseler: [ad, x, z, tür]', sites: res.names }));
 }
 const LMOCC0 = new Uint8Array(LMW * LMH);
 // yapının o noktadaki tepe yüksekliği (zeminden, 0,25 m adım; 2 m'lik ızgara): geniş yolun üstünden geçen yüksek yapıyı (su kemeri) ayırt etmek için
@@ -1109,8 +1108,7 @@ const roadsOut = R.map((r) => {
   else if (r.hw) o.push(0, r.hw.map((h) => Math.round(h * 10) / 10)); // daraltılmış yol: nokta başına yarı genişlik (noktalar 5 m aralıklı, oyun bölmez)
   return o;
 });
-// parts: kaynak yol başına parça sayısı (eski kayıtlardaki "gezilen sokak" numaraları yeni parçalara çevrilsin diye)
-const names = {}, partsOut = new Array(world.ways.length).fill(0); { const srcIdx = new Map(world.ways.map((w, i) => [w, i])); let prev = -1; R.forEach((r, i) => { const si = srcIdx.get(r.w); if (si < prev) throw new Error('yol parçaları kaynak sırasında değil'); prev = si; partsOut[si]++; const n = world.names[String(si)]; if (n) names[i] = n; }); }
+const names = {}; { const srcIdx = new Map(world.ways.map((w, i) => [w, i])); let prev = -1; R.forEach((r, i) => { const si = srcIdx.get(r.w); if (si < prev) throw new Error('yol parçaları kaynak sırasında değil'); prev = si; const n = world.names[String(si)]; if (n) names[i] = n; }); }
 // lambalar: denizde / bina içinde olanlar çıkar, asfaltın üstünde kalanlar kaldırıma itilir
 const lampsOut = []; { let sea = 0, inB = 0, moved = 0;
   for (const L of world.lamps) {
@@ -1210,7 +1208,7 @@ const cityLots = []; // benzinlik arsaları: ağaç dikilmez
     log(`şehir hayatı: ${stations.length}/${ST.length} istasyon girişi (yerinden en çok ${Math.max(0, ...stations.map((q) => q.d))} m kaydı), ${fuel.length} benzinlik (${cand.length} uygun arsadan); tezgâh ${cnt[7] || 0}, seyyar satıcı ${cnt[8] || 0}`); }
   fs.writeFileSync(`${OUT}/furniture.json`, JSON.stringify({ note: '[tür, x*10, z*10, yön*100, çeşit] beşlileri. Türler: 0 çöp kutusu, 1 durak, 2 bank, 3 saksı, 4 reklam panosu, 5 büfe, 6 levha, 7 çarşı tezgâhı, 8 seyyar satıcı arabası', items: F }));
   audit.mobilya = cnt; log(`sokak mobilyası: ${F.length / 5} parça ${JSON.stringify(cnt)}`); }
-fs.writeFileSync(`${OUT}/roads.json`, JSON.stringify({ note: 'OSM (c) OpenStreetMap contributors, ODbL. v2: yol ekseni (köprülerde 5 m noktalar + güverte yüksekliği). [kod, genişlik, şerit, tekyön, köprü, xz..., (köprü y... | 0), (yarı genişlikler)]', codes: world.codes, ways: roadsOut, names, trams: world.trams, lamps: lampsOut, parts: partsOut }));
+fs.writeFileSync(`${OUT}/roads.json`, JSON.stringify({ note: 'OSM (c) OpenStreetMap contributors, ODbL. v2: yol ekseni (köprülerde 5 m noktalar + güverte yüksekliği). [kod, genişlik, şerit, tekyön, köprü, xz..., (köprü y... | 0), (yarı genişlikler)]', codes: world.codes, ways: roadsOut, names, trams: world.trams /* oyun okumaz; istanbul3d-v2-src/tools/istiklal_plan.py kullanır */, lamps: lampsOut }));
 log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`);
 
 // ---------- ağaçlar ----------
@@ -1257,7 +1255,6 @@ for (const id of LM) {
     }
   }
   const towers = wallsJ.tpolys.filter((t) => inMap(t.p[0], t.p[1])).map((t) => ({ p: t.p.map(r1), h: t.h }));
-  fs.writeFileSync(`${OUT}/monuments.json`, JSON.stringify({ ...SP.out, mosques, suleymaniye: { x: sul.label[0], z: sul.label[1], prims: sul.prims }, walls: boxes.map((b) => [r1(b[0]), r1(b[2]), r1(b[3]), b[4], b[5], +b[6].toFixed(4), b[7]]), towers, ytowers: wallsJ.ytowers, aqueduct: { line: aq.line, w: aq.w, hmax: aq.hmax }, beyazit: w15.beyazit_tower }));
   // keşif noktaları: bilgi metni Doğancan'ın yapı tablosundan (yapilar.json, özetin ilk cümlesi)
   // özetin ilk cümlesi; "II." ya da "I." gibi kısaltmalarda kesilmez
   const fact = (k) => { const t = (yap[k]?.ozet_tr || '').trim(); for (let i = 40; i < t.length; i++) { if (!'.!?'.includes(t[i])) continue; if (i + 1 < t.length && !(t[i + 1] === ' ' && /[A-ZÇĞİÖŞÜ0-9]/.test(t[i + 2] || ''))) continue; const w = t.slice(0, i).split(/\s/).pop(); if (/^([IVXLC]+|[A-ZÇĞİÖŞÜ]|\d+)$/.test(w)) continue; return t.slice(0, i + 1); } return t; };

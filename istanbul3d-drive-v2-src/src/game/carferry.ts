@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tint, unflip, boatMaterial, type Ferries } from '../world/ferries';
 import { QW } from '../world/shore';
 import type { Car } from './car';
+import { still, type Still } from './fleet';
 
 export interface Terminal { id: string; name: string; x: number; z: number; ox: number; oz: number }
 interface Term extends Terminal { i: number; ex: number; ez: number; cx: number; cz: number; qy: number; hint: boolean }
@@ -48,16 +49,18 @@ function ferryGeom(): THREE.BufferGeometry {
   parts.push(box(2 * HB + 0.3, 0.3, 13, 0, top + 0.15, 0, W), box(2 * HB - 1.4, 2.2, 10.4, 0, top + 1.4, 0, W), box(2 * HB - 1.34, 0.8, 9.6, 0, top + 1.55, 0, NAVY), box(2 * HB - 0.7, 0.14, 11.4, 0, top + 2.57, 0, '#d9d5c8'),
     box(4.4, 1.9, 3.6, 0, top + 3.6, 0, W), box(4.46, 0.75, 3.66, 0, top + 3.85, 0, NAVY), box(4.9, 0.12, 4.1, 0, top + 4.6, 0, '#d9d5c8'), tint(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 5).translate(0, top + 6.2, 0), '#d9d5c8'));
   for (const sz of [-1, 1]) parts.push(box(2 * HB + 0.3, 0.9, 0.12, 0, top + 0.75, sz * 6.45, W)); // köprü korkuluğu
-  // güvertede bekleyen arabalar (orta şerit oyuncunun arabasına boş kalır)
-  const cars: [number, number, string][] = [[-3.15, -15.5, '#b23a2e'], [-3.15, -4.2, '#d9d9d6'], [-3.15, 3.6, '#2f4e77'], [-3.15, 15.2, '#e8e4da'], [3.15, -16, '#3c3f44'], [3.15, -9.3, '#e3b43a'], [3.15, 2.4, '#7f8a8f'], [3.15, 14.6, '#8a2f2a']];
-  for (const [x, z, hex] of cars) parts.push(box(1.74, 0.6, 4.1, x, DY + 0.64, z, hex), box(1.52, 0.5, 2.1, x, DY + 1.18, z - 0.2, '#20262c'), box(1.78, 0.34, 3.3, x, DY + 0.2, z, '#17181a'));
   return mergeGeometries(parts)!;
 }
+
+/** güvertede bekleyen arabaların yeri [x, z] (orta şerit oyuncunun arabasına boş kalır) ve modelleri */
+const DECK = [[-3.15, -15.5], [-3.15, -4.2], [-3.15, 3.6], [-3.15, 15.2], [3.15, -16], [3.15, -9.3], [3.15, 2.4], [3.15, 14.6]], LOAD = ['hatch', 'combi', 'sedan', 'suv', 'cargo', 'taksi', 'old', 'hatch', 'sedan', 'suv', 'city', 'pickup', 'sedan', 'hatch', 'mini', 'suv'];
 
 export class CarFerry {
   readonly group = new THREE.Group();
   /** küçük haritadaki iskele işaretleri */
   readonly pins: { x: number; z: number; icon: string; name: string }[] = [];
+  /** güvertedeki arabalar (trafikle birlikte çizilir) */
+  readonly cars: Still[] = [];
   /** araba rampanın yanında: "Vapura bin" düğmesi gösterilir (karşı iskelenin adıyla) */
   prompt: { to: string; label: string } | null = null;
   phase: 'idle' | 'board' | 'sail' | 'land' = 'idle';
@@ -71,7 +74,7 @@ export class CarFerry {
   /** yanaşmış vapurların yeri: öbür tekneler buraya girmez ([x, z, yarıçap]) */
   static blocked(terms: Terminal[]) { return terms.map((t) => [t.x + t.ox * (QW + GAP + LEN / 2), t.z + t.oz * (QW + GAP + LEN / 2), 62]); }
   private terms: Term[] = []; private boats: Boat[] = []; private path: number[] = []; private cum: number[] = []; private len = 0;
-  private ride = 0; private dest = 0; private u = 0; private rideZ = 0; private cool = false;
+  private ride = 0; private dest = 0; private u = 0; private rideZ = 0; /** indikten sonra düğmenin yeniden çıkmasına kalan sn */ private cool = 0;
   private anim: { p: number[]; cum: number[]; dur: number; t: number; yaw: number; a: number } | null = null;
   private camA = 0.9; private camD = 34; private camH = 13; private camYaw = 0; private ease: Float32Array; private tmp = [0, 0];
   get ready() { return this.boats.length === 2; }
@@ -79,7 +82,7 @@ export class CarFerry {
   get hulls() { return this.boats.map((b) => b.obj); }
   get active() { return this.phase !== 'idle'; }
 
-  constructor(terms: Terminal[], private ferries: Ferries, private ground: (x: number, z: number) => number) {
+  constructor(terms: Terminal[], ferries: Ferries, private ground: (x: number, z: number) => number) {
     // hız eğrisi: yavaş kalkış, açıkta hızlı, yavaş yanaşma
     const N = 240, w = (u: number) => smooth(u / 0.2) * smooth((1 - u) / 0.26); this.ease = new Float32Array(N + 1); for (let i = 1; i <= N; i++) this.ease[i] = this.ease[i - 1] + w((i - 0.5) / N); for (let i = 1; i <= N; i++) this.ease[i] /= this.ease[N];
     if (terms.length < 2) return;
@@ -104,6 +107,7 @@ export class CarFerry {
       const wake = new THREE.Mesh(new THREE.PlaneGeometry(24, 100).rotateX(-Math.PI / 2).translate(0, 0.08, -50), wakeMat); wake.renderOrder = 2; wake.visible = false; obj.add(wake);
       const b: Boat = { obj, ramps, wake, at: T.i, sgn: 1, yaw: Math.atan2(T.ox, T.oz) };
       obj.position.set(T.cx, 0.12, T.cz); obj.rotation.y = b.yaw; this.boats.push(b); this.group.add(obj);
+      for (let k = 0; k < DECK.length; k++) this.cars.push(still(LOAD[T.i * DECK.length + k]));
       this.pins.push({ x: T.ex, z: T.ez, icon: '⛴', name: `Arabalı vapur · ${T.name}` });
       this.group.add(this.gantry(T, this.terms[1 - T.i]));
     }
@@ -166,10 +170,13 @@ export class CarFerry {
 
   /** her karede; true dönerse araba vapurun elindedir (fizik adımı atlanır) */
   update(dt: number, t: number, car: Car): boolean {
-    if (!this.ready) return false;
-    const bob = (b: Boat, i: number) => 0.12 + Math.sin(t * 0.8 + i * 2.3) * 0.07;
+    if (!this.ready) return false; const r = this.move(dt, t, car);
+    this.boats.forEach((b, i) => { b.obj.updateMatrix(); DECK.forEach(([x, z], k) => { const c = this.cars[i * DECK.length + k]; c.mt.makeTranslation(x, DY + 0.05, z).premultiply(b.obj.matrix); }); }); return r;
+  }
+  private move(dt: number, t: number, car: Car): boolean {
+    const bob = (i: number) => 0.12 + Math.sin(t * 0.8 + i * 2.3) * 0.07;
     if (this.phase === 'idle') {
-      this.boats.forEach((b, i) => { b.obj.position.y = bob(b, i); b.obj.rotation.z = Math.sin(t * 0.6 + i) * 0.006; }); this.setRamps(1 - Math.exp(-dt * 2.5));
+      this.boats.forEach((b, i) => { b.obj.position.y = bob(i); b.obj.rotation.z = Math.sin(t * 0.6 + i) * 0.006; }); this.setRamps(1 - Math.exp(-dt * 2.5));
       let near: Term | null = null;
       for (const T of this.terms) {
         const d = Math.hypot(car.x - (T.ex - T.ox * 4), car.z - (T.ez - T.oz * 4));
@@ -179,8 +186,8 @@ export class CarFerry {
         const a = (car.x - T.ex) * T.ox + (car.z - T.ez) * T.oz, lat = (car.x - T.ex) * -T.oz + (car.z - T.ez) * T.ox, [fx, fz] = car.fwd;
         if (a > -7 && a < -1.2 && Math.abs(lat) < 3.6 && fx * T.ox + fz * T.oz > 0.6 && car.vLong > 1.2 && !car.inWater) { this.board(car); return this.active; }
       }
-      if (this.cool && this.terms.every((q) => Math.hypot(car.x - q.ex, car.z - q.ez) > 34)) this.cool = false;
-      this.prompt = near && !this.cool && car.speed < 8 && !car.inWater ? { to: this.terms[1 - near.i].name, label: `⛴ Vapura bin · ${DATIVE[this.terms[1 - near.i].id] || this.terms[1 - near.i].name} geç` } : null;
+      if (this.cool > 0) this.cool = this.terms.every((q) => Math.hypot(car.x - q.ex, car.z - q.ez) > 34) ? 0 : this.cool - dt;
+      this.prompt = near && this.cool <= 0 && car.speed < 8 && !car.inWater ? { to: this.terms[1 - near.i].name, label: `⛴ Vapura bin · ${DATIVE[this.terms[1 - near.i].id] || this.terms[1 - near.i].name} geç` } : null;
       return false;
     }
     const b = this.boats[this.ride];
@@ -191,7 +198,7 @@ export class CarFerry {
       this.boats.forEach((q, i) => {
         const dir = q.at === 0 ? 1 : -1, s = dir > 0 ? e * this.len : (1 - e) * this.len; this.at(s, dir, this.tmp); const x = this.tmp[0], z = this.tmp[1];
         this.at(s + 16 * dir, dir, this.tmp); let hx = this.tmp[0], hz = this.tmp[1]; this.at(s - 16 * dir, dir, this.tmp); hx -= this.tmp[0]; hz -= this.tmp[1];
-        q.obj.position.set(x, bob(q, i) + this.cruise * 0.1, z); if (Math.hypot(hx, hz) > 0.5) q.yaw += wrap(Math.atan2(hx * q.sgn, hz * q.sgn) - q.yaw) * (1 - Math.exp(-dt * 7)); q.obj.rotation.y = q.yaw;
+        q.obj.position.set(x, bob(i) + this.cruise * 0.1, z); if (Math.hypot(hx, hz) > 0.5) q.yaw += wrap(Math.atan2(hx * q.sgn, hz * q.sgn) - q.yaw) * (1 - Math.exp(-dt * 7)); q.obj.rotation.y = q.yaw;
         q.wake.visible = this.cruise > 0.03; q.wake.rotation.y = q.sgn > 0 ? 0 : Math.PI; q.wake.position.z = -(LEN / 2 - 3) * q.sgn; q.wake.scale.set(1, 1, 0.3 + this.cruise * 1.3); // iz kıçtan başlar
       });
       this.setRamps(1 - Math.exp(-dt * 2.2));
@@ -208,11 +215,11 @@ export class CarFerry {
       const P = (q: number, out: number[]) => { q = Math.min(L, Math.max(0, q)); let i = 0; while (i < A.cum.length - 2 && A.cum[i + 1] < q) i++; const f = (q - A.cum[i]) / (A.cum[i + 1] - A.cum[i] || 1); out[0] = A.p[2 * i] + (A.p[2 * i + 2] - A.p[2 * i]) * f; out[1] = A.p[2 * i + 1] + (A.p[2 * i + 3] - A.p[2 * i + 1]) * f; };
       const p0 = [0, 0], p1 = [0, 0], p2 = [0, 0]; P(s, p0); P(s + 1.3, p1); P(s - 1.3, p2);
       if (Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) > 0.4) A.yaw += wrap(Math.atan2(p1[0] - p2[0], p1[1] - p2[1]) - A.yaw) * (1 - Math.exp(-dt * 9));
-      this.boats.forEach((q, i) => { q.obj.position.y = bob(q, i); }); this.setRamps(1 - Math.exp(-dt * 2.5));
+      this.boats.forEach((q, i) => { q.obj.position.y = bob(i); }); this.setRamps(1 - Math.exp(-dt * 2.5));
       car.pose(p0[0], this.yAt(p0[0], p0[1], T, b, car.y, car), p0[1], A.yaw, v, dt);
       if (A.t >= A.dur) {
         if (this.phase === 'board') { this.phase = 'sail'; this.u = 0; this.onHorn?.(); this.onToast?.(`⛴ Vapur kalkıyor\n${T.name} → ${this.terms[this.dest].name}`, 2400); }
-        else { this.phase = 'idle'; this.label = ''; this.cool = true; this.anim = null; car.place(p0[0], p0[1], A.yaw); this.onToast?.(`${DATIVE[T.id] || T.name} vardın`, 2200); return false; }
+        else { this.phase = 'idle'; this.label = ''; this.cool = 9; this.anim = null; car.place(p0[0], p0[1], A.yaw); this.onToast?.(`${DATIVE[T.id] || T.name} vardın`, 2200); return false; }
       }
     }
     { // kamera: vapurun arkasından, yandan; açıkta yükselip uzaklaşır

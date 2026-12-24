@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PropHit } from '../game/car';
+import { still, type Still } from '../game/fleet';
 
 export interface CityData { stations: { t: string; n: string; x: number; z: number; yaw: number }[]; fuel: { x: number; z: number; yaw: number }[] }
 
@@ -38,6 +39,8 @@ const place = (g: THREE.BufferGeometry, x: number, y: number, z: number, yaw: nu
 export class CityLife {
   readonly group = new THREE.Group();
   readonly pins: { x: number; z: number; icon: string; name: string }[] = [];
+  /** tamircideki arabalar (trafikle birlikte çizilir) */
+  readonly cars: Still[] = [];
   onToast: ((t: string, ms?: number) => void) | null = null; onRepair: (() => void) | null = null;
   private solid: { x: number; z: number; r: number }[] = []; private grid = new Map<number, number[]>();
   private fuel: { x: number; z: number; c: number; s: number; t: number; hint: boolean }[] = [];
@@ -76,7 +79,7 @@ export class CityLife {
         box(16, 0.55, 8.2, 0, 5.3, 1.0, W), box(16.1, 0.2, 8.3, 0, 5.12, 1.0, RED), ...[-6.6, 6.6].map((px) => cyl(0.3, 5.05, px, 0, 1.0, W, 8)), // saçak: iki direk pompa adasının uçlarında
         box(12.4, 0.18, 1.25, 0, 0.09, 1.0, '#9a9da2'), ...[-3.4, 0, 3.4].flatMap((px) => [box(0.55, 1.55, 0.75, px, 0.95, 1.0, W), box(0.57, 0.28, 0.77, px, 1.86, 1.0, RED), box(0.3, 0.4, 0.79, px, 1.3, 1.0, '#1c2530')]), // pompa adası (yola paralel; iki yanından geçilir)
         box(9, 3.4, 5, -8.6, 1.7, -5.6, W), box(7.4, 2.1, 0.08, -8.6, 1.35, -3.08, '#22384c'), box(9.2, 0.62, 5.2, -8.6, 3.72, -5.6, '#1d5fb4'),                              // market
-        box(8.2, 4.3, 5.6, 7.6, 2.15, -5.5, '#d2d5d8'), box(4.4, 3.3, 0.1, 6.6, 1.65, -2.68, '#15181c'), box(8.4, 0.7, 5.8, 7.6, 4.65, -5.5, '#f1c21b'), box(1.75, 0.62, 3.6, 6.6, 0.72, -2.4, '#8a2f2a'), box(1.5, 0.5, 1.8, 6.6, 1.28, -2.6, '#20262c'), box(1.8, 0.3, 3.0, 6.6, 0.26, -2.4, '#17181a'),   // tamirhane (açık kapı, içeride araba)
+        box(8.2, 4.3, 5.6, 7.6, 2.15, -5.5, '#d2d5d8'), box(4.4, 3.3, 0.1, 6.6, 1.65, -2.68, '#15181c'), box(8.4, 0.7, 5.8, 7.6, 4.65, -5.5, '#f1c21b'),   // tamirhane (açık kapı, içeride araba)
         ...[0, 1, 2].map((i) => col(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12).translate(10.9, 0.11 + i * 0.22, -2.3), '#17181a')),                              // lastik yığını
         box(0.45, 6.4, 0.45, -13, 3.2, 6.4, W), box(2.0, 2.5, 0.3, -13, 5.2, 6.4, RED),                                                                                 // fiyat direği
       ];
@@ -84,6 +87,7 @@ export class CityLife {
       signs.push(place(mergeGeometries([plate(7.2, 0.5, 0, 5.3, 5.13, rP), plate(7.2, 0.5, 0, 5.3, -3.13, rP, 0, 1, true), plate(1.8, 1.8, -13, 5.2, 6.56, rP, 0, RH / RW), plate(1.8, 1.8, -13, 5.2, 6.24, rP, 0, RH / RW, true),
         plate(5.6, 0.56, 7.6, 4.65, -2.58, rT), plate(4.6, 0.5, -8.6, 3.72, -2.98, rM)])!, f.x, y, f.z, f.yaw));
       for (const [lx, lz, r] of [[-6.6, 1, 0.4], [6.6, 1, 0.4], ...[-5.2, -3.9, -2.6, -1.3, 0, 1.3, 2.6, 3.9, 5.2].map((q) => [q, 1, 0.62]), [6.6, -1.6, 1.1], [-11.2, -5.6, 2.3], [-8.6, -5.6, 2.3], [-6, -5.6, 2.3], [5.2, -5.5, 2.5], [7.6, -5.7, 2.5], [10, -5.5, 2.5], [-13, 6.4, 0.4]]) { const [wx, wz] = local(f.x, f.z, f.yaw, lx, lz); addSolid(wx, wz, r); }
+      { const [cx, cz] = local(f.x, f.z, f.yaw, 6.6, -2.6), c = still('old', '#8f2f22'); c.mt.makeRotationY(f.yaw).setPosition(cx, y, cz); this.cars.push(c); } // tamircinin kapısından burnu çıkmış araba
       this.fuel.push({ x: f.x, z: f.z, c: Math.cos(f.yaw), s: Math.sin(f.yaw), t: 0, hint: false });
       this.pins.push({ x: f.x, z: f.z, icon: '⛽', name: 'Benzinlik · tamirci' });
     }
@@ -99,12 +103,12 @@ export class CityLife {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.grid.get((ci + a) * 100003 + cj + b); if (!l) continue; for (const i of l) { const q = this.solid[i]; if (Math.abs(q.x - x) < 9 && Math.abs(q.z - z) < 9) out.push({ x: q.x, z: q.z, r: q.r, solid: true, slow: 0, dmg: 0 }); } }
   }
   /** benzinlikte pompanın yanında durulunca araba onarılır */
-  update(dt: number, car: { x: number; z: number; speed: number; damage: number }) {
+  update(dt: number, car: { x: number; z: number; speed: number; scarred: boolean }) {
     for (const f of this.fuel) {
       const dx = car.x - f.x, dz = car.z - f.z; if (Math.abs(dx) > 40 || Math.abs(dz) > 40) { f.hint = false; f.t = 0; continue; }
       const u = dx * f.c - dz * f.s, v = dx * f.s + dz * f.c, under = Math.abs(u) < 7.8 && v > -3 && v < 5;
-      if (!f.hint && Math.abs(u) < 15 && v > -3 && v < 9) { f.hint = true; if (car.damage > 1) this.onToast?.('⛽ Benzinlik · tamirci\nPompanın yanında dur: araba onarılır', 2600); }
-      if (under && car.speed < 2.5 && car.damage > 0.5) { f.t += dt; if (f.t > 1.1) { f.t = 0; car.damage = 0; this.onRepair?.(); this.onToast?.('🔧 Araba onarıldı\nİyi yolculuklar!', 2200); } } else f.t = 0;
+      if (!f.hint && Math.abs(u) < 15 && v > -3 && v < 9) { f.hint = true; if (car.scarred) this.onToast?.('⛽ Benzinlik · tamirci\nPompanın yanında dur: araba onarılır', 2600); }
+      if (under && car.speed < 2.5 && car.scarred) { f.t += dt; if (f.t > 1.1) { f.t = 0; this.onRepair?.(); this.onToast?.('🔧 Araba onarıldı\nİyi yolculuklar!', 2200); } } else f.t = 0;
     }
   }
 }

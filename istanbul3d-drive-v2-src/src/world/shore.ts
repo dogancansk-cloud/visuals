@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
+import { Packer } from './pack';
+import { packed } from './packed';
 import { figures } from '../game/spots';
 
 export interface Pier { name: string; x: number; z: number; ox: number; oz: number }
@@ -41,7 +43,8 @@ export class Shore {
   private bollards: number[] = []; private boats: number[] = []; private benches: number[] = []; // x, y, z, yaw
   private benchMesh!: THREE.InstancedMesh;
   private bollMesh: THREE.InstancedMesh; private boatMesh: THREE.InstancedMesh;
-  private last = new THREE.Vector2(1e9, 1e9); private glow: THREE.MeshBasicMaterial[] = []; private lit: THREE.MeshLambertMaterial[] = [];
+  private last = new THREE.Vector2(1e9, 1e9); /** iskelelerin ortak malzemeleri: gövde, salon camı, lamba */
+  private bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true }); private glass = new THREE.MeshLambertMaterial({ color: '#27323c', emissive: '#ffc070', emissiveIntensity: 0 }); private bulb = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0 }); private lit: THREE.MeshLambertMaterial[] = [this.glass];
   readonly piers: Pier[];
   private top = new Map<number, number>(); // rıhtım üstü yüksekliği, 2.5 m'lik hücrelerde (araba rıhtımın üstünde gider)
   /** (x, z) rıhtımın üstündeyse yüzey yüksekliği, değilse -Infinity */
@@ -50,7 +53,7 @@ export class Shore {
   constructor(data: ShoreData, private G: Ground, aniso = 4, clear: { x: number; z: number }[] = []) {
     const free = (x: number, z: number, r: number) => !clear.some((c) => Math.hypot(c.x - x, c.z - z) < r);
     this.piers = data.piers;
-    const mat = new THREE.MeshLambertMaterial({ map: stoneTexture(aniso), vertexColors: true, side: THREE.DoubleSide });
+    const LIT = 1.08, mat = new THREE.MeshLambertMaterial({ map: stoneTexture(aniso), vertexColors: true, side: THREE.DoubleSide }); mat.color.setScalar(LIT); // köşe rengi en çok 1 olabilir: en açık taş (1,08) buna göre ölçeklenir
     const H = (x: number, z: number) => G.H(x, z);
     let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (const L of data.lines) {
@@ -67,9 +70,9 @@ export class Shore {
         for (let it = 0; it < 4; it++) { const c = Y.slice(); for (let i = 0; i < m; i++) Y[i] = Math.max(raw[i], (c[idx(i - 1)] + 2 * c[i] + c[idx(i + 1)]) / 4); }
       }
       // rıhtım parçaları (taş dolgu kıyılarda yok), 60 noktalık dilimler halinde
-      const nSeg = closed ? m : m - 1; let pos: number[] = [], uv: number[] = [], col: number[] = [], cnt = 0, along = 0;
-      const flush = () => { if (!pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); const me = new THREE.Mesh(g, mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.group.add(me); pos = []; uv = []; col = []; cnt = 0; };
-      const quad = (a: number[], b: number[], c: number[], d: number[], ua: number[], ub: number[], uc: number[], ud: number[], k: number) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); uv.push(...ua, ...ub, ...uc, ...ua, ...uc, ...ud); for (let q = 0; q < 6; q++) col.push(k, k, k * 0.985); };
+      const nSeg = closed ? m : m - 1; let geo = new Packer(2), cnt = 0, along = 0;
+      const flush = () => { if (!geo.m) return; const me = new THREE.Mesh(packed(geo.take(), [['uv', 2]]), mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.group.add(me); geo = new Packer(2); cnt = 0; };
+      const quad = (a: number[], b: number[], c: number[], d: number[], ua: number[], ub: number[], uc: number[], ud: number[], k: number) => { const q = k / LIT; geo.quad(a, b, c, d, q, q, q * 0.985, [...ua, ...ub, ...uc, ...ud]); };
       const W = 4.4; // doku tekrarı (m)
       const sect = (i: number) => { const x = P[2 * i], z = P[2 * i + 1], ox = O[2 * i], oz = O[2 * i + 1], y = Y[i]; return { in: [x - ox * 0.3, y, z - oz * 0.3], mid: [x + ox * (QW - KERB), y, z + oz * (QW - KERB)], midT: [x + ox * (QW - KERB), y + KH, z + oz * (QW - KERB)], outT: [x + ox * QW, y + KH, z + oz * QW], outB: [x + ox * QW, BOTTOM, z + oz * QW], inB: [x - ox * 0.3, BOTTOM, z - oz * 0.3], y }; };
       const cap = (s: ReturnType<typeof sect>) => quad(s.in, s.outT, s.outB, s.inB, [0, 0], [QW / W, 0], [QW / W, 0.6], [0, 0.6], 0.62);
@@ -84,6 +87,7 @@ export class Shore {
         quad(A.mid, B.mid, B.midT, A.midT, [along / W, 0], [(along + segL) / W, 0], [(along + segL) / W, 0.05], [along / W, 0.05], 0.8); // kenar taşı (iç yüz)
         quad(A.midT, B.midT, B.outT, A.outT, wu(A.midT), wu(B.midT), wu(B.outT), wu(A.outT), 1.08);                              // kenar taşı (üst)
         quad(A.outT, B.outT, B.outB, A.outB, [along / W, 0], [(along + segL) / W, 0], [(along + segL) / W, (B.y + KH - BOTTOM) / W], [along / W, (A.y + KH - BOTTOM) / W], 0.66); // deniz duvarı
+        { const lo = (q: number[]) => [q[0], q[1] - 1.8, q[2]]; quad(A.in, B.in, lo(B.in), lo(A.in), [along / W, 0], [(along + segL) / W, 0], [(along + segL) / W, 0.4], [along / W, 0.4], 0.72); } // iç yüz: zeminin çukurlaştığı yerde rıhtımın altından deniz görünmesin
         along += segL;
         for (let u = 0; u <= 1.001; u += 0.34) for (let v = -0.3; v <= QW - 0.2; v += 1.7) { // çarpışma yüzeyi
           const ox = O[2 * i] + (O[2 * j] - O[2 * i]) * u, oz = O[2 * i + 1] + (O[2 * j + 1] - O[2 * i + 1]) * u, x = P[2 * i] + (P[2 * j] - P[2 * i]) * u + ox * v, z = P[2 * i + 1] + (P[2 * j + 1] - P[2 * i + 1]) * u + oz * v, yy = A.y + (B.y - A.y) * u;
@@ -130,23 +134,17 @@ export class Shore {
     for (const sx of [-14.5, 14.5]) { parts.push(tint(new THREE.CylinderGeometry(0.06, 0.08, 5, 5).translate(sx, top + 2.5, DZ + 1.2), '#3b3d40')); } // lamba direkleri
     for (let i = -3; i <= 3; i++) for (const zz of [DZ + 0.2, DZ + DL - 0.2]) parts.push(tint(new THREE.CylinderGeometry(0.04, 0.04, 1, 4).translate(i * 5.5, top + 0.5, zz), '#d8d4c8')); // korkuluk dikmeleri
     for (const zz of [DZ + 0.2]) for (const [x0, x1] of [[-16.5, -10.4], [-7.6, 7.6], [10.4, 16.5]]) parts.push(box(x1 - x0, 0.05, 0.05, (x0 + x1) / 2, top + 1.0, zz, '#d8d4c8'));
-    const body = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshLambertMaterial({ vertexColors: true })); body.castShadow = true; body.receiveShadow = true; g.add(body);
+    parts.push(box(9.3, 1.9, 0.18, 0, top + HH + 2.6, hz, '#0f2a48')); for (const sx of [-3.8, 3.8]) parts.push(box(0.14, 1.3, 0.14, sx, top + HH + 1.2, hz, '#0f2a48')); // levhanın arkası ve ayakları
+    const body = new THREE.Mesh(mergeGeometries(parts)!, this.bodyMat); body.castShadow = true; body.receiveShadow = true; g.add(body);
     // camlar (gece ışıklı) ve levha
-    const glass = new THREE.MeshLambertMaterial({ color: '#27323c', emissive: '#ffc070', emissiveIntensity: 0 }); this.lit.push(glass);
     const wg: THREE.BufferGeometry[] = []; for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) wg.push(new THREE.PlaneGeometry(1.7, 1.5).rotateY(s > 0 ? 0 : Math.PI).translate(i * 2.3, top + 1.85, hz + s * (HD / 2 + 0.02)));
-    g.add(new THREE.Mesh(mergeGeometries(wg)!, glass));
+    g.add(new THREE.Mesh(mergeGeometries(wg)!, this.glass));
     const sm = new THREE.MeshLambertMaterial({ map: signTexture(p.name), emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0 }); sm.emissiveMap = sm.map; this.lit.push(sm);
-    for (const s of [-1, 1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), sm); sg.position.set(0, top + HH + 2.6, hz + s * 0.12); sg.rotation.y = s > 0 ? 0 : Math.PI; g.add(sg); }
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(9.3, 1.9, 0.18).translate(0, top + HH + 2.6, hz), new THREE.MeshLambertMaterial({ color: '#0f2a48' })));
-    for (const sx of [-3.8, 3.8]) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14).translate(sx, top + HH + 1.2, hz), new THREE.MeshLambertMaterial({ color: '#0f2a48' })));
-    const bm = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0 }); this.glow.push(bm);
-    for (const sx of [-14.5, 14.5]) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6).translate(sx, top + 5.1, DZ + 1.2), bm));
+    g.add(new THREE.Mesh(mergeGeometries([-1, 1].map((s) => new THREE.PlaneGeometry(9, 1.7).rotateY(s > 0 ? 0 : Math.PI).translate(0, top + HH + 2.6, hz + s * 0.12)))!, sm));
+    g.add(new THREE.Mesh(mergeGeometries([-14.5, 14.5].map((sx) => new THREE.SphereGeometry(0.28, 8, 6).translate(sx, top + 5.1, DZ + 1.2)))!, this.bulb));
     this.group.add(g);
   }
-  /** vapurun yanaşacağı nokta (dubanın açığı) */
-  berth(p: Pier, off = 30): [number, number] { return [p.x + p.ox * (QW + off), p.z + p.oz * (QW + off)]; }
-
-  night(n: number) { for (const m of this.lit) m.emissiveIntensity = n * 0.9; for (const m of this.glow) { m.opacity = 0.25 + 0.75 * n; m.color.set(n > 0.3 ? '#ffd9a0' : '#d8d4c8'); } }
+  night(n: number) { for (const m of this.lit) m.emissiveIntensity = n * 0.9; this.bulb.opacity = 0.25 + 0.75 * n; this.bulb.color.set(n > 0.3 ? '#ffd9a0' : '#d8d4c8'); }
   update(px: number, pz: number, t: number) {
     this.boatMesh.position.y = Math.sin(t * 1.1) * 0.05;
     if (this.last.distanceTo(new THREE.Vector2(px, pz)) < 50) return; this.last.set(px, pz);

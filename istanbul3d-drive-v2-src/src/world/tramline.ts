@@ -6,8 +6,10 @@ import { NOISE, ASPHALT, REFLECT, SKYU, SKYDECL, WETMARK, groundFx, groundUnifor
 import { skyU } from '../env';
 import { nightU, lightAdd } from './night';
 import { glowTexture } from './props';
+import { Packer } from './pack';
+import { loose, packed } from './packed';
 import { figures } from '../game/spots';
-import type { PropHit } from '../game/car';
+import type { PropHit, WallSet } from '../game/car';
 
 export interface TramData {
   tracks: { k: string; line: string; main: number; gauge: number; p: number[]; y: number[]; f: number[]; l: number[]; r: number[] }[];
@@ -102,12 +104,12 @@ float cov(float r, float hp, float a, float b){ return clamp((min(r + hp, b) - m
   m.customProgramCacheKey = () => 'tramrail-v1';
   return m;
 }
-/** beton, taş, metal parçalar: köşe rengi + taş ek yerleri. aJ: [ek aralığı (m) ya da −1 kabartmalı sarı bant, ışıma, metal] */
+/** beton, taş, metal parçalar: köşe rengi + taş ek yerleri. aJ: ek aralığı × 10 (m) ya da −10 kabartmalı sarı bant; aG: ışıma */
 function solidMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: blankTex() });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNightT = nightU; sh.uniforms.uWet = groundUniforms.uWet;
-    sh.vertexShader = 'attribute vec2 aJ;\nvarying vec2 vJ;\nvarying vec2 vSt;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSt = uv; vJ = aJ;').replace(...WPOS);
+    sh.vertexShader = 'attribute float aJ;\nattribute float aG;\nvarying vec2 vJ;\nvarying vec2 vSt;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSt = uv; vJ = vec2(aJ * 0.1, aG);').replace(...WPOS);
     sh.fragmentShader = 'varying vec2 vJ;\nvarying vec2 vSt;\n' + sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uWet; uniform float uNightT;\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   { float px = length(fwidth(vSt));
@@ -115,7 +117,7 @@ function solidMaterial() {
     else if (vJ.x < -0.5) { vec2 q = abs(fract(vSt / 0.067) - 0.5); diffuseColor.rgb *= 0.9 + mix(0.05, 0.28 * smoothstep(0.32, 0.2, length(q)) - 0.08, 1.0 - smoothstep(0.008, 0.03, px)); } }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor * vJ.y * (0.12 + 5.0 * smoothstep(0.25, 0.6, uNightT));');
   };
-  m.customProgramCacheKey = () => 'tramsolid-v1'; return m;
+  m.customProgramCacheKey = () => 'tramsolid-v2'; return m;
 }
 const uRes = { value: new THREE.Vector2(1, 1) };
 /** tel: ekranda en az 1 piksel kalınlıkta çizilir, inceldikçe saydamlaşır (titremez) */
@@ -134,8 +136,9 @@ function wireMaterial() {
 // ---------- geometri biriktirici ----------
 type V3 = [number, number, number];
 class Solid {
-  pos: number[] = []; nor: number[] = []; col: number[] = []; uv: number[] = []; aj: number[] = [];
-  tri(a: V3, b: V3, c: V3, n: V3, C: number[], ua: number[], ub: number[], uc: number[], j: number, g = 0) { this.pos.push(...a, ...b, ...c); this.nor.push(...n, ...n, ...n); this.col.push(C[0], C[1], C[2], C[0], C[1], C[2], C[0], C[1], C[2]); this.uv.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]); this.aj.push(j, g, j, g, j, g); }
+  readonly p = new Packer(2);
+  private v(a: V3, n: V3, C: number[], u: number, v: number, j: number, g: number) { this.p.ex[0] = u; this.p.ex[1] = v; return this.p.vert(a[0], a[1], a[2], n[0], n[1], n[2], C[0], C[1], C[2], Math.round(j * 10), g); }
+  tri(a: V3, b: V3, c: V3, n: V3, C: number[], ua: number[], ub: number[], uc: number[], j: number, g = 0) { this.p.tri(this.v(a, n, C, ua[0], ua[1], j, g), this.v(b, n, C, ub[0], ub[1], j, g), this.v(c, n, C, uc[0], uc[1], j, g)); }
   /** a-b-c-d dörtgeni; n verilen yöne bakar */
   quad(a: V3, b: V3, c: V3, d: V3, out: V3, C: number[], j = 0, u0 = 0, g = 0) {
     const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2]; let n: V3 = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; const flip = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0; if (flip) n = [-n[0], -n[1], -n[2]];
@@ -153,9 +156,9 @@ class Solid {
   tube(a: V3, b: V3, r0: number, r1: number, C: number[], seg = 6, g = 0) {
     let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L; let ux = Math.abs(dy) > 0.9 ? 1 : 0, uy = Math.abs(dy) > 0.9 ? 0 : 1, uz = 0; const k = ux * dx + uy * dy + uz * dz; ux -= k * dx; uy -= k * dy; uz -= k * dz; const l = Math.hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l; const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
     for (let i = 0; i < seg; i++) { const A = (i / seg) * 6.28319, B = ((i + 1) / seg) * 6.28319, n = (t: number): V3 => [ux * Math.cos(t) + vx * Math.sin(t), uy * Math.cos(t) + vy * Math.sin(t), uz * Math.cos(t) + vz * Math.sin(t)], na = n(A), nb = n(B), P = (o: V3, q: V3, r: number): V3 => [o[0] + q[0] * r, o[1] + q[1] * r, o[2] + q[2] * r], p0 = P(a, na, r0), p1 = P(b, na, r1), p2 = P(b, nb, r1), p3 = P(a, nb, r0);
-      this.pos.push(...p0, ...p2, ...p1, ...p0, ...p3, ...p2); this.nor.push(...na, ...nb, ...na, ...na, ...nb, ...nb); for (let q = 0; q < 6; q++) { this.col.push(C[0], C[1], C[2]); this.uv.push(0, 0); this.aj.push(0, g); } }
+      const i0 = this.v(p0, na, C, 0, 0, 0, g), i1 = this.v(p1, na, C, 0, 0, 0, g), i2 = this.v(p2, nb, C, 0, 0, 0, g), i3 = this.v(p3, nb, C, 0, 0, 0, g); this.p.tri(i0, i2, i1); this.p.tri(i0, i3, i2); }
   }
-  geom() { const g = new THREE.BufferGeometry(), F = (a: number[], n: number) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(this.pos, 3)); g.setAttribute('normal', F(this.nor, 3)); g.setAttribute('color', F(this.col, 3)); g.setAttribute('uv', F(this.uv, 2)); g.setAttribute('aJ', F(this.aj, 2)); g.computeBoundingSphere(); return g; }
+  geom() { return packed(this.p.take(), [['uv', 2]], { tag: 'aJ', glow: 'aG' }); }
 }
 const C3 = (h: string) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CONC = C3('#a8a59c'), CONCD = C3('#77746c'), KERB = C3('#b4b1a8'), PAVE = C3('#a5a29b'), COPE = C3('#c2bfb6'), TACT = C3('#c9a13a'), IRON = C3('#1c2321'), GALV = C3('#8b9196'), STEEL = C3('#a9b0b5'), INS = C3('#4a2a1c'), LAMPC = [1, 0.86, 0.62], DARKC = [0.004, 0.004, 0.005], YEL = C3('#d9a413'), GREEN = C3('#1f4a35'), ROOFC = C3('#3a4046'), WHITEC = C3('#d8dadb');
@@ -180,7 +183,7 @@ const CH = 400;
 export class TramLine {
   readonly group = new THREE.Group(); readonly tracks: Track[];
   /** peron ve tünel ağzı duvarları (çarpışma): ax, az, bx, bz dörtlüleri */
-  segs = new Float32Array(0); private lampAt: number[] = []; private halo!: THREE.Points; private haloMat!: THREE.PointsMaterial; private pool!: THREE.InstancedMesh; private poolMat!: THREE.MeshBasicMaterial;
+  segs: WallSet = { s: new Float32Array(0) }; private lampAt: number[] = []; private halo!: THREE.Points; private haloMat!: THREE.PointsMaterial; private pool!: THREE.InstancedMesh; private poolMat!: THREE.MeshBasicMaterial;
   private high = new Map<number, number[]>();
   /** yükseltilmiş ray tabliyesinin yüksekliği (yRef'in en çok 1,5 m üstünde olmalı); yoksa null */
   deckAt(x: number, z: number, yRef: number): number | null {
@@ -193,10 +196,10 @@ export class TramLine {
   private hoop: THREE.InstancedMesh; private fen: THREE.InstancedMesh[]; private inst: { n: number; a: number[]; stride: number }[] = []; private cells = new Map<number, number[]>(); private down = new Map<number, { dx: number; dz: number; t: number }>(); private anim = 0; private last = new THREE.Vector2(1e9, 1e9); private lastP = new THREE.Vector2(1e9, 1e9);
   onKnock: ((speed: number) => void) | null = null;
 
-  constructor(private D: TramData, private G: Ground, private lite: boolean, onRoad: (x: number, z: number) => boolean = () => false) {
+  constructor(private D: TramData, private G: Ground, private lite: boolean) {
     this.group.name = 'tramline'; const T = (this.tracks = decodeTracks(D, G));
-    type B = { bed: number[][]; rail: number[][]; solid: Solid; metal: Solid; wire: number[][] }; const bk = new Map<string, B>();
-    const at = (x: number, z: number) => { const k = `${Math.floor(x / CH)},${Math.floor(z / CH)}`; let b = bk.get(k); if (!b) bk.set(k, (b = { bed: [[], [], [], []], rail: [[], [], [], []], solid: new Solid(), metal: new Solid(), wire: [[], [], []] })); return b; };
+    type B = { bed: Packer; rail: Packer; solid: Solid; metal: Solid; wire: number[][] }; const bk = new Map<string, B>();
+    const at = (x: number, z: number) => { const k = `${Math.floor(x / CH)},${Math.floor(z / CH)}`; let b = bk.get(k); if (!b) bk.set(k, (b = { bed: new Packer(2), rail: new Packer(2), solid: new Solid(), metal: new Solid(), wire: [[], [], []] })); return b; };
     const H = (x: number, z: number) => G.H(x, z), nrm = (x: number, z: number): V3 => { const a = H(x - 1.5, z) - H(x + 1.5, z), b = H(x, z - 1.5) - H(x, z + 1.5), l = Math.hypot(a, 3, b); return [a / l, 3 / l, b / l]; };
     const bump = new Map<Track, Float32Array>(); // zeminin iki örnek arasında yatağı deldiği yerlerde küçük yükseltme
     const PT = (t: Track, i: number, o: number, lift: number): V3 => { const x = t.x[i] - t.dz[i] * o, z = t.z[i] + t.dx[i] * o, h = H(x, z); return [x, (t.f[i] & 2 ? (h > t.y[i] && h < t.y[i] + 0.5 ? h : t.y[i]) : Math.max(h, 0.4)) + lift + (bump.get(t)?.[i] ?? 0), z]; };
@@ -209,8 +212,8 @@ export class TramLine {
       const synth = /x\d$/.test(t.k), lift = t.main ? LIFT : LIFT - 0.014;
       for (let i = 0; i < t.n - 1; i++) {
         if ((t.f[i] | t.f[i + 1]) & 1) continue; const b = at(t.x[i], t.z[i]), sf = t.f[i] >> 5;
-        const strip = (arr: number[][], cols: number[], cols2: number[], lf: number, uvo: (o: number, c: number) => number) => { const m = cols.length; for (let c = 0; c < m - 1; c++) { const q = [[i, cols[c], c], [i, cols[c + 1], c + 1], [i + 1, cols2[c + 1], c + 1], [i + 1, cols2[c], c]] as [number, number, number][], P = q.map(([k, o]) => PT(t, k, o, lf)), N = q.map((_, j) => (t.f[q[j][0]] & 2 ? [0, 1, 0] as V3 : nrm(P[j][0], P[j][2])));
-          const cr = (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]), ord = cr > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const j of ord) { arr[0].push(...P[j]); arr[1].push(...N[j]); arr[2].push(t.s[q[j][0]], uvo(q[j][1], q[j][2])); arr[3].push(sf); } } };
+        const strip = (arr: Packer, cols: number[], cols2: number[], lf: number, uvo: (o: number, c: number) => number) => { const m = cols.length; for (let c = 0; c < m - 1; c++) { const q = [[i, cols[c], c], [i, cols[c + 1], c + 1], [i + 1, cols2[c + 1], c + 1], [i + 1, cols2[c], c]] as [number, number, number][], P = q.map(([k, o]) => PT(t, k, o, lf)), N = q.map((_, j) => (t.f[q[j][0]] & 2 ? [0, 1, 0] as V3 : nrm(P[j][0], P[j][2])));
+          const cr = (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]), [a, b, c2, d] = q.map(([k, o, cc], j) => { arr.ex[0] = t.s[k]; arr.ex[1] = uvo(o, cc); const p = P[j], m = N[j]; return arr.vert(p[0], p[1], p[2], m[0], m[1], m[2], 0, 0, 0, sf); }); if (cr > 0) { arr.tri(a, b, c2); arr.tri(a, c2, d); } else { arr.tri(a, c2, b); arr.tri(a, d, c2); } } };
         if (!synth && (t.main || nearMain(t.x[i], t.z[i]) > 1.1)) { const inn = Math.min(0.9, t.l[i] * 0.6); const el = t.f[i] & 6 ? 0 : 0.07, er = t.f[i] & 10 ? 0 : 0.07; strip(b.bed, [-t.l[i] - el, -inn, 0, inn, t.r[i] + er], [-t.l[i + 1] - el, -inn, 0, inn, t.r[i + 1] + er], lift, (o) => o); } // iki ray yatağı ortada birbirine biner: aradan zemin görünmesin
         for (const sg of [-1, 1]) { const c = [sg * (t.half + 0.17), sg * (t.half - 0.17)]; strip(b.rail, c, c, lift + 0.012, (o) => t.half - o * sg); }
         if (!t.main) continue;
@@ -245,7 +248,7 @@ export class TramLine {
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); this.haloMat = lightAdd(new THREE.PointsMaterial({ map: glowTexture(), size: 2.1, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); this.halo = new THREE.Points(cg, this.haloMat); this.halo.frustumCulled = false; this.halo.renderOrder = 5; this.halo.visible = false; this.group.add(this.halo);
       this.poolMat = lightAdd(new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 })); this.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2), this.poolMat, lite ? 10 : 26); this.pool.count = 0; this.pool.frustumCulled = false; this.pool.renderOrder = 4; this.pool.visible = false; this.group.add(this.pool); }
     // ---------- duraklar ----------
-    const rows: [string, string][] = [], rowOf = new Map<string, number>(), signs: number[] = [], walls: number[] = [], signUv: number[] = [], signNor: number[] = [];
+    const rows: [string, string][] = [], rowOf = new Map<string, number>(), signs: number[] = [], walls: number[] = [], wy: number[] = [], signUv: number[] = [], signNor: number[] = [];
     const hsh = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
     for (const q of D.plats) {
       const t = T[q.t], sg = Math.sign(q.o0), oi = Math.abs(q.o0), oo = (i: number) => Math.abs(Array.isArray(q.o1) ? q.o1[i - q.a] : q.o1), PH = t.line === 'T4' ? 0.82 : 0.3, hAt = (i: number) => LIFT + PH * Math.min(1, Math.max(0.04, (Math.min(i - q.a, q.b - i) * 2) / 5)), key = `${t.line}|${q.n}`; let row = rowOf.get(key); if (row === undefined) { row = rows.length; rows.push([t.line, q.n]); rowOf.set(key, row); }
@@ -254,7 +257,7 @@ export class TramLine {
         const band = (a0: number, a1: number, c: number[], j: number) => S.quad(pt(i, a0, h0), pt(i + 1, a0, h1), pt(i + 1, a1, h1), pt(i, a1, h0), up, c, j, t.s[i]); band(oi, oi + 0.32, COPE, 1); band(oi + 0.32, oi + 0.72, TACT, -1); if (q.isl) { for (const [a, b, c, j] of [[0.72, 0.72, PAVE, 0.4], [0, 0, 0, 0]] as [number, number, number[], number][]) if (c) S.quad(pt(i, oi + a, h0), pt(i + 1, oi + a, h1), pt(i + 1, w1 - b, h1), pt(i, w0 - b, h0), up, c, j, t.s[i]); S.quad(pt(i, w0 - 0.72, h0), pt(i + 1, w1 - 0.72, h1), pt(i + 1, w1 - 0.32, h1), pt(i, w0 - 0.32, h0), up, TACT, -1, t.s[i]); S.quad(pt(i, w0 - 0.32, h0), pt(i + 1, w1 - 0.32, h1), pt(i + 1, w1, h1), pt(i, w0, h0), up, COPE, 1, t.s[i]); } else S.quad(pt(i, oi + 0.72, h0), pt(i + 1, oi + 0.72, h1), pt(i + 1, w1, h1), pt(i, w0, h0), up, PAVE, 0.4, t.s[i]);
         // arka korkuluk (yan peron)
         if (!q.isl && i > q.a + 1 && i < q.b - 2) { const M = at(t.x[i], t.z[i]).metal; M.tube(pt(i, w0 - 0.08, h0), pt(i, w0 - 0.08, h0 + 1.05), 0.024, 0.024, STEEL, 5); for (const y of [1.05, 0.62, 0.25]) M.tube(pt(i, w0 - 0.08, h0 + y), pt(i + 1, w1 - 0.08, h1 + y), y > 1 ? 0.026 : 0.014, y > 1 ? 0.026 : 0.014, STEEL, 5); } }
-      { const e: number[] = []; for (let i = q.a + 1; i < q.b; i += 3) e.push(i); e.push(q.b - 1); for (let c = 0; c + 1 < e.length; c++) for (const f of [0, 1]) { const a = pt(e[c], f ? oo(e[c]) : oi, 0), b = pt(e[c + 1], f ? oo(e[c + 1]) : oi, 0); walls.push(a[0], a[2], b[0], b[2]); } for (const i of [e[0], e[e.length - 1]]) { const a = pt(i, oi, 0), b = pt(i, oo(i), 0); walls.push(a[0], a[2], b[0], b[2]); } }
+      { const e: number[] = []; for (let i = q.a + 1; i < q.b; i += 3) e.push(i); e.push(q.b - 1); for (let c = 0; c + 1 < e.length; c++) for (const f of [0, 1]) { const a = pt(e[c], f ? oo(e[c]) : oi, 0), b = pt(e[c + 1], f ? oo(e[c + 1]) : oi, 0); walls.push(a[0], a[2], b[0], b[2]); wy.push((a[1] + b[1]) / 2, 1.5); } for (const i of [e[0], e[e.length - 1]]) { const a = pt(i, oi, 0), b = pt(i, oo(i), 0); walls.push(a[0], a[2], b[0], b[2]); wy.push(a[1], 1.5); } }
       // saçaklar, banklar, ad levhaları, bilet otomatı
       const mid = (q.a + q.b) >> 1, sh = [-8, 0, 8].filter((d) => mid + d > q.a + 4 && mid + d < q.b - 4);
       for (const d of sh) { const i = mid + d, w = oo(i), M = at(t.x[i], t.z[i]).metal, yaw = Math.atan2(t.dx[i], t.dz[i]), y = hAt(i), oc = q.isl ? (oi + w) / 2 : w - 0.42, rw = Math.min(2.3, w - oi - 0.45), rc = q.isl ? oc : w - 0.1 - rw / 2, c = pt(i, rc, y + 2.72), tilt = 0;
@@ -273,25 +276,25 @@ export class TramLine {
       C(-L - th / 2, len / 2, th, -1, hh, len, CONC); C(R + th / 2, len / 2, th, -1, hh, len, CONC); C((R - L) / 2, len / 2, L + R + 2 * th, hh, hh + 0.7, len, CONC); C((R - L) / 2, 0.1, L + R + 2 * th + 0.3, hh - 0.15, hh + 1.1, 0.5, KERB); // yan duvarlar, tavan, alın
       S.quad(P(-L, -0.5, len - 0.05), P(R, -0.5, len - 0.05), P(R, hh, len - 0.05), P(-L, hh, len - 0.05), [-dx, 0, -dz], DARKC); for (const s of [-1, 1]) { const o = s > 0 ? R - 0.02 : -L + 0.02; S.quad(P(o, 0, 0.6), P(o, 0, len), P(o, hh, len), P(o, hh, 0.6), [dz * s, 0, -dx * s], [0.03, 0.03, 0.032]); }
       S.quad(P(-L, hh - 0.02, 0.4), P(R, hh - 0.02, 0.4), P(R, hh - 0.02, len), P(-L, hh - 0.02, len), [0, -1, 0], [0.02, 0.02, 0.022]); S.quad(P(-L, LIFT + 0.03, 1.5), P(R, LIFT + 0.03, 1.5), P(R, LIFT + 0.03, len), P(-L, LIFT + 0.03, len), [0, 1, 0], [0.012, 0.012, 0.012]);
-      const a = P(-L - th / 2, 0, 0), b = P(-L - th / 2, 0, len), c = P(R + th / 2, 0, 0), d = P(R + th / 2, 0, len); walls.push(a[0], a[2], b[0], b[2], c[0], c[2], d[0], d[2], b[0], b[2], d[0], d[2]); }
+      const a = P(-L - th / 2, 0, 0), b = P(-L - th / 2, 0, len), c = P(R + th / 2, 0, 0), d = P(R + th / 2, 0, len); walls.push(a[0], a[2], b[0], b[2], c[0], c[2], d[0], d[2], b[0], b[2], d[0], d[2]); wy.push(y, hh, y, hh, y, hh); }
     // yükseltilmiş kesimler: üstünde araba gidebilsin diye yükseklik ızgarası; Galata Köprüsü'nde kenarlar duvar gibi tutar
     for (const t of T) { if (!t.main) continue; for (let i = 0; i + 1 < t.n; i++) { if (!(t.f[i] & 2) || t.f[i] & 1) continue; const k = Math.floor(t.x[i] / 8) * 100003 + Math.floor(t.z[i] / 8); let l = this.high.get(k); if (!l) this.high.set(k, (l = [])); l.push(T.indexOf(t), i);
-      if (t.f[i] >> 5 === 5 && i % 3 === 0) { const j = Math.min(t.n - 1, i + 3); if (t.f[j] & 2) for (const [sg, w] of [[-1, t.l], [1, t.r]] as [number, Float32Array][]) if (nearMain(t.x[i] - t.dz[i] * sg * (w[i] + 0.8), t.z[i] + t.dx[i] * sg * (w[i] + 0.8)) >= w[i] + 0.6) walls.push(t.x[i] - t.dz[i] * sg * w[i], t.z[i] + t.dx[i] * sg * w[i], t.x[j] - t.dz[j] * sg * w[j], t.z[j] + t.dx[j] * sg * w[j]); } } }
-    this.segs = new Float32Array(walls);
+      if (t.f[i] >> 5 === 5 && i % 3 === 0) { const j = Math.min(t.n - 1, i + 3); if (t.f[j] & 2) for (const [sg, w] of [[-1, t.l], [1, t.r]] as [number, Float32Array][]) if (nearMain(t.x[i] - t.dz[i] * sg * (w[i] + 0.8), t.z[i] + t.dx[i] * sg * (w[i] + 0.8)) >= w[i] + 0.6) { walls.push(t.x[i] - t.dz[i] * sg * w[i], t.z[i] + t.dx[i] * sg * w[i], t.x[j] - t.dz[j] * sg * w[j], t.z[j] + t.dx[j] * sg * w[j]); wy.push((t.y[i] + t.y[j]) / 2, 1.5); } } } }
+    this.segs = { s: new Float32Array(walls), lo: new Float32Array(walls.length / 4).map((_, i) => wy[2 * i] - 1), hi: new Float32Array(walls.length / 4).map((_, i) => wy[2 * i] + wy[2 * i + 1]) };
 
     // ---------- parça ağları ----------
     const bedM = bedMaterial(), railM = railMaterial(), solM = solidMaterial(), wireM = wireMaterial(), F = (a: number[], n: number) => new THREE.Float32BufferAttribute(a, n);
     for (const [k, b] of bk) { const [i, j] = k.split(',').map(Number), ch: Chunk = { cx: (i + 0.5) * CH, cz: (j + 0.5) * CH, meshes: [], near: [] };
-      const add = (g: THREE.BufferGeometry, m: THREE.Material, order: number, cast: boolean, near = false) => { g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.renderOrder = order; o.receiveShadow = m !== wireM; o.castShadow = cast; o.matrixAutoUpdate = false; o.visible = false; this.group.add(o); (near ? ch.near : ch.meshes).push(o); };
-      const strip = (a: number[][]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(a[0], 3)); g.setAttribute('normal', F(a[1], 3)); g.setAttribute('uv', F(a[2], 2)); g.setAttribute('aS', F(a[3], 1)); return g; };
-      if (b.bed[0].length) add(strip(b.bed), bedM, 4, false); if (b.rail[0].length) add(strip(b.rail), railM, 5, false, true);
-      if (b.solid.pos.length) add(b.solid.geom(), solM, 0, true); if (b.metal.pos.length) add(b.metal.geom(), solM, 0, !lite, true);
-      if (b.wire[0].length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(b.wire[0], 3)); g.setAttribute('aDir', F(b.wire[1], 3)); g.setAttribute('aW', F(b.wire[2], 2)); add(g, wireM, 6, false, true); }
+      const add = (g: THREE.BufferGeometry, m: THREE.Material, order: number, cast: boolean, near = false) => { const o = new THREE.Mesh(g, m); o.renderOrder = order; o.receiveShadow = m !== wireM; o.castShadow = cast; o.matrixAutoUpdate = false; o.visible = false; this.group.add(o); (near ? ch.near : ch.meshes).push(o); };
+      const strip = (a: Packer) => packed(a.take(), [['uv', 2]], { color: false, tag: 'aS' });
+      if (b.bed.m) add(strip(b.bed), bedM, 4, false); if (b.rail.m) add(strip(b.rail), railM, 5, false, true);
+      if (b.solid.p.m) add(b.solid.geom(), solM, 0, true); if (b.metal.p.m) add(b.metal.geom(), solM, 0, !lite, true);
+      if (b.wire[0].length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(b.wire[0], 3)); g.setAttribute('aDir', F(b.wire[1], 3)); g.setAttribute('aW', F(b.wire[2], 2)); g.computeBoundingSphere(); add(g, wireM, 6, false, true); }
       this.chunks.set(k, ch); }
     // ---------- sarı ayırıcılar, korkuluk, yolcular (çok kopyalı) ----------
     { const S = new Solid(); for (const s of [-0.52, 0.52]) S.tube([0, -0.1, s], [0, 0.2, s * 0.98], 0.055, 0.055, YEL, 8); S.tube([0, 0.2, -0.51], [0, 0.255, -0.44], 0.055, 0.055, YEL, 8); S.tube([0, 0.2, 0.51], [0, 0.255, 0.44], 0.055, 0.055, YEL, 8); S.tube([0, 0.255, -0.44], [0, 0.255, 0.44], 0.055, 0.055, YEL, 8); for (const s of [-0.52, 0.52]) S.box(0, 0.012, s, 0, 0.2, 0.024, 0.2, IRON);
       this.hoop = new THREE.InstancedMesh(S.geom(), solM, lite ? 160 : 340); }
-    const ft = fenceTexture(); this.fen = [0, 1].map((v) => { const g = new THREE.PlaneGeometry(2.02, 0.82).rotateY(Math.PI / 2).translate(0, 0.55, 0), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (v + uv.getX(i)) / 2); const S = new Solid(), c = v ? GREEN : IRON; S.box(0, 0.5, 1, 0, 0.06, 1.12, 0.06, c); S.box(0, 1.08, 1, 0, 0.1, 0.05, 0.1, c); const post = S.geom(); post.deleteAttribute('aJ'); post.deleteAttribute('color'); { const u = post.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, v ? 0.5005 : 0.002, 0.94); }
+    const ft = fenceTexture(); this.fen = [0, 1].map((v) => { const g = new THREE.PlaneGeometry(2.02, 0.82).rotateY(Math.PI / 2).translate(0, 0.55, 0), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, (v + uv.getX(i)) / 2); const S = new Solid(), c = v ? GREEN : IRON; S.box(0, 0.5, 1, 0, 0.06, 1.12, 0.06, c); S.box(0, 1.08, 1, 0, 0.1, 0.05, 0.1, c); const post = loose(S.geom(), ['position', 'normal', 'uv']); { const u = post.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, v ? 0.5005 : 0.002, 0.94); }
       const im = new THREE.InstancedMesh(mergeGeometries([g.toNonIndexed(), post])!, new THREE.MeshLambertMaterial({ map: ft, side: THREE.DoubleSide, alphaToCoverage: true, alphaTest: 0.18 }), lite ? 260 : 620); return im; });
     for (const im of [this.hoop, ...this.fen]) { im.count = 0; im.frustumCulled = false; im.castShadow = !lite; im.receiveShadow = true; this.group.add(im); }
     const put = (id: number, x: number, z: number) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.cells.get(k); if (!l) this.cells.set(k, (l = [])); l.push(id); };
@@ -313,8 +316,8 @@ export class TramLine {
   query(x: number, z: number, out: PropHit[]) {
     const ci = Math.floor(x / 12), cj = Math.floor(z / 12);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.cells.get((ci + a) * 100003 + cj + b); if (!l) continue; for (const id of l) { if (this.down.has(id)) continue; const c = id >= 1e6 ? 1 : 0, I = this.inst[c], o = (id % 1e6) * I.stride, ix = I.a[o] / 100, iz = I.a[o + 1] / 100; if (Math.abs(ix - x) > 5 || Math.abs(iz - z) > 5) continue;
-      out.push({ x: ix, z: iz, r: c ? 0.75 : 0.4, solid: false, slow: c ? 0.07 : 0.12, dmg: c ? 2 : 3, hit: (dx, dz, speed) => { if (this.down.has(id)) return; this.down.set(id, { dx, dz, t: 0 }); this.anim++; this.onKnock?.(speed); } }); } }
-    const pk = this.poleCells(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of pk.get((ci + a) * 100003 + cj + b) || []) { const ix = this.D.poles[i] / 100, iz = this.D.poles[i + 1] / 100; if (Math.abs(ix - x) < 6 && Math.abs(iz - z) < 6) out.push({ x: ix, z: iz, r: 0.17, solid: true, slow: 0, dmg: 0 }); }
+      out.push({ x: ix, z: iz, y: this.G.H(ix, iz), r: c ? 0.75 : 0.4, solid: false, slow: c ? 0.07 : 0.12, dmg: c ? 2 : 3, hit: (dx, dz, speed) => { if (this.down.has(id)) return; this.down.set(id, { dx, dz, t: 0 }); this.anim++; this.onKnock?.(speed); } }); } }
+    const pk = this.poleCells(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of pk.get((ci + a) * 100003 + cj + b) || []) { const ix = this.D.poles[i] / 100, iz = this.D.poles[i + 1] / 100; if (Math.abs(ix - x) < 6 && Math.abs(iz - z) < 6) out.push({ x: ix, z: iz, y: this.D.poles[i + 2] / 100, r: 0.17, solid: true, slow: 0, dmg: 0 }); }
   }
   private pc: Map<number, number[]> | null = null;
   private poleCells() { if (!this.pc) { this.pc = new Map(); for (let i = 0; i < this.D.poles.length; i += 8) { const k = Math.floor(this.D.poles[i] / 1200) * 100003 + Math.floor(this.D.poles[i + 1] / 1200); let l = this.pc.get(k); if (!l) this.pc.set(k, (l = [])); l.push(i); } } return this.pc; }

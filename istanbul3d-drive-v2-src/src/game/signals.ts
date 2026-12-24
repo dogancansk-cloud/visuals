@@ -1,28 +1,31 @@
 // Kavşaklar ve trafik ışıkları: ana yolların buluştuğu kavşaklarda iki fazlı döngü (yeşil → sarı → kırmızı).
-// Yaya geçidi ve durma çizgisi de burada çizilir. Oyuncu kırmızıda geçerse olay bildirilir.
+// Yaya geçidi ve durma çizgisi de burada çizilir.
 import * as THREE from 'three';
 import type { Roads, Node } from '../world/roads';
 import { DRIVE } from '../world/roads';
 import type { Ground } from '../world/ground';
+import type { PropHit } from './car';
 
 export type Light = 'g' | 'y' | 'r';
-interface Approach { w: number; end: 0 | 1; dx: number; dz: number; hw: number; phase: 0 | 1 }
+interface Approach { w: number; end: 0 | 1; dx: number; dz: number; hw: number; phase: 0 | 1; /** kavşağın içindeki kısa bağlantı (bölünmüş yolun ortası): ışık, çizgi ve geçit yok, giren araç durmadan çıkar */ inner?: boolean; /** direğin yeri; null: konacak yer yok */ pole?: [number, number] | null }
 interface Sig { node: Node; ap: Approach[]; stop: number; off: number; cycle: number }
 /** ana yol sayılan sınıflar: ana arter, cadde, toplayıcı ve tramvay caddesi */
 const major = (code: number) => code <= 4 || code === 9;
 
 const G_A = 13, G_B = 11, Y = 3, ALLRED = 1.5;
+const LIGHTS: Light[] = ['r', 'y', 'g'], OFF = new THREE.Color('#2a2a2a'), ON = { r: new THREE.Color('#ff3020').multiplyScalar(2.2), y: new THREE.Color('#ffb000').multiplyScalar(2.2), g: new THREE.Color('#30e070').multiplyScalar(2.2) };
 
 export class Signals {
   readonly list: Sig[] = []; readonly byNode = new Map<number, Sig>();
   private t = 0;
   private poles: THREE.InstancedMesh; private heads: THREE.InstancedMesh; private lamps: THREE.InstancedMesh; private stripes: THREE.InstancedMesh;
-  private shown: { s: Sig; a: Approach; i: number }[] = [];
-  private last = new THREE.Vector2(1e9, 1e9);
-  private redState = new Map<number, { inside: boolean; light: Light }>();
-  onRedRun: (() => void) | null = null;
+  /** çizilen direkler; on: o an yanan lamba (renk yalnız ışık değişince yazılır) */
+  private shown: { s: Sig; a: Approach; i: number; x: number; y: number; z: number; on: Light | '' }[] = [];
+  private px = 1e9; private pz = 1e9;
   constructor(private R: Roads, private G: Ground, scene: THREE.Scene) {
+    const ring = new Set<number>(); for (const L of R.rings) for (const w of L) ring.add(w.a); // dönel kavşakta ışık olmaz
     for (const node of R.nodes) {
+      if (ring.has(node.id)) continue;
       const ws = node.ways.filter((r) => DRIVE.has(R.ways[r.w].code) && R.ways[r.w].code !== 7);
       if (ws.length < 3) continue;
       if (!ws.some((r) => major(R.ways[r.w].code))) continue;
@@ -37,6 +40,10 @@ export class Signals {
       const stop = Math.max(...ap.map((a) => a.hw)) + 4;
       const s: Sig = { node, ap, stop, off: (node.id * 7.31) % 30, cycle: G_A + G_B + 2 * (Y + ALLRED) };
       this.list.push(s); this.byNode.set(node.id, s);
+    }
+    for (const s of this.list) {
+      const inn = s.ap.filter((a) => !(R.ways[a.w].oneway && a.end === 0)), mid = inn.filter((a) => { const w = R.ways[a.w]; return w.len < 26 && this.byNode.has(a.end === 0 ? w.b : w.a); });
+      if (mid.length < inn.length) for (const a of mid) a.inner = true;
     }
     // birbirine çok yakın ışıklar (bölünmüş yolun iki şeridi, yan yana iki kavşak) tek kavşak gibi çalışır: aynı anda, aynı eksene yeşil
     { const cell = new Map<string, Sig[]>(); const key = (x: number, z: number) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`;
@@ -65,7 +72,7 @@ export class Signals {
   /** kavşak node'unda, w yolundan gelen araç için ışık */
   state(nodeId: number, w: number): Light {
     const s = this.byNode.get(nodeId); if (!s) return 'g';
-    const a = s.ap.find((q) => q.w === w); if (!a) return 'g';
+    const a = s.ap.find((q) => q.w === w); if (!a || a.inner) return 'g';
     return this.phaseLight(s, a.phase);
   }
   /** (dx, dz) yönünde kavşağa gelen (tramvay gibi yola bağlı olmayan) araç için ışık */
@@ -90,16 +97,17 @@ export class Signals {
         if (p >= 600) break;
         const w = this.R.ways[a.w];
         // tek yönlü ve kavşaktan çıkan yolda ışık yok
-        if (w.oneway && a.end === 0) continue;
+        if ((w.oneway && a.end === 0) || a.inner) continue;
         const rx = a.dz, rz = -a.dx; // gelen araca göre sağ taraf
-        const x = s.node.x + a.dx * (s.stop - 1) + rx * (a.hw + 1.1), z = s.node.z + a.dz * (s.stop - 1) + rz * (a.hw + 1.1);
-        const y = this.G.H(x, z); const yaw = Math.atan2(a.dx, a.dz);
-        q.setFromAxisAngle(up, yaw); P.set(x, y, z); M.compose(P, q, S);
-        this.poles.setMatrixAt(p, M); this.heads.setMatrixAt(p, M);
-        this.shown.push({ s, a, i: p }); p++;
+        const yaw = Math.atan2(a.dx, a.dz), at = this.poleAt(s, a); q.setFromAxisAngle(up, yaw);
+        if (at) {
+          const [x, z] = at, y = this.G.H(x, z); P.set(x, y, z); M.compose(P, q, S);
+          this.poles.setMatrixAt(p, M); this.heads.setMatrixAt(p, M);
+          for (let j = 0; j < 3; j++) { P.set(x + a.dx * 0.14, y + 3.95 - j * 0.33, z + a.dz * 0.14); M.compose(P, q, S); this.lamps.setMatrixAt(p * 3 + j, M); }
+          this.shown.push({ s, a, i: p, x, y, z, on: '' }); p++;
+        }
         // durma çizgisi + yaya geçidi
         const cx = s.node.x + a.dx * s.stop, cz = s.node.z + a.dz * s.stop;
-        const half = w.oneway ? a.hw : 0; void half;
         const lineW = w.oneway ? w.width : a.hw; const lc = w.oneway ? 0 : a.hw / 2; // iki yönlüde yalnız gelen şerit
         const lx = cx + rx * lc, lz = cz + rz * lc;
         q.setFromAxisAngle(up, yaw); P.set(lx, this.G.H(lx, lz) + 0.08, lz); S.set(lineW - 0.3, 1, 0.4); M.compose(P, q, S); if (st < 4000) this.stripes.setMatrixAt(st++, M);
@@ -111,38 +119,21 @@ export class Signals {
       }
     }
     this.poles.count = this.heads.count = p; this.lamps.count = p * 3; this.stripes.count = st;
-    this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = this.stripes.instanceMatrix.needsUpdate = true;
+    this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = this.lamps.instanceMatrix.needsUpdate = this.stripes.instanceMatrix.needsUpdate = true;
   }
-  update(dt: number, car: { x: number; z: number; y: number; vLong: number; fwd: [number, number] }) {
+  /** ışık direğinin yeri: gelen aracın sağında, durma çizgisinin 1 m ilerisinde, kaldırımda. Orası başka bir yolun içiyse (dar açılı kavşak) biraz geriye ya da dışarı alınır */
+  private poleAt(s: Sig, a: Approach): [number, number] | null {
+    if (a.pole !== undefined) return a.pole;
+    for (const m of [1.1, 0.6, 2, 3.2]) for (let d = s.stop - 1; d < s.stop + 10; d += 1.5) { const x = s.node.x + a.dx * d + a.dz * (a.hw + m), z = s.node.z + a.dz * d - a.dx * (a.hw + m); if (!this.R.onRoad(x, z, 0.3, this.G.H(x, z))) return (a.pole = [x, z]); }
+    return (a.pole = null);
+  }
+  /** (x, z) çevresindeki ışık direkleri (sağlam engel) */
+  query(x: number, z: number, out: PropHit[]) { for (const q of this.shown) if (Math.abs(q.x - x) < 7 && Math.abs(q.z - z) < 7) out.push({ x: q.x, y: q.y, z: q.z, r: 0.12, solid: true, slow: 0, dmg: 0 }); }
+  update(dt: number, car: { x: number; z: number }) {
     this.t += dt;
-    if (this.last.distanceTo(new THREE.Vector2(car.x, car.z)) > 80) { this.last.set(car.x, car.z); this.rebuild(car.x, car.z); }
-    // lamba renkleri
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const OFF = new THREE.Color('#2a2a2a'), COL = { r: new THREE.Color('#ff3020'), y: new THREE.Color('#ffb000'), g: new THREE.Color('#30e070') };
-    for (const { s, a, i } of this.shown) {
-      const L = this.phaseLight(s, a.phase); const rx = a.dz, rz = -a.dx;
-      const bx = s.node.x + a.dx * (s.stop - 1) + rx * (a.hw + 1.1), bz = s.node.z + a.dz * (s.stop - 1) + rz * (a.hw + 1.1), by = this.G.H(bx, bz);
-      q.setFromAxisAngle(up, Math.atan2(a.dx, a.dz));
-      (['r', 'y', 'g'] as Light[]).forEach((k, j) => {
-        P.set(bx + a.dx * 0.14, by + 3.95 - j * 0.33, bz + a.dz * 0.14); M.compose(P, q, S); this.lamps.setMatrixAt(i * 3 + j, M);
-        this.lamps.setColorAt(i * 3 + j, L === k ? c.copy(COL[k]).multiplyScalar(2.2) : OFF);
-      });
-    }
-    this.lamps.instanceMatrix.needsUpdate = true; if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
-    // oyuncu kırmızıda geçti mi?
-    const near = this.R.nearest(car.x, car.z, 10, undefined, car.y);
-    for (const s of this.list) {
-      const d = Math.hypot(s.node.x - car.x, s.node.z - car.z);
-      if (d > 40) { this.redState.delete(s.node.id); continue; }
-      const st = this.redState.get(s.node.id) || { inside: false, light: 'g' as Light };
-      const inside = d < s.stop - 1.5;
-      if (!inside && near && (near.w.a === s.node.id || near.w.b === s.node.id)) st.light = this.state(s.node.id, near.w.i);
-      if (inside && !st.inside && st.light === 'r' && car.vLong > 3) {
-        // kavşağa doğru mu girdi?
-        const toN = [(s.node.x - car.x) / (d || 1), (s.node.z - car.z) / (d || 1)];
-        if (toN[0] * car.fwd[0] + toN[1] * car.fwd[1] > 0.3) this.onRedRun?.();
-      }
-      st.inside = inside; this.redState.set(s.node.id, st);
-    }
+    if (Math.hypot(car.x - this.px, car.z - this.pz) > 80) { this.px = car.x; this.pz = car.z; this.rebuild(car.x, car.z); }
+    let n = 0;
+    for (const q of this.shown) { const L = this.phaseLight(q.s, q.a.phase); if (L === q.on) continue; q.on = L; n++; LIGHTS.forEach((k, j) => this.lamps.setColorAt(q.i * 3 + j, k === L ? ON[k] : OFF)); }
+    if (n && this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }
 }

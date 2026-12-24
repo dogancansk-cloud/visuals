@@ -13,9 +13,9 @@ const dimOf = (z: number[], r: number, arch: number, x: number, L: number, hw: n
 const span = (a: number, b: number, step: number) => { const n = Math.max(1, Math.round((b - a) / step)), o: number[] = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; };
 const uniq = (z: number[]) => [...new Set(z.map((v) => Math.round(v * 1000) / 1000))].sort((a, b) => a - b).filter((v, i, A) => i === 0 || v - A[i - 1] > 0.003);
 type HT = (kh: number, z: number, y: number, x: number) => [THREE.Color, Mat] | null;
-const CB = (z: number): [THREE.Color, Mat] => (void z, [PAINT, M.paint]);
+const CB = (): [THREE.Color, Mat] => [PAINT, M.paint];
 /** alt gövde + kabin örgüsü. cz: kabin kesitleri; side: yan bant (0-3), top: tavan/ön/arka yüz; zx: alt gövdede tam oturması gereken z'ler (kapı kenarları) */
-function hull(K: Kit, o: { nL: number[]; nm: number; ne: number; nC: number; cz: number[]; low?: HT; side: HT; top: HT; corner?: [THREE.Color, Mat]; open: [number, number]; zx?: number[]; bow?: [number, number, number, number] }) {
+function hull(K: Kit, o: { nL: number[]; nm: number; ne: number; nC: number; cz: number[]; low?: (...a: Parameters<HT>) => ReturnType<HT> | undefined; side: HT; top: HT; corner?: [THREE.Color, Mat]; open: [number, number]; zx?: number[]; bow?: [number, number, number, number] }) {
   const B = K.B, S = B.S, L = S.L, zs: number[] = [], z0 = -(L - S.endR.rs), z1 = L - S.endF.rs, NH = o.nL.reduce((a, b) => a + b, 0), nSill = o.nL[0] + o.nL[1], nDeck = NH - o.nL[4], ne = K.near ? o.ne * 2 : K.lod ? o.ne : 2, D = K.near;
   for (let j = ne; j >= 1; j--) zs.push(-(L - S.endR.rs + S.endR.rs * Math.sin((j / ne) * Math.PI / 2) * 0.997));
   zs.push(...uniq([...span(z0, z1, (z1 - z0) / (D ? o.nm * 2 : K.lod ? o.nm : 3)), ...(o.zx ?? [])]));
@@ -26,7 +26,7 @@ function hull(K: Kit, o: { nL: number[]; nm: number; ne: number; nC: number; cz:
   for (const [ri, nz] of [[0, -1], [rows.length - 1, 1]] as [number, number][]) { const r = rows[ri], z = r[0][2], cy = yMid(z); for (let k = 0; k < r.length; k++) { const a = r[k], c = r[(k + 1) % r.length]; for (const q of nz > 0 ? [[0, cy, z], a, c] : [[0, cy, z], c, a]) { K.b.pos.push(q[0], q[1], q[2]); K.b.nor.push(0, 0, nz); K.b.col.push(1, 1, 1); K.b.mat.push(...M.paint); } } }
   const nC = D ? o.nC + 1 : K.lod ? o.nC : 1, MC = 4 + nC + 5, cz = D ? uniq(o.cz.flatMap((v, i) => (i && v - o.cz[i - 1] > 0.3 ? span(o.cz[i - 1], v, 0.3) : [v]))) : o.cz, bw = o.bow;
   const cab = cz.map((z) => full(B.cabRing(z, nC), z, false)).map((r) => (bw ? r.map((p) => { const c = B.cabDims(p[2]), q = Math.max(0, 1 - (p[0] / Math.max(0.2, c.wr - c.rc * 0.5)) ** 2), t = Math.min(1, Math.max(0, (p[2] - bw[1]) / 0.35)), u = Math.min(1, Math.max(0, (bw[3] - p[2]) / 0.2)); return [p[0], p[1], p[2] + bw[0] * q * t - bw[2] * q * u]; }) : r)), ym = S.SH[0][1];
-  const cen = (p: number[]) => [0, ym, p[2] * 0.8], tg: TagOf = (i, k, x, y) => { const kh = k < MC ? k : 2 * MC - 1 - k, z = (cz[i] + cz[i + 1]) / 2; if (kh < 4) return o.side(kh, z, y, x); if (kh <= 4 + nC) return o.corner ?? CB(z); return o.top(kh, z, y, x); };
+  const cen = (p: number[]) => [0, ym, p[2] * 0.8], tg: TagOf = (i, k, x, y) => { const kh = k < MC ? k : 2 * MC - 1 - k, z = (cz[i] + cz[i + 1]) / 2; if (kh < 4) return o.side(kh, z, y, x); if (kh <= 4 + nC) return o.corner ?? CB(); return o.top(kh, z, y, x); };
   skin(cab, false, D ? splitGlass(tg, false) : tg, K.b, cen); if (D) skin(cab, false, splitGlass(tg, true), K.g, cen);
 }
 /** tekerlekler + yuva kaplaması */
@@ -74,8 +74,8 @@ export function van(kind: 'mini' | 'dolmus' | 'okul' | 'kargo' | 'amb', lod: Lod
   const win = kind === 'mini' || kind === 'dolmus' || kind === 'okul', zc = L - 2.08, pil: number[][] = [[zc, zc + 0.1]]; if (win) for (let z = zc - 1.02; z > -L + 0.5; z -= 1.02) pil.push([z, z + 0.07]);
   const cz = uniq([...B.S.TOPC.map((q) => q[0]), ...B.S.RAIL.map((q) => q[0]), ...pil.flat(), -L + 0.14, -L + 0.3, L - 1.5, L - 1.2, L - 0.85, ...span(-L + 0.3, zc, 0.6), ...span(zc + 0.1, L - 0.6, 0.28)]);
   hull(K, { nL: [1, 1, D ? 7 : 4, 2, 2], nm: 16, ne: 4, nC: 2, cz, open: [win ? -L + 0.25 : zc - 0.1, L - 0.85], bow: [0.12, L - 1.68, 0, 0],
-    side: (kh, z) => { const c = B.cabDims(z); if (c.yr - c.yb < 0.13 || z < (win ? -L + 0.28 : zc) || z > L - 0.84 || kh === 3) return CB(z); if (kh === 0 || pil.some(([a, e]) => z > a && z < e)) return [BLACK, M.gloss]; return [GLASSC, kind === 'okul' ? M.tint : M.glass]; },
-    top: (kh, z, y) => (z > L - 1.76 && y < roof - 0.06 ? [GLASSC, M.glass] : CB(z)) });
+    side: (kh, z) => { const c = B.cabDims(z); if (c.yr - c.yb < 0.13 || z < (win ? -L + 0.28 : zc) || z > L - 0.84 || kh === 3) return CB(); if (kh === 0 || pil.some(([a, e]) => z > a && z < e)) return [BLACK, M.gloss]; return [GLASSC, kind === 'okul' ? M.tint : M.glass]; },
+    top: (_k, z, y) => (z > L - 1.76 && y < roof - 0.06 ? [GLASSC, M.glass] : CB()) });
   if (kind !== 'kargo') rearPane(K, win ? 1.42 : 0.62, 0.56, 1.36, win ? [0] : [-0.4, 0.4]);
   vanFace(K, B, d); running(K, d, hw - 0.14, 0.225, [], 0.64, kind === 'kargo' ? 'steel' : 'cap'); K.mirror(L - 1.18, 1.3, hw + 0.13, 1.35, PLASTIC, 1.5);
   if (D) { K.seam(L - 0.98, 0.42, L - 1.02, 1.04); K.seam(zc + 0.05, 0.42, zc + 0.05, 1.07); K.handle(zc + 0.22, 1.0, PLASTIC); if (kind !== 'amb') { K.seam(zc - 1.2, 0.42, zc - 1.2, 1.07); K.handle(zc - 0.14, 1.0, PLASTIC); } }
@@ -97,7 +97,7 @@ export function van(kind: 'mini' | 'dolmus' | 'okul' | 'kargo' | 'amb', lod: Lod
 }
 
 // ---------- otobüsler ----------
-interface BusO { L: number; hw: number; roof: number; belt: number; axles: number[]; r: number; twin: number[]; doors: number[]; pil: number; corner: THREE.Color; flatR?: boolean; flatF?: boolean; tint?: boolean; ad?: string; coach?: boolean; deck?: boolean; ac?: number[][]; rows: number; signY?: number }
+interface BusO { L: number; hw: number; roof: number; belt: number; axles: number[]; r: number; twin: number[]; doors: number[]; pil: number; corner: THREE.Color; flatR?: boolean; flatF?: boolean; tint?: boolean; ad?: string; coach?: boolean; ac?: number[][]; rows: number; sign?: string; signY?: number }
 function bus(o: BusO, lod: Lod): Rig {
   const { L, hw, roof, belt } = o, d = dimOf(o.axles, o.r, o.r + 0.115, hw - 0.48, L, hw, hw - 0.19), fl = 0.33, top = roof - 0.06, D = lod === 2, G = o.tint ? M.tint : M.busglass, dw = 0.62, wf = o.flatF ? 0.02 : 0.42;
   const B = makeShape({
@@ -110,9 +110,9 @@ function bus(o: BusO, lod: Lod): Rig {
   const ds = o.doors.flatMap((z) => [z - dw, z + dw]), inDoor = (z: number) => o.doors.some((q) => Math.abs(z - q) < dw), G0 = -L + (o.flatR ? 0.1 : 0.55), G1 = L - (o.flatF ? 0.1 : 0.3);
   const cz = uniq([...B.S.TOPC.map((q) => q[0]), ...B.S.RAIL.map((q) => q[0]), ...(lod ? pil.flat() : []), ...ds, G0, G1, -L + 0.17, L - 0.09, L - 0.8]);
   hull(K, { nL: [1, 1, D ? 6 : 3, 1, 1], nm: 22, ne: 3, nC: 3, cz, open: [-L + 0.3, L - 0.3], corner: [o.corner, o.corner === PAINT ? M.paint : M.gloss], zx: ds, bow: o.flatF ? undefined : [0.13, L - 0.5, 0.03, -L + 0.3],
-    low: lod ? (kh, z, y, x) => (x < 0 && inDoor(z) && y > fl + 0.03 ? null : kh < 2 && !(kh === 1) ? undefined as never : undefined as never) : undefined,
-    side: (kh, z, _y, x) => { if (lod && x < 0 && inDoor(z) && kh < 3) return null; if (z < G0 || z > G1) return z > 0 && !o.flatF ? [BLACK, M.gloss] : CB(z); if (kh === 3) return o.tint ? [BLACK, M.gloss] : CB(z); if (kh === 0 || (lod > 0 && pil.some(([a, e]) => z > a && z < e))) return [BLACK, M.gloss]; return [GLASSC, G]; },
-    top: (kh, z, y) => (o.flatF && z > L - 0.03 ? null : z > L - 0.3 && y < roof - 0.34 && !o.flatF ? [GLASSC, M.glass] : z > L - 0.6 && !o.flatF ? [BLACK, M.gloss] : o.flatR && z < -L + 0.03 ? null : z < -L + 0.07 ? CB(z) : [o.corner, o.corner === PAINT ? M.paint : M.gloss]) });
+    low: lod ? (_k, z, y, x) => (x < 0 && inDoor(z) && y > fl + 0.03 ? null : undefined) : undefined,
+    side: (kh, z, _y, x) => { if (lod && x < 0 && inDoor(z) && kh < 3) return null; if (z < G0 || z > G1) return z > 0 && !o.flatF ? [BLACK, M.gloss] : CB(); if (kh === 3) return o.tint ? [BLACK, M.gloss] : CB(); if (kh === 0 || (lod > 0 && pil.some(([a, e]) => z > a && z < e))) return [BLACK, M.gloss]; return [GLASSC, G]; },
+    top: (_k, z, y) => (o.flatF && z > L - 0.03 ? null : z > L - 0.3 && y < roof - 0.34 && !o.flatF ? [GLASSC, M.glass] : z > L - 0.6 && !o.flatF ? [BLACK, M.gloss] : o.flatR && z < -L + 0.03 ? null : z < -L + 0.07 ? CB() : [o.corner, o.corner === PAINT ? M.paint : M.gloss]) });
   if (!o.flatR) rearPane(K, hw * 1.5, o.coach ? 0.85 : 0.68, belt + (o.coach ? 0.55 : 0.5), [0], 0.03);
   running(K, d, hw - 0.19, 0.28, o.twin); K.arch(d, 0.03, 0.006, PLASTIC, M.trim, fl + 0.06);
   // ön ve arka yüz
@@ -120,12 +120,12 @@ function bus(o: BusO, lod: Lod): Rig {
     if (lod) { K.band(1, boxS(0, 1.24, belt - 0.2, belt + 0.02), BLACK, M.gloss, 0.006, 10, 1); K.band(1, boxS(0, 1.32, 0.4, 0.56), PLASTIC, M.trim, 0.014, 10, 2); if (D) { K.band(1, boxS(0, 0.5, 0.58, 0.74), BLACK, M.dark, 0.006, 5, 2); for (let i = 0; i < 4; i++) K.band(1, boxS(0, 0.49, 0.595 + i * 0.036, 0.61 + i * 0.036), GREYP, M.gloss, 0.013, 4, 1); K.disc(1, 0, belt - 0.09, 0.06, CHROMEC, M.chrome, 0.016, 0.006); } }
     lamp(K, 0.66, 1.18, 0.64, 0.82, 0.05); K.plate(1, 0.48, 0.52, 0.112, L + 0.03); mirrors(K, hw + 0.2, o.coach ? roof - 0.95 : roof - 0.8, L + 0.12, 0.11, 0.28); for (const s of [-1, 1]) if (lod) K.add(bone([s * (hw - 0.12), roof - 0.3, L - 0.42], [s * (hw + 0.2), (o.coach ? roof - 0.95 : roof - 0.8) + 0.2, L + 0.1], 0.028, 0.022, PLASTIC, M.trim, 6));
     if (D) for (const [x0, x1] of [[0.98, 0.06], [-0.06, -0.98]]) K.add(bone([x1 * 0.2, belt + 0.02, L + 0.1], [(x0 + x1) / 2, belt + 0.36, L + 0.07], 0.012, 0.01, BLACK, M.trim, 5), rbox(0.9, 0.018, 0.02, 0.005, (x0 + x1) / 2, belt + 0.3, L + 0.085, BLACK, M.trim));
-    if (!o.coach) { const y = o.signY ?? roof - 0.26, z = L - 0.17, h = 0.125; K.add(rbox(2.0, h * 2 + 0.07, 0.22, 0.03, 0, y - 0.05, z - 0.1, BLACK, M.gloss, -0.5)); const P = (x: number, v: number) => [x, y + v * h * 0.88 + 0.014, z - v * h * 0.48 + 0.014]; K.decal([P(-0.92, -1), P(0.92, -1), P(0.92, 1), P(-0.92, 1)], [0, 0.5, 0.86], 'sign', M.litDecal); }
+    if (!o.coach) { const y = o.signY ?? roof - 0.26, z = L - 0.17, h = 0.125; K.add(rbox(2.0, h * 2 + 0.07, 0.22, 0.03, 0, y - 0.05, z - 0.1, BLACK, M.gloss, -0.5)); const P = (x: number, v: number) => [x, y + v * h * 0.88 + 0.014, z - v * h * 0.48 + 0.014]; K.decal([P(-0.92, -1), P(0.92, -1), P(0.92, 1), P(-0.92, 1)], [0, 0.5, 0.86], o.sign ?? 'sign', M.litDecal); }
   }
   if (!o.flatR) {
     if (lod) { K.band(-1, boxS(0, 0.86, 0.72, belt + 0.1), BLACK, M.dark, 0.006, 5, 2); if (D) for (let i = 0; i < 6; i++) K.band(-1, boxS(0, 0.84, 0.75 + i * 0.066, 0.775 + i * 0.066), GREYB, M.trim, 0.012, 4, 1); K.band(-1, boxS(0, 1.3, 0.42, 0.56), PLASTIC, M.trim, 0.014, 8, 1); }
     const T = outline({ g: [1.0, 1.17], top: [[0, belt + 0.12], [1, belt + 0.12]], bot: [[0, 0.62], [1, 0.62]] }); if (!lod) K.band(-1, T, REDC, M.tail, 0.01, 1, 1); else { K.band(-1, T, REDD, M.lens, 0.008, 2, 3); K.band(-1, sub(T, 0.1, 0.9, 0.66, 0.96), REDC, M.tail, 0.013, 2, 2); K.band(-1, sub(T, 0.1, 0.9, 0.36, 0.6), AMBC, M.blink, 0.013, 2, 1); K.band(-1, sub(T, 0.1, 0.9, 0.06, 0.3), RGB(0.5, 0.5, 0.52), M.rev, 0.013, 2, 1); }
-    K.plate(-1, 0.63); if (lod && !o.coach) { const y = belt + 1.0, z = rearZ(B, 0, y + 0.07, 0.03) - 0.024; K.decal([[0.5, y, z], [-0.5, y, z], [-0.5, y + 0.126, z + 0.004], [0.5, y + 0.126, z + 0.004]], [0, 0, -1], 'sign', M.litDecal); }
+    K.plate(-1, 0.63); if (lod && !o.coach) { const y = belt + 1.0, z = rearZ(B, 0, y + 0.07, 0.03) - 0.024; K.decal([[0.5, y, z], [-0.5, y, z], [-0.5, y + 0.126, z + 0.004], [0.5, y + 0.126, z + 0.004]], [0, 0, -1], o.sign ?? 'sign', M.litDecal); }
   }
   // kapılar: iki kanat, durakta yana kayar
   if (lod) for (const z of o.doors) {
@@ -169,7 +169,7 @@ export function coach(lod: Lod): Rig {
 const FLAT = { L: 1, SH: [[-1, 1], [1, 1]], FLOOR: [[-1, 0.3], [1, 0.3]], PLAN: [[-1, 1], [1, 1]], CROWN: [[-1, 0], [1, 0]], endF: { rs: 0.1, yn: 0.6, rp: 0.1, pmin: 0.9, ms: 3, mp: 3 }, endR: { rs: 0.1, yn: 0.6, rp: 0.1, pmin: 0.9, ms: 3, mp: 3 }, RAIL: [[-1, 1], [1, 1]], TOPC: [[-1, 1], [1, 1]], bulge: 0, lean: 0, rc: 0.05, bow: 0, gfr: [0, 0.1, 0.5, 0.9, 1], zq: [0, 9] as [number, number], inR: 0, inS: 0, rsx: 0.02, rsy: 0.02 };
 /** üstü açık iki katlı gezi otobüsü (11,4 m) */
 export function openTop(lod: Lod): Rig {
-  const L = 5.7, hw = 1.27, r = bus({ L, hw, roof: 2.62, belt: 1.08, axles: [3.15, -2.55], r: 0.475, twin: [1], doors: [4.75], pil: 1.5, corner: PAINT, ac: [], rows: 9, signY: 2.44 }, lod), p: THREE.BufferGeometry[] = [], D = lod === 2, y0 = 2.5;
+  const L = 5.7, hw = 1.27, r = bus({ L, hw, roof: 2.62, belt: 1.08, axles: [3.15, -2.55], r: 0.475, twin: [1], doors: [4.75], pil: 1.5, corner: PAINT, ac: [], rows: 9, sign: 'tour', signY: 2.44 }, lod), p: THREE.BufferGeometry[] = [], D = lod === 2, y0 = 2.5;
   // üst kat: korkuluk duvarları, ön siper camı, koltuklar, gezginler
   for (const s of [-1, 1]) { p.push(rbox(0.07, 0.95, L * 2 - 0.7, 0.03, s * (hw - 0.05), y0 + 0.42, -0.1, PAINT, M.paint, 0, D ? 2 : 1)); if (lod) p.push(rbox(0.09, 0.05, L * 2 - 0.7, 0.02, s * (hw - 0.05), y0 + 0.92, -0.1, STEELC, M.steel), rbox(0.012, 0.26, L * 2 - 1.2, 0.004, s * (hw - 0.012), y0 + 0.66, -0.1, RGB(0.6, 0.42, 0.02), M.gloss)); }
   p.push(rbox(hw * 2 - 0.1, 0.95, 0.07, 0.03, 0, y0 + 0.42, -L + 0.27, PAINT, M.paint), rbox(hw * 2 - 0.1, 0.72, 0.07, 0.03, 0, y0 + 0.3, L - 0.46, PAINT, M.paint), tag(new THREE.BoxGeometry(hw * 1.9, 0.03, L * 1.86).translate(0, y0 + 0.13, 0), RUBBER, M.cloth));
@@ -189,7 +189,7 @@ function cabover(K0: { lod: Lod }, len: number, hw: number, belt: number, roof: 
     bulge: 0.014, lean: 0.06, rc: 0.11, bow: 0.015, gfr: [0, 0.05, 0.5, 0.9, 1], zq: [0, 4], inR: 0.02, inS: 0.01, rsx: 0.018, rsy: 0.025,
   }), K = new Kit(B, K0.lod), D = K.near, p0 = -L + 0.42, cz = uniq([...B.S.TOPC.map((q) => q[0]), ...B.S.RAIL.map((q) => q[0]), p0, p0 - 0.07, L - 0.32, L - 0.2, ...span(p0, L - 0.5, 0.35)]);
   hull(K, { nL: [1, 1, D ? 6 : 3, 1, 2], nm: 8, ne: 3, nC: 2, cz, open: [-L + 0.1, L - 0.1], bow: [0.09, L - 0.55, 0, 0],
-    side: (kh, z) => { const c = B.cabDims(z); if (c.yr - c.yb < 0.16 || z < p0 || z > L - 0.16 || kh === 3) return CB(z); return kh === 0 ? [BLACK, M.gloss] : [GLASSC, M.glass]; }, top: (_k, z) => (z > L - 0.51 ? [GLASSC, M.glass] : CB(z)) });
+    side: (kh, z) => { const c = B.cabDims(z); if (c.yr - c.yb < 0.16 || z < p0 || z > L - 0.16 || kh === 3) return CB(); return kh === 0 ? [BLACK, M.gloss] : [GLASSC, M.glass]; }, top: (_k, z) => (z > L - 0.51 ? [GLASSC, M.glass] : CB()) });
   const h = belt - fl, gw = hw * 0.62;
   if (K.lod) { K.band(1, (s, t) => [lerp(0, gw - 0.04 * (1 - t), s), lerp(fl + h * 0.4, fl + h * 0.76, t)], BLACK, M.dark, 0.006, 8, 2); if (D) { for (let i = 0; i < 5; i++) K.band(1, boxS(0, gw - 0.02, fl + h * (0.43 + i * 0.066), fl + h * (0.43 + i * 0.066) + 0.02), i === 2 ? CHROMEC : GREYP, i === 2 ? M.chrome : M.gloss, 0.014, 6, 1); K.disc(1, 0, fl + h * 0.85, 0.055, CHROMEC, M.chrome, 0.012, 0.008); } K.band(1, boxS(0, hw * 1.08, fl + 0.02, fl + h * 0.27), PLASTIC, M.trim, 0.02, 9, 2); }
   lamp(K, gw + 0.04, hw * 1.02, fl + h * 0.34, fl + h * 0.54, 0.02); K.plate(1, fl + h * 0.14, 0.52, 0.112, L + 0.03);
