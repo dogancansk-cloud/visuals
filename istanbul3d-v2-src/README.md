@@ -370,7 +370,7 @@ Ağaç adımı için depo kökünde yerel sunucu gerekir (`python3 -m http.serve
 - `roads_patch.py`'nin elle çizdiği vekil yollar (Yenikapı, Bozdoğan Kemeri altı; 1,5 km) kalktı: gerçekleri geri geldi.
 - Denetim fikri: yayındaki veriyle karşılaştırıp kaybolan kısa kesimleri (çentik), %12'den dik ve zeminden bağımsız rampaları, ucu havada kalan parçaları saymak; bu turda üçü de böyle bulundu.
 
-**İskeleler (`src/iskeleler.js`)**: 13 yerde vapur iskelesi binası (Eminönü, Karaköy, Kabataş, Beşiktaş, Ortaköy, Bebek, Beylerbeyi, Çengelköy, Kasımpaşa, Fener, Sütlüce, Eyüp, Kadıköy, Haydarpaşa, Moda). Karaköy yüzer iskelesi 81 × 27,6 m (Bianet'teki proje ölçüleri); ötekilerin biçimi sadeleştirilmiş. Vapurlar sonraya bırakıldı (Doğancan).
+**İskeleler (`src/iskeleler.js`)**: 15 yerde vapur iskelesi binası (Eminönü, Karaköy, Kabataş, Beşiktaş, Ortaköy, Bebek, Beylerbeyi, Çengelköy, Kasımpaşa, Fener, Sütlüce, Eyüp, Kadıköy, Haydarpaşa, Moda). Karaköy yüzer iskelesi 81 × 27,6 m (Bianet'teki proje ölçüleri); ötekilerin biçimi sadeleştirilmiş. Vapurlar sonraya bırakıldı (Doğancan).
 
 **Binalar (`tools/bina_patch.py`, `bina_liste.json`: sil / kot / koru)**: 102 bina yolun ortasındaydı, kaldırıldı; 433'ü yoldan geri çekildi; yüksek yolların altında kalan 44'ü kırpıldı ya da kaldırıldı; 6343 büfe / kulübe tek kata indi (önce 6–9 m'ydi); 18 hayalet bina silindi, 25 yanlış yükseklik elle düzeltildi.
 
