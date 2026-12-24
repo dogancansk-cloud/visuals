@@ -1,0 +1,66 @@
+// Atatürk'ün odası (Harem, 71 no.). Tavan, duvar kâğıdı, perde ve halı dokuları Sergey A.'nın 2026 karelerinden; eşyaların yeri aynı karelerden okundu.
+// Yerel eksen: x yatak duvarı boyunca (yarısı 4,15 m; +x pencereler), z derinlik (yarısı 3,2 m; −z yatak duvarı). Çerçevelerin içi boş bırakıldı: içlerindeki portreler kopyalanmadı.
+import { MZ } from './kit.js?v=20261224a';
+import { KAT2 } from './ortak.js?v=20261224a';
+import { F, FI, K, PI, TAU, yuz, panel, cita, halka } from './icort.js?v=20261224a';
+export const ODA71 = { u: 110, v: -30 };
+const X = 4.15, Z = 3.2, YD = 4.75, YT = 5.43, KX = 0.2, M = [MZ.DUZ, 86, 40, 24], MK = [MZ.DUZ, 58, 26, 16], CEV = [MZ.DUZ, 142, 88, 46], KREM = [MZ.SIVA, 206, 190, 148], G = K.ALTIN, GK = K.ALTINK;
+export function ataturkIc(k0) {
+  k0.at(ODA71.u, ODA71.v, 0, KAT2, (k) => {
+    k.alan([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], 0, [MZ.PARKE, 96, 62, 38]);
+    for (const [g, D, L] of [[180, Z, X], [0, Z, X], [90, X, Z], [-90, X, Z]]) k.at(0, 0, g, 0, (q) => duvar(q, D, L));
+    const T = F('attavan', 1.12), a = X - KX, b = Z - KX, U = a / 4.07, V = b / 3.14; for (const s of [-1, 1]) for (const t of [-1, 1]) k.quad([0, YT, 0], [s * a, YT, 0], [s * a, YT, t * b], [0, YT, t * b], T, [0, -1, 0], [[0, 1], [U, 1], [U, 1 - V], [0, 1 - V]]);
+    k.at(0, 0, -90, 0, (q) => pencereler(q)); yatak(k); cibinlik(k); lamba(k); kapi(k); esya(k);
+    // halılar
+    const H = F('athali', 1.35), w = 0.98, l = 1.42; for (const s of [-1, 1]) k.quad([-0.2 - w, 0.014, 1.55], [-0.2 + w, 0.014, 1.55], [-0.2 + w, 0.014, 1.55 + s * l], [-0.2 - w, 0.014, 1.55 + s * l], H, [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); k.quad([1.55, 0.014, -0.95], [1.55, 0.014, 1.25], [2.85, 0.014, 1.25], [2.85, 0.014, -0.95], F('athali2', 1.1), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    const e = (p, q, r, s, y = 1.4) => [ODA71.u + p, ODA71.u + q, ODA71.v + r, ODA71.v + s, KAT2, KAT2 + y]; k.engel = [e(-1.75, 0.6, -Z, -0.55), e(1.55, 3.6, -2.7, -1.75), e(1.75, 2.6, -0.5, 0.85), e(2.5, 3.4, 1.6, 2.4), e(3.6, X, -Z, Z)];
+  });
+}
+// duvar: lambri, kabuklu bordür, yıldızlı kâğıt, çiçekli friz, kavisli korniş. Duvar v = D, içeri −v
+function duvar(q, D, L) {
+  const n = [0, -1], u = (x) => (x + L) / 0.688; panel(q, [-L, D], [L, D], 0, 1.24, KREM, n); q.box(-L, L, 0, 0.17, D - 0.05, D, [MZ.SIVA, 166, 140, 100], 's'); q.box(-L, L, 1.16, 1.26, D - 0.06, D, [MZ.SIVA, 188, 164, 116], 's'); const m = Math.round((2 * L) / 1.4), w = (2 * L) / m; for (let i = 0; i < m; i++) { cita(q, [-L + i * w, D], [1, 0], n, 0.1, w - 0.1, 0.27, 1.06, 0.03, 0.02, [MZ.SIVA, 150, 104, 74]); cita(q, [-L + i * w, D], [1, 0], n, 0.17, w - 0.17, 0.34, 0.99, 0.012, 0.012, GK); }
+  panel(q, [-L, D], [L, D], 1.24, 1.8, F('atbordur', 1.05), n, [0, 0, (2 * L) / 0.95, 1]); panel(q, [-L, D], [L, D], 1.8, 4.16, F('atduvar', 1.0), n, [0, 0, u(L), 2.36 / 0.911]); panel(q, [-L, D], [L, D], 4.16, YD, F('atfriz', 1.05), n, [0, 0, (2 * L) / 1.48, 1]);
+  q.quad([-L, YD, D], [L, YD, D], [L - KX, YT, D - KX], [-L + KX, YT, D - KX], F('atkornis', 1.1), [0, -0.3, -1], [[0, 0], [2 * L, 0], [2 * L - KX, 1], [KX, 1]]); q.box(-L, L, YD - 0.05, YD + 0.02, D - 0.05, D, GK, 's');
+}
+// yatak: oymalı maun başlık, saten bayrak örtüsü
+function yatak(k) {
+  const x = -0.55, z0 = -Z + 0.14, w = 0.94, z1 = -0.72; for (const s of [-1, 1]) { k.box(x + s * w - 0.07, x + s * w + 0.07, 0, 1.78, z0 - 0.06, z0 + 0.08, M); k.torna(x + s * w, z0 + 0.01, [[0.075, 1.78], [0.09, 1.84], [0.04, 1.9], [0.06, 1.98], [0.01, 2.08]], MK, 8); k.box(x + s * w - 0.06, x + s * w + 0.06, 0, 1.12, z1 - 0.06, z1 + 0.06, M); k.box(x + s * w - 0.035, x + s * w + 0.035, 0.3, 0.52, z0, z1, M); }
+  k.box(x - w, x + w, 0.4, 1.72, z0 - 0.04, z0 + 0.03, M); k.box(x - w - 0.1, x + w + 0.1, 1.72, 1.8, z0 - 0.07, z0 + 0.1, MK, ''); k.box(x - w, x + w, 0.3, 1.04, z1 - 0.03, z1 + 0.03, M); k.box(x - w - 0.09, x + w + 0.09, 1.04, 1.12, z1 - 0.08, z1 + 0.08, MK, '');
+  for (const [z, nz, y0, y1] of [[z0 + 0.03, 1, 0.9, 1.62], [z1 + 0.03, 1, 0.4, 0.98], [z1 - 0.03, -1, 0.6, 0.98]]) for (const [a, b] of [[-0.86, -0.34], [-0.28, 0.28], [0.34, 0.86]]) { cita(k, [x, z], [1, 0], [0, nz], a, b, y0, y1, 0.035, 0.025, MK); k.quad([x + a + 0.09, y0 + 0.09, z + nz * 0.006], [x + b - 0.09, y0 + 0.09, z + nz * 0.006], [x + b - 0.09, y1 - 0.09, z + nz * 0.006], [x + a + 0.09, y1 - 0.09, z + nz * 0.006], [MZ.MERMER, 108, 50, 30], [0, 0, nz]); }
+  // örtü: iki yana sarkan saten; ay ve yıldız
+  const S = [MZ.SATEN, 178, 22, 18], W = w - 0.05, ZA = z0 + 0.04, ZB = z1 - 0.05, ys = (s) => 0.74 + 0.05 * Math.sqrt(Math.max(0, 1 - s ** 6)); yuz(k, 14, 12, (s, t) => { const p = 2 * s - 1; return [x + p * W, ys(p) + 0.012 * Math.sin(p * 9 + t * 7), ZA + (ZB - ZA) * t]; }, S, () => [0, 1, 0], (s, t) => [s * 1.8, t * 2.2]); for (const s of [-1, 1]) yuz(k, 16, 3, (p, t) => [x + s * (W + 0.045 * t + 0.02 * Math.sin(p * 38) * t), 0.742 - 0.42 * t, ZA + (ZB - ZA) * p], S, () => [s, 0, 0], (p, t) => [p * 3.4, 4 + t * 0.35]);
+  const y = 0.812, cz = -1.75, A = [MZ.SATEN, 216, 192, 132], r0 = 0.4, r1 = 0.325, of = 0.105, N = 28, uc = Math.acos((r0 * r0 - r1 * r1 + of * of) / (2 * of * r0)), ic = Math.acos((r0 * r0 - r1 * r1 - of * of) / (2 * of * r1)); for (let i = 0; i < N; i++) { const f = (j) => { const t = j / N, p = uc + (TAU - 2 * uc) * t, q = ic + (TAU - 2 * ic) * t; return [[x + r0 * Math.sin(p), y, cz - 0.16 + r0 * Math.cos(p)], [x + r1 * Math.sin(q), y, cz - 0.16 + of + r1 * Math.cos(q)]]; }, [a, b] = f(i), [c, d] = f(i + 1); k.quad(a, b, d, c, A, [0, 1, 0]); } const Y = []; for (let i = 0; i < 10; i++) { const a = PI + (i * PI) / 5, r = i % 2 ? 0.07 : 0.18; Y.push([x + r * Math.sin(a), y, cz + 0.36 + r * Math.cos(a)]); } for (let i = 0; i < 10; i++) k.face([[x, y, cz + 0.36], Y[i], Y[(i + 1) % 10]], A, [0, 1, 0]);
+  yuz(k, 10, 6, (s, t) => [x + (2 * s - 1) * 0.72, 0.8 + 0.16 * Math.sqrt(Math.max(0, 1 - (2 * s - 1) ** 6) * Math.max(0, 1 - (2 * t - 1) ** 4)), ZA + 0.04 + 0.42 * t], S, () => [0, 1, 0], (s, t) => [7 + s * 1.5, t * 0.5]);
+}
+// tavandan inen yatak perdesi, başlığın sağında toplanır
+function cibinlik(k) {
+  const P = [MZ.PERDE, 206, 180, 152], x = -0.55, zb = -Z; k.box(x - 0.5, x + 0.5, 4.52, 4.66, zb, zb + 0.52, CEV, ''); k.box(x - 0.47, x + 0.47, 4.2, 4.52, zb + 0.02, zb + 0.49, [MZ.PERDE, 190, 150, 116], 'bt'); k.box(x - 0.48, x + 0.48, 4.17, 4.23, zb + 0.01, zb + 0.5, GK, 'b');
+  const S = (s, t, d) => { const e = t < 0.62 ? t / 0.62 : 1, f = e * e * (3 - 2 * e), g = t < 0.62 ? 0 : (t - 0.62) / 0.38, x0 = x - 0.44 + 0.88 * s, x1 = x + 1.16 + (s - 0.5) * (0.16 + 0.2 * g), y = 4.22 - 2.5 * (t < 0.62 ? t / 0.62 : 1) - 1.7 * g, z = zb + 0.44 - 0.26 * f + 0.03 * Math.sin(s * 46) * (1 - 0.5 * f) + d; return [x0 + (x1 - x0) * f, y - 0.16 * Math.sin(PI * e) * (1 - s), z]; };
+  for (const [d, h] of [[0, 1], [-0.012, -1]]) yuz(k, 26, 18, (s, t) => S(s, t, d), P, () => [0, 0.05, h], (s, t) => [s * 1.5, t * 3]); k.torna(x + 1.16, zb + 0.19, [[0.1, 1.66], [0.13, 1.72], [0.1, 1.78]], G, 10);
+}
+// üç perdeli pencere, aralarında yaldızlı radyatör
+function pencereler(q) {
+  const D = X, P = FI('atperde', 0.82); for (const c of [-2.1, 0, 2.1]) { for (const s of [-1, 1]) panel(q, [c + s * 0.99, D - 0.09], [c, D - 0.09], 0, 4.14, P, [0, -1], [0, 0, 1, 1]); }
+  for (const c of [-1.05, 1.05]) for (let i = 0; i < 7; i++) q.box(c - 0.24 + i * 0.07, c - 0.19 + i * 0.07, 0.12, 0.86, D - 0.3, D - 0.14, GK, '');
+}
+// kapı ve sol duvardaki çerçeve
+function kapi(k) {
+  const x = -X, n = [1, 0], z = 0.3; cita(k, [x, z], [0, 1], n, -0.86, 0.86, 0, 3.0, 0.2, 0.09, CEV); cita(k, [x, z], [0, 1], n, -0.93, 0.93, 0, 3.07, 0.06, 0.13, [MZ.DUZ, 118, 68, 34]); k.box(x, x + 0.16, 3.05, 3.17, z - 1.0, z + 1.0, CEV, 'w'); k.box(x, x + 0.07, 0, 2.8, z - 0.66, z + 0.66, CEV, 'wb'); panel(k, [x + 0.075, z - 0.66], [x + 0.075, z + 0.66], 0, 2.8, F('suayna', 1.15), n, [0.335, 0, 0.69, 0.66]);
+  cerceve(k, [x, 2.2], [0, 1], n, 0.66, 1.75, 3.45);
+}
+// yaldızlı çerçeve: içi düz
+function cerceve(k, o, d, n, w, y0, y1, ic = [MZ.DUZ, 198, 196, 184]) { cita(k, o, d, n, -w, w, y0, y1, 0.07, 0.06, G); cita(k, o, d, n, -w + 0.06, w - 0.06, y0 + 0.06, y1 - 0.06, 0.03, 0.035, GK); const P = (s, y) => [o[0] + d[0] * s + n[0] * 0.02, y, o[1] + d[1] * s + n[1] * 0.02]; k.quad(P(-w + 0.08, y0 + 0.08), P(w - 0.08, y0 + 0.08), P(w - 0.08, y1 - 0.08), P(-w + 0.08, y1 - 0.08), ic, [n[0], 0, n[1]]); }
+function lamba(k) { k.torna(0, 0, [[0.5, YT - 0.01], [0.46, YT - 0.05], [0.2, YT - 0.09], [0.1, YT - 0.3]], G, 16); k.torna(0, 0, [[0.02, YT - 0.86], [0.1, YT - 0.8], [0.19, YT - 0.62], [0.22, YT - 0.46], [0.12, YT - 0.36]], [MZ.ISIK, 255, 232, 186], 14); k.torna(0, 0, [[0.22, YT - 0.48], [0.3, YT - 0.42], [0.34, YT - 0.3], [0.24, YT - 0.26]], [MZ.KRISTAL, 116, 92, 178], 16); halka(k, 0, 0, YT - 0.42, 0.27, 16, { kr: 0, lamba: 'kandils', s: 0.3, sars: 0.9 }); halka(k, 0, 0, YT - 0.6, 0.2, 12, { kr: 0, lamba: 'kandils', s: 0.2, sars: 0.9 });
+  for (const s of [-1, 1]) k.at(-0.55 + s * 1.62, -Z, 0, 3.0, (q) => { q.torna(0, 0.03, [[0.09, -0.1], [0.11, 0], [0.09, 0.1]], G, 8); for (const t of [-1, 1]) { q.cubuk([0, 0, 0.05], [t * 0.15, -0.06, 0.2], 0.012, G); q.nesne('kandil', t * 0.15, 0.2, -0.05, 0, 0.75); } }); }
+function esya(k) {
+  const vazo = (x, z, y) => k.torna(x, z, [[0.11, y], [0.09, y + 0.05], [0.05, y + 0.1], [0.13, y + 0.26], [0.14, y + 0.36], [0.07, y + 0.46], [0.1, y + 0.55]], [MZ.DEMIR, 92, 86, 66], 12), somaki = [MZ.MERMER, 82, 56, 46];
+  for (const x of [-1.98, 0.92]) { k.box(x - 0.27, x + 0.27, 0.1, 0.78, -Z + 0.02, -Z + 0.46, M); k.box(x - 0.3, x + 0.3, 0.78, 0.83, -Z, -Z + 0.5, somaki, ''); cita(k, [x, -Z + 0.46], [1, 0], [0, 1], -0.21, 0.21, 0.2, 0.7, 0.03, 0.02, MK); k.torna(x + 0.14, -Z + 0.49, [[0.02, 0.42], [0.03, 0.45], [0.02, 0.48]], G, 6); vazo(x, -Z + 0.24, 0.83); }
+  cerceve(k, [2.55, -Z], [1, 0], [0, 1], 0.42, 2.3, 3.4); for (const [w, a, b, t, c] of [[0.62, 2.1, 3.8, 0.014, [118, 90, 66]], [0.5, 2.3, 3.66, 0.02, [150, 122, 92]], [0.47, 2.33, 3.63, 0.026, [86, 62, 48]]]) k.quad([-2.95 - w, a, -Z + t], [-2.95 + w, a, -Z + t], [-2.95 + w, b, -Z + t], [-2.95 - w, b, -Z + t], [MZ.SIVA, ...c], [0, 0, 1]); k.cubuk([-3.62, 3.81, -Z + 0.03], [-2.28, 3.81, -Z + 0.03], 0.016, CEV);
+  // şezlong
+  const C = [MZ.KUMAS, 210, 168, 104], z = -2.2, W = (a, b) => (s, t) => [s * (a ? 0.7 : 1.9), t * (b ? 0.5 : 0.75)]; for (const [a, b, n] of [[[1.65, z + 0.36], [3.5, z + 0.36], [0, 1]], [[1.65, z - 0.36], [3.5, z - 0.36], [0, -1]], [[3.5, z - 0.36], [3.5, z + 0.36], [1, 0]], [[1.65, z - 0.36], [1.65, z + 0.36], [-1, 0]]]) panel(k, a, b, 0.18, 0.42, C, n); k.quad([1.65, 0.18, z - 0.36], [3.5, 0.18, z - 0.36], [3.5, 0.18, z + 0.36], [1.65, 0.18, z + 0.36], MK, [0, -1, 0]); yuz(k, 14, 6, (s, t) => [1.65 + 1.85 * s, 0.42 + 0.07 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 6)) + 0.5 * Math.max(0, 1 - s * 3.2) ** 1.6, z - 0.36 + 0.72 * t], C, () => [0, 1, 0], W(0, 0)); yuz(k, 3, 6, (s, t) => [1.65 - 0.03 * s, 0.42 + s * 0.5, z - 0.36 + 0.72 * t], C, () => [-1, 0, 0], W(1, 1)); for (const t of [-1, 1]) yuz(k, 14, 1, (s, r) => [1.65 + 1.85 * s, 0.42 + r * (0.03 + 0.5 * Math.max(0, 1 - s * 3.2) ** 1.6), z + t * 0.36], C, () => [0, 0, t], W(1, 1)); k.at(3.42, z, 0, 0.6, (q) => yuz(q, 12, 1, (s, t) => [0.1 * Math.cos(s * TAU), 0.1 * Math.sin(s * TAU), (2 * t - 1) * 0.36], C, (p) => [p[0], p[1], 0], W(1, 1))); for (const a of [1.72, 3.42]) for (const t of [-1, 1]) k.torna(a, z + t * 0.3, [[0.02, 0], [0.035, 0.1], [0.03, 0.18]], MK, 6);
+  // yazı masası ve 09.05'te duran saat
+  const X0 = 2.18, Z0 = 0.15; k.box(X0 - 0.36, X0 + 0.36, 0.7, 0.76, Z0 - 0.66, Z0 + 0.66, MK, ''); k.box(X0 - 0.31, X0 + 0.31, 0.6, 0.7, Z0 - 0.6, Z0 + 0.6, M); for (const a of [-1, 1]) for (const b of [-1, 1]) k.torna(X0 + a * 0.29, Z0 + b * 0.58, [[0.016, 0], [0.024, 0.12], [0.018, 0.3], [0.032, 0.54], [0.034, 0.6]], MK, 7); for (const b of [-1, 1]) k.cubuk([X0 - 0.29, 0.16, Z0 + b * 0.58], [X0 + 0.29, 0.16, Z0 + b * 0.58], 0.013, MK); k.cubuk([X0, 0.16, Z0 - 0.58], [X0, 0.16, Z0 + 0.58], 0.013, MK);
+  k.at(X0 + 0.02, Z0 - 0.05, 108, 0.76, (q) => { q.box(-0.1, 0.1, 0, 0.21, -0.035, 0.035, K.KARA); const R = 0.074, c = 0.108, N = 24; for (let i = 0; i < N; i++) { const a = (i / N) * TAU, b = ((i + 1) / N) * TAU, p = (w) => [R * Math.cos(w), c + R * Math.sin(w), 0.037], v = (w) => [Math.cos(w), Math.sin(w)]; q.face([[0, c, 0.037], p(a), p(b)], [MZ.SAAT, 236, 228, 206], [0, 0, 1], [[0, 0], v(a), v(b)]); } });
+  // hasırlı koltuk
+  const HS = [MZ.HASIR, 206, 170, 108], kx = 2.95, kz = 2.0; k.at(kx, kz, -150, 0, (q) => { q.torna(0, 0, [[0.3, 0.38], [0.33, 0.42], [0.31, 0.46], [0.01, 0.5]], [HS, HS, [MZ.KUMAS, 200, 176, 132]], 18); for (const [d, h] of [[0, -1], [0.02, 1]]) yuz(q, 18, 2, (s, t) => { const a = -0.25 + (PI + 0.5) * s, r = 0.33 + 0.05 * t + d, y = 0.44 + (0.2 + 0.2 * Math.sin(Math.min(PI, Math.max(0, a)))) * t; return [r * Math.cos(a), y, r * Math.sin(a)]; }, HS, (p) => [p[0] * h, 0, p[2] * h]); for (let i = 0; i < 18; i++) { const f = (j) => { const a = -0.25 + ((PI + 0.5) * j) / 18; return [0.39 * Math.cos(a), 0.65 + 0.2 * Math.sin(Math.min(PI, Math.max(0, a))), 0.39 * Math.sin(a)]; }; q.cubuk(f(i), f(i + 1), 0.022, CEV); } for (const a of [0.5, 2.6, 3.9, 5.5]) q.torna(0.27 * Math.cos(a), 0.27 * Math.sin(a), [[0.018, 0], [0.026, 0.2], [0.03, 0.4]], CEV, 6); });
+}

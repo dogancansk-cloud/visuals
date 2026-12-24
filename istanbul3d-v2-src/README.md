@@ -18,12 +18,15 @@ Eski haritadaki (istanbul3d/) simge yapı modelleri tarayıcıda sahneden okunup
 Sonra `build_data.py` yeniden çalıştırılır ki atlanacak binalar düşsün.
 
 ## Dolmabahçe Sarayı (elle modellenir)
-`../istanbul3d-v2/src/dolmabahce.js`: saray, deniz çiti ve kapıları, ön bahçe, rıhtım ve saat kulesi tarayıcıda kurulur (≈34 bin üçgen).
-Taban alanları eski haritadaki `istanbul3d/data/dolmabahce_fix.json` (OSM) verisinden; saray eksenine çevrilip dikdörtgen bloklara ayrıldı
-(`dolmaPlan()`), her bloğun saçak yüksekliği, cephe düzeni ve çatısı orada yazılı. Yeni bir blok ya da kat eklemek için o liste değişir.
-`tools/dolmabahce_patch.py` veriyi modele göre düzeltir: saray alanında araziyi 1,6 m'ye düzler, zemini değişen binaların tabanını günceller,
-yapıların/yolların içindeki ağaçları çıkarır, eski pişirilmiş sarayı ve saat kulesini `data/lm` karolarından siler. `build_data.py` ya da
-`bake_landmarks` yeniden çalıştırılırsa bu araç da yeniden çalıştırılmalı. Veri değişince `main.js` içindeki `DV` sürümü artırılır.
+`../istanbul3d-v2/src/dolmabahce.js`, `../dolmabahce/` sayfasının yapı kodunu az ayrıntıyla (q = 1, ≈107 bin üçgen) çalıştırır; dokuların yerine ortalama renkler konur.
+Saray, kapılar, köşkler, bahçeler, rıhtım ve parmaklık oradan gelir; `yapilar.js` listesinde `dolmabahce` adıyla durur. Saat kulesi ve cami haritanın kendi modelleridir.
+Yapıyı değiştirmek için `dolmabahce/src` değişir; ardından hem sayfanın hem `istanbul3d-v2/src/dolmabahce.js` içindeki `?v=` sürümleri artırılır.
+Eski blok listesi (`dolmaPlan()`), `tarihi2.js` içindeki kapılar (`buildDolmaKapilar`) ve `taksim2.js` içindeki Resim Müzesi kütlesi kalktı.
+Veri iki adımda düzelir, sıra önemlidir: `tools/dolmabahce_patch.py` (eski araç; artık saklı `dolmabahce_plan.json` ile çalışır, eski pişirilmiş sarayı ve kuleyi `data/lm`'den siler),
+sonra `tools/dolmabahce2_patch.py` (saray içini 1,6 m'ye, caddeyi gerçek kotuna indirir; saray sınırındaki kutuları, yaya yollarını ve yapı içinde kalan ağaçları çıkarır;
+bahçe çizgilerini `data/yapi.json` → `dolma` içine yazar). Yinelenebilir; özgün arazi `tools/dolmabahce2_terrain0.json` içinde saklıdır, silinmemeli.
+`build_data.py` ya da `bake_landmarks` yeniden çalıştırılırsa ikisi de yeniden çalıştırılmalı. Veri değişince `main.js` içindeki `DV` sürümü artırılır.
+`istanbul-zaman-src` araçları sarayı eski ağ adlarıyla (`dolmabahce`, `y-dolmakapi`) arar; döküm yenilenirse yeni ad `y-dolmabahce` olur.
 Sürüş v2 oyunu kendi veri kopyasını kullanır; oradaki saray ayrı (eski kütle model).
 Önbellek: site `.js` dosyalarını tarayıcıda 4 saat tutar. `main.js` değişince `index.html` içindeki `main.js?v=...` artırılır;
 `dolmabahce.js` (ya da `worker.js`, `notes.js`) değişince onu çağıran satıra da `?v=...` eklenip artırılır.
@@ -212,8 +215,8 @@ sonra `yapilar.js`'e satır eklenir. `north_build.py` yeniden çalıştırılır
 |---|---|
 | `kuzey.js` | Rumeli Hisarı + kıyı evleri + Perili Köşk, Kuleli, Cevahir, Akmerkez, Çağlayan Adliyesi, Sapphire, Kristal Kule, Tower 205, Levent 199 |
 | `pera2.js` | Çiçek / Suriye Pasajı, Mısır Apartmanı, Narmanlı, Metro Han, konsolosluk sarayları, Tophane-i Amire, çeşme, saat kulesi, Kamondo Merdivenleri |
-| `taksim2.js` | Taşkışla, Gümüşsuyu, Askerî Müze, Maçka Silahhanesi, Hilton, Hyatt, Orduevi, Lütfi Kırdar, CRR, Atatürk Kitaplığı, Resim Müzesi, Feriye, Galatasaray Ü., Ortaköy sultan sarayları |
-| `tarihi2.js` | Haydarpaşa Garı, İstanbul Ü. kapısı, Dolmabahçe kapıları + bahçe duvarı, 20'yi aşkın türbe, Mevlanakapı, Silivrikapı, Belgradkapı, Deniz Müzesi salonu |
+| `taksim2.js` | Taşkışla, Gümüşsuyu, Askerî Müze, Maçka Silahhanesi, Hilton, Hyatt, Orduevi, Lütfi Kırdar, CRR, Atatürk Kitaplığı, Feriye, Galatasaray Ü., Ortaköy sultan sarayları |
+| `tarihi2.js` | Haydarpaşa Garı, İstanbul Ü. kapısı, 20'yi aşkın türbe, Mevlanakapı, Silivrikapı, Belgradkapı, Deniz Müzesi salonu |
 | `tarihi3.js` | Beylerbeyi Sarayı, Fener Rum Lisesi, Büyük Postane, Divanhane, İbrahim Paşa Sarayı, Çemberlitaş, Alman Çeşmesi (yeri düzeltildi), Tekfur Sarayı (bozuk eski model atıldı), Mekteb-i Tıbbiye |
 | `osmanli.js` | 47 medrese / imaret / han, 25 hamam (Haseki Hürrem ayrıca), Kanuni ve Hürrem türbeleri, küçük türbe ve mescitler: avlu ve kubbe yerleri taban çizgisinden hesaplanır |
 | `kosk.js` | Şale Kasrı, Büyük Mabeyn, Mısır ve Almanya başkonsoloslukları, Süreyya Operası, Sepetçiler, Cumhuriyet Müzesi, Sanasaryan Han, Adile Sultan Kasrı, Çırağan oteli |

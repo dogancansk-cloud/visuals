@@ -1,7 +1,6 @@
 // İstanbul 3D v2: sıfırdan, okunabilir motor. Veri: data/ (tools/build_data.py üretir).
 import * as THREE from '../lib/three.module.min.js';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { buildDolmabahce, DOLMA } from './dolmabahce.js?v=20261224a';
 import { buildSelimiye, SELIM } from './selimiye.js?v=20261224a';
 import { buildStadyum, STAD } from './stadyum.js?v=20261224a';
 import { buildCiragan, CIR } from './ciragan.js?v=20261224a';
@@ -25,7 +24,7 @@ const PHONE = innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Mat
 const NEAR = PHONE ? 1300 : 2200;        // bu mesafeden yakın parçalar tam ayrıntı (çatılar, küçük binalar)
 const $ = (id) => document.getElementById(id);
 const M = (window.__map2 = { __labels: [], __dirty: true, __mobile: PHONE });
-const DV = '?v=20261224a';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
+const DV = '?v=20261224b';                  // veri sürümü: data/ değişince artır ki tarayıcı eski dosyayı kullanmasın
 
 const meta = await (await fetch('./data/meta.json' + DV)).json();
 // Kuzey şeridi (meta.north, Levent'e kadar): arazi satırları eski arazinin kuzeyine eklenir. Bölge numaraları eski kökene (meta.z0) göre kalır;
@@ -262,7 +261,7 @@ function lmPump() {
 let yapiQ = null, yapiD = null;
 function yapiStart() {
   if (yapiQ) return; yapiQ = [];
-  Promise.all([import('./yapilar.js?v=20261224a'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
+  Promise.all([import('./yapilar.js?v=20261224b'), fetch('./data/yapi.json' + DV).then((r) => r.json())]).then(([m, d]) => { yapiD = d; yapiQ = m.LISTE.map((e) => ({ ...e, x: e.x ?? d[e.id]?.ox, z: e.z ?? d[e.id]?.oz })).filter((e) => e.x !== undefined); M.__yapi = 0; M.__yapiLeft = yapiQ.length; }).catch((e) => console.warn('yapilar', e));
 }
 function yapiPump() {
   if (!yapiQ || !yapiQ.length) return; let bi = -1, bd = LM_FAR + camera.position.y + 900;
@@ -272,11 +271,6 @@ function yapiPump() {
 }
 fetch('./data/lm/index.json' + DV).then((r) => r.json()).then((ix) => { lmQueue.push(...ix.tiles, ...(ix.extra || [])); M.__lmIndex = true; lmPump(); }).catch((e) => console.warn('lm index', e));
 
-// ---------- Dolmabahçe Sarayı: elle modellenir (src/dolmabahce.js) ----------
-{
-  const m = new THREE.Mesh(buildDolmabahce(THREE, ground), lmMat); m.name = 'dolmabahce'; m.castShadow = m.receiveShadow = true;
-  scene.add(m); lmTiles.push({ mesh: m, x: DOLMA.ox, z: DOLMA.oz }); stats.tris += m.geometry.attributes.position.count / 3; M.__dolma = m;
-}
 // ---------- Selimiye Kışlası: elle modellenir (src/selimiye.js) ----------
 {
   const m = new THREE.Mesh(buildSelimiye(THREE), lmMat); m.name = 'selimiye'; m.castShadow = m.receiveShadow = true;

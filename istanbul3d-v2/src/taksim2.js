@@ -1,5 +1,5 @@
 // Taksim – Harbiye – Maçka – Beşiktaş – Ortaköy: Taşkışla, Gümüşsuyu Kışlası (İTÜ), Askerî Müze, Maçka Silahhanesi, Hilton, Harbiye Orduevi, Grand Hyatt, Lütfi Kırdar,
-// Cemal Reşit Rey, Atatürk Kitaplığı, Maçka Palas; Resim Müzesi (Veliaht Dairesi), Feriye Sarayları, Esma / Fehime / Hatice Sultan yalıları.
+// Cemal Reşit Rey, Atatürk Kitaplığı, Maçka Palas; Feriye Sarayları, Esma / Fehime / Hatice Sultan yalıları.
 // Taban çizgileri data/yapi.json'dan; avlu ölçüleri kanat kalınlığından tahmin, cepheler sadeleştirilmiş.
 import { makeKit, mergeKits } from './kit.js?v=20261224a';
 const G = [54, 66, 86], TILE = [184, 92, 58], SLATE = [120, 128, 140];
@@ -46,8 +46,6 @@ export function buildTaksimOteller(THREE, D) {
 
 export function buildSahilSaraylari(THREE, D) {
   const kits = [], R3 = [[1.4, 4.8], [6.8, 10.6], [12.2, 15]];
-  { // Resim Müzesi (Dolmabahçe Veliaht Dairesi)
-    const T = makeKit(D.resim), { K, poly } = T, C = pal(K, [248, 242, 226], SLATE), P = D.resim.P, R = [[1.4, 5.8], [8.2, 13.4]]; poly(P, 15.4, C, { rows: R, sp: 3.7, ww: 1.7, sk: -5, roof: 'hip', R: D.resim.R[0], rise: 3, inset: 5.4, pil: 0.9, belts: [[6.8, 7.4, 0.35]] }); for (const s of [1, -1]) risalit(T, s > 0 ? { o: [-7, 18.4], d: [1, 0], n: [0, 1], L: 15 } : { o: [6, -18.6], d: [-1, 0], n: [0, -1], L: 14 }, 7, 13, 16.6, 0.9, 5, R, C, 2.2, 6); kits.push(T); }
   const feriye = (id, H, rows, wall, dirs) => { const T = makeKit(D[id]), { K, poly } = T, C = pal(K, wall, TILE), P = D[id].P; poly(P, H, C, { rows, sp: 3.6, ww: 1.6, sk: -5, roof: 'hip', R: D[id].R[0], R: D.resim.R[0], rise: 3.4, inset: 6, pil: 0.7, belts: rows.slice(1).map(([a], i) => [(rows[i][1] + a) / 2 - 0.2, (rows[i][1] + a) / 2 + 0.2, 0.22]) }); for (const d of dirs) { const f = longest(T, P, [0, d]); if (f) T.pediment(f, f.L / 2 - Math.min(f.L / 2, 6), f.L / 2 + Math.min(f.L / 2, 6), H + 0.7, 2.6, 6, C.TRIM, C.ROOF, 0.4); } kits.push(T); };
   feriye('feriye1', 16.6, R3, [246, 236, 206], [1, -1]); feriye('feriye2', 16.6, R3, [246, 236, 206], [1, -1]); feriye('gsu', 16.6, R3, [248, 242, 224], [1, -1]); feriye('gsu2', 13, [[1.4, 4.8], [7, 11]], [248, 242, 224], []); feriye('denizcilik', 13, [[1.4, 4.8], [7, 11]], [246, 232, 200], [1]);
   { // Esma Sultan Yalısı: yangından kalan tuğla duvarlar, içinde cam-çelik kutu

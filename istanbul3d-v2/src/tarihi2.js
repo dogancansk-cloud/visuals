@@ -1,4 +1,4 @@
-// Tarihî yapılar, ikinci grup: Haydarpaşa Garı, İstanbul Üniversitesi kapısı, Dolmabahçe'nin kara kapıları ve bahçe duvarı, padişah / vezir türbeleri,
+// Tarihî yapılar, ikinci grup: Haydarpaşa Garı, İstanbul Üniversitesi kapısı, padişah / vezir türbeleri,
 // kara suru kapıları (Mevlanakapı, Silivrikapı, Belgradkapı), Topkapı'nın güneydoğusundaki üç büyük yapı, Deniz Müzesi'nin yeni salonu.
 // Taban çizgileri data/yapi.json'dan; yükseklikler ve cepheler sadeleştirilmiş.
 import { makeKit, mergeKits } from './kit.js?v=20261224a';
@@ -37,22 +37,6 @@ export function buildUniversite(THREE, D) {            // eski Seraskerlik (Harb
     for (const v of [-4, 0, 4]) { cyl(u, v, 1.3, 13.6, 15.6, W, 8, TR); T.dome(u, v, 1.3, 15.6, K(116, 126, 140), 8, 3, 0.8); } }
   return T.geometry(THREE);
 }
-export function buildDolmaKapilar(THREE, D, ground) {
-  const kits = [];
-  const kapi = (d, hv, W, H, hw, spring, tall) => { // zengin bezemeli saltanat kapısı: çift sütunlar, saçak, yuvarlak alınlık, iki yanda kuleli köşeler
-    const T = makeKit(d), { K, box, band, wq, archPane, faces, cyl, tri, quad } = T, M = K(246, 236, 210, 1.06), TR = K(254, 250, 240, 1.16), IN = K(190, 176, 150), DK = K(170, 158, 134), GOLD = K(206, 172, 96), c = W * 0.27;
-    gateWall(T, -c, c, -hv, hv, H, hw, spring, M, IN, 12, 0); for (const s of [-1, 1]) box(s < 0 ? -W / 2 : c, s < 0 ? -c : W / 2, -5, H * 0.72, -hv * 0.8, hv * 0.8, M, 'b');
-    for (const f of faces(-c, c, -hv, hv).slice(0, 2)) { for (const s of [0.55, 1.75, f.L - 1.75, f.L - 0.55]) { const p = T.FP(f, s, 0, 0.55); cyl(p[0], p[2], 0.42, -1, spring + hw * 0.8, TR, 8); } band(f, -0.2, f.L + 0.2, spring + hw * 0.8, spring + hw * 0.8 + 0.9, 1.1, TR); band(f, 0.6, f.L - 0.6, H - 2.6, H - 1.2, 0.3, GOLD); band(f, -0.4, f.L + 0.4, H - 0.8, H, 0.8, TR);
-      const N = 12, m = f.L / 2, r = f.L * 0.34; for (let i = 0; i < N; i++) { const a = (Math.PI * i) / N, b = (Math.PI * (i + 1)) / N; tri(T.FP(f, m, H, 0.2), T.FP(f, m - r * Math.cos(a), H + r * 0.62 * Math.sin(a), 0.2), T.FP(f, m - r * Math.cos(b), H + r * 0.62 * Math.sin(b), 0.2), TR, [f.n[0], 0, f.n[1]]); quad(T.FP(f, m - r * Math.cos(a), H + r * 0.62 * Math.sin(a), 0.2), T.FP(f, m - r * Math.cos(b), H + r * 0.62 * Math.sin(b), 0.2), T.FP(f, m - r * Math.cos(b), H + r * 0.62 * Math.sin(b), -hv), T.FP(f, m - r * Math.cos(a), H + r * 0.62 * Math.sin(a), -hv), M, [f.d[0] * -Math.cos((a + b) / 2), Math.sin((a + b) / 2), f.d[1] * -Math.cos((a + b) / 2)]); } tri(T.FP(f, m - 0.9, H + 0.4, 0.26), T.FP(f, m + 0.9, H + 0.4, 0.26), T.FP(f, m, H + 1.9, 0.26), GOLD, [f.n[0], 0, f.n[1]]); }
-    for (const s of [-1, 1]) for (const f of faces(s < 0 ? -W / 2 : c, s < 0 ? -c : W / 2, -hv * 0.8, hv * 0.8).slice(0, 2)) { archPane(f, f.L / 2, f.L * 0.24, 0.6, H * 0.4, DK, 0.06, 8); for (const t of [0.35, f.L - 0.35]) band(f, t - 0.35, t + 0.35, 0, H * 0.68, 0.25, TR); band(f, -0.2, f.L + 0.2, H * 0.68, H * 0.72, 0.5, TR); }
-    if (tall) for (const s of [-1, 1]) { const u = s * (W / 2 - 1.3); cyl(u, 0, 1.5, H * 0.72, H * 0.72 + 3, TR, 8, null, M); T.dome(u, 0, 1.6, H * 0.72 + 3, TR, 8, 3, 1); T.frustum(u, 0, 0.25, H * 0.72 + 4.4, 0, H * 0.72 + 6.4, GOLD); } kits.push(T); };
-  kapi(D.hazine, 4.3, 19.3, 11.5, 2.5, 4.6, 0); kapi(D.saltanat, 2.9, 19.4, 13.5, 2.6, 5.2, 1);
-  { // cadde boyunca bahçe duvarı (yaklaşık 6 m), her 9 m'de plastır ve vazo
-    const OX = 1636.4, OZ = -1722.7, T = makeKit({ ox: OX, oz: OZ, ux: 0.9435, uz: -0.3313, y0: 0 }), { K, box } = T, M = K(240, 230, 204), TR = K(252, 248, 236, 1.12); const g = (u) => ground(OX + 0.9435 * u, OZ - 0.3313 * u);
-    for (const [a, b] of [[-94, -9.6], [9.6, 90]]) { const n = Math.round((b - a) / 9); for (let i = 0; i < n; i++) { const u0 = a + ((b - a) * i) / n, u1 = a + ((b - a) * (i + 1)) / n, y = Math.max(g(u0), g(u1)); box(u0, u1, y - 9, y + 5.6, -0.5, 0.5, M, 'b'); box(u0, u1, y + 5.6, y + 6.1, -0.8, 0.8, TR, ''); box(u0 - 0.7, u0 + 0.7, y - 9, y + 6.6, -0.95, 0.95, TR, 'b'); T.frustum(u0, 0, 0.5, y + 6.6, 0.2, y + 7.8, TR); } } kits.push(T); }
-  return mergeKits(THREE, kits);
-}
-
 // ---------- türbeler ----------
 const TURBE = [['fatih', 7.6, 1], ['naksidil', 8, 1], ['mahmut2', 11, 2], ['hamid1', 7.6, 1], ['yhafsa', 6.6, 0], ['ysehzade', 6.6, 0], ['mecid', 6.8, 0], ['sinanpasa', 6.6, 0], ['mahmutpasa', 6.6, 3], ['fuadpasa', 5.6, 1], ['kilicali', 6.4, 0], ['ferhat', 7, 0], ['siyavus', 7.4, 0], ['resad', 8.4, 2], ['hacipasa', 5.4, 0], ['gahmet', 6, 0], ['merkez', 6, 0], ['sumbul', 6.6, 0], ['husnu', 6.4, 0]];
 const turbe = (T, u, v, r, H, st, n = 8) => { // st: 0 klasik kesme taş, 1 barok mermer, 2 ampir (büyük), 3 çini kuşaklı
