@@ -110,6 +110,16 @@ body.int-free #steps button.on{background:rgba(29,39,51,.06);color:var(--ink2)}
   #scanNote{font-size:12px;margin-top:6px;padding:6px 8px}
 }
 
+/* yatay telefon: bilgi kartı sağda, yürüme kolu sol altta */
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  #card{left:auto;right:calc(10px + env(safe-area-inset-right));top:58px;bottom:auto;width:min(340px,42vw);max-height:calc(100vh - 70px);padding:11px 14px;border-radius:18px}
+  body.int-chrono #card{max-height:calc(100vh - 138px)}
+  h1{font-size:20px;margin:6px 0 0} #text{font-size:14px;line-height:1.45;margin-top:6px} #loc{font-size:13px} #scanNote{font-size:12px;margin-top:6px;padding:6px 8px}
+  #srcLine{font-size:12px;margin-top:8px;padding-top:7px} #credit1,#keys,.btn kbd{display:none} #tourSeg{margin:6px 0 0} .seg button{font-size:12.5px;padding:6px 10px;min-height:34px}
+  #bar{right:calc(10px + env(safe-area-inset-right));top:8px;gap:6px} .btn{font-size:13.5px;padding:7px 12px;min-height:40px}
+  #dock{bottom:8px;width:calc(100vw - 20px);padding:6px;gap:6px} #steps button{padding:7px 11px;font-size:13px}
+}
+
 /* v2: free-walk stick and hint (from the live free-roam page) */
 #joy{position:fixed;z-index:6;left:calc(14px + env(safe-area-inset-left));bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 4px 16px rgba(30,50,80,.18);display:none;touch-action:none}
 #joy i{position:absolute;left:41px;top:41px;width:42px;height:42px;border-radius:50%;background:var(--ink);opacity:.85}
@@ -121,6 +131,7 @@ body.int-free #steps button.on{background:rgba(29,39,51,.06);color:var(--ink2)}
 @media(max-width:760px){
   #wHint{top:calc(env(safe-area-inset-top) + 118px);max-width:min(420px,calc(100vw - 24px))}
 }
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){#wHint{max-width:40vw}}
 body.int-free #dock{display:none}
 body.clean #wHint{display:none !important}
 #pad{position:fixed;z-index:6;right:calc(16px + env(safe-area-inset-right));bottom:110px;width:138px;height:138px;display:none;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:6px;pointer-events:none}
@@ -4096,41 +4107,41 @@ const PHASES=[
 const SCENES=[
  {n:1, key:'c1',
   pos:[-12.3,-1.7,-2.41], tgt:[-9.15,0.55,-2.41],
-  title:{tr:'1. Pantokrator (Tanrı) İsa',en:'1. Pantokrator (Tanrı) İsa'},
-  loc:{tr:'İç narteks’e giriş kapısının üzerinde',en:'İç narteks’e giriş kapısının üzerinde'},
+  title:{tr:'1. Pantokrator (Tanrı) İsa',en:'1. Christ Pantokrator (God)'},
+  loc:{tr:'İç narteks’e giriş kapısının üzerinde',en:'Above the door into the inner narthex'},
   text:{tr:'Burada İsa sol eliyle Kutsal İncil’i tutmakta, sağ eliyle de kutsamaktadır. Başının her iki yanında “İsa hayatın kaynağı” diye yazar. Din felsefesi açısından söz konusu bu cümle İncil’de tanımlanan İsa ile kilisenin yapısını birleştirmektedir.',
-        en:'Burada İsa sol eliyle Kutsal İncil’i tutmakta, sağ eliyle de kutsamaktadır. Başının her iki yanında “İsa hayatın kaynağı” diye yazar. Din felsefesi açısından söz konusu bu cümle İncil’de tanımlanan İsa ile kilisenin yapısını birleştirmektedir.'},
+        en:'Here Christ holds the Holy Gospel in his left hand and blesses with his right. On either side of his head is written “Jesus, the source of life”. In terms of religious philosophy, this phrase unites the Jesus described in the Gospel with the church building itself.'},
   src:['Kchro','Kplan','K1']},
  {n:2, key:'c2',
   pos:[-11.0,-1.5,-2.41], tgt:[-14.2,2.15,-2.41],
-  title:{tr:'2. Bakire Meryem ve Melekler Dua Ediyorlar',en:'2. Bakire Meryem ve Melekler Dua Ediyorlar'},
-  loc:{tr:'Ana girişteki kemerde',en:'Ana girişteki kemerde'},
+  title:{tr:'2. Bakire Meryem ve Melekler Dua Ediyorlar',en:'2. The Virgin and Angels at Prayer'},
+  loc:{tr:'Ana girişteki kemerde',en:'In the arch of the main entrance'},
   text:{tr:'Kilise ikinci olarak Kutsal Meryem’e adanmıştır. Burada Meryem ellerini açmış dua ediyor. Göğsündeki madalyonda çocuk İsa bulunmaktadır. Her iki tarafında iki melek ona doğru saygılı bir şekilde yürümektedirler. Bu alınlıkta “Tanrı’nın Annesi, sonsuz kaynak” yazdığı için “Khora” kelimesinin anlamı bir kez daha vurgulanır.',
-        en:'Kilise ikinci olarak Kutsal Meryem’e adanmıştır. Burada Meryem ellerini açmış dua ediyor. Göğsündeki madalyonda çocuk İsa bulunmaktadır. Her iki tarafında iki melek ona doğru saygılı bir şekilde yürümektedirler. Bu alınlıkta “Tanrı’nın Annesi, sonsuz kaynak” yazdığı için “Khora” kelimesinin anlamı bir kez daha vurgulanır.'},
+        en:'The church’s second dedication is to the Holy Virgin. Here Mary prays with her hands open; the medallion on her breast holds the child Jesus. On either side two angels walk reverently towards her. Because this lunette reads “Mother of God, the endless source”, the meaning of the word “Chora” is stressed once more.'},
   src:['Kchro','Kplan','K1']},
  {n:3, key:'c3',
   pos:[-6.2,-1.35,-2.41], tgt:[-3.95,1.65,-2.41],
   phonePos:[-5.5,-1.05,-2.41], phoneTgt:[-3.95,1.95,-2.41],
-  title:{tr:'3. Theodoros Metokites Kilisesini İsa’ya Adıyor',en:'3. Theodoros Metokites Kilisesini İsa’ya Adıyor'},
-  loc:{tr:'Naos’a girişi sağlayan kapının üzerinde',en:'Naos’a girişi sağlayan kapının üzerinde'},
+  title:{tr:'3. Theodoros Metokites Kilisesini İsa’ya Adıyor',en:'3. Theodore Metochites Dedicates His Church to Christ'},
+  loc:{tr:'Naos’a girişi sağlayan kapının üzerinde',en:'Above the door into the naos'},
   text:{tr:'Theodorus Metokites bir tahta oturan İsa’ya Kilisenin bir modelini sunuyor. Theodorus’un ünvanı olan “Hazinenin Bekçisi” cümlesi başındaki türban’a benzeyen şapkasının yanında görülmektedir.',
-        en:'Theodorus Metokites bir tahta oturan İsa’ya Kilisenin bir modelini sunuyor. Theodorus’un ünvanı olan “Hazinenin Bekçisi” cümlesi başındaki türban’a benzeyen şapkasının yanında görülmektedir.'},
+        en:'Theodore Metochites presents a model of the church to Christ, who sits on a throne. Theodore’s title, “Keeper of the Treasury”, can be seen beside his turban-like hat.'},
   src:['Kchro','Kplan','K1']},
  {n:4, key:'c4',
   pos:[-6.3,-1.75,-3.40], tgt:[-4.15,-0.7,-3.55],
   phonePos:[-7.6,-1.3,-3.9], phoneTgt:[-4.15,-1.0,-3.75],
-  title:{tr:'4. Aziz Peter',en:'4. Aziz Peter'},
-  loc:{tr:'Girişin solunda',en:'Girişin solunda'},
+  title:{tr:'4. Aziz Peter',en:'4. Saint Peter'},
+  loc:{tr:'Girişin solunda',en:'To the left of the entrance'},
   text:{tr:'Sağ elinde dini bir metin, sol elinde cennetin anahtarları vardır.',
-        en:'Sağ elinde dini bir metin, sol elinde cennetin anahtarları vardır.'},
+        en:'He has a religious text in his right hand and the keys of heaven in his left.'},
   src:['Kchro','Kplan','K1']},
  {n:5, key:'c5',
   pos:[-7.2,-1.7,-0.9], tgt:[-4.15,-0.95,-0.95],
   phonePos:[-7.9,-1.3,-0.4], phoneTgt:[-4.15,-1.05,-0.6],
-  title:{tr:'5. Aziz Paul',en:'5. Aziz Paul'},
-  loc:{tr:'Girişin sağında',en:'Girişin sağında'},
+  title:{tr:'5. Aziz Paul',en:'5. Saint Paul'},
+  loc:{tr:'Girişin sağında',en:'To the right of the entrance'},
   text:{tr:'Sol elinde Kutsal İncil’i tutan Aziz Paul bire bir boyutunda mozaiklendirilmiştir. Yüzündeki ifade bütün mozaiklerin arasındaki en etkileyicisidir.',
-        en:'Sol elinde Kutsal İncil’i tutan Aziz Paul bire bir boyutunda mozaiklendirilmiştir. Yüzündeki ifade bütün mozaiklerin arasındaki en etkileyicisidir.'},
+        en:'Saint Paul, holding the Holy Gospel in his left hand, is shown life-size in mosaic. The expression on his face is the most striking of all the mosaics.'},
   src:['Kchro','Kplan','K1']}
 ];
 const FREE_START={pos:[-11.6,-1.7,2.2], tgt:[-11.5,0.4,-4.5]};
@@ -4183,23 +4194,25 @@ const SOURCES_HTML={
  <h3>Doğrulanmamış</h3><ul><li>11. ve 12. yy kütle biçimleri.</li><li>Naos kubbe çapı: kasnak pilasterleri arası ≈ 7,1 m, kasnak duvar yüzünde ≈ 8,0 m (Ousterhout 1987, enine kesit, fig. 26) [doğrulanmadı]; plan oturtması ≈ 7,2 m; Küre 7,70 m [doğrulanmadı].</li><li>Bugünkü naos kubbesi (4. ve 5. evre) fotoğraflardaki gibi düz kurşun bir tas kubbedir; 14. yy kaburgalı biçimi varsayımdır [doğrulanmadı]. Minare oranları fotoğraf oranındandır [doğrulanmadı: ölçülü çizim yok].</li><li>Diakonikon yükseklikleri; uçan payandanın kesin tarihi (Bizans, TDV ve KUDEB); çan kulesi (varsayımsal); minare ölçüleri (fotoğraf oranı).</li><li>1875–76 saçak düzlemesi: KUDEB raporunun bir yerinde 1885–86 de geçer [doğrulanmadı hangisi, TDV 1875’i esas alır].</li></ul>`,
  en:`<h3>Sources used</h3><ol class="srcl">
  <li><b>K1</b> Doğancan Işık, Polycam scan, 14 May 2024 — outer and inner narthex, parekklesion (211,616 triangles; photographic texture 8192 × 6816). Horizontal authority for the scanned L; every image in the interior tour. © Doğancan Işık, CC BY 4.0.</li>
- <li><b>K2</b> R. G. Ousterhout, <i>The Architecture of the Kariye Camii in Istanbul</i>, Dumbarton Oaks Studies 25, Washington D.C. 1987 — plan (vaulting; phases after Oates), west/south/east/north elevations and sections (redrawn after B.I.A.), hypothetical reconstruction of the south façade. Measured from the copies published on Columbia University’s “Medieval Architecture” site. The plan’s scale bar was not used (it is about 20% off from its own drawing). The naos, apse and north annex are placed from the plan fit; the longitudinal section (fig. 20, 17.5 px/m) and the south elevation (fig. 15, 18.8 px/m) show the dome about 0.8–1.3 m further west [doğrulanmadı].</li>
+ <li><b>K2</b> R. G. Ousterhout, <i>The Architecture of the Kariye Camii in Istanbul</i>, Dumbarton Oaks Studies 25, Washington D.C. 1987 — plan (vaulting; phases after Oates), west/south/east/north elevations and sections (redrawn after B.I.A.), hypothetical reconstruction of the south façade. Measured from the copies published on Columbia University’s “Medieval Architecture” site. The plan’s scale bar was not used (it is about 20% off from its own drawing). The naos, apse and north annex are placed from the plan fit; the longitudinal section (fig. 20, 17.5 px/m) and the south elevation (fig. 15, 18.8 px/m) show the dome about 0.8–1.3 m further west [unverified].</li>
  <li><b>K3</b> R. G. Ousterhout, Kariye Camii briefing, Columbia University Media Center for Art History, “Medieval Architecture” (projects.mcah.columbia.edu/medieval-architecture). Blocking of the west arches: “within a few decades” of Metochites.</li>
  <li><b>K4</b> “Kariye Müzesi Sanat Tarihi Raporu”, Istanbul KUDEB (basis of the 2010 materials report; prepared by Işık Proje), <i>Restorasyon Konservasyon Çalışmaları</i>, DergiPark. Dates, citing Oates, DOP 14 (1960) and Underwood, <i>The Kariye Djami</i> I (1966).</li>
  <li><b>TDV</b> S. Eyice, “Kariye Camii”, <i>TDV İslâm Ansiklopedisi</i>, vol. 24, 2001, pp. 495–498. https://islamansiklopedisi.org.tr/kariye-camii</li>
  <li><b>Resmî Gazete</b> 21 Aug 2020, no. 31220, Presidential Decree 2840 (20 Aug 2020). https://www.resmigazete.gov.tr/eskiler/2020/08/20200821-21.pdf</li>
  <li><b>Anadolu Ajansı</b> “Kariye Camii ibadete açıldı”, 6 May 2024. https://www.aa.com.tr/tr/gundem/kariye-camii-ibadete-acildi/3211448</li>
  <li><b>Küre</b> Küre Ansiklopedi, “Kariye (Chora) Camii”, naos dome diameter 7.70 m / 4.50 m — comparison only. https://kureansiklopedi.com/tr/detay/kariye-chora-camii-68965 (accessed 11 Nov 2026).</li>
- <li><b>Photographs</b> Doğancan Işık fotoğrafları, © Doğancan Işık, CC BY 4.0. Exterior model v1.3 photo check (p01–p16; 2024–2026).</li> <li><b>Chronology</b> Doğancan Işık’s own Kariye chronology text and the mosaic plan numbered in chronological order. This pilot shows mosaics 1–5 in that order. The wording is his; only typographical slips were corrected, and no outside information was added.</li></ol>
- <h3>Method</h3><ul><li>For the scanned L, the scan is the horizontal authority. The plan was fitted to the scan by a similarity transform (12 points, RMS 0.30 m); the plan’s own scale bar was not used. The naos, apse and north annex are taken from that plan fit. In v1.3 only the naos dome and drum were moved 0.8 m west, still inside the naos; the crossing arms and walls were left in place so the join with the scanned inner narthex is kept. The longitudinal section (fig. 20, 17.5 px/m) then agrees to about 0.1 m; the south elevation (fig. 15, 18.8 px/m) still shows the dome about 0.5 m further west [doğrulanmadı]. On the west façade, compared like for like, the N–S residual is about 2%. Naos positions [doğrulanmadı]. Heights are from the elevations’ and sections’ own scale bars.</li><li>The scan texture is shown unaltered in the interior tour; the exterior is a daylight clay massing. Exterior form, window layout, buttress, minaret and lead roofs were checked against photographs by Doğancan Işık. Modern landscaping is not modelled.</li></ul>
- <h3>Unverified</h3><ul><li>11th- and 12th-century massing.</li><li>Naos dome diameter: ≈ 7.1 m between the drum pilasters and ≈ 8.0 m at the drum wall face (Ousterhout 1987, transverse section, fig. 26) [doğrulanmadı]; plan fit ≈ 7.2 m; Küre 7.70 m [doğrulanmadı].</li><li>Today’s naos dome (phases 4–5) is a smooth lead saucer, as in Doğancan Işık’s photographs; the 14th-century ribbed form remains a hypothesis [doğrulanmadı]. Minaret proportions remain from photo ratios [doğrulanmadı: no measured drawing].</li><li>Diakonikon heights; exact date of the flying buttress (Byzantine, TDV and KUDEB); belfry (hypothetical); minaret dimensions (photo ratio).</li><li>The 1875–76 roofline levelling: one passage in the KUDEB report says 1885–86 [doğrulanmadı which; TDV takes 1875].</li></ul>`
+ <li><b>Photographs</b> by Doğancan Işık, © Doğancan Işık, CC BY 4.0. Exterior model v1.3 photo check (p01–p16; 2024–2026).</li> <li><b>Chronology</b> Doğancan Işık’s own Kariye chronology text and the mosaic plan numbered in chronological order. This pilot shows mosaics 1–5 in that order. The wording is his; only typographical slips were corrected, and no outside information was added.</li></ol>
+ <h3>Method</h3><ul><li>For the scanned L, the scan is the horizontal authority. The plan was fitted to the scan by a similarity transform (12 points, RMS 0.30 m); the plan’s own scale bar was not used. The naos, apse and north annex are taken from that plan fit. In v1.3 only the naos dome and drum were moved 0.8 m west, still inside the naos; the crossing arms and walls were left in place so the join with the scanned inner narthex is kept. The longitudinal section (fig. 20, 17.5 px/m) then agrees to about 0.1 m; the south elevation (fig. 15, 18.8 px/m) still shows the dome about 0.5 m further west [unverified]. On the west façade, compared like for like, the N–S residual is about 2%. Naos positions [unverified]. Heights are from the elevations’ and sections’ own scale bars.</li><li>The scan texture is shown unaltered in the interior tour; the exterior is a daylight clay massing. Exterior form, window layout, buttress, minaret and lead roofs were checked against photographs by Doğancan Işık. Modern landscaping is not modelled.</li></ul>
+ <h3>Unverified</h3><ul><li>11th- and 12th-century massing.</li><li>Naos dome diameter: ≈ 7.1 m between the drum pilasters and ≈ 8.0 m at the drum wall face (Ousterhout 1987, transverse section, fig. 26) [unverified]; plan fit ≈ 7.2 m; Küre 7.70 m [unverified].</li><li>Today’s naos dome (phases 4–5) is a smooth lead saucer, as in Doğancan Işık’s photographs; the 14th-century ribbed form remains a hypothesis [unverified]. Minaret proportions remain from photo ratios [unverified: no measured drawing].</li><li>Diakonikon heights; exact date of the flying buttress (Byzantine, TDV and KUDEB); belfry (hypothetical); minaret dimensions (photo ratio).</li><li>The 1875–76 roofline levelling: one passage in the KUDEB report says 1885–86 [unverified which; TDV takes 1875].</li></ul>`
 };
 </script>
 <script>
 /* ---------- renderer / scene ---------- */
 const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search);
-const PHONE=()=>Math.min(innerWidth,innerHeight)<760 || matchMedia('(pointer:coarse)').matches&&innerWidth<1100;
+const COARSE=()=>matchMedia('(pointer:coarse)').matches;
+const PHONE=()=>innerWidth<=760 || COARSE()&&Math.min(innerWidth,innerHeight)<760;   // alçak bilgisayar penceresi telefon sayılmaz
+const LAND=()=>PHONE()&&innerHeight<=500&&innerWidth>innerHeight;
 const canvas=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:Q.has('shot')});
 const DPR=()=>PHONE()?Math.min(devicePixelRatio,2):Math.min(Math.max(devicePixelRatio,1.5),2);
@@ -4751,6 +4764,7 @@ function setOffset(){ // keep the subject clear of the caption card; on the exte
     const oy=MODE==='int'?-Math.round(h*0.02):-Math.round(h*(PH>=3?0.07:0.04));
     cam.setViewOffset(w,h,ox,oy,w,h);
   }
+  else if(LAND()&&INFO&&!clean){cam.setViewOffset(w,h,Math.round(w*0.13),0,w,h);}
   else if(PHONE()&&INFO&&!clean){cam.setViewOffset(w,h,0,Math.round(h*(MODE==='int'?0.20:(PH>=3?0.06:0.16))),w,h);}
   else cam.clearViewOffset();
   cam.updateProjectionMatrix();}
@@ -4882,7 +4896,7 @@ $('bLang').onclick=()=>{LANG=LANG==='tr'?'en':'tr';localStorage.setItem('kariye_
 $('bSrc').onclick=()=>$('srcPane').classList.add('on'); $('srcClose').onclick=()=>$('srcPane').classList.remove('on');
 $('srcPane').onclick=e=>{if(e.target.id==='srcPane')$('srcPane').classList.remove('on');};
 const held={};
-function walkCodes(c){return /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|KeyQ|KeyE|KeyR|KeyF|ShiftLeft|ShiftRight)$/.test(c);}
+function walkCodes(c){return /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|KeyQ|KeyE|ShiftLeft|ShiftRight)$/.test(c);}
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return; const k=e.key;
   if($('srcPane').classList.contains('on')){if(k==='Escape')$('srcPane').classList.remove('on');return;}
@@ -4890,7 +4904,7 @@ addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='PageDown'||(k===' '&&!(MODE==='int'&&TOUR==='free'))){e.preventDefault();$('bNext').onclick();}
   else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();$('bPrev').onclick();}
   else if(k==='Escape'){if(document.body.classList.contains('clean'))toggleClean(); else if(MODE==='int')exitInside();}
-  else if(k==='i'||k==='I')toggleInfo();
+  else if(k==='i'||k==='I'||k==='ı'||k==='İ')toggleInfo();
   else if(k==='p'||k==='P')toggleClean();
   else if(k==='f'||k==='F')toggleFull();
   
@@ -5029,8 +5043,8 @@ function fpHintPlace(){
   }
   const bar=$('bar')?$('bar').getBoundingClientRect():{bottom:0};
   const top=Math.round((bar.bottom||0)+12);
-  h.style.top=top+'px'; h.style.bottom='auto'; h.style.left='50%'; h.style.right='auto';
-  h.style.transform='translateX(-50%)';
+  h.style.top=top+'px'; h.style.bottom='auto'; h.style.right='auto';
+  h.style.left=LAND()?'calc(14px + env(safe-area-inset-left))':'50%'; h.style.transform=LAND()?'none':'translateX(-50%)';
 }
 function fpHint(m){const h=$('wHint');h.textContent=m;h.style.display='block';fpHintPlace();clearTimeout(fpHint.t);fpHint.t=setTimeout(()=>h.style.display='none',6500);}
 addEventListener('resize',()=>{if($('wHint')&&$('wHint').style.display==='block')fpHintPlace();});
@@ -5053,8 +5067,9 @@ function fpJoyPlace(){const j=$('joy'); const coarse=matchMedia('(pointer:coarse
   const c=$('card'),r=c.getBoundingClientRect(),cv=INFO&&getComputedStyle(c).opacity!=='0'&&r.height>0;
   const dock=$('dock'), dVis=dock&&getComputedStyle(dock).display!=='none';
   const db=dVis?dock.getBoundingClientRect():null;
-  const top=cv&&db?Math.min(r.top,db.top):(cv?r.top:(db?db.top:innerHeight-24));
-  j.style.bottom=Math.round(innerHeight-top+12)+'px';}
+  const over=cv&&r.left<150&&r.right>14;                       // kart kolun üstüne mi denk geliyor?
+  const top=over&&db?Math.min(r.top,db.top):(over?r.top:(db?db.top:innerHeight-6));
+  j.style.bottom=Math.max(14,Math.min(Math.round(innerHeight-top+12),innerHeight-200))+'px';}
 function fpTick(now){
   const dt=Math.min((now-(FP.last||now))/1000,0.1);FP.last=now;
   const pad=FP.pad||(FP.pad={f:0,b:0,tl:0,tr:0});
@@ -5070,19 +5085,19 @@ function fpTick(now){
   fpApply();}
 /* bakış: serbest modda sürükleme kameranın kendi çevresinde döndürür */
 canvas.addEventListener('pointerdown',e=>{
-  if(!FP.on||e.button!==0)return;
-  if(e.target!==canvas)return;
+  if(!FP.on||e.button!==0||e.target!==canvas||FP.drag)return;   // bakışı ilk parmak yönetir; öbür parmak (kol ya da ikinci dokunuş) karışmaz
   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
-  FP.drag=[e.clientX,e.clientY]; e.preventDefault();
+  FP.drag=[e.clientX,e.clientY]; FP.dragId=e.pointerId; e.preventDefault();
 });
 addEventListener('pointermove',e=>{
-  if(!FP.on||!FP.drag)return;
+  if(!FP.on||!FP.drag||e.pointerId!==FP.dragId)return;
   const k=0.0036;
   FP.yaw-=(e.clientX-FP.drag[0])*k;
   FP.pitch=Math.max(-1.35,Math.min(1.35,FP.pitch-(e.clientY-FP.drag[1])*k));
   FP.drag=[e.clientX,e.clientY];
 });
-addEventListener('pointerup',()=>{FP.drag=null;}); addEventListener('pointercancel',()=>{FP.drag=null;});
+const fpDragEnd=e=>{if(!e||e.pointerId===FP.dragId){FP.drag=null;FP.dragId=null;}};
+addEventListener('pointerup',fpDragEnd); addEventListener('pointercancel',fpDragEnd); canvas.addEventListener('lostpointercapture',fpDragEnd); addEventListener('blur',()=>fpDragEnd());
 canvas.addEventListener('wheel',e=>{
   if(!FP.on)return; e.preventDefault();
   const d=Math.max(-1,Math.min(1,-e.deltaY/120));
@@ -5111,9 +5126,10 @@ canvas.addEventListener('wheel',e=>{
 })();
 
 (()=>{const jb=$('joy'),jk=jb.firstElementChild;const mv=e=>{const r=jb.getBoundingClientRect();let x=e.clientX-r.left-62,y=e.clientY-r.top-62;const l=Math.hypot(x,y);if(l>52){x*=52/l;y*=52/l;}FP.joy.s=x/52;FP.joy.f=-y/52;jk.style.transform='translate('+x+'px,'+y+'px)';};
-  jb.addEventListener('pointerdown',e=>{jb.setPointerCapture(e.pointerId);mv(e);e.stopPropagation();});
-  jb.addEventListener('pointermove',e=>{if(jb.hasPointerCapture(e.pointerId))mv(e);});
-  const up=()=>{FP.joy.f=FP.joy.s=0;jk.style.transform='';};jb.addEventListener('pointerup',up);jb.addEventListener('pointercancel',up);})();
+  let id=null;
+  jb.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{jb.setPointerCapture(id);}catch(err){}mv(e);e.stopPropagation();});
+  jb.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
+  const up=e=>{if(e&&e.pointerId!==id)return;id=null;FP.joy.f=FP.joy.s=0;jk.style.transform='';};for(const t of ['pointerup','pointercancel','lostpointercapture'])jb.addEventListener(t,up);})();
 /* kronolojik kadrajlar: mozaik üç ekran boyutunda da bütünüyle ve arayüzün dışında görünsün (v1.15 kadrajlarından yalnızca gerekenler) */
 (()=>{const S=SCENES;
  S[0].pos=[-14.0,-0.3,-2.1]; S[0].tgt=[-9.15,1.45,-2.1]; S[0].phonePos=[-14.0,-0.3,-2.1]; S[0].phoneTgt=[-9.15,0.95,-2.1];
