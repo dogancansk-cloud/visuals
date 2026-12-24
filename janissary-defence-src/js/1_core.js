@@ -7,10 +7,17 @@ const Q=new URLSearchParams(location.search);
 const store={get(k,d){try{const v=localStorage.getItem('jd.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('jd.'+k,JSON.stringify(v))}catch(e){}}};
 let LANG=Q.get('lang')||store.get('lang',(navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const TX={
- play:['Oyna','Play'],sub:['Derbent Geçidi','Derbent Pass'],best:['En iyi sonuç','Best result'],lang:['English','Türkçe'],
+ play:['Oyna','Play'],best:['Yıldızların','Your stars'],map:['Sefer haritası','Campaign map'],go:['Savun','Defend'],soon:['Yakında','Coming soon'],next:['Sonraki bölüm','Next level'],back:['Geri','Back'],lvN:['Bölüm {n}','Level {n}'],
+ lock:['Açmak için önce {n} bölümünü kazan.','Win {n} first to open this level.'],soonT:['Bu bölüm bir sonraki sürümde açılacak.','This level opens in the next version.'],bossS:['Kara Çete\'nin devi','Giant of the Black Gang'],
+ l_derbent:['Derbent Geçidi','Derbent Pass'],s_derbent:['Kara Çete derbenti basıyor. Tek yol var, köprüyü iyi kullan.','The Black Gang storms the pass. One road, one bridge. Use it well.'],
+ l_kapadokya:['Kapadokya','Cappadocia'],s_kapadokya:['Yol peribacalarının arasında ikiye ayrılıyor. İki kolu da tut.','The road splits among the fairy chimneys. Hold both arms.'],
+ l_bogaz:['Boğaz Hisarı','Bosphorus Fort'],s_bogaz:['Çete hem karadan hem kayıkla geliyor. Kıyıyı boş bırakma.','The gang comes by land and by boat. Do not leave the shore empty.'],
+ l_karli:['Karlı Dağ Geçidi','Snowy Mountain Pass'],l_col:['Çöl Kervan Yolu','Desert Caravan Road'],l_sokak:['İstanbul Sokakları','Streets of Istanbul'],
+ v_derbent:['Geçit senin!','The pass is yours!'],v_kapadokya:['Kapadokya senin!','Cappadocia is yours!'],v_bogaz:['Boğaz senin!','The Bosphorus is yours!'],
+ w_derbent:['Tepegöz devrildi, derbent güvende.','Tepegöz is down. The pass is safe.'],w_kapadokya:['Tepegöz peribacalarının arasında devrildi.','Tepegöz fell among the fairy chimneys.'],w_bogaz:['Kayıklar geri döndü, hisar ayakta.','The boats turned back. The fort still stands.'],lang:['English','Türkçe'],
  wave:['Dalga','Wave'],resume:['Devam et','Resume'],restart:['Baştan başla','Restart'],home:['Ana ekran','Main menu'],sound:['Ses','Sound'],music:['Müzik','Music'],on:['açık','on'],off:['kapalı','off'],paused:['Mola','Paused'],
- win:['Geçit senin!','The pass is yours!'],lose:['Kale düştü','The fort has fallen'],
- winT:['Tepegöz devrildi, derbent güvende.','Tepegöz is down. The pass is safe.'],loseT:['{w}. dalgaya kadar dayandın.','You held until wave {w}.'],
+ lose:['Kale düştü','The fort has fallen'],
+ loseT:['{w}. dalgaya kadar dayandın.','You held until wave {w}.'],
  again:['Tekrar oyna','Play again'],retry:['Tekrar dene','Try again'],
  lives:['Kalan can','Lives left'],kills:['Devrilen düşman','Enemies defeated'],
  h1:['Taşlı arsaya dokun, ilk kuleni kur.','Tap a stone plot to build your first tower.'],
@@ -29,10 +36,12 @@ const TX={
  t_can:['Şahi Topu','Great Bombard'],d_can:['Yavaş atar, topluluğa birden vurur.','Slow shots that hit whole groups.'],
  t_meh:['Mehter Kulesi','Mehter Tower'],d_meh:['Davul düşmanı yavaşlatır, zırhı aşar, yakındaki kuleleri güçlendirir.','Drums slow enemies, pierce armour and boost nearby towers.'],
  hero:['Basat Ağa','Basat Agha'],a1:['Kılıç Fırtınası','Sabre Storm'],a2:['Ok Yağmuru','Arrow Rain'],
- e_esk:['Kara Eşkıya','Black Bandit'],i_esk:['Derbentte pusu kuran haydut.','A robber who haunts the pass.'],
+ e_esk:['Kara Eşkıya','Black Bandit'],i_esk:['Yolda pusu kuran haydut.','A robber who haunts the road.'],
  e_atl:['Kara Atlı','Black Rider'],i_atl:['Dörtnala gelir. Yolunu kes.','Comes at full gallop. Block the road.'],
  e_zir:['Kara Zırhlı','Black Armour'],i_zir:['Oklar zırhında seker. Mehter işe yarar.','Arrows glance off. Mehter drums work well.'],
  e_ota:['Kara Otacı','Black Healer'],i_ota:['Yanındakileri iyileştirir. Önce onu indir.','Heals those around him. Take him down first.'],
  e_peh:['Kara Pehlivan','Black Champion'],i_peh:['Yavaş ama çok dayanıklı. Geçerse 3 can götürür.','Slow but very tough. Costs 3 lives if he gets through.'],
  e_tep:['Tepegöz','Tepegöz'],i_tep:['Çetenin devi. Yeri dövünce en yakın kule durur.','The gang\'s giant. His slam stops the nearest tower.']};
 const T=(k,v)=>{let s=(TX[k]||[k,k])[LANG==='tr'?0:1];if(v)for(const i in v)s=s.replace('{'+i+'}',v[i]);return s};
+
+const SV=(()=>{const o=store.get('st',{}),b=store.get('best',0);if(b&&!o.derbent)o.derbent=b;return o})();

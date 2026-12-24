@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#2f8fc0">
 <meta name="robots" content="noindex">
 <title>Janissary Defence</title>
-<meta name="description" content="Kule kur, yeniçerilerini yola diz, Basat Ağa'yı yönet. Tepegöz gelmeden derbenti tut.">
+<meta name="description" content="Kule kur, yeniçerilerini yola diz, Basat Ağa'yı yönet. Derbent, Kapadokya ve Boğaz'ı Kara Çete'ye karşı tut.">
 <meta property="og:title" content="Janissary Defence">
-<meta property="og:description" content="Kule kur, yeniçerilerini yola diz, Tepegöz gelmeden derbenti tut.">
+<meta property="og:description" content="Kule kur, yeniçerilerini yola diz. Derbent, Kapadokya ve Boğaz'ı Tepegöz'e karşı tut.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dogancansk.com/visuals/janissary-defence/">
 <meta property="og:image" content="https://dogancansk.com/visuals/janissary-defence/og.jpg">
@@ -92,7 +92,7 @@ svg{display:block}
 .sm:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}.sm[aria-pressed=false]{color:#8a7a66}
 #tS{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;gap:calc(8px*var(--u))}#bLang{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st))}#title .sm{font-size:calc(13px*var(--u));padding:calc(12px*var(--u)) calc(11px*var(--u)) calc(9px*var(--u))}
 #tBest{display:flex;align-items:center;gap:6px;background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;padding:3px 10px;font-weight:800}
-#tBest span{display:flex}#ver{position:absolute;right:calc(12px + var(--sr));bottom:calc(8px + var(--sb));color:#2b1710;font-size:calc(12px*var(--u));opacity:.75}
+#tBest span{display:flex;align-items:center;gap:4px}#tBest b{font-weight:800}#ver{position:absolute;right:calc(12px + var(--sr));bottom:calc(8px + var(--sb));color:#2b1710;font-size:calc(12px*var(--u));opacity:.75}
 #pause,#end{background:rgba(24,14,30,.55)}
 .pan{background:var(--paper);border:4px solid var(--ink);border-radius:calc(20px*var(--u));box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px var(--blue),inset 0 0 0 8px var(--gold),0 7px 0 rgba(20,10,8,.6);padding:calc(20px*var(--u)) calc(30px*var(--u)) calc(22px*var(--u));text-align:center;display:flex;flex-direction:column;gap:calc(10px*var(--u));align-items:center;max-width:min(560px,92%)}
 .pan h2{margin:0;font:800 calc(32px*var(--u))/1 Baloo,sans-serif;color:var(--red)}.pan p{margin:0;font-size:calc(16px*var(--u))}
@@ -100,6 +100,32 @@ svg{display:block}
 .row{display:flex;gap:calc(10px*var(--u));flex-wrap:wrap;justify-content:center;align-items:center}
 #eS{display:flex;gap:4px}#eS svg:nth-child(2){transform:translateY(-10px) scale(1.18)}#eL{display:flex;gap:calc(22px*var(--u))}#eL b{font-weight:800;font-size:1.2em}
 .pan .big{font-size:calc(20px*var(--u));padding:calc(12px*var(--u)) calc(30px*var(--u)) calc(9px*var(--u))}
+#vg{position:absolute;inset:0;pointer-events:none}
+#hud{transition:opacity .25s}#hud.cut{opacity:0}#hud.cut button{pointer-events:none}
+#cut{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#cut::before,#cut::after{content:"";position:absolute;left:0;right:0;height:13%;background:#150d12;animation:cb 3.5s ease both}
+#cut::before{top:0;--d:-100%}#cut::after{bottom:0;--d:100%}
+@keyframes cb{0%,100%{transform:translateY(var(--d))}12%,86%{transform:none}}
+#cB{position:absolute;right:calc(7% + var(--sr));bottom:19%;text-align:right;animation:ct 3.5s ease both}
+#cB b{display:block;font:400 calc(64px*var(--u))/1 Lilita,Baloo,sans-serif;color:#ffd94f;-webkit-text-stroke:calc(11px*var(--u)) var(--ink);paint-order:stroke fill;letter-spacing:.02em}
+#cB i{display:inline-block;margin-top:calc(6px*var(--u));font:800 calc(17px*var(--u))/1 Baloo,sans-serif;color:#fff;background:var(--red);border:3px solid var(--ink);border-radius:calc(9px*var(--u));padding:calc(8px*var(--u)) calc(14px*var(--u)) calc(5px*var(--u))}
+@keyframes ct{0%,20%{opacity:0;transform:translateX(60px) scale(1.25)}30%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateX(-30px)}}
+#map{display:block}
+#mBack{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));font-size:calc(13px*var(--u));padding:calc(12px*var(--u)) calc(14px*var(--u)) calc(9px*var(--u))}
+#mT{position:absolute;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);font:800 calc(20px*var(--u))/1 Baloo,sans-serif;color:#fff;background:var(--red);border:3px solid var(--ink);border-radius:calc(11px*var(--u));box-shadow:inset 0 0 0 2.5px var(--gold),0 3px 0 rgba(43,23,16,.45);padding:calc(11px*var(--u)) calc(24px*var(--u)) calc(7px*var(--u));white-space:nowrap}
+#mS{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;align-items:center;gap:5px;background:var(--paper);border:2.5px solid var(--ink);border-radius:calc(11px*var(--u));box-shadow:0 3px 0 var(--ink);height:calc(37px*var(--u));padding:0 calc(11px*var(--u));font:400 calc(17px*var(--u))/1 Lilita,sans-serif}
+.nd{position:absolute;width:calc(104px*var(--u));margin-left:calc(-52px*var(--u));transform:translateY(calc(-74px*var(--u)));display:flex;flex-direction:column;align-items:center}
+.nd canvas{width:calc(104px*var(--u));height:calc(78px*var(--u));display:block;transition:transform .15s;transform-origin:50% 90%}
+.nd.on canvas{transform:scale(1.14)}.nd:active canvas{transform:scale(1.05)}
+.nd span{margin-top:calc(-5px*var(--u));background:var(--paper);border:2.5px solid var(--ink);border-radius:calc(9px*var(--u));padding:calc(4px*var(--u)) calc(9px*var(--u)) calc(2px*var(--u));font-weight:800;font-size:calc(12.500px*var(--u));line-height:1.1;white-space:nowrap;box-shadow:0 2px 0 rgba(43,23,16,.45)}
+.nd.on span{background:var(--gold)}.nd.lk canvas{filter:grayscale(1) brightness(1.08) contrast(.72);opacity:.8}.nd.lk span{color:#7b6852;background:#e4d3a9}
+.nd em{display:flex;gap:1px;margin-top:calc(1px*var(--u));height:calc(17px*var(--u))}
+.nd .lkI{position:absolute;top:calc(28px*var(--u));width:calc(30px*var(--u));height:calc(30px*var(--u))}
+#lvc{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:calc(20px*var(--u));width:min(calc(600px*var(--u)),calc(100% - 24px - var(--sl) - var(--sr)));background:var(--paper);border:3.5px solid var(--ink);border-radius:calc(16px*var(--u));box-shadow:inset 0 0 0 2.5px #fff,inset 0 0 0 5px var(--blue),inset 0 0 0 6.5px var(--gold),0 5px 0 rgba(43,23,16,.5);padding:calc(12px*var(--u)) calc(16px*var(--u)) calc(12px*var(--u)) calc(20px*var(--u))}
+#lvc>div:first-child{flex:1;min-width:0}#lvc small{font-weight:800;font-size:calc(12px*var(--u));color:#9a5a00}
+#lvc h2{margin:0;font:800 calc(21px*var(--u))/1.1 Baloo,sans-serif;color:var(--blue)}#lvc p{margin:calc(2px*var(--u)) 0 0;font-size:calc(13.500px*var(--u));line-height:1.2}
+#lR{display:flex;flex-direction:column;align-items:center;gap:calc(5px*var(--u))}#lS{display:flex;gap:2px}
+#lG{font-size:calc(19px*var(--u));padding:calc(11px*var(--u)) calc(26px*var(--u)) calc(8px*var(--u))}#lG:disabled{background:#a89a86;box-shadow:inset 0 0 0 3px #d6c8a6,0 5px 0 var(--ink);cursor:default}
 @media(prefers-reduced-motion:reduce){#bWave.pulse,.rb{animation:none}}
 </style>
 </head>
@@ -107,6 +133,8 @@ svg{display:block}
 <div id="safe"></div>
 <div id="app">
 <canvas id="c"></canvas>
+<div id="vg" hidden></div>
+<div id="cut" hidden><div id="cB"><b id="cT"></b><i id="cS"></i></div></div>
 <div id="hud" hidden>
  <div id="tl"><div class="chip" data-i="heart"><b id="hH">20</b></div><div class="chip" data-i="coin"><b id="hG">0</b></div><div class="chip" data-i="wave"><b id="hW">0</b></div></div>
  <div id="tr"><button class="sq" id="bSpeed">1×</button><button class="sq" id="bPause" data-i="pause"></button></div>
@@ -117,9 +145,11 @@ svg{display:block}
  <div id="toast"><canvas id="tI"></canvas><div><small data-t="newE"></small><b id="tN"></b><span id="tD"></span></div></div>
  <div id="menu"></div>
 </div>
-<div id="title" class="scr"><div id="tC"><div id="tBest" hidden><i style="font-style:normal" data-t="best"></i><span></span></div><button class="big" id="bPlay" data-t="play"></button></div><button class="sm" id="bLang"></button><div id="tS"><button class="sm" id="bS1"></button><button class="sm" id="bM1"></button></div><div id="ver">0.2</div></div>
-<div id="pause" class="scr" hidden><div class="pan"><h2 data-t="paused"></h2><button class="big" id="bRes" data-t="resume"></button><div class="row"><button class="sm" id="bS2"></button><button class="sm" id="bM2"></button><button class="sm" id="bLang2"></button></div><div class="row"><button class="sm" id="bRe" data-t="restart"></button><button class="sm" id="bHome" data-t="home"></button></div></div></div>
-<div id="end" class="scr" hidden><div class="pan"><h2 id="eT"></h2><div id="eS"></div><p id="eP"></p><div id="eL"></div><div class="row"><button class="big" id="eAgain"></button><button class="sm" id="eHome" data-t="home"></button></div></div></div>
+<div id="title" class="scr"><div id="tC"><div id="tBest" hidden><i style="font-style:normal" data-t="best"></i><span></span></div><button class="big" id="bPlay" data-t="play"></button></div><button class="sm" id="bLang"></button><div id="tS"><button class="sm" id="bS1"></button><button class="sm" id="bM1"></button></div><div id="ver">0.3</div></div>
+<div id="map" class="scr" hidden><div id="nds"></div><button class="sm" id="mBack" data-t="back"></button><div id="mT"><span data-t="map"></span></div><div id="mS"></div>
+<div id="lvc"><div><small id="lN"></small><h2 id="lT"></h2><p id="lD"></p></div><div id="lR"><div id="lS"></div><button class="big" id="lG" data-t="go"></button></div></div></div>
+<div id="pause" class="scr" hidden><div class="pan"><h2 data-t="paused"></h2><button class="big" id="bRes" data-t="resume"></button><div class="row"><button class="sm" id="bS2"></button><button class="sm" id="bM2"></button><button class="sm" id="bLang2"></button></div><div class="row"><button class="sm" id="bRe" data-t="restart"></button><button class="sm" id="bHome" data-t="map"></button></div></div></div>
+<div id="end" class="scr" hidden><div class="pan"><h2 id="eT"></h2><div id="eS"></div><p id="eP"></p><div id="eL"></div><div class="row"><button class="big" id="eNext" data-t="next" hidden></button><button class="big" id="eAgain"></button><button class="sm" id="eHome" data-t="map"></button></div></div></div>
 </div>
 <script>
 (()=>{'use strict';
