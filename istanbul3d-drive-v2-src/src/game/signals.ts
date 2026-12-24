@@ -123,17 +123,23 @@ export class Signals {
     this.poles.count = this.heads.count = p; this.lamps.count = p * 3; this.stripes.count = st;
     this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = this.lamps.instanceMatrix.needsUpdate = this.stripes.instanceMatrix.needsUpdate = true;
   }
-  /** ışık direğinin yeri: gelen aracın sağında, durma çizgisinin 1 m ilerisinde, kaldırımda. Orası başka bir yolun içiyse (dar açılı kavşak) biraz geriye ya da dışarı alınır */
+  /** (x, z) binanın içinde mi (oradaki binalar henüz yüklenmediyse null) */
+  solid: ((x: number, z: number) => boolean | null) | null = null; private later = 0;
+  /** ışık direğinin yeri: gelen aracın sağında, durma çizgisinin 1 m ilerisinde, kaldırımda. Orası başka bir yolun (dar açılı kavşak) ya da binanın içiyse biraz geriye, dışarı ya da yolun soluna alınır */
   private poleAt(s: Sig, a: Approach): [number, number] | null {
-    if (a.pole !== undefined) return a.pole;
-    for (const m of [1.1, 0.6, 2, 3.2]) for (let d = s.stop - 1; d < s.stop + 10; d += 1.5) { const x = s.node.x + a.dx * d + a.dz * (a.hw + m), z = s.node.z + a.dz * d - a.dx * (a.hw + m); if (!this.R.onRoad(x, z, 0.3, this.G.H(x, z))) return (a.pole = [x, z]); }
-    return (a.pole = null);
+    if (a.pole !== undefined) return a.pole; let wall: [number, number] | null = null;
+    for (const m of [1.1, 0.6, 2, 3.2, -1.1, -0.6, -2, 0.4, -0.4]) for (let d = s.stop - 1; d < s.stop + 10; d += 1.5) {
+      const l = m > 0 ? a.hw + m : m - a.hw, x = s.node.x + a.dx * d + a.dz * l, z = s.node.z + a.dz * d - a.dx * l; if (this.R.onRoad(x, z, 0.3, this.G.H(x, z))) continue;
+      const b = this.solid ? this.solid(x, z) : false; if (b === null) { if (Math.hypot(x - this.px, z - this.pz) < 140) this.later = 1; return [x, z]; } // yer kesinleşmedi: binalar yüklenince yeniden bakılır
+      if (!b) return (a.pole = [x, z]); wall = wall || [x, z];
+    }
+    return (a.pole = wall);
   }
   /** (x, z) çevresindeki ışık direkleri (sağlam engel) */
   query(x: number, z: number, out: PropHit[]) { for (const q of this.shown) if (Math.abs(q.x - x) < 7 && Math.abs(q.z - z) < 7) out.push({ x: q.x, y: q.y, z: q.z, r: 0.12, solid: true, slow: 0, dmg: 0 }); }
   update(dt: number, car: { x: number; z: number }) {
     this.t += dt;
-    if (Math.hypot(car.x - this.px, car.z - this.pz) > 80) { this.px = car.x; this.pz = car.z; this.rebuild(car.x, car.z); }
+    if (this.later) this.later += dt; if (this.later > 2.5 || Math.hypot(car.x - this.px, car.z - this.pz) > 80) { this.later = 0; this.px = car.x; this.pz = car.z; this.rebuild(car.x, car.z); }
     let n = 0;
     for (const q of this.shown) { const L = this.phaseLight(q.s, q.a.phase); if (L === q.on) continue; q.on = L; n++; LIGHTS.forEach((k, j) => this.lamps.setColorAt(q.i * 3 + j, k === L ? ON[k] : OFF)); }
     if (n && this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;

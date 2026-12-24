@@ -15,13 +15,16 @@ export class Spots {
   private live = new Map<number, Live>(); private t = 0; private n = 0; private near: Spot[] = [];
   /** konumu değişebilen yerler (sokak mobilyası, rıhtım bankları) */
   sources: ((x: number, z: number, r: number, out: Spot[]) => void)[] = [];
+  /** (x, z) binanın içinde mi (binalar yüklenmediyse null): duvarın içinde kalan yere kimse konmaz */
+  solid: ((x: number, z: number) => boolean | null) | null = null; private walled = new Map<number, boolean>();
+  private inWall(s: Spot) { let w = this.walled.get(s.key); if (w === undefined && this.solid) { const b = this.solid(s.x, s.z); if (b !== null) this.walled.set(s.key, (w = b)); } return !!w; }
   constructor(private F: Crowd, private max: number, private radius: number) {}
   /** dens: saate göre kalabalık 0-1. Kişileri out'a ekler */
   update(dt: number, px: number, pz: number, car: { x: number; z: number; speed: number }, dens: number, rain: number, out: Actor[]) {
     const F = this.F; if (!F.ready || F.loaded < Math.min(5, F.avs.length)) return; this.t -= dt;
     if (this.t <= 0) {
       this.t = 0.5; this.n++; const c: Spot[] = [], R = this.radius; for (const s of figures) if (Math.abs(s.x - px) < R && Math.abs(s.z - pz) < R) c.push(s); for (const f of this.sources) f(px, pz, R, c);
-      const ok = c.filter((s) => hash(s.key + 7) < 0.25 + 0.75 * dens && !(rain > 0.25 && s.open)); for (const s of ok) (s as Spot & { d: number }).d = Math.hypot(s.x - px, s.z - pz); ok.sort((a, b) => (a as Spot & { d: number }).d - (b as Spot & { d: number }).d); this.near = ok.slice(0, this.max).filter((s) => (s as Spot & { d: number }).d < R);
+      const ok = c.filter((s) => hash(s.key + 7) < 0.25 + 0.75 * dens && !(rain > 0.25 && s.open) && !this.inWall(s)); for (const s of ok) (s as Spot & { d: number }).d = Math.hypot(s.x - px, s.z - pz); ok.sort((a, b) => (a as Spot & { d: number }).d - (b as Spot & { d: number }).d); this.near = ok.slice(0, this.max).filter((s) => (s as Spot & { d: number }).d < R);
       for (const s of this.near) { const L = this.live.get(s.key); if (L) { L.s = s; L.seen = this.n; } else { const a = this.birth(s); if (a) this.live.set(s.key, { s, a, t: 3 + Math.random() * 8, gl: Math.random() * 3, seen: this.n, busy: false }); } }
       for (const [k, L] of this.live) if (L.seen < this.n - 2) this.live.delete(k);
     }

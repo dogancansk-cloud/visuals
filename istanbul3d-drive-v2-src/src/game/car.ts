@@ -46,6 +46,19 @@ export class Walls {
     }
     return depth > 0 ? [px, pz, depth] : null;
   }
+  /** (x0, z0)'dan (x1, z1)'e giderken ilk duvara kadar olan uzaklık; duvar yoksa Infinity */
+  ray(x0: number, z0: number, x1: number, z1: number, y: number): number {
+    const C = this.C, m = ++this.mark, dx = x1 - x0, dz = z1 - z0, lx = Math.min(x0, x1), hx = Math.max(x0, x1), lz = Math.min(z0, z1), hz = Math.max(z0, z1); let best = Infinity;
+    for (const w of this.sets) {
+      if (hx < w.x0 || lx > w.x1 || hz < w.z0 || lz > w.z1) continue; const s = w.s;
+      for (let a = Math.floor(lx / C); a <= Math.floor(hx / C); a++) for (let b = Math.floor(lz / C); b <= Math.floor(hz / C); b++) for (const i of w.grid.get(a * 100003 + b) || []) {
+        const j = i >> 2; if (w.seen[j] === m) continue; w.seen[j] = m; if ((w.hi && w.hi[j] < y + 0.3) || (w.lo && w.lo[j] > y + 1.6)) continue;
+        const ex = s[i + 2] - s[i], ez = s[i + 3] - s[i + 1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+        const qx = s[i] - x0, qz = s[i + 1] - z0, t = (qx * ez - qz * ex) / den, u = (qx * dz - qz * dx) / den; if (t >= 0 && t < best && u >= 0 && u <= 1) best = t;
+      }
+    }
+    return best <= 1 ? best * Math.hypot(dx, dz) : Infinity;
+  }
 }
 
 export interface Obstacle {

@@ -133,4 +133,20 @@ export class Buildings {
     }
   }
   get busy() { return this.inflight > 0; }
+  private cell = new Map<number, number>();
+  /** (x, z) bir binanın içinde mi ya da duvarına 0,35 m'den yakın mı. Oradaki binalar henüz yüklenmediyse null */
+  solidAt(x: number, z: number): boolean | null {
+    if (!this.cell.size) for (const c of this.chunks) this.cell.set(Math.floor(c.cx / this.CH) * 100003 + Math.floor(c.cz / this.CH), c.ci);
+    const i = Math.floor(x / this.CH), j = Math.floor(z / this.CH), own = this.cell.get(i * 100003 + j); if (own !== undefined && !this.colliders.has(own)) return null;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const ci = this.cell.get((i + a) * 100003 + j + b), S = ci === undefined ? undefined : this.colliders.get(ci)?.s; if (!S) continue; let odd = false; // bina ortasının düştüğü parçada durur: komşulara da bakılır
+      for (let q = 0; q < S.length; q += 4) {
+        const ax = S[q], az = S[q + 1], bx = S[q + 2], bz = S[q + 3]; if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) odd = !odd;
+        if (Math.min(ax, bx) > x + 0.4 || Math.max(ax, bx) < x - 0.4 || Math.min(az, bz) > z + 0.4 || Math.max(az, bz) < z - 0.4) continue;
+        const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-6))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 0.35) return true;
+      }
+      if (odd) return true;
+    }
+    return false;
+  }
 }

@@ -24,11 +24,13 @@ const zoneOf = (x: number, z: number) => { for (const [n, zx, zz, r] of ZONES) i
 const pipR = (r: Ring, x: number, z: number) => { let inside = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside; return inside; };
 const hex = (s: string) => { const n = parseInt(s.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map((v) => Math.pow(v, 2.2)); };
 
+/** kenar sırasını ters çevirir. Yola göre kesilmiş binaların kenarı ters yönde yazılmıştı: alınlık duvarları dışarıdan görünmüyordu */
+const flip = (r: Ring): Ring => { const o: Ring = []; for (let i = r.length - 2; i >= 0; i -= 2) o.push(r[i], r[i + 1]); return o; };
 function decode(ci: number): { ox: number; oz: number; list: Bld[] } {
   const [cx, cz, off, len] = INDEX[ci]; const ox = (cx + 0.5) * CH, oz = (cz + 0.5) * CH;
   let p = off; const end = off + len; const d = BUF;
   const u8 = () => d.getUint8(p++), i16 = () => { const v = d.getInt16(p, true); p += 2; return v; }, u16 = () => { const v = d.getUint16(p, true); p += 2; return v; }, f32 = () => { const v = d.getFloat32(p, true); p += 4; return v; };
-  const polys = (): Poly[] => { const np = u8(), out: Poly[] = []; for (let a = 0; a < np; a++) { const nr = u8(), poly: Poly = []; for (let b = 0; b < nr; b++) { const n = u16(), r: Ring = new Array(n * 2); for (let k = 0; k < n; k++) { r[2 * k] = i16() / 10 + ox; r[2 * k + 1] = i16() / 10 + oz; } poly.push(r); } out.push(poly); } return out; };
+  const polys = (): Poly[] => { const np = u8(), out: Poly[] = []; for (let a = 0; a < np; a++) { const nr = u8(), poly: Poly = []; for (let b = 0; b < nr; b++) { const n = u16(), r: Ring = new Array(n * 2); for (let k = 0; k < n; k++) { r[2 * k] = i16() / 10 + ox; r[2 * k + 1] = i16() / 10 + oz; } poly.push(b ? (area(r) < 0 ? flip(r) : r) : area(r) > 0 ? flip(r) : r); } out.push(poly); } return out; };
   const list: Bld[] = [];
   while (p < end) {
     const k = u8(), w = u8(), r = u8(), fl = u8(); const base = i16() / 10, eave = i16() / 10, rh = u16() / 10, c = u16();
@@ -145,7 +147,7 @@ function fittedRoof(b: B, polys: Poly[], hp: number[], kind: number, top: number
       for (let q = 1; q < ts.length; q++) {
         const u = ts[q]; if (u - prev < 1e-4 && q < ts.length - 1) continue;
         const p0 = pt(prev), p1 = pt(u), h1 = hAt(p1[0], p1[1]);
-        if (Math.max(h0, h1) > 0.35) {
+        if (Math.max(h0, h1) > 0.06) {
           const A = toW(p0[0], p0[1], top), Bq = toW(p1[0], p1[1], top), Cq = toW(p1[0], p1[1], top + h1), Dq = toW(p0[0], p0[1], top + h0);
           const el = Math.hypot(c[0] - a[0], c[1] - a[1]), ua = prev * el, ub = u * el, vt = top - b.base;
           if (h1 > 0.02) b.tri(A, Bq, Cq, wall, false, [[ua, vt], [ub, vt], [ub, vt + h1]], 2);

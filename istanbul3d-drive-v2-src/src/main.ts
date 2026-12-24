@@ -145,11 +145,11 @@ async function main() {
   const audio = new Audio();
   const car = new Car(G, roads, walls, Q.lights); scene.add(car.obj, car.groundFx);
   car.extraGround = (x, z) => shore.topAt(x, z); car.paved = (x, z) => G.kindAt(x, z) === KIND_PLAZA || shore.topAt(x, z) > -1e8 || city.paved(x, z);
-  const signals = new Signals(roads, G, scene);
+  const signals = new Signals(roads, G, scene); signals.solid = (x, z) => blds.solidAt(x, z);
   const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park, HI, fleetRemote('data/people/figures.bin')); traffic.cam = camera;
   const texReady = loadFacadeTextures(MAP, renderer, PHONE);
   // insanlar: iskeletli gerçekçi modeller. Yürüyenler trafikte, yerinde duranlar (satıcı, oltacı, oturan) spots'ta
-  const seatN = PHONE ? 22 : qName === 'dusuk' ? 26 : HI ? 80 : 50, crowd = new Crowd({ phone: PHONE, low: !PHONE && qName === 'dusuk', hi: HI, base: 'data/people/', basis: MAP + 'basis/', after: texReady, rows: Q.peds + seatN + 8 }, renderer), spots = new Spots(crowd, seatN, HI ? 170 : PHONE ? 90 : 130); scene.add(crowd.group);
+  const seatN = PHONE ? 22 : qName === 'dusuk' ? 26 : HI ? 80 : 50, crowd = new Crowd({ phone: PHONE, low: !PHONE && qName === 'dusuk', hi: HI, base: 'data/people/', basis: MAP + 'basis/', after: texReady, rows: Q.peds + seatN + 8 }, renderer), spots = new Spots(crowd, seatN, HI ? 170 : PHONE ? 90 : 130); spots.solid = (x, z) => blds.solidAt(x, z); scene.add(crowd.group);
   traffic.folk = crowd; spots.sources.push((x, z, r, out) => furniture.people(x, z, r, out)); const crowdFar = HI ? 230 : PHONE ? 130 : 180;
   const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G, pondData.ponds); car.dash.setNav($<HTMLCanvasElement>('minimap'));
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
@@ -193,7 +193,7 @@ async function main() {
   /** arabaya değebilecek yol kenarı nesneleri; köprüdeyken aşağıdaki sokağın nesneleri sayılmaz */
   const thingsAt = (x: number, z: number, y: number, out: PropHit[]) => { out.length = 0; tramLine.query(x, z, out); if (y - groundAt(x, z) < 2.2) { streetThings(x, z, out); events.query(x, z, out); } return out; };
   car.freeAt = (x, z, y) => traffic.free(x, z, y) && !walls.push(x, z, 1.2, y) && !thingsAt(x, z, y, []).some((o) => o.solid && Math.hypot(o.x - x, o.z - z) < o.r + 1.5);
-  traffic.extras = carFerry.cars.concat(city.cars); traffic.setStops(furniture.stops()); traffic.wallPush = (x, z, r, y) => walls.push(x, z, r, y);
+  traffic.extras = carFerry.cars.concat(city.cars); traffic.setStops(furniture.stops()); traffic.wallPush = (x, z, r, y) => walls.push(x, z, r, y); traffic.wallRay = (x0, z0, x1, z1, y) => walls.ray(x0, z0, x1, z1, y);
   traffic.onSound = (type, x, z, v) => {
     if (type === 'honk') audio.honk(0, heard(x, z, 150)); else if (type === 'honk1') audio.honk(1, heard(x, z, 170)); else if (type === 'bip') audio.honk(2, heard(x, z, 120)); else if (type === 'air') audio.honk(3, heard(x, z, 200));
     else if (type === 'door') audio.door(heard(x, z, 60) * v); else if (type === 'alarm') audio.alarm(heard(x, z, 110)); else if (type === 'shout') audio.shout(heard(x, z, 45), v); else if (type === 'crash') { const k = heard(x, z, 160); if (k > 0.02) audio.crash(k * v); }

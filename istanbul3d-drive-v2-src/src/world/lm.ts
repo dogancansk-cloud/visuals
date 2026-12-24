@@ -70,7 +70,7 @@ export class LandmarkTiles {
   }
   /** yakındaki çarpışma kenarları (Walls.rebuild'e verilir) */
   get segs(): WallSet[] { return this.near; }
-  private wallSet(b: ArrayBuffer): WallSet { const s = new Float32Array(b), hi = new Float32Array(s.length / 4); for (let i = 0; i < hi.length; i++) hi[i] = (this.deckOver((s[4 * i] + s[4 * i + 2]) / 2, (s[4 * i + 1] + s[4 * i + 3]) / 2) ?? 1e6) - 0.6; return { s, hi }; }
+  private wallSet(b: ArrayBuffer): WallSet { const s = new Float32Array(b), hi = new Float32Array(s.length / 4); for (let i = 0; i < hi.length; i++) { hi[i] = 1e6; for (const u of [0, 0.5, 1]) hi[i] = Math.min(hi[i], (this.deckOver(s[4 * i] + (s[4 * i + 2] - s[4 * i]) * u, s[4 * i + 1] + (s[4 * i + 3] - s[4 * i + 1]) * u) ?? 1e6) - 0.6); } return { s, hi }; }
   /** hepsi yüklendi mi (ilk açılışta beklemek için) */
   get loading() { return !this.ready || this.busy > 0; }
   private async load(t: Tile) {

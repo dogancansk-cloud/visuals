@@ -10,7 +10,7 @@ import type { WallSet } from '../game/car';
 
 /** bridge: yüzeyi zeminden bağımsız, kendi yüksekliğinde (ys) çizilen yol; solid: bunun altı dolu olanı (yamaçta yan yana farklı yükseklikte giden otoyol şeridi, kavşak kolu; tools/roadsteps.mjs).
  *  lanes: haritadaki şerit sayısı; nl, lw: bir gidiş yönündeki şerit sayısı ve genişliği; park: kenarına araç park edilen yol (0 yok, 1 sağ, 2 iki yan). Boyanan çizgiler ve araçlar aynı düzeni kullanır */
-export interface Way { i: number; code: number; width: number; lanes: number; nl: number; lw: number; park: 0 | 1 | 2; oneway: boolean; bridge: boolean; solid: boolean; pts: Float32Array; ys: Float32Array | null; hw: Float32Array | null; len: number; cum: Float32Array; /** her noktada yolun sağına bakan birim vektör (köşede iki parçanın ortalaması) */ nv: Float32Array; /** haritadaki yolun ortası (kalıcı anahtar: explore.ts) */ mid: [number, number]; name?: string; a: number; b: number }
+export interface Way { i: number; code: number; width: number; lanes: number; nl: number; lw: number; park: 0 | 1 | 2; oneway: boolean; bridge: boolean; solid: boolean; pts: Float32Array; ys: Float32Array | null; hw: Float32Array | null; /** en dar yerinin yarı genişliği */ mh: number; /** iki arabanın yan yana geçemediği çift yönlü sokak */ alley: boolean; len: number; cum: Float32Array; /** her noktada yolun sağına bakan birim vektör (köşede iki parçanın ortalaması) */ nv: Float32Array; /** haritadaki yolun ortası (kalıcı anahtar: explore.ts) */ mid: [number, number]; name?: string; a: number; b: number }
 export interface Node { id: number; x: number; z: number; ways: { w: number; end: 0 | 1 }[] }
 
 /** park şeridinin genişliği */
@@ -49,7 +49,7 @@ export class Roads {
       if (fork) { pts = new Float32Array(bend(arr, fork[0], fork[1])); cum = run(pts); } // çatalda uçları yana kayan yol (bend.ts)
       const code = w[0] as number, width = w[1] as number, lanes = w[2] as number, oneway = w[3] === 1, side = oneway ? width : width / 2, fit = Math.max(1, Math.min(oneway ? lanes : lanes >> 1, Math.floor(side / 2.6)));
       const park = w[4] === 1 || code < 4 || code > 6 || cum[n - 1] < 30 ? 0 : (oneway ? width >= 8 : width >= 10) ? 2 : oneway && width >= 6 ? 1 : 0;
-      const nl = park ? 1 : fit, way: Way = { i, code, width, lanes, nl, lw: side / nl, park, oneway, bridge: w[4] === 1, solid: w[8] === 1, pts, ys: w[6] ? new Float32Array(w[6] as number[]) : null, hw: hw && new Float32Array(hw), len: cum[n - 1], cum, nv: new Float32Array(2 * n), mid, name: data.names[i], a: 0, b: 0 };
+      const nl = park ? 1 : fit, way: Way = { i, code, width, lanes, nl, lw: side / nl, park, oneway, bridge: w[4] === 1, solid: w[8] === 1, pts, ys: w[6] ? new Float32Array(w[6] as number[]) : null, hw: hw && new Float32Array(hw), mh: hw ? Math.min(...hw) : width / 2, alley: !!hw && !oneway && Math.min(...hw) < 1.85, len: cum[n - 1], cum, nv: new Float32Array(2 * n), mid, name: data.names[i], a: 0, b: 0 };
       for (let k = 0; k < n; k++) { const i = Math.max(0, k - 1), j = Math.min(n - 1, k + 1), dx = pts[2 * j] - pts[2 * i], dz = pts[2 * j + 1] - pts[2 * i + 1], l = Math.hypot(dx, dz) || 1; way.nv[2 * k] = -dz / l; way.nv[2 * k + 1] = dx / l; }
       way.a = nodeOf(raw[0], raw[1]); way.b = nodeOf(raw[raw.length - 2], raw[raw.length - 1]);
       this.nodes[way.a].ways.push({ w: i, end: 0 }); this.nodes[way.b].ways.push({ w: i, end: 1 });
@@ -117,7 +117,7 @@ export class Roads {
     const t = Math.max(0, Math.min(1, (ss - cum[k]) / (cum[k + 1] - cum[k] || 1)));
     const ax = w.pts[2 * k], az = w.pts[2 * k + 1], bx = w.pts[2 * k + 2], bz = w.pts[2 * k + 3];
     let dx = (bx - ax) * dir, dz = (bz - az) * dir; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-    if (w.hw) { const h = this.halfAt(w, k, t), full = w.width / 2; lat = Math.abs(lat) <= full ? lat * (h / full) : Math.sign(lat) * Math.max(0.3, h - 0.5); } // dar sokak: şerit ve yaya içeride kalsın
+    if (w.hw) { const h = this.halfAt(w, k, t), full = w.width / 2; lat = Math.sign(lat) * (Math.abs(lat) <= full ? Math.min(Math.abs(lat) * (h / full), Math.max(0, h - 1.05)) : Math.max(0.3, h - 0.5)); } // dar sokak: şerit ve yaya içeride kalsın, araç duvara sürtmesin
     const sd = lat * dir, N = w.nv, x = ax + (bx - ax) * t + (N[2 * k] + (N[2 * k + 2] - N[2 * k]) * t) * sd, z = az + (bz - az) * t + (N[2 * k + 1] + (N[2 * k + 3] - N[2 * k + 1]) * t) * sd; // köşelerde yan vektör yumuşak döner: araç şerit çizgisi gibi kıvrılır, sıçramaz
     return { x, y: w.ys ? w.ys[k] * (1 - t) + w.ys[k + 1] * t : this.G.H(x, z), z, dx, dz, up: w.ys ? ((w.ys[k + 1] - w.ys[k]) / (cum[k + 1] - cum[k] || 1)) * dir : 0 };
   }
@@ -289,28 +289,23 @@ export class Roads {
       for (const { arr, road, A, B, a, b, nx, nz, rail, join } of Q) {
         if (join && !rail) { const up = (p: number[]) => [p[0], p[1] + 0.055, p[2]], [l0, r0, l1, r1] = s > 0 ? [a, A, b, B] : [A, a, B, b]; road.quad(up(r0), up(r1), up(l1), up(l0), asph.r, asph.g, asph.b); } // başka yolun katıldığı yerde banket de asfalttır (arada açık renk şerit kalmaz)
         const quad = (a: number[], b: number[], e: number[], f: number[], r: number, g: number, bl: number) => arr.quad(b, f, e, a, r, g, bl);
-        // kenar 1 m aşağı iner; dolgu yolda ve köprünün yere yaklaştığı rampada zemine kadar iner (altı boş görünmez, altına girilmez). Altından yol geçen yer açık kalır
-        const foot = (p: number[]) => {
-          const g = this.G.H(p[0] + nx * 0.4, p[2] + nz * 0.4), up = p[1] - g; let road = -1e9; if (!w.solid && up > 2.2 && up < 5) this.around(p[0], p[2], 14, (o, d, h) => { if (o !== w && d < o.width / 2 - 0.3 && p[1] - h > 2.2) road = Math.max(road, h); });
-          return [p[0], road > -1e8 ? Math.min(p[1] - 0.35, Math.max(p[1] - 1, road + 2.4)) : w.solid || up < 3.6 ? Math.min(p[1] - 1, g - 0.4) : p[1] - 1, p[2]];
-        };
+        // kenar 1 m aşağı iner; dolgu yolda ve köprünün yere yaklaştığı rampada zemine kadar iner (altı boş görünmez, altına girilmez). Altından yol geçen yer açık kalır (parçanın bir ucu yola girse bile)
+        let below = -1e9; for (const u of [0, 0.25, 0.5, 0.75, 1]) { const x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u, z = A[2] + (B[2] - A[2]) * u; this.around(x, z, 14, (o, d, h) => { if (o !== w && d < o.width / 2 + 0.3 && y - h > 2.2 && y - h < 9) below = Math.max(below, h); }); }
+        const foot = (p: number[]) => { const g = this.G.H(p[0] + nx * 0.4, p[2] + nz * 0.4); return [p[0], below > -1e8 ? Math.min(p[1] - 0.35, Math.max(p[1] - 1, below + 2.4)) : w.solid || p[1] - g < 3.6 ? Math.min(p[1] - 1, g - 0.4) : p[1] - 1, p[2]]; };
         const up = rail === 1 ? 1 : rail ? 0.34 : 0, A0 = foot(A), B0 = foot(B), A1 = [A[0], A[1] + up, A[2]], B1 = [B[0], B[1] + up, B[2]];
         if (rail === 2) { const ox = nx * 0.24, oz = nz * 0.24, A2 = [A1[0] + ox, A1[1], A1[2] + oz], B2 = [B1[0] + ox, B1[1], B1[2] + oz]; quad(A0, B0, A1, B1, 0.36, 0.345, 0.32); quad(A1, B1, A2, B2, 0.36, 0.345, 0.32); quad(A2, B2, [A2[0], A0[1], A2[2]], [B2[0], B0[1], B2[2]], 0.36, 0.345, 0.32); }
         else quad(A0, B0, A1, B1, c.r, c.g, c.b);
         if (rail) this.wall(A[0], A[2], B[0], B[2], Math.min(A0[1], B0[1]), Math.max(A[1], B[1]) + 1);
       }
     }
-    if (!w.solid) for (let k = 0; k < n - 1; k++) {
-      const dx = P[2 * k + 2] - P[2 * k], dz = P[2 * k + 3] - P[2 * k + 1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, ya = this.yAt(w, k), arr = bucket(P[2 * k], P[2 * k + 1]).deck;
-      const quad = (a: number[], b: number[], e: number[], f: number[], r: number, g: number, bl: number) => arr.quad(b, f, e, a, r, g, bl);
-      // ayak: her ~45 m, su ya da zemine kadar
-      if (Math.floor(w.cum[k] / 45) !== Math.floor(w.cum[k + 1] / 45)) {
-        const g = this.G.H(P[2 * k], P[2 * k + 1]), y = ya - 1, bot = Math.min(g, 0) - 3; if (y - bot < 2.5 || y - Math.max(g, 0) > 22) continue; // çok yüksek güverte (otoyol viyadüğü, asma köprü): taşıyıcıları köprü modelinde
-        const s = 1.4; const cx = P[2 * k], cz = P[2 * k + 1];
-        const under = this.nearest(cx, cz, 14, (o) => !o.bridge); if (under && under.d < under.w.width / 2 + 2.2) continue; // ayak alttaki yolun üstüne gelmesin
-        const corners = [[-s, -s], [s, -s], [s, s], [-s, s]].map(([u, v]) => [cx + nx * u * (w.width / 4) + dx / l * v, cz + nz * u * (w.width / 4) + dz / l * v]);
-        for (let e = 0; e < 4; e++) { const a = corners[e], b = corners[(e + 1) % 4]; quad([a[0], bot, a[1]], [b[0], bot, b[1]], [a[0], y, a[1]], [b[0], y, b[1]], c.r * 0.9, c.g * 0.9, c.b * 0.9); this.wall(a[0], a[1], b[0], b[1], bot, y); }
-      }
+    // ayak: her ~45 m'de bir, zemine kadar. Altından yol geçiyorsa güverte boyunca en çok 20 m kayar; orada da yer yoksa konmaz
+    if (!w.solid) for (let m = 1; m * 45 < w.len; m++) for (const o of [0, 5, -5, 10, -10, 15, -15, 20, -20]) {
+      const s = m * 45 + o; if (s < 4 || s > w.len - 4) continue; const p = this.pose(w, s, 1, 0), g = this.G.H(p.x, p.z), y = p.y - 1, bot = g - 3; if (y - bot < 2.5 || y - Math.max(g, 0) > 22) break; // çok yüksek güverte (otoyol viyadüğü, asma köprü): taşıyıcıları köprü modelinde
+      const nx = -p.dz, nz = p.dx, hs = 0.35 * w.width, at = (u: number, v: number) => [p.x + nx * hs * u + p.dx * 1.4 * v, p.z + nz * hs * u + p.dz * 1.4 * v]; let busy = false;
+      for (let u = -1; u <= 1 && !busy; u += 0.5) for (let v = -1; v <= 1 && !busy; v++) { const [x, z] = at(u, v); busy = this.around(x, z, 14, (q, d, h) => q !== w && h < p.y - 1.5 && d < q.width / 2 + 0.6); } if (busy) continue;
+      const arr = bucket(p.x, p.z).deck, C4 = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
+      for (let e = 0; e < 4; e++) { const a = C4[e], b = C4[(e + 1) % 4]; arr.quad([b[0], bot, b[1]], [b[0], y, b[1]], [a[0], y, a[1]], [a[0], bot, a[1]], c.r * 0.9, c.g * 0.9, c.b * 0.9); this.wall(a[0], a[1], b[0], b[1], bot, y); }
+      break;
     }
   }
   /** uzak yol parçalarını gizle */

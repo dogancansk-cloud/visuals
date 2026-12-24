@@ -31,8 +31,11 @@ export class Explore {
   private total = 0; private done = 0; private saveT = 0; private cardT = 0; private lastX = NaN; private lastZ = NaN; private chipT = 0;
   /** yolun kalıcı anahtarı: ortasındaki noktanın 2 m'lik ızgaradaki yeri (yol listesi yeniden kurulsa da aynı yol aynı anahtarı alır) */
   private keys: string[] = [];
+  /** keşif yarıçapı: en yakın caddeden (yoksa en yakın yoldan) geçerken bulunabilecek kadar geniş */
+  private rad = new Map<string, number>();
   constructor(private R: Roads, private lms: LM[], private ui: UI) {
     for (const w of R.ways) if (w.code !== 8) this.total += w.len;
+    for (const l of lms) { const n = R.nearest(l.x, l.z, 160, (w) => w.code < 7 || w.code === 9) || R.nearest(l.x, l.z, 300); this.rad.set(l.id, Math.max(RADIUS[l.id] ?? l.r ?? 55, n ? n.d + 9 : 0)); }
     const byKey = new Map<string, number>();
     R.ways.forEach((w, i) => { const [x, z] = w.mid;
       const key = `${Math.round(x / 2)},${Math.round(z / 2)}`; this.keys.push(key); if (!byKey.has(key)) byKey.set(key, i); });
@@ -66,7 +69,7 @@ export class Explore {
     // anıt keşfi
     for (const l of this.lms) {
       if (this.found.has(l.id)) continue;
-      if (Math.hypot(l.x - car.x, l.z - car.z) < (RADIUS[l.id] ?? l.r ?? 55)) {
+      if (Math.hypot(l.x - car.x, l.z - car.z) < this.rad.get(l.id)!) {
         this.found.add(l.id); this.save(); this.chip();
         this.ui.cardTitle.textContent = `Keşfedildi: ${l.name}  (${this.found.size}/${this.lms.length})`;
         this.ui.cardText.textContent = l.fact || FACTS[l.id] || ''; this.ui.card.classList.add('on'); this.cardT = 9; this.ui.chime();
