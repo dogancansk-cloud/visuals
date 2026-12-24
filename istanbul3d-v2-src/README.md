@@ -52,7 +52,7 @@ Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) `istanbul3d-drive-v
 ## Atatürk (Unkapanı) Köprüsü (elle model)
 
 - Model `istanbul3d-v2/src/main.js` içinde (Galata Köprüsü bloğunun altında, ≈2,5 bin üçgen): dubalar üstünde yüzen çelik köprü, ortada tekne geçidi için hafif kambur, korkuluk, aydınlatma direkleri. Eksen OSM yol verisinden: (-948,5; -210) → (-1381,5; 55,5), genişlik 25 m.
-- `src/worker.js` → `HANDBR` listesine eksen eklendi: bu eksendeki su üstü yol şeritleri artık çizilmez (yoksa modelle üst üste biner).
+- Bu eksendeki yol şeritleri veriden çıkarılır (`tools/kopru_el.json`, `yol_patch.py`; eski `HANDBR` listesi kalktı). Tabliyenin uç kotları (3,43 ve 1,78) bağlantı yollarının `data/ust.bin` içindeki kotlarıdır; `yol_patch.py` onları değiştirirse burada da değişmeli.
 - `tools/ataturk_patch.py`: eski pişirilmiş köprü parçalarını (`lm_4_3`, `lm_5_3`) çıkarır; yinelenebilir.
 - Galata Köprüsü'nün alt kat tenteleri zaten modelde var (`AWN`), bekleyen listeden düştü.
 
@@ -341,3 +341,43 @@ Doğancan'ın isteği: "Tarihi yapılar için mac üzerinden fotoğraflara eriş
 **Ölçüm (yazılım çizici, telefon ölçüsü; önceki yayına göre)**: kare başına üçgen açılışta 756 → 697 bin, Sultanahmet'te 434 → 370 bin, İstiklal üstünde 1012 → 924 bin. Kare süresi açılışta aynı; anıta yakınken ≈ +%25, İstiklal'de ≈ +%18 (taş dokusu). İlk açılış aynı (≈ 5,5–6 sn), indirme 9,3 → 8,1 MB. Gerçek telefonda ölçülmedi.
 
 **Yaklaşık**: Sveti Stefan ve Perili Köşk'ün iç ölçüleri, Kız Kulesi avlusunun yönü (güneye), İstiklal cepheleri. Topkapı Sarayı bu turda ele alınmadı: aynı gün `../topkapi/` sayfasının modeliyle değişmişti.
+
+## 24 Aralık: hata temizliği — kıyı, köprüler, yollar, iskeleler, binalar
+
+Doğancan'ın isteği: "Şimdi bir hata bulma, ayıklama, düzeltme, temizleme oturumu yap. Yolları, binaları, iskeleleri, köprüleri araştır, bak, bul düzelt."
+Kaynak veri: Overture Maps (OSM), Mac'teki arşivden bir kez süzüldü ve `raw-altyapi/` altında saklanıyor: `altyapi.json.xz` (köprü / tünel işaretli yollar, raylar, iskele ve mendirek çizgileri),
+`zemin.json.xz` (arazi kullanımı), `eksik_yol.json.xz`, `deniz0.json.xz` (özgün deniz çokgenleri). Silinmemeli.
+
+**Araç sırası: `tools/hepsi.sh`** (`--agacsiz`: ağaç adımı atlanır). `kiyi_patch` → `models/pisir.mjs` → `foto_patch` → `yol_patch` → `bina_patch` → `yol_patch` → `gercek_patch` → (`agac_modeller` → `trees_patch`).
+Hepsi yinelenebilir; değişen kayıtların aslı `yol_eski.json.xz` ve `bina_eski.json.xz` içinde durur, araç önce onları geri koyar. Yayındaki veriden baştan çalıştırınca aynı sonuç çıkar (denendi; yalnız yol dosyalarında kayıt sırası değişebilir).
+Ağaç adımı için depo kökünde yerel sunucu gerekir (`python3 -m http.server 8765`). `north_build.py` ya da saray / bina araçları yeniden çalıştırılırsa ardından `hepsi.sh`.
+
+**Kıyı (`tools/kiyi_patch.py`, `src/kiyi.js`, `data/kiyi.bin`)**
+- Kıyı eskiden 25 m'lik arazi ağına göre basamaklıydı; rıhtımlar suya batıyor, yollar ve binalar denizin üstünde kalıyordu. Artık kıyı hücreleri gerçek kıyı çizgisinden kesilir: 82 km kıyı kenarı; 63 km'si rıhtım duvarı, 19 km'si kaya dolgu.
+- "Burası su mu?" sorusu her yerde deniz çokgenlerine sorulur (`denizSor`). Arazide −29 değeri: karaya komşu deniz düğümü (istemci 1,1 m okur).
+- Eksik kara parçaları eklendi: 11 iskele alanı, Haydarpaşa ve Kadıköy mendirekleri, 26 iskele / duba çizgisi (Kalamış marinası, Galatasaray Adası, Kasımpaşa, Fener…). Kaya kenarlar `kiyi_kaya.json`.
+
+**Köprüler** (`src/kopru.js`, `models/kopruler.mjs`, `src/main.js`)
+- Boğaz Köprüsü yeniden: kuleler, ana kablo, askılar, kıyıda ayaklar üstündeki yaklaşım viyadükleri. FSM harita kenarına kadar uzatıldı. Haliç Metro Köprüsü istasyonuyla pişirilmiş model.
+- Haliç Köprüsü (O-1) ve bütün viyadükler artık kotlu yol olarak çizilir (`data/ust.bin`).
+- Galata ve Atatürk köprülerinin uçları karadaki yollara birleşti (önce 5–25 m boşluk, 2 m basamak vardı); Galata'nın tabliyesi eğimi izler; gece yol yüzeyi öteki yollar gibi aydınlanır.
+
+**Yollar (`tools/yol_eksik.py`, `tools/yol_patch.py`; `src/worker.js: buildUst`)**
+- İlk günden beri eksik 160 ana yol parçası (Kennedy Caddesi, Çırağan Caddesi, Eminönü sahil yolu…) geri geldi: 69 km, 29 km'si tünel, haritada görünen ≈ 40 km. Neden: ilk araç, içinde kısa tünel olan yolu bütünüyle atlıyordu.
+- Üst geçitler ve viyadükler yerden kalkar: 826 parça (75 km, 36 km'si köprü), 764 ayak, 353 yaya üst geçidi parçası. Altından geçen yolun 6 m üstünden geçer, rampalar %5–7. **Kotlar hesaptır, ölçü değildir.** Elle düzeltme: `ust_ayar.json`.
+- 124 tünel / alt geçit ağzı; tünel içindeki yollar zeminden kalktı (yolun altından dar açıyla geçen tünel yolu kesmez). Bina içinden geçen 6 km servis yolu / patika kesildi; yollar harita kenarına 6 m kala biter.
+- `ust_ayar.json`: `kot` elle modellenen köprülerin uçları (yalnız ana yol düğümleri; altından geçen sokaklar etkilenmez), `kaldir` elle yükseltme, `uzat` haritada boşta biten viyadüğü kenara uzatır. Boşta biten ara sokak uca doğru zemine iner.
+- `roads_patch.py`'nin elle çizdiği vekil yollar (Yenikapı, Bozdoğan Kemeri altı; 1,5 km) kalktı: gerçekleri geri geldi.
+- Denetim fikri: yayındaki veriyle karşılaştırıp kaybolan kısa kesimleri (çentik), %12'den dik ve zeminden bağımsız rampaları, ucu havada kalan parçaları saymak; bu turda üçü de böyle bulundu.
+
+**İskeleler (`src/iskeleler.js`)**: 13 yerde vapur iskelesi binası (Eminönü, Karaköy, Kabataş, Beşiktaş, Ortaköy, Bebek, Beylerbeyi, Çengelköy, Kasımpaşa, Fener, Sütlüce, Eyüp, Kadıköy, Haydarpaşa, Moda). Karaköy yüzer iskelesi 81 × 27,6 m (Bianet'teki proje ölçüleri); ötekilerin biçimi sadeleştirilmiş. Vapurlar sonraya bırakıldı (Doğancan).
+
+**Binalar (`tools/bina_patch.py`, `bina_liste.json`: sil / kot / koru)**: 102 bina yolun ortasındaydı, kaldırıldı; 433'ü yoldan geri çekildi; yüksek yolların altında kalan 44'ü kırpıldı ya da kaldırıldı; 6343 büfe / kulübe tek kata indi (önce 6–9 m'ydi); 18 hayalet bina silindi, 25 yanlış yükseklik elle düzeltildi.
+
+**Zemin (`tools/gercek_patch.py`)**: otopark, sanayi, demiryolu, liman alanları gri kaplama; kıyıda 28–62 m şerit kaplama. Elle çizilen alanlar `ELLE` ve `DOGAL`.
+
+**Dolmabahçe**: aynı gece başka bir sohbette `../dolmabahce/` sayfasının modeliyle değişti (`dolmabahce2_patch.py`). Bu turun araçları o verinin üstünde baştan çalıştırıldı; saray bahçesindeki 203 ağaç yerinde. `dolmabahce2_patch.py` yeniden çalıştırılırsa ardından `hepsi.sh`.
+
+**Ölçüm (yazılım çizici, telefon ölçüsü; önceki yayına göre)**: kare başına üçgen açılışta 527 → 506 bin, Eminönü 650 → 600 bin, Sultanahmet ve genel görünüm aynı; çizim çağrısı +4 ile +29. Kare süresi aynı aralıkta. İlk açılış ≈ 0,3 MB fazla (7,9 → 8,2 MB), süresi uzamadı. Gerçek telefonda ölçülmedi.
+
+**Yaklaşık**: köprü ve rampa kotları, iskele binalarının ayrıntısı, Beşiktaş batı iskelesinin biçimi; Galatasaray Adası boş platform; FSM harita kenarında kesik. Kağıthane'deki metro viyadükleri modellenmedi.

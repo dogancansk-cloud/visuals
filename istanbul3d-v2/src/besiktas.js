@@ -2,11 +2,11 @@
 // çini kuşağı, geniş saçaklı kiremit kırma çatı), deniz ucunda biniş sundurması; yanında alçak rıhtım + motor iskelesi sundurması.
 // Eski pişirilmiş modelde iskele 27 m'lik düz bir kutunun içinde kalıyordu (kutular çıkarıldı: tools/notes2_patch.py).
 // Yerel eksen: u = denize doğru (güney), v = batı, y = rıhtım üstünden yukarı. Yer ve yön eski rıhtımın taban alanından.
-import { makeKit } from './kit.js?v=20261224a';
+import { makeKit } from './kit.js?v=20261224e';
 export const ISK = { ox: 2382.2, oz: -1939.2, ux: 0.2079, uz: 0.9781, y0: 2.3 };
 export function buildIskele(THREE) {
   const T = makeKit(ISK), { K, box, hip, wq, band, winWall, faces } = T;
-  const C = { WALL: K(244, 236, 216, 1.15), TRIM: K(254, 250, 240, 1.2), GLASS: K(50, 64, 86), TILE: K(196, 88, 56), EAVE: K(112, 82, 58), CINI: K(38, 150, 170), QUAY: K(196, 186, 164), WHITE: K(246, 246, 242, 1.1), POST: K(90, 96, 106) };
+  const C = { WALL: K(244, 236, 216, 1.15), TRIM: K(254, 250, 240, 1.2), GLASS: K(50, 64, 86), TILE: K(142, 78, 62), EAVE: K(112, 82, 58), CINI: K(38, 150, 170), QUAY: K(196, 186, 164), WHITE: K(246, 246, 242, 1.1), POST: K(90, 96, 106) };
   const U0 = -17, U1 = 15, VW = 8, H = 9.2, F = faces(U0, U1, -VW, VW);
   // yan yüzler: altta sivri kemerli büyük açıklıklar, üstte pencere sırası
   for (const f of [F[0], F[1]]) { winWall(f, 0.8, f.L - 0.8, 0, H, [[0.5, 4.3], [5.9, 8.0]], 3.8, 2.2, C.WALL, C.GLASS); wq(f, 0, 0.8, 0, H, 0, C.TRIM); wq(f, f.L - 0.8, f.L, 0, H, 0, C.TRIM); band(f, 0, f.L, 4.8, 5.3, 0.12, C.CINI); }

@@ -1,7 +1,7 @@
 // Fener Rum Patrikhanesi — Aya Yorgi Kilisesi, elle modellenmiş: kubbesiz üç nefli bazilika (beşik kiremit çatı), batıda (girişte)
 // neoklasik taş cephe: pilastrlar, kemerli kapı, yuvarlak pencere, üçgen alınlık ve haç; doğuda üç apsis; avluda küçük çan kulesi.
 // Yerel eksen: u = nef boyunca apsise doğru (güneydoğu), v = yana; y = zeminden yukarı. Yer, yön ve boyut eski modelin taban alanından.
-import { makeKit } from './kit.js?v=20261224a';
+import { makeKit } from './kit.js?v=20261224e';
 export const PATR = { ox: -2276.3, oz: -621.6, ux: 0.6756, uz: 0.7373, y0: 10.0 };
 export function buildPatrikhane(THREE) {
   const T = makeKit(PATR), { K, quad, tri, box, prism, frustum, wq, band, winWall, faces } = T;

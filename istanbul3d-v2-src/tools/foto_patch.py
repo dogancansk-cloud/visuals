@@ -1,9 +1,13 @@
 # Fotoğraflara bakılarak yeniden kurulan anıtların (../models, karo 960) yerindeki eski modelleri karolardan siler; eski modellerde kalan mavi kurşun rengini griye çevirir.
 # Alanlar: ../models/sil.json (pisir.mjs yazar): F çerçevesi içinde [u0, u1, v0, v1(, en alçak y)] dikdörtgenleri. Üçgenin ağırlık merkezi alandaysa silinir.
+# Kayıtta 'B' varsa sıradan binalar için o alanlar kullanılır (eski model geniş, taban dar olduğunda).
 # Sıra: node ../models/pisir.mjs → python3 foto_patch.py → trees_patch. Yinelenebilir.   DATA=başka klasör ile deneme kopyası
 import json, os, struct, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data'); LM = D + '/lm'
 SIL = json.load(open(os.path.join(HERE, '..', 'models', 'sil.json')))
+# yerine başka model gelmiş ya da bozuk eski parçalar (karo 960'ta karşılığı olmayanlar)
+SIL += [{'ad': 'besiktas batı iskelesi', 'F': {'ox': 2232.3, 'oz': -1828.6, 'ux': 0.6985, 'uz': -0.7156}, 'R': [[-17, 17, -15, 15]], 'B': []}]      # 27 m'lik beyaz kutu; yerine src/iskeleler.js
+if os.path.exists(HERE + '/bina_eski.json.xz'): import subprocess, sys; subprocess.check_call([sys.executable, HERE + '/bina_patch.py', '--geri']); print('not: bina_patch.py ve yol_patch.py yeniden çalıştırılmalı')
 def load(i, j):
     d = open(LM + '/lm_%d_%d.bin' % (i, j), 'rb').read(); nv, ni, ox, oz = struct.unpack_from('<IIff', d, 0); o = 16
     pos = np.frombuffer(d, '<u2', nv * 3, o).reshape(-1, 3); o += nv * 6; col = np.frombuffer(d, np.uint8, nv * 3, o).reshape(-1, 3).copy(); o += nv * 3; o += (-o) % 4
@@ -44,8 +48,8 @@ for fn in glob.glob(D + '/b_*.bin'):
     for k in range(cn):
         nv = d[o]; e = o + 8 + nv * 4; P = np.frombuffer(d, '<u2', nv * 2, o + 8).reshape(-1, 2) * 0.04 + [bx, bz]; c = P.mean(0); kes = any(abs(c[0] - a) < 1.5 and abs(c[1] - b) < 1.5 for a, b in BINA)
         for s in SIL:
-            F = s['F']; dx, dz = c - [F['ox'], F['oz']]; u = dx * F['ux'] + dz * F['uz']; v = -dx * F['uz'] + dz * F['ux']; kes |= any(r[0] < u < r[1] and r[2] < v < r[3] for r in s['R'])
-            if any(r[0] < u < r[1] and r[2] < v < r[3] for r in s['R']): print('  taban içi bina', s['ad'], c.round(1), round(u, 1), round(v, 1))
+            F = s['F']; dx, dz = c - [F['ox'], F['oz']]; u = dx * F['ux'] + dz * F['uz']; v = -dx * F['uz'] + dz * F['ux']; kes |= any(r[0] < u < r[1] and r[2] < v < r[3] for r in s.get('B', s['R']))
+            if any(r[0] < u < r[1] and r[2] < v < r[3] for r in s.get('B', s['R'])): print('  taban içi bina', s['ad'], c.round(1), round(u, 1), round(v, 1))
         if not kes: keep.append(d[o:e])
         else: n += 1
         o = e

@@ -1,0 +1,270 @@
+{
+ "aciklama": "Elle bakılan sıradan binalar. sil: [x, z, ne]; kot: [x, z, yükseklik m, ne, {tip: 0 düz çatı / 1 kırma / 2 çekme, duvar, cati}]; koru: kurallar dokunmasın. x, z: taban merkezinin yerel metresi.",
+ "sil": [
+  [
+   -3776,
+   -864,
+   "Edirnekapı: yolun üstünü kapatan istasyon örtüsü (2258 m²)"
+  ],
+  [
+   6342,
+   -6412,
+   "Aşiyan: füniküler hattının örtüsü 30 m'lik bina olmuş, yolun üstünde (yerine iskeleler.js'teki alçak istasyon)"
+  ],
+  [
+   -2091,
+   2328,
+   "Yenikapı: yolun ortasında"
+  ],
+  [
+   -2967.0,
+   -2504.2,
+   "Halıcıoğlu: viyadüklerin arasına giren metrobüs üst geçidi 19 m'lik bina olmuş"
+  ],
+  [
+   -2965.8,
+   -2467.2,
+   "aynı yer, 16 m"
+  ],
+  [
+   -418,
+   622.5,
+   "iskele: yerine src/iskeleler.js (Eminönü Boğaz)"
+  ],
+  [
+   -330.2,
+   670.4,
+   "iskele: yerine src/iskeleler.js (Eminönü–Kadıköy)"
+  ],
+  [
+   -233.1,
+   721.3,
+   "iskele: yerine src/iskeleler.js (Eminönü–Üsküdar)"
+  ],
+  [
+   -205.4,
+   738.3,
+   "iskele: yerine src/iskeleler.js (Sirkeci–Harem)"
+  ],
+  [
+   -517.9,
+   591.4,
+   "iskele: yerine src/iskeleler.js (İDO Eminönü)"
+  ],
+  [
+   -726.6,
+   525.3,
+   "iskele: yerine src/iskeleler.js (Turyol Eminönü)"
+  ],
+  [
+   1274.2,
+   -1328.1,
+   "iskele: yerine src/iskeleler.js (Kabataş motor)"
+  ],
+  [
+   6090.9,
+   -3042.9,
+   "iskele: yerine src/iskeleler.js (Çengelköy)"
+  ],
+  [
+   5497.9,
+   -5840.7,
+   "iskele: yerine src/iskeleler.js (Bebek)"
+  ],
+  [
+   -3216.8,
+   -2558.6,
+   "iskele: yerine src/iskeleler.js (Sütlüce)"
+  ],
+  [
+   3697.2,
+   3388.7,
+   "iskele: yerine src/iskeleler.js (Kadıköy)"
+  ],
+  [
+   3586,
+   3525,
+   "iskele: yerine src/iskeleler.js (Kadıköy tarihî)"
+  ],
+  [
+   3874.2,
+   4921.6,
+   "iskele: yerine src/iskeleler.js (Moda)"
+  ]
+ ],
+ "kot": [
+  [
+   -4307,
+   -1964,
+   7,
+   "Kartaltepe metro istasyonu örtüsü (24,5 m görünüyordu)",
+   {
+    "tip": 0,
+    "cati": 8
+   }
+  ],
+  [
+   -4349,
+   -1860,
+   7,
+   "aynı istasyonun ucu",
+   {
+    "tip": 0,
+    "cati": 8
+   }
+  ],
+  [
+   3151.3,
+   3536.3,
+   6.5,
+   "Kadıköy İnciburnu ön arıtma tesisi: yuvarlak tanklar 16 m'lik apartman görünüyordu",
+   {
+    "tip": 0,
+    "cati": 8
+   }
+  ],
+  [
+   -482,
+   188,
+   3.3,
+   "Karaköy Turyol gişesi",
+   {
+    "tip": 0,
+    "cati": 8
+   }
+  ],
+  [
+   282,
+   2203.1,
+   3.6,
+   "Ahırkapı iskelesi (9,8 m görünüyordu)",
+   {}
+  ],
+  [
+   -2497,
+   -1256,
+   3.4,
+   "Balat iskelesi (8,1 m görünüyordu)",
+   {}
+  ],
+  [
+   3371.7,
+   3579.6,
+   8.5,
+   "Kadıköy evlendirme dairesi: iki katlı yuvarlak yapı 16 m görünüyordu",
+   {
+    "tip": 0,
+    "cati": 8
+   }
+  ],
+  [
+   -664.9,
+   563.0,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   -256.6,
+   706.3,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   -370.3,
+   656.0,
+   3.4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   -878.9,
+   490,
+   3.4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   -303.3,
+   198.4,
+   3.6,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3474.6,
+   3618.1,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3469.6,
+   3620.8,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3282.9,
+   3610.5,
+   4.2,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3761.9,
+   3451.7,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3755.8,
+   3454.2,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3730.9,
+   3452.5,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   3766.6,
+   3465.7,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   2405.8,
+   -2015.1,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   2410.2,
+   -2000.7,
+   4,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   1302.6,
+   -1393.8,
+   5,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   1213.4,
+   -1187.6,
+   5,
+   "iskele meydanında büfe / gişe; çok katlı görünüyordu"
+  ],
+  [
+   6359,
+   -6383,
+   5,
+   "Aşiyan iskelesi yanı: 51 m²'lik yapı 14 m görünüyordu"
+  ],
+  [
+   6353,
+   -6379,
+   3.6,
+   "aynı yer"
+  ]
+ ],
+ "koru": []
+}

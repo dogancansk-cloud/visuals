@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const H = path.dirname(fileURLToPath(import.meta.url)), D = path.join(H, '../../istanbul3d-v2/data'), LM = path.join(D, 'lm');
-const LISTE = [['camiler', 'sultanahmet'], ['camiler', 'suleymaniye'], ['camiler', 'yeniCami'], ['anitlar', 'ayasofya'], ['anitlar', 'galataKulesi'], ['kiyi', 'ortakoy'], ['kiyi', 'dolmabahceCamii'], ['kiyi', 'nusretiye'], ['kiyi', 'ayaTriada'], ['kiyi', 'sentAntuan'], ['kiyi', 'svetiStefan'], ['istiklal', 'istiklal0'], ['istiklal', 'istiklal1'], ['istiklal', 'istiklal2'], ['bogaz', 'kizKulesi'], ['bogaz', 'saatKulesi'], ['bogaz', 'periliKosk']];
+const LISTE = [['camiler', 'sultanahmet'], ['camiler', 'suleymaniye'], ['camiler', 'yeniCami'], ['anitlar', 'ayasofya'], ['anitlar', 'galataKulesi'], ['kiyi', 'ortakoy'], ['kiyi', 'dolmabahceCamii'], ['kiyi', 'nusretiye'], ['kiyi', 'ayaTriada'], ['kiyi', 'sentAntuan'], ['kiyi', 'svetiStefan'], ['istiklal', 'istiklal0'], ['istiklal', 'istiklal1'], ['istiklal', 'istiklal2'], ['bogaz', 'kizKulesi'], ['bogaz', 'saatKulesi'], ['bogaz', 'periliKosk'], ['kopruler', 'halicMetro']];
 const I0 = 960, ADIM = 0.02, extra = [], sil = [];
 for (let n = 0; n < LISTE.length; n++) {
   const [mod, fn] = LISTE[n]; if (!fs.existsSync(path.join(H, mod + '.mjs'))) continue; const M = await import('./' + mod + '.mjs'); if (!M[fn]) continue;
@@ -16,6 +16,6 @@ for (let n = 0; n < LISTE.length; n++) {
   }
   const nv = map.size, big = nv >= 65536, pad = (4 - ((16 + nv * 9) % 4)) % 4, buf = Buffer.alloc(16 + nv * 9 + pad + idx.length * (big ? 4 : 2)); buf.writeUInt32LE(nv, 0); buf.writeUInt32LE(idx.length, 4); buf.writeFloatLE(ox, 8); buf.writeFloatLE(oz, 12);
   Buffer.from(new Uint16Array(P).buffer).copy(buf, 16); Buffer.from(new Uint8Array(C).buffer).copy(buf, 16 + nv * 6); Buffer.from((big ? new Uint32Array(idx) : new Uint16Array(idx)).buffer).copy(buf, 16 + nv * 9 + pad);
-  fs.writeFileSync(path.join(LM, `lm_${I0}_${n}.bin`), buf); extra.push([I0, n, Math.round(cx), Math.round(cz), idx.length / 3, ...(o.far ? [o.far] : [])]); if (o.sil?.length) sil.push({ ad: fn, F: { ox: o.F.ox, oz: o.F.oz, ux: o.F.ux, uz: o.F.uz }, R: o.sil }); console.log(fn, idx.length / 3, 'üçgen', nv, 'köşe', Math.round(buf.length / 1024) + ' KB');
+  fs.writeFileSync(path.join(LM, `lm_${I0}_${n}.bin`), buf); extra.push([I0, n, Math.round(cx), Math.round(cz), idx.length / 3, ...(o.far ? [o.far] : [])]); if (o.sil?.length) sil.push({ ad: fn, F: { ox: o.F.ox, oz: o.F.oz, ux: o.F.ux, uz: o.F.uz }, R: o.sil, ...(o.bina ? { B: o.bina } : {}) }); console.log(fn, idx.length / 3, 'üçgen', nv, 'köşe', Math.round(buf.length / 1024) + ' KB');
 }
 const ix = JSON.parse(fs.readFileSync(path.join(LM, 'index.json'))); ix.extra = [...ix.extra.filter((e) => e[0] !== I0), ...extra]; fs.writeFileSync(path.join(LM, 'index.json'), JSON.stringify(ix)); fs.writeFileSync(path.join(H, 'sil.json'), JSON.stringify(sil));

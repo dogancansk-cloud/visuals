@@ -1,7 +1,7 @@
 // Taksim – Harbiye – Maçka – Beşiktaş – Ortaköy: Taşkışla, Gümüşsuyu Kışlası (İTÜ), Askerî Müze, Maçka Silahhanesi, Hilton, Harbiye Orduevi, Grand Hyatt, Lütfi Kırdar,
 // Cemal Reşit Rey, Atatürk Kitaplığı, Maçka Palas; Feriye Sarayları, Esma / Fehime / Hatice Sultan yalıları.
 // Taban çizgileri data/yapi.json'dan; avlu ölçüleri kanat kalınlığından tahmin, cepheler sadeleştirilmiş.
-import { makeKit, mergeKits } from './kit.js?v=20261224a';
+import { makeKit, mergeKits } from './kit.js?v=20261224e';
 const G = [54, 66, 86], TILE = [184, 92, 58], SLATE = [120, 128, 140];
 const pal = (K, wall, roof, o = {}) => ({ WALL: K(...wall), BASE: K(200, 190, 172), TRIM: K(250, 246, 236, 1.12), GLASS: K(...G), ROOF: K(...roof), LEAD: K(116, 126, 140), SKY: K(132, 172, 192), ...o });
 const longest = (T, P, dir) => T.edges(P).filter((f) => f.n[0] * dir[0] + f.n[1] * dir[1] > 0.75).sort((a, b) => b.L - a.L)[0];

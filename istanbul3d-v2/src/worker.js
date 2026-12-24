@@ -12,6 +12,10 @@ function ground(x, z) {
   const a = T[j * M.nx + i] / 10, b = T[j * M.nx + i + 1] / 10, c = T[(j + 1) * M.nx + i] / 10, d = T[(j + 1) * M.nx + i + 1] / 10;
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
+// nokta suda mı: deniz çokgenleri (src/kiyi.js: denizSor ile aynı; işçi ayrı dosya olduğu için burada yinelenir)
+let SU = null;
+function suKur(sea) { SU = new Map(); for (const poly of sea) for (const r of poly) for (let i = 0, n = r.length; i < n; i += 2) { const j = (i + 2) % n, a = [r[i], r[i + 1], r[j], r[j + 1]]; if (a[1] === a[3]) continue; for (let k = Math.floor(Math.min(a[1], a[3]) / 25), e = Math.floor(Math.max(a[1], a[3]) / 25); k <= e; k++) { let L = SU.get(k); if (!L) SU.set(k, (L = [])); L.push(a); } } }
+function su(x, z) { const L = SU.get(Math.floor(z / 25)); let c = false; if (L) for (const e of L) if (e[1] > z !== e[3] > z && x < ((e[2] - e[0]) * (z - e[1])) / (e[3] - e[1]) + e[0]) c = !c; return c; }
 // kulak kesme; p = [x0,z0,x1,z1...], dönen: köşe indisleri
 function earcut(p) {
   const n = p.length / 2, out = [];
@@ -142,63 +146,98 @@ const BIGW = ['#e8e5de', '#d8dde2', '#efede8', '#cdd5dc', '#e4ddd0', '#dad6ce', 
 // yol renkleri: asfalt (ana yol koyu, sokak açık gri), yaya yolu açık taş
 const RC = [[94, 96, 102], [108, 109, 114], [124, 124, 126], [178, 170, 154]].map((c) => c.map(lin)), RY = [0.22, 0.17, 0.13, 0.1];
 const BRC = [150, 144, 136].map(lin);
-// elle modellenen köprüler (main.js): bu eksenlerin su üstündeki yol şeritleri çizilmez
-const HANDBR = [[-600, 587, -376, 178, 34], [-948.5, -210, -1381.5, 55.5, 20]];   // Galata, Atatürk (Unkapanı)
-const onHand = (x, z) => HANDBR.some(([x1, z1, x2, z2, hw]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - x1 - dx * t, z - z1 - dz * t) < hw; });
 // minor: false → ana yollar (otoyol, bulvar, cadde: sınıf 0 ya da yarı genişliği 3,7 m ve üstü), true → sokaklar ve yaya yolları.
 // İkisi ayrı ağdır: sokaklar uzaktan görünmediği için belli bir uzaklıktan sonra çizilmez (main.js).
+// Köprü, viyadük ve üst geçitler burada değil, data/ust.bin'dedir (buildUst); elle modellenen köprülerin üstündeki yollar veriden çıkarılmıştır (tools/yol_patch.py).
 function buildRoads(key, buf, minor) {
-  const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000;
+  const [rx, rz] = key.split('_').map(Number), ox = M.x0 + rx * M.reg - 1000, oz = M.z0 + rz * M.reg - 1000, X1 = M.x0 + M.w - 3, Z1 = M.z0 + M.d - 3, X0 = M.x0 + 3, Z0 = M.tz0 + 3;
   const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4; const pos = [], col = [], idx = [];
   for (let k = 0; k < n; k++) {
     const cls = dv.getUint8(o), w = dv.getUint8(o + 1) / 20, np = dv.getUint8(o + 2); o += 3;
     if ((cls === 0 || w >= 3.7) === minor) { o += np * 4; continue; }
     const pts = []; for (let i = 0; i < np; i++) { pts.push([ox + dv.getUint16(o, true) * 0.08, oz + dv.getUint16(o + 2, true) * 0.08]); o += 4; }
+    // uçlar biraz uzatılır: ayrı kayıtların birleştiği dönemeçlerde dış kenarda çentik kalmasın (harita kenarında uzatılmaz)
+    const uz = Math.min(2.2, w * 0.45); for (const [a, b] of [[0, 1], [np - 1, np - 2]]) { const p = pts[a], q = pts[b], L = Math.hypot(p[0] - q[0], p[1] - q[1]); if (L > 0.3 && p[0] > X0 && p[0] < X1 && p[1] > Z0 && p[1] < Z1) pts[a] = [p[0] + ((p[0] - q[0]) / L) * uz, p[1] + ((p[1] - q[1]) / L) * uz]; }
     const d = [pts[0]];     // ~9 m'de bir örnekle ki araziye otursun
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 9)); for (let q = 1; q <= m; q++) d.push([a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m]); }
-    const c = RC[cls], s = pos.length / 3;
-    // su üstü: uzun geçişler hafif kemerli köprü (en çok 6,5 m), kısa olanlar alçak
-    const gcs = d.map((p) => ground(p[0], p[1])), by = new Array(d.length).fill(0), hand = d.map((p, i) => gcs[i] < 0.3 && onHand(p[0], p[1]));
-    for (let i = 0; i < d.length; i++) {
-      if (!(gcs[i] < 0.3)) continue;
-      let j = i; while (j + 1 < d.length && gcs[j + 1] < 0.3) j++;
-      const n = j - i + 1, len = n * 9, top = len > 60 ? Math.min(6.5, 2.2 + len * 0.012) : 1.4;
-      // kıyı boyunca giden yol (yanında kara var): köprü değil rıhtım; alçak ve düz kalır
-      let near = 0; for (let k = i; k <= j; k++) { const a = d[Math.max(0, k - 1)], b = d[Math.min(d.length - 1, k + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; if ([-26, -14, 14, 26].some((q) => ground(d[k][0] + nx * q, d[k][1] + nz * q) >= 0.3)) near++; }
-      if (near > n * 0.6) { by.fill(1.1, i, j + 1); i = j; continue; }
-      for (let k = i; k <= j; k++) { const t = (k - i + 0.5) / n, e = i === 0 || j === d.length - 1 ? 1 : Math.pow(Math.sin(Math.PI * t), 0.55); by[k] = 1.4 + (top - 1.4) * e; }
-      i = j;
-    }
+    const c = RC[cls], s = pos.length / 3, sud = [];
     for (let i = 0; i < d.length; i++) {
       const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-      for (const sgn of [-1, 1]) { const x = d[i][0] - tz * w * sgn, z = d[i][1] + tx * w * sgn, g = ground(x, z); const gc = gcs[i]; pos.push(x, (gc < 0.3 ? by[i] : Math.max(g, gc)) + RY[cls], z); col.push(c[0], c[1], c[2]); }
-      if (i && !hand[i] && !hand[i - 1]) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
-    }
-    // rıhtım ve alçak geçişler: yolun iki yanında suya inen taş duvar
-    for (let i = 1; i < d.length; i++) {
-      if (!(gcs[i] < 0.3 || gcs[i - 1] < 0.3) || by[i] >= 2 || by[i - 1] >= 2 || hand[i] || hand[i - 1]) continue; const q = s + 2 * i;
-      for (const k of [0, 1]) { const e = pos.length / 3; for (const v of [q - 2 + k, q + k]) { pos.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], pos[v * 3], -3, pos[v * 3 + 2]); for (let r = 0; r < 2; r++) col.push(BRC[0], BRC[1], BRC[2]); } idx.push(e, e + 1, e + 2, e + 2, e + 1, e + 3); }
-    }
-    // köprü gövdesi: su üstündeki parçalara kalınlık ve ayaklar
-    for (let i = 0; i < d.length; i++) {
-      if (!(gcs[i] < 0.3) || by[i] < 2 || hand[i]) continue;
-      const q = s + 2 * i, e = pos.length / 3;
-      for (const k of [0, 1]) { pos.push(pos[(q + k) * 3], pos[(q + k) * 3 + 1] - 1.3, pos[(q + k) * 3 + 2]); col.push(BRC[0], BRC[1], BRC[2]); }
-      if (i && gcs[i - 1] < 0.3 && by[i - 1] >= 2 && !hand[i - 1]) { idx.push(q - 2, e - 2, q, q, e - 2, e, q - 1, q + 1, e - 1, e - 1, q + 1, e + 1, e - 2, e - 1, e, e, e - 1, e + 1); }
-      if (i % 5 === 2) {       // ayak
-        const a = d[Math.max(0, i - 1)], b2 = d[Math.min(d.length - 1, i + 1)]; let tx = b2[0] - a[0], tz = b2[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-        const p0 = pos.length / 3, top = by[i] - 1.2, hw = w * 0.8;
-        for (const sy of [top, -3]) for (const [sl, sw] of [[-1.2, -1], [1.2, -1], [1.2, 1], [-1.2, 1]]) { pos.push(d[i][0] + tx * sl - tz * hw * sw, sy, d[i][1] + tz * sl + tx * hw * sw); col.push(BRC[0], BRC[1], BRC[2]); }
-        for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; idx.push(p0 + k, p0 + 4 + k, p0 + n, p0 + n, p0 + 4 + k, p0 + 4 + n); }
+      const g0 = ground(d[i][0], d[i][1]), kiyi = g0 < 3, sw = kiyi && su(d[i][0], d[i][1]); sud.push(sw);
+      for (const sgn of [-1, 1]) {
+        let h = w, x = d[i][0] - tz * h * sgn, z = d[i][1] + tx * h * sgn;
+        if (kiyi && !sw && su(x, z)) { let u = 0.3 * w, v = w; for (let q = 0; q < 5; q++) { h = (u + v) / 2; if (su(d[i][0] - tz * h * sgn, d[i][1] + tx * h * sgn)) v = h; else u = h; } h = u; x = d[i][0] - tz * h * sgn; z = d[i][1] + tx * h * sgn; }      // kıyıda yolun kenarı suya taşmaz
+        pos.push(x, (sw ? 1.25 : Math.max(ground(x, z), g0)) + RY[cls], z); col.push(c[0], c[1], c[2]);
       }
+      if (i) { const q = s + 2 * i; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
     }
+    // suyun üstünde kalan kısa parçalar (iskele yolu, taş dolgu): iki yanda suya inen duvar
+    for (let i = 1; i < d.length; i++) if (sud[i] || sud[i - 1]) { const q = s + 2 * i; for (const k of [0, 1]) { const e = pos.length / 3; for (const v of [q - 2 + k, q + k]) { pos.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], pos[v * 3], -1, pos[v * 3 + 2]); for (let r = 0; r < 2; r++) col.push(BRC[0], BRC[1], BRC[2]); } idx.push(e, e + 1, e + 2, e + 2, e + 1, e + 3); } }
   }
   return { pos: new Float32Array(pos), col: new Uint8Array(col), idx: new Uint32Array(idx) };
 }
+// Üst yollar (data/ust.bin, tools/yol_patch.py): viyadük, köprülü kavşak, rampa; yaya üst geçitleri; tünel ağızları. Kotlar dosyada yazılıdır.
+// Kenar bayrakları: 1 sol korkuluk, 2 sağ korkuluk, 4 altı açık (köprü); 4 yoksa rampa: iki yanda zemine inen istinat duvarı.
+const UB = { korkuluk: [198, 194, 186], alin: [172, 168, 160], alt: [118, 115, 110], ayak: [164, 160, 152], duvar: [156, 150, 138], celik: [128, 140, 146], doseme: [170, 166, 158], kara: [18, 18, 20] }; for (const k in UB) UB[k] = UB[k].map(lin);
+function buildUst(buf) {
+  const dv = new DataView(buf), N = [0, 4, 8, 12].map((q) => dv.getUint32(q, true)); let o = 16; const G = new Map();
+  const oku = () => { const p = [M.x0 + dv.getUint16(o, true) * 0.2, M.tz0 + dv.getUint16(o + 2, true) * 0.21, dv.getUint16(o + 4, true) * 0.02 - 10]; o += 6; return p; };
+  const grup = (x, z, ince, yol) => { const k = Math.floor(x / 1500) + '_' + Math.floor(z / 1500) + (ince ? 'i' : yol ? 'y' : ''); let g = G.get(k); if (!g) G.set(k, (g = { pos: [], col: [], idx: [], ince, yol })); return g; };
+  const dort = (g, a, b, c, d, k, k2 = k) => { const s = g.pos.length / 3; g.pos.push(...a, ...b, ...c, ...d); g.col.push(...k, ...k, ...k2, ...k2); g.idx.push(s, s + 1, s + 2, s, s + 2, s + 3); };       // a, b: k rengi; c, d: k2
+  const kutu = (g, x, z, dx, dz, hl, hw, y0, y1, k) => {      // eksen (dx, dz) boyunca hl, yana hw
+    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([l, w]) => [x + dx * hl * l - dz * hw * w, z + dz * hl * l + dx * hw * w]);
+    for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; dort(g, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], k); }
+    dort(g, [c[0][0], y1, c[0][1]], [c[1][0], y1, c[1][1]], [c[2][0], y1, c[2][1]], [c[3][0], y1, c[3][1]], k);
+  };
+  const serit = (P, w) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; return { x: p[0], z: p[1], y: p[2], nx: -tz / L, nz: tx / L, w }; });
+  const kn = (s, off, y) => [s.x + s.nx * off, y, s.z + s.nz * off];
+  for (let r = 0; r < N[0]; r++) {
+    const cls = dv.getUint8(o), w = dv.getUint8(o + 1) / 20, np = dv.getUint8(o + 2); o += 3; const P = []; for (let i = 0; i < np; i++) P.push(oku()); const F = new Uint8Array(buf, o, np - 1); o += np - 1;
+    const S = serit(P, w), c = RC[cls], K = 1.15;
+    for (const s of S) { s.y += RY[cls]; s.gl = Math.min(s.y, ground(s.x + s.nx * w, s.z + s.nz * w)) - 0.8; s.gr = Math.min(s.y, ground(s.x - s.nx * w, s.z - s.nz * w)) - 0.8; }
+    for (let i = 1; i < np; i++) {
+      const a = S[i - 1], b = S[i], f = F[i - 1], acik = f & 4, g = grup((a.x + b.x) / 2, (a.z + b.z) / 2);
+      dort(g, kn(a, w, a.y), kn(a, -w, a.y), kn(b, -w, b.y), kn(b, w, b.y), c);
+      if (acik) dort(g, kn(a, w, a.y - K), kn(a, -w, a.y - K), kn(b, -w, b.y - K), kn(b, w, b.y - K), UB.alt);
+      for (const sg of [1, -1]) {
+        const bit = sg > 0 ? 1 : 2, ga = sg > 0 ? a.gl : a.gr, gb = sg > 0 ? b.gl : b.gr;
+        if (f & bit) {
+          const e = w + 0.3, h = 0.95, alt1 = acik ? a.y - K : ga, alt2 = acik ? b.y - K : gb, kk = acik ? UB.alin : UB.duvar;
+          dort(g, kn(a, sg * e, a.y + h), kn(b, sg * e, b.y + h), kn(b, sg * e, alt2), kn(a, sg * e, alt1), UB.korkuluk, kk);
+          dort(g, kn(a, sg * w, a.y + h), kn(b, sg * w, b.y + h), kn(b, sg * e, b.y + h), kn(a, sg * e, a.y + h), UB.korkuluk);
+          dort(g, kn(a, sg * w, a.y + h), kn(b, sg * w, b.y + h), kn(b, sg * w, b.y), kn(a, sg * w, a.y), UB.korkuluk);
+        } else if (!acik) dort(g, kn(a, sg * w, a.y), kn(b, sg * w, b.y), kn(b, sg * w, gb), kn(a, sg * w, ga), UB.duvar);
+      }
+    }
+    for (let i = 1; i < np - 1; i++) if ((F[i - 1] & 4) !== (F[i] & 4)) { const s = S[i], g = grup(s.x, s.z); dort(g, kn(s, w, s.y - 0.1), kn(s, -w, s.y - 0.1), kn(s, -w, s.gr), kn(s, w, s.gl), UB.duvar); }      // köprü ayağı: rampanın alnı
+  }
+  for (let r = 0; r < N[1]; r++) {          // ayaklar
+    const [x, z, y] = oku(), t = dv.getUint16(o, true) * 0.02 - 10, dx = dv.getInt8(o + 2) / 100, dz = dv.getInt8(o + 3) / 100, hw = dv.getUint8(o + 4) / 20, g = grup(x, z), ust = y - 1.1; o += 5;
+    kutu(g, x, z, dx, dz, 0.85, hw * 1.3, ust - 1.1, ust, UB.ayak);
+    if (y - t > 17) kutu(g, x, z, dx, dz, 1.3, hw * 0.95, t, ust - 1.1, UB.ayak); else if (hw > 3.6) for (const q of [-0.62, 0.62]) kutu(g, x - dz * hw * q, z + dx * hw * q, dx, dz, 0.75, 0.8, t, ust - 1.1, UB.ayak); else kutu(g, x, z, dx, dz, 0.75, Math.min(1.1, hw), t, ust - 1.1, UB.ayak);
+  }
+  for (let r = 0; r < N[2]; r++) {          // yaya üst geçitleri ve merdivenleri
+    const np = dv.getUint8(o); o += 2; const P = []; for (let i = 0; i < np; i++) P.push(oku()); const w = 1.3, S = serit(P, w);
+    for (let i = 1; i < np; i++) {
+      const a = S[i - 1], b = S[i], g = grup((a.x + b.x) / 2, (a.z + b.z) / 2, true);
+      dort(g, kn(a, w, a.y), kn(a, -w, a.y), kn(b, -w, b.y), kn(b, w, b.y), UB.doseme); dort(g, kn(a, w, a.y - 0.45), kn(a, -w, a.y - 0.45), kn(b, -w, b.y - 0.45), kn(b, w, b.y - 0.45), UB.alt);
+      for (const sg of [1, -1]) dort(g, kn(a, sg * w, a.y + 1.05), kn(b, sg * w, b.y + 1.05), kn(b, sg * w, b.y - 0.45), kn(a, sg * w, a.y - 0.45), UB.celik);
+    }
+  }
+  for (let r = 0; r < N[3]; r++) {          // tünel / alt geçit ağzı: yol 25 m boyunca kararır, iki yanda (bitişikte şerit yoksa) istinat duvarı, uçta karanlık açıklığın üstünde beton alın
+    const [x, z, by] = oku(), dx = dv.getInt8(o) / 100, dz = dv.getInt8(o + 1) / 100, w = dv.getUint8(o + 2) / 20, g = grup(x, z), gy = grup(x, z, false, true), at = (s, off, h) => { const px = x + dx * s - dz * off, pz = z + dz * s + dx * off; return [px, ground(px, pz) + h, pz]; }; o += 3;
+    const R = [0, 5, 10, 15, 20, 25], H0 = RY[0] + 0.12, kar = (t) => UB.kara.map((v, i) => v + (RC[0][i] - v) * t);
+    for (let i = 1; i < R.length; i++) { const t0 = Math.max(0, (R[i - 1] - 3) / 22), t1 = Math.max(0, (R[i] - 3) / 22); dort(gy, at(R[i - 1], w, H0), at(R[i - 1], -w, H0), at(R[i], -w, H0), at(R[i], w, H0), kar(t0), kar(t1)); }      // yol malzemesiyle: yanındaki şeridin yüzeyi rampayı örtmesin
+    for (const sg of [1, -1]) if (Math.round(by) & (sg > 0 ? 1 : 2)) for (let i = 1; i < 6; i++) { const e = w + 0.45, h = H0 + 1.05 - i * 0.12, h0 = h + 0.12; dort(g, at(R[i - 1], sg * w, h0), at(R[i], sg * w, h), at(R[i], sg * w, 0), at(R[i - 1], sg * w, 0), UB.duvar); dort(g, at(R[i - 1], sg * w, h0), at(R[i], sg * w, h), at(R[i], sg * e, h), at(R[i - 1], sg * e, h0), UB.korkuluk); dort(g, at(R[i - 1], sg * e, h0), at(R[i], sg * e, h), at(R[i], sg * e, -0.5), at(R[i - 1], sg * e, -0.5), UB.duvar); }
+    const y0 = at(0, 0, 0)[1]; kutu(g, x - dx * 1.1, z - dz * 1.1, dx, dz, 1.1, w + 0.9, y0 - 0.6, y0 + H0 + 1.9, UB.korkuluk); dort(g, at(0.05, w, H0), at(0.05, -w, H0), at(0.05, -w, H0 + 1.25), at(0.05, w, H0 + 1.25), UB.kara);
+  }
+  return [...G].map(([key, g]) => ({ key, ince: g.ince, yol: g.yol, pos: new Float32Array(g.pos), col: new Uint8Array(g.col), idx: new Uint32Array(g.idx) }));
+}
 onmessage = (e) => {
   const m = e.data;
-  if (m.t === 'init') { M = m.meta; T = new Int16Array(m.terrain); WALL = M.palette.walls.map(hex); ROOF = M.palette.roofs.map(hex); }
+  if (m.t === 'init') { M = m.meta; suKur(M.sea); T = new Int16Array(m.terrain); WALL = M.palette.walls.map(hex); ROOF = M.palette.roofs.map(hex); }
   else if (m.t === 'region') postMessage({ t: 'region', key: m.key, chunks: parseRegion(m.key, m.buf) });
   else if (m.t === 'build') { const g = buildChunk(m.key, m.lite); postMessage({ t: 'chunk', key: m.key, lite: m.lite, ...g }, g.wd ? [g.pos.buffer, g.col.buffer, g.idx.buffer, g.wd.buffer] : [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
+  else if (m.t === 'ust') for (const g of buildUst(m.buf)) postMessage({ t: 'ust', ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]);
   else if (m.t === 'roads') for (const minor of [false, true]) { const g = buildRoads(m.key, m.buf, minor); postMessage({ t: 'roads', key: m.key, minor, ...g }, [g.pos.buffer, g.col.buffer, g.idx.buffer]); }
 };

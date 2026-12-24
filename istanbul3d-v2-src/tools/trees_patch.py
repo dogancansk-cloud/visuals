@@ -16,7 +16,7 @@ from scipy import ndimage as ndi
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data'); MASKE = os.path.join(HERE, 'agac_model_yukseklik.png')
 meta = json.load(open(D + '/meta.json')); X0, Z0, REG, STEP, NX, NZ, W = meta['x0'], meta['z0'], meta['reg'], meta['step'], meta['nx'], meta['nz'], meta['w']; NN, ZN = meta['north']['nz'], meta['north']['z0']; DEP = Z0 + meta['d'] - ZN
-T = np.vstack([np.fromfile(D + '/terrain_n.bin', '<i2').reshape(NN, NX), np.fromfile(D + '/terrain.bin', '<i2').reshape(NZ, NX)]).astype(np.float32) / 10
+T = np.vstack([np.fromfile(D + '/terrain_n.bin', '<i2').reshape(NN, NX), np.fromfile(D + '/terrain.bin', '<i2').reshape(NZ, NX)]).astype(np.float32); T = np.where(T == -29, 11, T) / 10      # -29: kıyı hücresinin deniz düğümü, haritada 1,1 m okunur (kiyi_patch.py)
 def ground(x, z):
     fx = (np.asarray(x, float) - X0) / STEP; fz = (np.asarray(z, float) - ZN) / STEP; i = np.clip(np.floor(fx).astype(int), 0, NX - 2); j = np.clip(np.floor(fz).astype(int), 0, NN + NZ - 2); u = np.clip(fx - i, 0, 1); v = np.clip(fz - j, 0, 1)
     a, b, c, d = T[j, i], T[j, i + 1], T[j + 1, i], T[j + 1, i + 1]
@@ -71,6 +71,9 @@ def tile(tx, tz):
     hit = lambda b: np.nonzero((b[:, 0] < x1) & (b[:, 2] > x0) & (b[:, 1] < z1) & (b[:, 3] > z0))[0]
     B = Image.new('L', (n, n), 0); d = ImageDraw.Draw(B)
     for i in hit(bbb): d.polygon(q(bl[i]), fill=1, outline=1)
+    DZ = Image.new('L', (n, n), 0); d = ImageDraw.Draw(DZ)                # deniz: tam kıyı çizgisinden (meta.sea)
+    for poly in meta['sea']:
+        for k_, r_ in enumerate(poly): d.polygon([((r_[i] - x0) / PX, (r_[i + 1] - z0) / PX) for i in range(0, len(r_), 2)], fill=0 if k_ else 1)
     R = Image.new('L', (n, n), 0); d = ImageDraw.Draw(R)
     for i in hit(rbb):
         w, p = rd[i]; ww = max(1, int(math.ceil(2 * (w + 0.3) / PX))); pts = q(p); d.line(pts, fill=1, width=ww)      # 0,3 m pay: piksel yuvarlaması yüzünden gövde yol kenarına değmesin
@@ -81,7 +84,7 @@ def tile(tx, tz):
     m2 = n // 2; gx, gz = np.meshgrid(x0 + np.arange(m2) + 0.5, z0 + np.arange(m2) + 0.5); g = ground(gx, gz); lab = label(gx, gz)       # 1 m'lik örnekleme
     mi = np.clip((gz - ZN).astype(int), 0, MM.shape[0] - 1); mj = np.clip((gx - X0).astype(int), 0, MM.shape[1] - 1); out = (gx < X0 + 2) | (gx > X0 + W - 2) | (gz < ZN + 2) | (gz > ZN + DEP - 2)
     up = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)
-    mz = MM[mi, mj]; Zc = np.maximum(np.array(Z), up(np.where(mz > 0, mz / 10.0 - 100, -999.0).astype(np.float32))); Bm = np.array(B, bool) | up((g < 0.3) | (lab == 8) | out)      # Zc: modellerin üst yüzeyi
+    mz = MM[mi, mj]; Zc = np.maximum(np.array(Z), up(np.where(mz > 0, mz / 10.0 - 100, -999.0).astype(np.float32))); Bm = np.array(B, bool) | np.array(DZ, bool) | up((lab == 8) | out)      # Zc: modellerin üst yüzeyi
     return x0, z0, n, Bm, Zc, up(g.astype(np.float32)), np.array(R, bool)
 
 # ---------- ağaçlar ----------
@@ -99,7 +102,7 @@ def species(x, z):
 FILES = ['trees.bin', 'trees_n.bin']; raw = [np.fromfile(D + '/' + f, '<f4').reshape(-1, 4) for f in FILES]; tr = np.vstack(raw).astype(np.float64); src = np.concatenate([np.full(len(a), i) for i, a in enumerate(raw)]); N = len(tr)
 code = np.floor(tr[:, 3] / 8).astype(int); sc = tr[:, 3] - 8 * code; typ = code - 1; new = np.nonzero(code == 0)[0]
 if len(new): typ[new] = species(tr[new, 0], tr[new, 2])
-x, y, z = tr[:, 0].copy(), tr[:, 1].copy(), tr[:, 2].copy(); keep = np.ones(N, bool); cS = np.maximum(1.6, 0.8 * np.array(CROWN)[typ] * sc); why = {}
+x, y, z = tr[:, 0].copy(), tr[:, 1].copy(), tr[:, 2].copy(); g_ = ground(x, z); alt = y < g_ - 0.25; y[alt] = g_[alt]; print('zemini yükselen ağaç', int(alt.sum())); keep = np.ones(N, bool); cS = np.maximum(1.6, 0.8 * np.array(CROWN)[typ] * sc); why = {}
 cell = lambda a, b: (int(math.floor(a / 5)), int(math.floor(b / 5))); grid = {}                                 # işlenen ağaçlar (üst üste denetimi)
 def near(a, b, t):
     ci, cj = cell(a, b)

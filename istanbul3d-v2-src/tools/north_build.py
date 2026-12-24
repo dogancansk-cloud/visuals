@@ -317,11 +317,13 @@ json.dump(labs, open(D + '/labels.json', 'w'), ensure_ascii=False, separators=('
 
 # ---------- meta ----------
 def ring(c): return [round(v, 1) for xy in list(c)[:-1] for v in xy]
-old = meta.get('north') or {}; sea0 = old.get('sea0', len(meta['sea'])); meta['sea'] = meta['sea'][:sea0] + [[ring(g.exterior.coords)] + [ring(i.coords) for i in g.interiors if Polygon(i).area > 60] for g in seas]
+# ilk deniz çokgenleri (ilk 2 tanesi güneydeki eski harita) raw-altyapi/deniz0.json.xz'de durur; meta.sea'yı kiyi_patch.py oradan yeniden kurar
+sea0 = 2; DZ0 = os.path.join(HERE, '..', 'raw-altyapi', 'deniz0.json.xz'); meta['sea'] = json.loads(lzma.open(DZ0).read())[:sea0] + [[ring(g.exterior.coords)] + [ring(i.coords) for i in g.interiors if Polygon(i).area > 60] for g in seas]
+open(DZ0, 'wb').write(lzma.compress(json.dumps(meta['sea'], separators=(',', ':')).encode(), preset=9)); meta.pop('seaMesh', None); meta.pop('ek', None)      # sonra kiyi_patch.py çalıştırılmalı
 nk = lambda keys: sorted(k for k in keys if '-' not in k)
 meta['regions'] = nk(meta['regions']) + sorted('%d_%d' % k for k in regs if k[1] < 0)
 meta['roadRegions'] = nk(meta['roadRegions']) + sorted('%d_%d' % k for k in rreg)
-meta['north'] = {'z0': ZN, 'd': DN, 'nz': NR, 'tex': [TW, TH], 'trees': tgroups, 'buildings': nnew, 'sea0': sea0}
+meta['north'] = {'z0': ZN, 'd': DN, 'nz': NR, 'tex': [TW, TH], 'trees': tgroups, 'buildings': nnew}
 if 'GlobalBuildingAtlas' in meta.get('credits', '') and 'building_part' not in meta['credits']: pass
 json.dump(meta, open(D + '/meta.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('adlar +%d, bölgeler %d, yol bölgeleri %d' % (nl, len(meta['regions']), len(meta['roadRegions'])))
