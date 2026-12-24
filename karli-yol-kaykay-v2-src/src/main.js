@@ -12,6 +12,7 @@ import { makePipeline } from './render.js';
 import { makeQuality } from './quality.js';
 import { makeEffects } from './effects.js';
 import { makeSkater } from './skater.js';
+import { makeRide } from './ride.js';
 import { buildProps, buildGate } from './props.js';
 import { makePlants } from './plants.js';
 import { noiseTexture } from './noise.js';
@@ -110,7 +111,12 @@ async function load() {
     return t;
   };
   W = await loadWorld();
-  game = makeGame(W, { spray: (n, b) => fx.emit(n, b, G, W.scenes[sceneAt(G.s - view.back)]), thud: () => Sound.thud(), end: finish });
+  game = makeGame(W, {
+    // b: he loses the board here - in deep snow a cloud, on asphalt a little dust. Once he is down, his body tears up the snow (tumble)
+    spray: (n, b) => ride.falling || fx.emit(b ? n * mix(0.25, 0.8, Math.max(G.snow, G.deep)) : n, b, G, W.scenes[sceneAt(G.s - view.back)]),
+    thud: () => Sound.knock(),
+    end: finish,
+  });
   ({ G, K } = game);
   tick();
   sky = await makeSky(U, aniso);
@@ -171,6 +177,7 @@ async function load() {
     world.add(g);
   });
   SK = await makeSkater((n) => tex(n), U);
+  ride.use(SK.falls, W.edges);
   front.add(SK.group);
   world.add(SK.shadow, fx.tracks);
   prepareSound();
@@ -296,13 +303,19 @@ function lowSun(dt, S, sc) {
   const sk = U.uSunK.value;
   U.uNearSnow.value.set(mix(0.5, 0.8, sk), mix(0.6, 0.79, sk), mix(0.74, 0.76, sk)); // what the powder thrown up looks like on the finished picture
   // the shadow picture: the figure seen from the sun
-  S.at(G.s, G.d, 0.9, a1);
+  const down = ride.falling ? ride.falling.w : 0,
+    wide = 1.75 + 0.85 * down; // tumbling he needs more room than standing
+  a1.copy(ride.at).y += 0.9 - 0.4 * down;
+  if (shade.cam.right !== wide) {
+    Object.assign(shade.cam, { left: -wide, right: wide, top: wide, bottom: -wide }).updateProjectionMatrix();
+    U.uSh.value.y = 2 * wide;
+  }
   shade.cam.position.copy(a1).addScaledVector(U.uSun.value, 12);
   shade.cam.up.set(0, 1, 0);
   shade.cam.lookAt(a1);
   shade.cam.updateMatrixWorld(true);
   U.uShM.value.multiplyMatrices(shade.cam.projectionMatrix, shade.cam.matrixWorldInverse);
-  U.uSh.value.z = SK.mesh.visible ? 0.55 + 0.3 * sk : 0;
+  U.uSh.value.z = 0.55 + 0.3 * sk;
   const own = SK.mesh.material;
   SK.mesh.material = SK.depthMat;
   gl.setRenderTarget(shade.rt);
@@ -331,105 +344,46 @@ function lowSun(dt, S, sc) {
 }
 
 // ---------------------------------------------------------------- one frame
-const view = { back: 4.9, d: 0.4, yaw: 0, roll: 0, fov: 36 },
+const ride = makeRide(),
+  { view } = ride,
   a1 = new V3(),
   a2 = new V3(),
   a3 = new V3(),
   a4 = new V3(),
-  one = new V3(0.01, 0.01, 0.01),
-  qa = new THREE.Quaternion(),
-  qb = new THREE.Quaternion(),
-  qc = new THREE.Quaternion(),
-  E = new THREE.Euler(0, 0, 0, 'YXZ'),
-  root = new THREE.Matrix4(),
-  board = new THREE.Matrix4(),
   lastCam = new V3(),
   camV = new V3(),
-  windV = new V3();
+  windV = new V3(),
+  was = new V3(), // where he lay a frame ago
+  slide = new V3();
 let skyDrawn = 0,
+  white = 0, // the gust that covers a fall's end
   lastScene = -1,
   custom = null; // custom: fixed camera, only for test pictures
 
-function placeCamera(dt, S) {
-  const f = (a, b, r) => a + (b - a) * Math.min(1, dt * r),
-    fell = G.fall > 0;
-  view.d = f(view.d, G.d * 0.72 + 0.06, 3.6);
-  const done = G.mode === 'end'; // after the ride the camera drops back a little
-  view.back = f(view.back, 4.75 + 0.55 * clamp(G.v / 18, 0, 1) - 0.25 * G.tuck + (fell ? 0.5 : 0) + (done ? 2 : 0), done ? 1 : 1.8);
-  view.yaw = f(view.yaw, G.psi * 0.55, 3);
-  view.roll = f(view.roll, -G.phi * 0.16 * (fell ? 0.7 : 1), 3);
-  view.fov = f(view.fov, 37 + clamp(G.v - 8, 0, 14) * 0.5, 2);
-  G.shake = Math.max(0, G.shake - dt * 0.5);
-  game.setBack(view.back);
-  const t = G.t,
-    amp = 0.0016 * (G.v / 17) + G.shake * 0.035,
-    H = custom?.h ?? 1.56,
-    sc = G.s - view.back;
-  S.at(sc, view.d, 0, a1);
-  a1.y = Math.max(a1.y, S.at(sc, 0, 0, a2).y) + H;
-  S.at(sc + 30, view.d * 0.55 + G.d * 0.2, 0, a2);
-  a2.y += H - 1.08;
-  cam.position.copy(a1);
-  cam.up.set(0, 1, 0);
-  cam.lookAt(a2);
-  cam.rotateY(-view.yaw * 0.5 + (Math.sin(t * 7.3) + Math.sin(t * 12.7 + 1)) * amp);
-  cam.rotateX((Math.sin(t * 8.9 + 2) + Math.sin(t * 15.1)) * amp);
-  cam.rotateZ(view.roll);
-  cam.aspect = pipe.width / pipe.height;
-  cam.fov = custom?.fov ?? (cam.aspect < 1.2 ? view.fov * 1.25 : view.fov);
-  if (custom?.free) {
-    const q = custom.free;
-    S.at(G.s, G.d, 0, a1);
-    cam.position.set(a1.x + q[0], a1.y + q[1], a1.z + q[2]);
-    cam.lookAt(a1.x + q[3], a1.y + q[4], a1.z + q[5]);
-    if (q[6]) cam.rotateZ(q[6]); // tilted camera (the film's)
+// he is down: his body slides on, tears up the snow, and the wind covers him
+function tumble(dt) {
+  const fell = ride.falling;
+  if (fell && dt > 0) {
+    slide.copy(ride.at).sub(was).divideScalar(dt);
+    if (slide.length() > 40) slide.set(0, 0, 0);
+    const v = Math.hypot(slide.x, slide.z),
+      snow = Math.max(G.snow, G.deep, 0.12),
+      hit = ride.struck(G),
+      n = v * dt * (2 + 13 * snow) + (hit ? 10 + 44 * snow : 0);
+    fx.scrape(Math.floor(n) + (Math.random() < n % 1 ? 1 : 0), SK.touching(), slide, hit ? 1.1 : 0, snow);
+    if (hit) {
+      Sound.thud();
+      G.shake = Math.max(G.shake, 0.3);
+    }
   }
-  cam.updateProjectionMatrix();
-  cam.updateMatrixWorld(true);
+  was.copy(ride.at);
+  white = fell ? smooth(0.85, 0.995, G.fall) : Math.max(0, white - dt / 0.8);
+  fx.veil(fell ? white : white * white, !!fell);
 }
 
-function placeSkater(S) {
-  const fell = G.fall > 0,
-    yaw = S.path(G.s).th + G.phi,
-    lean = clamp(G.steer * 0.55 * clamp(G.v / 9, 0.2, 1) + G.slip * 0.5, -1, 1) * (fell ? 0 : 1);
-  S.at(G.s, G.d, 0, a1);
-  S.at(G.s + 0.5, G.d, 0, a2);
-  a2.sub(a1).normalize();
-  const pitch = Math.asin(clamp(a2.y, -1, 1));
-  qa.setFromEuler(E.set(pitch, -yaw, -lean * 0.1));
-  root.compose(a1, qa, one);
-  a3.copy(a1);
-  qb.copy(qa);
-  if (fell) {
-    const f = Math.min(1, G.fall * 1.25);
-    S.at(G.s + 5.5 * f * f, G.d + 1.1 * f * G.fdir, 0, a3);
-    a3.y += 0.1 * smooth(0, 0.3, f);
-    qb.multiply(qc.setFromEuler(E.set(0, f * 2.2 * G.fdir, smooth(0, 0.3, f) * Math.PI * 0.96)));
-  }
-  board.compose(a3, qb, one); // the board shoots ahead
-  SK.update(
-    root,
-    {
-      tuck: G.tuck,
-      push: G.push,
-      ph: G.ph,
-      brake: G.brake,
-      lean,
-      t: G.t,
-      fall: G.fall,
-      fdir: G.fdir,
-      slip: G.slip,
-      vib: G.vib,
-      roll: -G.roll,
-      speed: G.v,
-      stand: G.stand,
-      gust: G.gust,
-      look: G.steer,
-      snap: custom?.snap,
-      force: custom?.force,
-    },
-    board,
-  );
+function placeSkater(S, dt) {
+  SK.update(ride.root, ride.place(G, S, G.mode === 'run' ? K.r - K.l : 0, dt, custom), ride.board);
+  const fell = !!ride.falling;
   if (IS_IZ) {
     // light thrown back by the ground: snow in sun or shade, or the dark wet road
     const c = U.uSkyC.value,
@@ -451,8 +405,8 @@ function placeSkater(S) {
     fx.roll(
       SK.wheels,
       SK.wheels.map((p) => {
-        const x = p.x - a1.x,
-          z = p.z - a1.z,
+        const x = p.x - ride.at.x,
+          z = p.z - ride.at.z,
           s = G.s + sn * x - cs * z,
           d = G.d + cs * x + sn * z;
         return fell || G.mode === 'menu' ? 0 : d < eL || d > eR ? 1 : W.snowAt(s, d);
@@ -460,16 +414,14 @@ function placeSkater(S) {
     );
   }
   SK.mesh.material.uniforms.uSnowy.value = M.snowy(G.s, smooth); // more and more snow settles on him
-  SK.mesh.visible = !(G.inv > 0 && G.mode === 'run' && Math.sin(G.t * 26) > 0.55);
-  SK.shadow.visible = SK.mesh.visible; // blinks after a fall
-  a4.copy(a1);
-  a4.y += 0.012;
-  SK.shadow.matrix.compose(a4, qa.setFromEuler(E.set(pitch, -yaw, 0)), a2.set(SK.meta.gr / 100, 1, SK.meta.gr / 100));
+  ride.under(SK.shadow.matrix, SK.half());
   SK.shadow.matrixWorldNeedsUpdate = true;
+  tumble(dt);
 }
 
-function frame(dt) {
-  const sc = G.s - view.back,
+function frame(dt, rehearse = false) {
+  const again = ride.back(G),
+    sc = G.s - view.back,
     k = sceneAt(sc),
     S = W.scenes[k],
     w = weather(sc);
@@ -485,12 +437,13 @@ function frame(dt) {
   const r0 = clamp(Math.floor((sc - 4 - S.s0) / S.step), 0, S.n - 2);
   S.shell.setDrawRange(r0 * S.shellRow, Math.min(S.n - 1 - r0, 68) * S.shellRow);
   for (const m of S.layers) m.visible = m.userData.k * U.uAtm.value.z > 0.055;
-  placeCamera(dt, S);
-  placeSkater(S);
+  game.setBack(view.back);
+  ride.camera(cam, G, S, dt, pipe.width / pipe.height, custom);
+  placeSkater(S, dt);
   U.uCam.value.copy(cam.position);
   U.uTime.value = G.t;
   U.uBias.value = Math.log2(pipe.scale) - 0.35;
-  if (k !== lastScene) {
+  if (k !== lastScene || again) {
     pipe.cut();
     lastCam.copy(cam.position);
     lastScene = k;
@@ -508,7 +461,16 @@ function frame(dt) {
   fx.update(dt, cam, camV, windV, w.flakes);
   if (!IS_IZ || skyDrawn++ < 3) sky.update(gl); // the filmed sky never changes: its small panorama is drawn once
   if (IS_IZ) lowSun(dt, S, sc);
-  pipe.render({ cam, dt, shutter: SHUTTER, worldScene: world, skaterScene: front, overlay: fx.overlay, balls: SK.balls, sunAt: IS_IZ ? sunScreen : null });
+  pipe.render({
+    cam,
+    dt,
+    shutter: SHUTTER,
+    worldScene: world,
+    skater: { scene: front, mesh: SK.mesh, parts: SK.parts },
+    overlay: fx.overlay,
+    sunAt: IS_IZ ? sunScreen : null,
+    rehearse,
+  });
 }
 
 // ---------------------------------------------------------------- screens and keys
@@ -536,7 +498,10 @@ function begin() {
   Sound.start();
   clearTimeout(goTimer);
   game.restart();
+  ride.back(G);
+  ride.motion.reset(G);
   fx.clear();
+  white = 0;
   view.d = 0.4;
   paused = null;
   ui.show('hud');
@@ -671,7 +636,7 @@ function tick(now) {
   G.stand += ((G.v < 0.5 && G.push < 0.2 && !(G.fall > 0) ? 1 : 0) - G.stand) * Math.min(1, dt * 5);
   if (DEMO && G.mode === 'run') game.demo();
   if (G.mode === 'run' || G.mode === 'end')
-    for (let r = dt; r > 1e-5;) {
+    for (let r = dt; r > 1e-5; ) {
       const h = Math.min(r, 1 / 90);
       game.step(h);
       r -= h;
@@ -714,7 +679,9 @@ function tick(now) {
     for (let i = 0; i < 12; i++) {
       // the picture is there, and sharp, before the loading screen fades
       G.t += 1 / 60;
-      frame(1 / 60);
+      if (i < 3) white = 0.5; // what a fall needs is drawn once behind the loading screen: the first fall must not stutter
+      if (i === 3) white = 0;
+      frame(1 / 60, i < 3);
     }
     ui.best(bestTime());
     listen();

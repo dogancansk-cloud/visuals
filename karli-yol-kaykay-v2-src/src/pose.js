@@ -11,9 +11,16 @@ const rot = (y, p = 0, r = 0) => new Quaternion().setFromEuler(new Euler(p * D2R
 // roll about world forward axis applied after yaw/pitch: positive = tilt to the right
 const wrot = (y, p = 0, roll = 0) => new Quaternion().setFromAxisAngle(V(0, 0, 1), -roll * D2R).multiply(rot(y, p, 0));
 const DECK = 21.8;
+// feet on a board turned `b` degrees to the right under him: [x, z, toe direction] as they stand on the straight board
+const turned = (b, x, z, yaw) => {
+  const c = Math.cos(b * D2R),
+    q = Math.sin(b * D2R);
+  return [x * c - z * q, DECK, x * q + z * c, yaw - b, 0];
+};
 // hip: pelvis position; P/C/H: pelvis, chest, head [yaw, pitch fwd, roll right]; fL/fR foot ankle [x,y,z, yaw,pitch]; hL/hR hand pos (relative to chest centre unless 'w'); c finger curl
 // k: knees [left,right], e: elbows [left,right]: how far the joint is swung around the hip-foot / shoulder-hand line, 0 = as in the rest pose, + = to his left.
 // Because this is an angle and not a direction, limbs and cloth never twist round on the way from one pose to the next. r: extra roll of the hands [left,right]
+// gL/gR: this hand lies flat on the ground, fingers pointing [x,y,z]
 export const KEYS = {
   ride: {
     hip: [-9, 74, 0],
@@ -27,6 +34,20 @@ export const KEYS = {
     hR: [16, -30, 46],
     e: [5, -10],
     c: 0.35,
+  },
+  // between two turns: light on the board, arms out
+  cross: {
+    hip: [-5, 80, -1],
+    P: [112, 10, 0],
+    C: [146, 16, 0],
+    H: [174, 4, 0],
+    fL: [-3, DECK, -25, 127, 0],
+    fR: [-5, DECK, 23, 96, 0],
+    k: [-32, 24],
+    hL: [-44, -4, -26],
+    hR: [46, -10, 16],
+    e: [-6, -14],
+    c: 0.3,
   },
   stand: {
     hip: [-1, 86, 4],
@@ -55,70 +76,104 @@ export const KEYS = {
     c: 0.5,
   },
   carveR: {
-    hip: [18, 70, 0],
-    P: [108, 10, 26],
-    C: [132, 14, 30],
-    H: [172, 4, 12],
+    hip: [37, 76, -1],
+    P: [112, 8, 29],
+    C: [150, 12, 35],
+    H: [163, 3, 14],
     fL: [-3, DECK, -25, 126, 0],
     fR: [-5, DECK, 23, 96, 0],
     k: [-23, 33],
-    hL: [-34, 22, -34],
-    hR: [34, -26, 26],
-    e: [-50, -30],
+    hL: [-44, 53, -6],
+    hR: [33, -51, -4],
+    e: [-30, -30],
     c: 0.25,
   },
   carveL: {
-    hip: [-36, 64, 2],
-    P: [106, 26, -22],
-    C: [132, 34, -20],
-    H: [170, 6, -8],
+    hip: [-42, 57, 4],
+    P: [120, 26, -24],
+    C: [158, 28, -34],
+    H: [192, 6, -10],
     fL: [-3, DECK, -25, 126, 0],
     fR: [-5, DECK, 23, 96, 0],
     k: [-41, 23],
-    hL: [10, -22, -52],
-    hR: [42, -2, 34],
+    hL: [-36, -38, -8],
+    hR: [52, 8, -14],
     e: [0, -10],
     c: 0.25,
   },
   lowR: {
-    hip: [34, 50, 4],
-    P: [112, 26, 40],
-    C: [140, 34, 44],
-    H: [174, 0, 14],
+    hip: [35, 45, 3],
+    P: [118, 14, 34],
+    C: [164, 36, 45],
+    H: [160, -2, 12],
     fL: [-3, DECK, -26, 124, 0],
     fR: [-5, DECK, 24, 94, 0],
-    k: [-45, 45],
-    hL: [-44, 26, -16],
-    hR: [96, 9, 6, 'w'],
-    e: [-70, -46],
+    k: [-45, -32],
+    hL: [-50, 24, -4],
+    hR: [93, 6, 1, 'w'],
+    e: [-30, -46],
     c: 0.1,
+    gR: [0.55, 0, 0.8],
   },
   lowL: {
-    hip: [-50, 42, 6],
-    P: [118, 34, -34],
-    C: [146, 46, -36],
-    H: [172, 2, -10],
+    hip: [-52, 35, 10],
+    P: [126, 32, -36],
+    C: [168, 36, -48],
+    H: [196, 2, -10],
     fL: [-3, DECK, -26, 124, 0],
     fR: [-5, DECK, 24, 94, 0],
     k: [-18, 40],
-    hL: [-104, 9, -4, 'w'],
-    hR: [42, 12, 18],
+    hL: [-92, 6, -2, 'w'],
+    hR: [54, 20, -10],
     e: [-10, 0],
     c: 0.1,
+    gL: [-0.5, 0, 0.85],
+  },
+  // sliding on snow: the board across, the body still looking down the road
+  driftR: {
+    hip: [39, 45, 3],
+    P: [112, 14, 34],
+    C: [166, 36, 45],
+    H: [170, -2, 12],
+    fL: turned(38, -3, -26, 126),
+    fR: turned(38, -5, 24, 96),
+    k: [-45, -20],
+    hL: [-48, 28, -8],
+    hR: [97, 6, 2, 'w'],
+    e: [-30, -46],
+    c: 0.1,
+    board: [38, 0],
+    gR: [0.45, 0, 0.9],
+  },
+  driftL: {
+    hip: [-52, 36, 8],
+    P: [134, 32, -35],
+    C: [172, 36, -48],
+    H: [190, 2, -10],
+    fL: turned(-38, -3, -26, 126),
+    fR: turned(-38, -5, 24, 96),
+    k: [-18, 40],
+    hL: [-93, 6, 0, 'w'],
+    hR: [54, 20, -12],
+    e: [-10, 0],
+    c: 0.1,
+    board: [-38, 0],
+    gL: [-0.4, 0, 0.9],
   },
   slide: {
-    hip: [-24, 44, 18],
-    P: [150, 40, -14],
-    C: [172, 50, -16],
-    H: [178, 4, -4],
+    hip: [-40, 37, 14],
+    P: [148, 34, -30],
+    C: [174, 42, -50],
+    H: [184, 2, -8],
     fL: [27, DECK, -8, 168, 0],
     fR: [-18, DECK, 4, 176, 0],
     k: [33, -45],
-    hL: [-88, 8, 14, 'w'],
-    hR: [54, 4, -10],
+    hL: [-88, 6, 6, 'w'],
+    hR: [56, 14, -14],
     e: [18, -30],
     c: 0.08,
     board: [62, 6],
+    gL: [-0.35, 0, 0.9],
   },
   push0: {
     hip: [1, 78, -6],
@@ -180,16 +235,43 @@ export const KEYS = {
     fL: [-2, DECK, -22, 140, 0],
     fR: [-2, DECK + 2.4, 19, 126, 13],
     k: [-24, 12],
-    hL: [-36, -9, 20],
-    hR: [36, -7, 30],
-    e: [75, -85],
+    hL: [-36, -24, 24],
+    hR: [36, -22, 30],
+    e: [42, -48],
     c: 0.42,
   },
+  // coming up out of the tuck into a turn: the hands leave the back, the elbows open first
+  halfR: {
+    hip: [18, 69, 7],
+    P: [128, 32, 18],
+    C: [152, 46, 24],
+    H: [168, 14, 9],
+    fL: [-2, DECK, -22, 140, 0],
+    fR: [-2, DECK + 2.4, 19, 126, 13],
+    k: [-26, 14],
+    hL: [-56, 12, 10],
+    hR: [36, -42, 16],
+    e: [6, -30],
+    c: 0.36,
+  },
+  halfL: {
+    hip: [-26, 64, 8],
+    P: [138, 38, -16],
+    C: [160, 50, -20],
+    H: [188, 14, -8],
+    fL: [-2, DECK, -22, 140, 0],
+    fR: [-2, DECK + 2.4, 19, 126, 13],
+    k: [-30, 12],
+    hL: [-42, -38, 10],
+    hR: [56, -2, 4],
+    e: [20, -14],
+    c: 0.36,
+  },
   tuckR: {
-    hip: [12, 59, 15],
-    P: [154, 60, 13],
-    C: [168, 81, 18],
-    H: [180, 34, 8],
+    hip: [19, 58, 15],
+    P: [150, 60, 16],
+    C: [162, 80, 22],
+    H: [172, 34, 9],
     fL: [-1, DECK, -20, 150, 0],
     fR: [1, DECK + 6, 14, 158, 34],
     k: [-17, -8],
@@ -199,43 +281,17 @@ export const KEYS = {
     c: 0.5,
   },
   tuckL: {
-    hip: [-19, 57, 15],
-    P: [160, 62, -13],
-    C: [172, 82, -18],
-    H: [180, 34, -8],
+    hip: [-26, 58, 15],
+    P: [168, 60, -16],
+    C: [186, 80, -20],
+    H: [190, 34, -9],
     fL: [-1, DECK, -20, 150, 0],
     fR: [1, DECK + 6, 14, 158, 34],
     k: [-20, -12],
-    hL: [-10, 4, 38],
-    hR: [7, 11, 40],
+    hL: [-12, 4, 38],
+    hR: [5, 11, 40],
     e: [77, -96],
     c: 0.5,
-  },
-  fall0: {
-    hip: [10, 62, -34],
-    P: [160, 58, 14],
-    C: [178, 66, 10],
-    H: [180, 10, 0],
-    fL: [-14, 44, 10, 160, 50],
-    fR: [26, 40, 24, 176, 60],
-    k: [-22, 42],
-    hL: [-34, -6, -56],
-    hR: [34, -10, -54],
-    e: [1, -14],
-    c: 0.05,
-  },
-  fall1: {
-    hip: [14, 20, -40],
-    P: [205, 84, 30],
-    C: [196, 86, 24],
-    H: [186, 40, 10],
-    fL: [-12, 26, 34, 170, 70],
-    fR: [34, 15, 42, 196, 76],
-    k: [-40, 60],
-    hL: [-30, 9, -104, 'w'],
-    hR: [52, 9, -84, 'w'],
-    e: [40, -10],
-    c: 0.1,
   },
 };
 export const NAMES = Object.keys(KEYS);
@@ -245,10 +301,21 @@ export const EDGES = [
   ['carveR', 'lowR'],
   ['ride', 'carveL'],
   ['carveL', 'lowL'],
+  ['ride', 'cross'],
+  ['cross', 'carveR'],
+  ['cross', 'carveL'],
   ['ride', 'half'],
   ['half', 'tuck'],
   ['tuck', 'tuckL'],
   ['tuck', 'tuckR'],
+  ['half', 'halfR'],
+  ['half', 'halfL'],
+  ['halfR', 'tuckR'],
+  ['halfL', 'tuckL'],
+  ['halfR', 'carveR'],
+  ['halfL', 'carveL'],
+  ['lowR', 'driftR'],
+  ['lowL', 'driftL'],
   ['ride', 'slide'],
   ['stand', 'ride'],
   ['stand', 'push0'],
@@ -257,8 +324,6 @@ export const EDGES = [
   ['push2', 'push3'],
   ['push3', 'push0'],
   ['ride', 'push0'],
-  ['ride', 'fall0'],
-  ['fall0', 'fall1'],
 ];
 const Kp = NAMES.map((n) => {
   const k = KEYS[n],
@@ -277,11 +342,14 @@ const Kp = NAMES.map((n) => {
     r: k.r || [0, 0],
     hL: V(...k.hL),
     hR: V(...k.hR),
+    gL: k.gL && V(...k.gL).normalize(),
+    gR: k.gR && V(...k.gR).normalize(),
     wL: k.hL[3] === 'w' ? 1 : 0,
     wR: k.hR[3] === 'w' ? 1 : 0,
     c: k.c,
     by: b[0],
     br: b[1],
+    on: [k.fL, k.fR].map((f) => (f[1] >= DECK - 1 && f[1] <= DECK + 7 ? 1 : 0)), // which foot stands on the board
   };
 });
 function basis(dir, pole) {
@@ -316,6 +384,15 @@ export function makeSolver(bones) {
     const p = par[i];
     X[i].copy(rest[i]).sub(rest[p]).applyQuaternion(Q[p]).add(X[p]);
   };
+  // each hand at rest: which way its fingers point and its palm looks
+  const palm = ['L', 'R'].map((q, j) => {
+    const f = (n) => rest[I(q + '_Finger' + n)].clone(),
+      along = f(2)
+        .sub(rest[I(q + '_Hand')])
+        .normalize(),
+      side = f(4).sub(f(1)).normalize();
+    return basis(along, side.cross(along).multiplyScalar(j ? -1 : 1)).transpose();
+  });
   // two-bone limb: a hinge in the plane of hip-knee-foot (shoulder-elbow-hand), that plane swung by `sw` degrees
   // reach: how far the target is taken to be, when that must not follow the target
   function limb(a, b, c, parent, target, poleRest, sw, reach) {
@@ -365,10 +442,13 @@ export function makeSolver(bones) {
     kn_ = [0, 0],
     el_ = [0, 0],
     ro_ = [0, 0],
+    on_ = [0, 0],
+    axle = V(0, 6.5, 0), // the board tips about this height
     calmHead = new Quaternion(),
     stem = new Quaternion(),
     F = V(0, 0, 1),
     Bk = V(0, -0.25, -1),
+    Down = V(0, -1, 0),
     out = { by: 0, br: 0 };
   const cu = {
     hip: V(),
@@ -382,43 +462,53 @@ export function makeSolver(bones) {
     qL: new Quaternion(),
     qR: new Quaternion(),
   };
-  function solve(w, add) {
-    // w: weights per key (sum 1); add: small live offsets
-    let W = 0;
+  function solve(w, add, wu = w) {
+    // w: weights per key for hips and legs, wu: for chest, head and arms, which run ahead in a turn (each sums to 1); add: small live offsets
+    let W = 0,
+      Wu = 0;
     for (const n of ['hip', 'hL', 'hR', 'fL', 'fR']) cu[n].set(0, 0, 0);
     kn_.fill(0);
     el_.fill(0);
     ro_.fill(0);
+    on_.fill(0);
     let c = 0,
       wl = 0,
       wr = 0,
       by = 0,
       br = 0;
-    const qa = (q, k, x) => {
+    const qa = (q, k, x, W) => {
       if (W === 0) q.copy(k);
       else q.slerp(k, x / (W + x));
     };
     for (let i = 0; i < Kp.length; i++) {
-      const x = w[i];
-      if (x < 1e-4) continue;
-      const k = Kp[i];
-      for (const n of ['hip', 'fL', 'fR']) cu[n].addScaledVector(k[n], x);
-      for (let j = 0; j < 2; j++) {
-        kn_[j] += k.k[j] * x;
-        el_[j] += k.e[j] * x;
-        ro_[j] += k.r[j] * x;
+      const x = w[i],
+        y = wu[i],
+        k = Kp[i];
+      if (x > 1e-4) {
+        for (const n of ['hip', 'fL', 'fR']) cu[n].addScaledVector(k[n], x);
+        for (let j = 0; j < 2; j++) {
+          kn_[j] += k.k[j] * x;
+          on_[j] += k.on[j] * x;
+        }
+        qa(cu.P, k.P, x, W);
+        qa(cu.qL, k.qL, x, W);
+        qa(cu.qR, k.qR, x, W);
+        W += x;
+        by += k.by * x;
+        br += k.br * x;
       }
-      qa(cu.P, k.P, x);
-      qa(cu.C, k.C, x);
-      qa(cu.H, k.H, x);
-      qa(cu.qL, k.qL, x);
-      qa(cu.qR, k.qR, x);
-      W += x;
-      c += k.c * x;
-      wl += k.wL * x;
-      wr += k.wR * x;
-      by += k.by * x;
-      br += k.br * x;
+      if (y > 1e-4) {
+        for (let j = 0; j < 2; j++) {
+          el_[j] += k.e[j] * y;
+          ro_[j] += k.r[j] * y;
+        }
+        qa(cu.C, k.C, y, Wu);
+        qa(cu.H, k.H, y, Wu);
+        Wu += y;
+        c += k.c * y;
+        wl += k.wL * y;
+        wr += k.wR * y;
+      }
     }
     set.fill(false);
     out.by = by;
@@ -430,6 +520,18 @@ export function makeSolver(bones) {
       cu.C.premultiply(add.C);
       cu.H.premultiply(add.H);
       calmHead.premultiply(add.C);
+      if (add.deck) {
+        // the feet tip with the board, about its long axis
+        const a = by * D2R;
+        for (const [f, q, j] of [
+          [cu.fL, cu.qL, 0],
+          [cu.fR, cu.qR, 1],
+        ]) {
+          q1.setFromAxisAngle(p1.set(Math.sin(a), 0, -Math.cos(a)), add.deck * on_[j] * D2R);
+          f.sub(axle).applyQuaternion(q1).add(axle);
+          q.premultiply(q1);
+        }
+      }
     }
     const ip = I('Pelvis');
     X[ip].copy(cu.hip);
@@ -464,7 +566,7 @@ export function makeSolver(bones) {
     }
     const ch = X[I('Spine2')]; // hands: blend between chest-relative and world targets
     for (let i = 0; i < Kp.length; i++) {
-      const x = w[i];
+      const x = wu[i];
       if (x < 1e-4) continue;
       const k = Kp[i];
       for (const [h, q, world] of [
@@ -506,8 +608,24 @@ export function makeSolver(bones) {
         hd = I(s + '_Hand');
       place(hd);
       Q[hd].copy(Q[f]).multiply(q1.setFromAxisAngle(p1.copy(rest[hd]).sub(rest[f]).normalize(), rl * D2R));
+      let flat = 0;
+      p1.set(0, 0, 0);
+      for (let i = 0; i < Kp.length; i++) {
+        const g = sx > 0 ? Kp[i].gL : Kp[i].gR;
+        if (!g || wu[i] < 1e-4) continue;
+        p1.addScaledVector(g, wu[i]);
+        flat += wu[i];
+      }
+      if (flat) Q[hd].slerp(q1.setFromRotationMatrix(M4.multiplyMatrices(basis(p1, Down), palm[sx > 0 ? 0 : 1])), sm(0.35, 1, flat));
       set[hd] = true;
     }
+    rest_(c);
+    out.wl = wl;
+    out.wr = wr;
+    return out;
+  }
+  // whatever has no turn of its own follows its parent; the fingers curl
+  function rest_(c) {
     for (const i of order) {
       if (set[i] || par[i] < 0) continue;
       place(i);
@@ -532,9 +650,26 @@ export function makeSolver(bones) {
         }
       }
     }
-    out.wl = wl;
-    out.wr = wr;
-    return out;
+  }
+  // a recorded moment instead of a pose. turn: bone name -> quaternion, for pelvis, chest, head and the limbs
+  function play(hip, turn, curl) {
+    set.fill(false);
+    const put = (n, q) => {
+      const i = I(n);
+      if (n === 'Pelvis') X[i].copy(hip);
+      else place(i);
+      Q[i].copy(q);
+      set[i] = true;
+    };
+    put('Pelvis', turn.Pelvis);
+    ['Spine', 'Spine1', 'Spine2'].forEach((n, k) => put(n, q1.copy(turn.Pelvis).slerp(turn.Spine2, [0.3, 0.7, 1][k])));
+    put('Neck', q1.copy(turn.Spine2).slerp(turn.Head, 0.5));
+    put('Head', turn.Head);
+    for (const s of ['L_', 'R_']) {
+      put(s + 'Clavicle', turn.Spine2);
+      for (const n of ['UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot']) put(s + n, turn[s + n]);
+    }
+    rest_(curl);
   }
   const S1 = V(1, 1, 1),
     T = new Matrix4(),
@@ -547,22 +682,14 @@ export function makeSolver(bones) {
     }
     return arr;
   }; // rest space -> character space (skin matrices)
-  return { solve, mats, X, Q, rest, id, par, N, out };
+  return { solve, play, mats, X, Q, rest, id, par, N, out };
 }
 
 // ---- what the skater is doing -> how much of every key pose is active
 const ix = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 export function poseWeights(s, w) {
   w.fill(0);
-  const f = s.fall;
   let r = 1;
-  if (f > 0) {
-    const k = sm(0, 0.11, f),
-      b = sm(0.1, 0.3, f);
-    w[ix.fall0] = k * (1 - b);
-    w[ix.fall1] = k * b;
-    r = 1 - k;
-  }
   const B = s.brake;
   w[ix.slide] = r * B;
   r *= 1 - B;
@@ -580,21 +707,25 @@ export function poseWeights(s, w) {
   }
   w[ix.stand] = r * s.stand;
   r *= 1 - s.stand;
-  const L = Math.abs(s.lean),
-    R = s.lean > 0,
-    c = sm(0.03, 0.62, L),
-    l = sm(0.62, 1.02, L + Math.abs(s.slip) * 1.15);
-  const T = s.tuck,
+  // how far into the turn (straight, turning, crouched, board across) against how folded he is (upright, half, tuck): only neighbours are ever mixed.
+  // busy: just out of a turn, arms still out
+  const L = Math.min(1, Math.abs(s.lean)),
+    X = s.lean > 0 ? 'R' : 'L',
+    c = 0.6 * L + 0.4 * sm(0, 1, L),
+    T = s.tuck,
     h = 1 - Math.abs(2 * T - 1),
     tu = Math.max(0, 2 * T - 1),
     ri = Math.max(0, 1 - 2 * T),
-    C = R ? 'carveR' : 'carveL',
-    TL = R ? 'tuckR' : 'tuckL';
+    dp = s.deep || 0,
+    dr = Math.min(1, Math.max(0, (s.drift || 0) * (s.lean > 0 ? 1 : -1)));
+  w[ix.ride] = r * ri * (1 - c) * (1 - s.busy);
+  w[ix.cross] = r * ri * (1 - c) * s.busy;
   w[ix.half] = r * h * (1 - c);
   w[ix.tuck] = r * tu * (1 - c);
-  w[ix[TL]] = r * c * (tu + h * 0.5);
-  w[ix.ride] = r * ri * (1 - c);
-  w[ix[C]] = r * c * (ri * (1 - l) + h * 0.5);
-  w[ix[R ? 'lowR' : 'lowL']] = r * c * ri * l;
+  w[ix['half' + X]] = r * h * c;
+  w[ix['tuck' + X]] = r * tu * c;
+  w[ix['carve' + X]] = r * ri * c * (1 - dp);
+  w[ix['low' + X]] = r * ri * c * dp * (1 - dr);
+  w[ix['drift' + X]] = r * ri * c * dp * dr;
   return w;
 }

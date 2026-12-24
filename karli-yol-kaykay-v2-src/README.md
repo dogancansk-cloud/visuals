@@ -23,8 +23,11 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | --- | --- |
 | `page.html` | Ekranlar ve biçim (harita seçimi, menü, süre, duraklatma, sonuç) |
 | `src/maps.js` | İki haritanın ayarları: süre, başlangıç ve bitiş, ışık, rüzgârın gücü ve yönü, kar dilleri (yalnız Norveç), evler |
-| `src/main.js` | Yükleme, hava, kamera, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
+| `src/main.js` | Yükleme, hava, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
 | `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr, süre |
+| `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; düşerken kamera savrulan gövdeyi izler |
+| `src/motion.js` | Gövdenin yön tuşuna cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma |
+| `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
 | `src/dil.js` | Türkçe ve İngilizce metinler |
 | `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır |
 | `src/render.js` | Kare kurulumu: HDR, yerden esen karın ışıklı katmanı, karelerin toplanması, parıltı, ton eşleme |
@@ -35,8 +38,8 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/props.js` | Yol kenarı: direkler (İzlanda'da videodaki yerlerinde), kar çubukları, elektrik hattı, hava direği, yol durumu panosu, tabelalar, taşlar, pankartlar |
 | `src/rocks.js` | İzlanda'da kardan çıkan taşların yeri: taşın kendisi (`props.js`) ve yerdeki gölgesi (`ground.js`) aynı hesaptan çıkar |
 | `src/plants.js`, `src/flora.js` | Norveç'teki bitkiler |
-| `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş |
-| `src/effects.js` | Kar taneleri, tekerlekten kalkan kar, tekerlek izleri |
+| `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş (35 duruş ve ara biçim, düşmeler için 12 biçim) |
+| `src/effects.js` | Kar taneleri, tekerlekten ve düşen gövdeden kalkan kar, düşmenin sonunu örten savrulan kar, tekerlek izleri |
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
 | `src/sound.js` | Sesler (hepsi kodla üretilir); sekme gizlenince susar |
 
@@ -45,5 +48,7 @@ Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `wind`, `w
 Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). `og.jpg` 1200×630 paylaşım resmidir. Üçü de yayın klasöründe durur.
 
 En iyi süreler tarayıcıda harita başına saklanır (`karliyol.best.no`, `karliyol.best.iz`); Norveç ilk sürümdeki süreyi devralır.
+
+Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
 
 Veri hazırlığı (videodan yol şeridi ve gökyüzü, arazi, güneş gölgesi) bu depoda değil; arşivi `Developer/karli-yol-kaykay/` klasöründeki zip dosyalarında.

@@ -77,7 +77,7 @@ void main() { oC = vec4((tap(vec2(-1., -1.)) + tap(vec2(1., -1.)) + tap(vec2(-1.
 const FINAL =
   /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
-uniform sampler2D tT, tD, tS, tBl; uniform mat4 uM; uniform vec2 uOut, uSkFit; uniform vec4 uBox, uTone, uGhost; uniform vec3 uGrade; uniform float uShut, uFr, uSharp;
+uniform sampler2D tT, tD, tS, tS2, tBl; uniform mat4 uM; uniform vec2 uOut, uSkFit, uSkFit2; uniform vec4 uBox, uBox2, uTone, uGhost; uniform vec3 uGrade; uniform float uShut, uFr, uSharp;
 ${IGN}` +
   CODE +
   /* glsl */ `
@@ -95,7 +95,9 @@ void main() {
   for (int i = 0; i < 5; i++) { float lv = float(i) + .6, r = exp2(lv) * .55; vec2 o = gr * r * gp;
     bl += (textureLod(tBl, vUv + o, lv).rgb + textureLod(tBl, vUv - o, lv).rgb + textureLod(tBl, vUv + vec2(-o.y, o.x), lv).rgb + textureLod(tBl, vUv - vec2(-o.y, o.x), lv).rgb) * (.035 + .0075 * float(i)); }
   c = mix(c, bl, uTone.z);
-  vec2 s = gl_FragCoord.xy - uBox.xy; if (s.x > 0. && s.y > 0. && s.x < uBox.z && s.y < uBox.w) { vec4 k = texture(tS, s * uSkFit); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); } // the skater stands in front of most of that glow
+  // the skater stands in front of most of that glow; after a fall his board is a picture of its own, in front of him or behind
+  vec2 s = gl_FragCoord.xy - uBox.xy; if (s.x > 0. && s.y > 0. && s.x < uBox.z && s.y < uBox.w) { vec4 k = texture(tS, s * uSkFit); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); }
+  s = gl_FragCoord.xy - uBox2.xy; if (s.x > 0. && s.y > 0. && s.x < uBox2.z && s.y < uBox2.w) { vec4 k = texture(tS2, s * uSkFit2); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); }
 
   if (uGhost.z > 0.) { vec2 g = (vUv - uGhost.xy) * vec2(uOut.x / uOut.y, 1.); float r = length(g); c += vec3(.10, .95, .50) * uGhost.z * (smoothstep(.0105, .0085, r) * .55 + .45 * exp(-r * r * 9000.)); } // the lens's own reflection of the sun
   c *= uTone.x; vec3 over = max(c - uTone.y, 0.) / (1. - uTone.y); c = min(c, vec3(uTone.y)) + (1. - uTone.y) * (1. - exp(-over));   // exposure, and a soft shoulder instead of clipping
@@ -119,11 +121,14 @@ export function makePipeline(gl, U) {
     tT: val(null),
     tD: val(null),
     tS: val(null),
+    tS2: val(null),
     tBl: val(null),
     uM: val(new THREE.Matrix4()),
     uOut: val(V2()),
     uSkFit: val(V2()),
+    uSkFit2: val(V2()),
     uBox: val(new THREE.Vector4()),
+    uBox2: val(new THREE.Vector4()),
     uTone: val(new THREE.Vector4(M.exposure, M.knee, M.bloom, 0)),
     uGhost: val(new THREE.Vector4()),
     uGrade: val(new THREE.Vector3(...M.grade)),
@@ -159,7 +164,7 @@ export function makePipeline(gl, U) {
     fog,
     hist = [],
     glow = null,
-    sk,
+    sk = [],
     fr = 0,
     reset = true;
   const VP = new THREE.Matrix4(),
@@ -182,6 +187,53 @@ export function makePipeline(gl, U) {
     if (rt) gl.clear(true, false, false); // every pixel is written anyway: saying so spares the card from fetching the old picture first
     gl.render(qs, qc);
   };
+  // the rectangle a few balls cover on the picture (pixels), and how far away they are
+  function frame(balls, cam, pm) {
+    let x0 = 9,
+      y0 = 9,
+      x1 = -9,
+      y1 = -9,
+      far = 0;
+    for (const b of balls) {
+      p4.set(b.x, b.y, b.z, 1).applyMatrix4(VP);
+      far += p4.w / balls.length;
+      if (p4.w < 0.15) continue; // behind the camera
+      const w = p4.w,
+        rx = (b.w * pm[0]) / w,
+        ry = (b.w * pm[5]) / w;
+      x0 = Math.min(x0, p4.x / w - rx);
+      x1 = Math.max(x1, p4.x / w + rx);
+      y0 = Math.min(y0, p4.y / w - ry);
+      y1 = Math.max(y1, p4.y / w + ry);
+    }
+    return {
+      x0: Math.max(0, Math.floor((x0 * 0.5 + 0.5) * W) - 8),
+      y0: Math.max(0, Math.floor((y0 * 0.5 + 0.5) * H) - 8),
+      x1: Math.min(W, Math.ceil((x1 * 0.5 + 0.5) * W) + 8),
+      y1: Math.min(H, Math.ceil((y1 * 0.5 + 0.5) * H) + 8),
+      w: far,
+    };
+  }
+  function draw(scene, cam, { x0, y0, x1, y1 }, rt, box, fit) {
+    const w = x1 - x0,
+      h = y1 - y0;
+    if (w <= 0 || h <= 0) return box.set(0, 0, 0, 0);
+    // larger than the buffer (only close to the camera): drawn a little coarser instead of cut off
+    const q = Math.min(1, rt.width / w, rt.height / h),
+      vw = Math.min(rt.width, Math.ceil(w * q)),
+      vh = Math.min(rt.height, Math.ceil(h * q));
+    cam.setViewOffset(W * q, H * q, x0 * q, H * q - y0 * q - vh, vw, vh);
+    rt.viewport.set(0, 0, vw, vh);
+    rt.scissor.set(0, 0, vw, vh);
+    rt.scissorTest = true;
+    gl.setRenderTarget(rt);
+    gl.setClearColor(0, 0);
+    gl.clear();
+    gl.render(scene, cam);
+    cam.clearViewOffset();
+    box.set(x0, y0, w, h);
+    fit.set(q / rt.width, q / rt.height);
+  }
   const P = {
     get scale() {
       return r;
@@ -204,7 +256,7 @@ export function makePipeline(gl, U) {
       H = h;
       for (const t of hist) t.dispose();
       glow?.dispose();
-      sk?.dispose();
+      for (const t of sk) t.dispose();
       hist = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }));
       // the glow: a quarter-size copy whose smaller and smaller versions the card makes itself
       glow = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), {
@@ -213,7 +265,11 @@ export function makePipeline(gl, U) {
         generateMipmaps: true,
         minFilter: THREE.LinearMipmapLinearFilter,
       });
-      sk = new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * 0.64)), Math.ceil(H * 0.6), { ...o, samples: 4 });
+      // the skater, and his board when it has left him
+      sk = [
+        [0.64, 0.6],
+        [0.3, 0.2],
+      ].map(([a, b]) => new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * a)), Math.ceil(H * b), { ...o, samples: 4 }));
       reset = true;
       P.setScale(s ?? r);
     },
@@ -230,8 +286,9 @@ export function makePipeline(gl, U) {
     cut() {
       reset = true;
     },
-    // balls: where the skater is (x, y, z, radius); shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null
-    render({ cam, dt, shutter, worldScene, skaterScene, overlay, balls, sunAt }) {
+    // skater: { scene, mesh, parts: [{ balls (x, y, z, radius: where it is), from, count (its triangles) }] }; shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null;
+    // rehearse: draw body and board apart although they are together, so that the card has done it once before the first fall
+    render({ cam, dt, shutter, worldScene, skater, overlay, sunAt, rehearse }) {
       cam.updateMatrixWorld();
       VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       iVP.copy(VP).invert();
@@ -281,45 +338,26 @@ export function makePipeline(gl, U) {
         dM.uniforms.uPx.value.set(1 / W, 1 / H);
         pass(dM, glow);
       }
-      // the skater: only the rectangle he covers
-      let x0 = 9,
-        y0 = 9,
-        x1 = -9,
-        y1 = -9;
-      for (const b of balls) {
-        p4.set(b.x, b.y, b.z, 1).applyMatrix4(VP);
-        const w = Math.max(p4.w, 0.2),
-          rx = (b.w * pm[0]) / w,
-          ry = (b.w * pm[5]) / w;
-        x0 = Math.min(x0, p4.x / w - rx);
-        x1 = Math.max(x1, p4.x / w + rx);
-        y0 = Math.min(y0, p4.y / w - ry);
-        y1 = Math.max(y1, p4.y / w + ry);
+      // the skater: only the rectangle he covers. When the board has gone its own way, body and board get a rectangle each
+      const [b0, b1] = skater.parts.map((q) => frame(q.balls, cam, pm)),
+        both = { x0: Math.min(b0.x0, b1.x0), y0: Math.min(b0.y0, b1.y0), x1: Math.max(b0.x1, b1.x1), y1: Math.max(b0.y1, b1.y1) },
+        apart = rehearse || both.x1 - both.x0 > sk[0].width || both.y1 - both.y0 > sk[0].height,
+        geo = skater.mesh.geometry;
+      f.uBox2.value.set(0, 0, 0, 0);
+      f.tS.value = f.tS2.value = sk[0].texture;
+      if (!apart) draw(skater.scene, cam, both, sk[0], f.uBox.value, f.uSkFit.value);
+      else {
+        const nearer = b1.w < b0.w; // the board is in front of him
+        skater.parts.forEach((q, i) => {
+          const last = nearer === (i === 1);
+          geo.setDrawRange(q.from, q.count);
+          draw(skater.scene, cam, i ? b1 : b0, sk[i], (last ? f.uBox2 : f.uBox).value, (last ? f.uSkFit2 : f.uSkFit).value);
+          (last ? f.tS2 : f.tS).value = sk[i].texture;
+        });
+        geo.setDrawRange(0, Infinity);
       }
-      const X = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * W) - 8),
-        Y = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * H) - 8),
-        w = Math.min(W, Math.ceil((x1 * 0.5 + 0.5) * W) + 8) - X,
-        h = Math.min(H, Math.ceil((y1 * 0.5 + 0.5) * H) + 8) - Y;
-      if (w > 0 && h > 0) {
-        // larger than his buffer (only when he tumbles): drawn a little coarser instead of cut off
-        const q = Math.min(1, sk.width / w, sk.height / h),
-          vw = Math.min(sk.width, Math.ceil(w * q)),
-          vh = Math.min(sk.height, Math.ceil(h * q));
-        cam.setViewOffset(W * q, H * q, X * q, H * q - Y * q - vh, vw, vh);
-        sk.viewport.set(0, 0, vw, vh);
-        sk.scissor.set(0, 0, vw, vh);
-        sk.scissorTest = true;
-        gl.setRenderTarget(sk);
-        gl.setClearColor(0, 0);
-        gl.clear();
-        gl.render(skaterScene, cam);
-        cam.clearViewOffset();
-        f.uBox.value.set(X, Y, w, h);
-        f.uSkFit.value.set(q / sk.width, q / sk.height);
-      } else f.uBox.value.set(0, 0, 0, 0);
       f.tT.value = a.texture;
       f.tD.value = world.depthTexture;
-      f.tS.value = sk.texture;
       f.tBl.value = glow.texture;
       f.uM.value.copy(g.uM.value);
       f.uOut.value.set(W, H);

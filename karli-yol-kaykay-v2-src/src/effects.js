@@ -9,6 +9,7 @@ const quadGeo = () => {
   g.setIndex([0, 1, 2, 0, 2, 3]);
   return g;
 };
+const quadGeoPlain = () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const blend = {
   transparent: true,
   depthWrite: false,
@@ -56,6 +57,19 @@ void main() {
   if (vK > .5) a = smoothstep(1., .35, r);
   else { float c = cos(vR * 6.28), s = sin(vR * 6.28); vec2 q = mat2(c, -s, s, c) * vQ; float n = N2(q * .11 + vR).r * .55 + N2(q * .27 + vR * 1.7).g * .30 + N2(q * .7 + vR * 2.3).b * .15; a = (1. - r) * (1. - r) * smoothstep(.22, .72, n + (1. - r) * .22); }
   a *= vA; vec3 col = uCol * mix(.90, 1.06, smoothstep(-.7, .8, vQ.y * .5 + vH)); gl_FragColor = vec4(min(col, 1.) * a, a); }`;
+
+// a gust that hides everything for a moment: he falls in one and stands on the board again when it has blown over
+const VEIL_VS = /* glsl */ `varying vec2 vU; void main() { vU = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
+const VEIL_FS =
+  COMMON +
+  /* glsl */ `
+varying vec2 vU; uniform float uK, uAsp; uniform vec3 uCol;
+void main() {
+  vec2 p = vec2(vU.x * uAsp, vU.y); p.y += .06 * sin(p.x * 2.1 + uTime * 3.);
+  float n = N2(vec2(p.x * .11 - uTime * .62, p.y * .24 + uTime * .05)).r * .5 + N2(vec2(p.x * .27 - uTime * 1.25, p.y * .62 - uTime * .07)).g * .32 + N2(vec2(p.x * .6 - uTime * 2.3, p.y * 1.7)).b * .18;
+  // it comes in from the left, thicker near the ground, and leaves to the right
+  float side = uK < 0. ? 1. - vU.x : vU.x, k = abs(uK), a = smoothstep(0., .62, k * 2.2 - side * .62 - vU.y * .22 - n * 1.05); a = mix(a, 1., smoothstep(.88, 1., k));
+  float st = N2(vec2(p.x * .33 - uTime * 2.9, p.y * 2.3 + n * .2)).g; vec3 c = mix(uCol, vec3(.95), .4) * mix(vec3(.84, .87, .91), vec3(1.03), sat(n * .9 + st * .55 - .12)); gl_FragColor = vec4(min(c, 1.) * a, a); }`;
 
 // wheel tracks: a ribbon per wheel, pressed snow in the middle and a small rim on both sides
 const TRACK_VS =
@@ -130,6 +144,18 @@ export function makeEffects(W, U) {
   spray.frustumCulled = false;
   spray.renderOrder = 1;
   overlay.add(spray);
+  // ---- the gust
+  const vm = new THREE.ShaderMaterial({
+      vertexShader: VEIL_VS,
+      fragmentShader: VEIL_FS,
+      uniforms: { ...U, uK: { value: 0 }, uAsp: { value: 1 }, uCol: sm.uniforms.uCol },
+      ...blend,
+    }),
+    gust = new THREE.Mesh(quadGeoPlain(), vm);
+  gust.frustumCulled = false;
+  gust.renderOrder = 3;
+  gust.visible = false;
+  overlay.add(gust);
   const P = Array.from({ length: NP }, () => ({ x: new V3(), v: new V3(), l: 0, m: 1, r: 0.1, g: 1, a: 0, k: 0, q: 0, h: 0 }));
   let next = 0;
 
@@ -156,14 +182,42 @@ export function makeEffects(W, U) {
       p.h = Math.random() - 0.3;
       p.m = p.l = crumb ? 0.3 + Math.random() * 0.35 : 0.45 + Math.random() * 0.75 + burst * 0.1;
       p.r = crumb ? 0.003 + Math.random() * Math.random() * 0.011 : 0.05 + Math.random() * 0.09;
-      p.g = crumb ? 0 : 0.22 + hard * 0.55 + burst * 0.1;
-      p.a = crumb ? 0.95 : (0.13 + Math.random() * 0.2) * (0.45 + 0.75 * hard);
+      p.g = crumb ? 0 : 0.22 + hard * 0.55;
+      p.a = crumb ? 0.95 : (0.13 + Math.random() * 0.2) * (0.45 + 0.75 * hard) * (burst ? 0.62 : 1);
     }
+  }
+
+  // n bits of snow torn up by the body itself. at: where it touches the ground, v: its speed over the ground (world), burst: how hard it struck, snow: how much lies there
+  function scrape(n, at, v, burst, snow) {
+    if (!at.length) return;
+    const sp = Math.hypot(v.x, v.z);
+    for (let i = 0; i < n; i++) {
+      const p = P[(next = (next + 1) % NP)],
+        q = at[Math.floor(Math.random() * at.length)],
+        crumb = Math.random() < 0.6,
+        a = Math.random() * 6.283,
+        out = (0.3 + Math.random()) * (0.5 + sp * 0.07 + burst * 1.3),
+        keep = 0.25 + Math.random() * 0.5;
+      p.x.set(q.x + (Math.random() - 0.5) * 0.3, q.y + 0.03, q.z + (Math.random() - 0.5) * 0.3);
+      p.v.set(v.x * keep + Math.cos(a) * out, (0.4 + Math.random() * (crumb ? 2 : 1.2)) * (0.45 + sp * 0.045 + burst * 0.8), v.z * keep + Math.sin(a) * out);
+      p.k = crumb ? 1 : 0;
+      p.q = Math.random();
+      p.h = Math.random() - 0.3;
+      p.m = p.l = crumb ? 0.3 + Math.random() * 0.45 : 0.5 + Math.random() * 0.8 + burst * 0.25;
+      p.r = crumb ? 0.003 + Math.random() * Math.random() * 0.014 : 0.06 + Math.random() * 0.12;
+      p.g = crumb ? 0 : 0.28 + burst * 0.3 + sp * 0.015;
+      p.a = crumb ? 0.95 : (0.07 + Math.random() * 0.15) * (0.45 + 0.6 * snow);
+    }
+  }
+  // k: 0 nothing, 1 all white; coming: it is on its way in, otherwise on its way out
+  function veil(k, coming) {
+    gust.visible = k > 0.004;
+    vm.uniforms.uK.value = coming ? k : -k;
   }
 
   function update(dt, cam, camV, wind, count) {
     const asp = cam.aspect;
-    fm.uniforms.uAsp.value = sm.uniforms.uAsp.value = asp;
+    fm.uniforms.uAsp.value = sm.uniforms.uAsp.value = vm.uniforms.uAsp.value = asp;
     fm.uniforms.uCount.value = Math.min(NF, count);
     if (dt > 0) fm.uniforms.uFlow.value.addScaledVector(wind, dt);
     fm.uniforms.uRel.value.copy(wind).sub(camV);
@@ -250,6 +304,8 @@ export function makeEffects(W, U) {
     tracks,
     roll,
     emit,
+    scrape,
+    veil,
     update,
     clear() {
       for (const p of P) p.l = 0;

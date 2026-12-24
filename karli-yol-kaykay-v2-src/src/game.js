@@ -2,7 +2,8 @@
 import { clamp, mix, smooth } from './util.js';
 import { M } from './maps.js';
 
-export const { LIMIT, START, FINISH, JOINS } = M;
+export const { LIMIT, START, FINISH, JOINS } = M,
+  FALL = 1.75; // seconds a fall costs
 export const sceneAt = (s) => {
   let k = 0;
   while (k < JOINS.length && s >= JOINS[k]) k++;
@@ -55,7 +56,7 @@ export function makeGame(W, on) {
   }
 
   function falling(dt, eL, eR) {
-    G.fall += dt / 1.75;
+    G.fall += dt / FALL;
     G.v = Math.max(0, G.v - 8.5 * dt);
     G.s += G.v * dt;
     G.d = mix(G.d, clamp(G.d, eL + 0.5, eR - 0.5), Math.min(1, dt * 2.2));

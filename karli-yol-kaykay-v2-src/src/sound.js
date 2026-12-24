@@ -123,6 +123,12 @@ export const Sound = {
   beep(go) {
     tone('sine', go ? 880 : 520, go ? 880 : 520, 0.22, 0.01, go ? 0.5 : 0.18);
   },
+  // the board is gone from under him: wood on the road
+  knock() {
+    tone('triangle', 420, 170, 0.34, 0.002, 0.09);
+    tone('triangle', 300, 120, 0.2, 0.002, 0.11, 0.07);
+  },
+  // the body strikes the ground
   thud() {
     tone('sine', 130, 38, 0.6, 0.004, 0.35);
   },
