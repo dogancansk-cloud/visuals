@@ -80,7 +80,7 @@ export const Sound = {
       lim.release.value = 0.2;
       master.connect(lim).connect(ctx.destination);
       lanes = {
-        wind: lane('bandpass', 420, 0.6, 0),
+        wind: lane('lowpass', 300, 0.3, 0), // deep and soft: a hiss tires the ear
         roll: lane('bandpass', 180, 0.8, 0.9),
         grit: lane('bandpass', 900, 1.2, 1.7),
         hiss: lane('highpass', 2600, 0.4, 2.6),
@@ -115,10 +115,10 @@ export const Sound = {
       l.gain.gain.setTargetAtTime(riding ? volume : 0, t, tc);
       if (freq) l.filter.frequency.setTargetAtTime(freq, t, tc);
     };
-    set(lanes.wind, (0.05 + wind * 0.13 + k * k * 0.2) * gust, 260 + wind * 260 + k * 420 + 120 * Math.sin(t * 0.9), 0.2);
-    set(lanes.roll, k * (1 - snow) * 0.62 * up, 90 + k * 210);
-    set(lanes.grit, k * (1 - snow) * 0.13 * up, 500 + k * 900);
-    set(lanes.hiss, (k * snow * 0.2 + brake * k * 0.22) * up + (fall > 0 ? k * 0.3 : 0));
+    set(lanes.wind, (0.03 + wind * 0.08 + k * k * 0.12) * gust, 230 + wind * 150 + k * 230 + 50 * Math.sin(t * 0.9), 0.3);
+    set(lanes.roll, k * (1 - snow) * 0.42 * up, 90 + k * 170);
+    set(lanes.grit, k * (1 - snow) * 0.045 * up, 450 + k * 700);
+    set(lanes.hiss, (k * snow * 0.11 + brake * k * 0.16) * up + (fall > 0 ? k * 0.2 : 0));
   },
   beep(go) {
     tone('sine', go ? 880 : 520, go ? 880 : 520, 0.22, 0.01, go ? 0.5 : 0.18);
