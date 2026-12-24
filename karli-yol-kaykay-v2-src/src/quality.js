@@ -142,7 +142,8 @@ export function makeQuality(gl, apply, onRhythm) {
       if (level >= LADDER.length - 1 || calm < 90) return;
       const room = ext && seen > 20 && (avg * cost(level + 1)) / cost(level) < T * 0.7,
         probe = (quiet && calm > 150 && tries < 5) || (calm > 360 && tries < 9); // the card's clock is not always to be trusted: after six calm seconds a finer step is simply tried
-      if ((room || probe) && (level + 1 < ceiling || calm > 1500 * Math.min(4, fails))) {   // a step that failed is tried again after 25 s, then 50, 75, 100
+      if ((room || probe) && (level + 1 < ceiling || calm > 1500 * Math.min(4, fails))) {
+        // a step that failed is tried again after 25 s, then 50, 75, 100
         if (!room) tries++;
         set(level + 1);
       }

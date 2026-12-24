@@ -23,10 +23,14 @@ export function prepareSound() {
   }
   grain = d;
 }
+let noise = null; // the one buffer all four lanes play, each from another place
 function lane(type, freq, q, offset) {
-  const b = ctx.createBuffer(1, grain.length, RATE);
-  b.copyToChannel(grain, 0);
-  const s = ctx.createBufferSource(),
+  if (!noise) {
+    noise = ctx.createBuffer(1, grain.length, RATE);
+    noise.copyToChannel(grain, 0);
+  }
+  const b = noise,
+    s = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter(),
     gain = ctx.createGain();
   s.buffer = b;
@@ -67,7 +71,14 @@ export const Sound = {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain();
       master.gain.value = on ? 0.8 : 0;
-      master.connect(ctx.destination);
+      // a soft ceiling: a fall at full speed in a gust stacks thud, hiss and wind
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -9;
+      lim.knee.value = 9;
+      lim.ratio.value = 12;
+      lim.attack.value = 0.003;
+      lim.release.value = 0.2;
+      master.connect(lim).connect(ctx.destination);
       lanes = {
         wind: lane('bandpass', 420, 0.6, 0),
         roll: lane('bandpass', 180, 0.8, 0.9),
@@ -85,6 +96,14 @@ export const Sound = {
   },
   quiet() {
     if (ctx) for (const l of Object.values(lanes)) l.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+  },
+  // the page went into the background (or came back): no sound from a tab nobody sees
+  sleep(yes) {
+    if (!ctx) return;
+    if (yes) {
+      Sound.quiet();
+      setTimeout(() => document.hidden && ctx.suspend(), 250);
+    } else ctx.resume();
   },
   update({ v, snow, wind, brake, fall, on: riding }) {
     if (!ctx) return;

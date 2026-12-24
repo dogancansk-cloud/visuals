@@ -22,16 +22,16 @@ vec3 R(vec2 p){return texture(uRock,p).rgb;}
 #ifdef IZ
 varying float vSv;
 // Iceland: no photograph on the land - the terrain model lit by the low sun, snow everywhere but on the steep and wind-scoured rock
-void main(){ vec3 n=normalize(vN); vec3 P=vP; float real=length(vW-uCam), slope=1.-n.y; gSun=vSv;
+void main(){ vec3 n=normalize(vN); vec3 P=vP; float real=length(vW-uCam), slope=1.-n.y; gSun=vSv; vec3 V=normalize(uCam-vW); gBack=mix(backlit(V),1.,smoothstep(.10,.30,slope));   // steep faces are lit or not as the model says; flat snow is rippled
   float big=fbm(P.xz*.0021), mid=fbm(P.xz*.0093+.2), fine=fbm(P.xz*.041+.6);
   float hx=abs(n.x)/(abs(n.x)+abs(n.z)+1e-3); vec2 a=vec2(P.z,-P.y*1.05), b=vec2(P.x,-P.y*1.05);
   vec3 r1=mix(R(b/82.),R(a/82.+.37),smoothstep(.35,.65,hx)), r2=mix(R(b/31.+.2),R(a/31.),smoothstep(.35,.65,hx));
-  float bare=smoothstep(.085,.24,slope+.13*(mid-.5)-vLap*.02)*smoothstep(.34,.66,min(r1.r,mix(1.,r2.r,.6))*-.9+1.+.35*(big-.5));
+  float bare=smoothstep(.055,.19,slope+.13*(mid-.5)-vLap*.02)*smoothstep(.34,.66,min(r1.r,mix(1.,r2.r,.6))*-.9+1.+.35*(big-.5));   // rock shows from about 20 degrees of slope, and on scoured ridges
   bare=max(bare,smoothstep(.56,.70,mid*.6+fine*.4)*smoothstep(.03,.10,slope)*.55);                 // stones and tussocks showing through
   float near=smoothstep(2600.,300.,real); vec3 nn=normalize(n+vec3(r2.g-.5,0.,r1.g-.5)*.9*near+vec3(mid-.5,0.,big-.5)*.25);   // wind-carved relief the model is too coarse for
-  vec3 snow=domeLight(nn,.82+.18*r1.b)*(.94+.12*big), rock=vec3(.105,.11,.125)*(.55+.9*r2.r)*domeLight(n,.8);
+  vec3 snow=domeLight(nn,.82+.18*r1.b)*(.94+.12*big), rock=mix(vec3(.105,.11,.125),vec3(.15,.125,.10),smoothstep(.35,.7,big))*(.55+.9*r2.r)*domeLight(n,.8);   // grey basalt, and the ochre of old lava and withered grass
   vec3 c=mix(snow,rock,bare*.92);
-  vec3 V=normalize(uCam-vW); float glint=pow(max(dot(reflect(-V,nn),uSun),0.),18.); c+=uSunC*gSun*glint*.10*(1.-bare);                   // snow glints towards the sun
+  float glint=pow(max(dot(reflect(-V,nn),uSun),0.),70.); c+=uSunC*gSun*glint*.16*(1.-bare);                   // snow glints towards the sun: a narrow path under it
   gl_FragColor=vec4(atmos(c,vW,real),1.); }
 #else
 void main(){ vec3 n=normalize(vN); vec3 P=vP; float real=length(P-vec3(0.)); float slope=1.-n.y;
@@ -66,9 +66,13 @@ export const shellFS =
   COMMON +
   DRIFT +
   `varying vec2 vSD; varying vec3 vW; varying float vE; uniform float uH; void main(){ float D=length(vW-uCam); float g=abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),(vW-uCam)/D)); // seen edge-on a layer would show as a line
- float a=drift(vSD+vec2(uH*3.,uH*7.),uH)*uAtm.z*vE*exp(-uH*5.2)*.42*smoothstep(1.5,7.,D)*smoothstep(190.,90.,D)*smoothstep(.003,.030,g); 
+ float a=drift(vSD+vec2(uH*3.,uH*7.),uH)*uAtm.z*vE*exp(-uH*5.2)*.42*smoothstep(1.5,7.,D)*smoothstep(190.,90.,D)*smoothstep(.003,.030,g);
 #ifdef IZ
- float mu=dot((vW-uCam)/D,uSun), ph=.4816/pow(1.5184-1.44*mu,1.5); vec3 c=uSkyC*1.5+uSunC*uSunK*(.06+ph*.07); gl_FragColor=vec4(atmos(c,vW,D),a*1.25);
+ a*=.62;
+#endif
+
+#ifdef IZ
+ float mu=dot((vW-uCam)/D,uSun), ph=.4816/pow(1.5184-1.44*mu,1.5); vec3 c=uSkyC*1.5+uSunC*uSunK*(.06+min(ph,5.)*.05); gl_FragColor=vec4(atmos(c,vW,D),a*1.25);
 #else
  vec3 c=uNearSnow*1.12+.03; gl_FragColor=vec4(OUT(atmos(c,vW,D)),a);
 #endif
@@ -129,7 +133,8 @@ export const gshVS =
 export const gshFS = `precision highp float; precision highp sampler2DArray; in vec2 vU; out vec4 oC; uniform sampler2DArray tG; uniform int uK[8]; uniform float uWk[8]; void main(){ float g=0.; for(int i=0;i<8;i++) if(uWk[i]!=0.) g+=texture(tG,vec3(vU,float(uK[i]))).r*uWk[i]; float e=max(abs(vU.x-.5),abs(vU.y-.5))*2.; float a=(1.-pow(clamp(g,0.,1.),.85))*smoothstep(1.,.72,e); oC=vec4(vec3(.0001,.0002,.0003)*a,a); }`;
 export const wireVS = COMMON + `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const wireFS =
-  COMMON + `varying vec3 vW; void main(){ float D=length(vW-uCam); float a=.45*exp(-D*uAtm.y*.09)*smoothstep(420.,120.,D); 
+  COMMON +
+  `varying vec3 vW; void main(){ float D=length(vW-uCam); float a=.45*exp(-D*uAtm.y*.09)*smoothstep(420.,120.,D); 
 #ifdef IZ
  gl_FragColor=vec4(.10,.11,.13,min(1.,a*1.3));
 #else

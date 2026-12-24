@@ -2,7 +2,6 @@
 import { M } from './maps.js';
 const inl = () => window.__A,
   other = (n) => n.includes('/') && !n.startsWith(M.dir), // a file of the map that is not played
-
   got = new Map();
 const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp' })[n.split('.').pop()] || 'application/octet-stream';
 function b64(s) {
@@ -44,7 +43,7 @@ export async function preload(cb) {
   let have = 0;
   const q = names.sort((a, b) => F[b].size - F[a].size);
   const work = async () => {
-    for (let n; (n = q.shift()); )
+    for (let n; (n = q.shift());)
       for (let t = 0; ; t++) {
         let mine = 0;
         try {

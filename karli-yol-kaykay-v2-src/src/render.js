@@ -51,7 +51,8 @@ float slab(float h0, float h1, float H) { return abs(h1 - h0) < 1e-3 ? exp(-h0 /
 void main() {
   vec4 c = texture(tC, vUv); float z = texture(tD, vUv).r; vec4 q = uIVP * vec4(vec3(vUv, z) * 2. - 1., 1.); vec3 v = q.xyz / q.w - uCam; float D = length(v); v /= D; if (z >= 1.) D = 5000.;
   float hc = max(dot(uPlane.xyz, uCam) + uPlane.w, .05), he = (dot(uPlane.xyz, uCam + v * D) + uPlane.w) * (1. - c.a * smoothstep(420., 110., D));  // near ground follows the road's plane exactly; far land is wherever it is   // heights above the ground: camera, and where the ray ends (0 on the ground itself)
-  he = max(he, 0.); float H = uFog.y, top = H * 9., t0 = 0., t1 = 1.;
+  hc += max(-he, 0.); he = max(he, 0.);   // land that lies below the road (the lake plain) has its own layer of blowing snow hugging it: seen from higher above, through less of it
+  float H = uFog.y, top = H * 9., t0 = 0., t1 = 1.;
   if (he > hc) t1 = min(1., (top - hc) / (he - hc)); else if (hc > top) t0 = min(1., (hc - top) / max(hc - he, 1e-4));
   float tau = 0.;
   if (t1 > t0) {
@@ -64,7 +65,7 @@ void main() {
     tau = uFog.x * (dense + uFog.z * .42 * L * slab(ha, hb, H * 6.));
   }
   float T = exp(-tau), mu = dot(v, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5);   // forward-scattering snow crystals (g = .72)
-  vec3 glow = uSunC * (uSunK * ph * .030) + uSkyC * 1.3;
+  vec3 glow = uSunC * (uSunK * ph * .021) + uSkyC * 1.0;
   oC = vec4(c.rgb * T + glow * (1. - T), c.a);
 }`;
 const DOWN = /* glsl */ `
@@ -112,8 +113,7 @@ export function makePipeline(gl, U) {
   qs.add(quad);
   const V2 = () => new THREE.Vector2(),
     val = (value) => ({ value }),
-    mat = (fs, u) =>
-      new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+    mat = (fs, u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
   const gM = mat(GATHER, { tC: val(null), tH: val(null), tD: val(null), uM: val(new THREE.Matrix4()), uIn: val(V2()), uOut: val(V2()), uJ: val(V2()), uReset: val(1) });
   const fM = mat(FINAL, {
     tT: val(null),
@@ -207,7 +207,12 @@ export function makePipeline(gl, U) {
       sk?.dispose();
       hist = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }));
       // the glow: a quarter-size copy whose smaller and smaller versions the card makes itself
-      glow = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), { ...o, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      glow = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), {
+        ...o,
+        depthBuffer: false,
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+      });
       sk = new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * 0.64)), Math.ceil(H * 0.6), { ...o, samples: 4 });
       reset = true;
       P.setScale(s ?? r);

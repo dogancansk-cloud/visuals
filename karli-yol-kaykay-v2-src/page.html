@@ -16,7 +16,7 @@ button{font:600 21px/1 var(--h);min-height:48px;padding:0 26px;border:0;border-r
 button:hover{background:#a81823}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.quiet{background:rgba(22,34,46,.62);font-size:17px;min-height:44px;padding:0 16px}button.quiet:hover{background:rgba(22,34,46,.85)}
 #load{background:linear-gradient(#8fb4da,#b8d0e8 58%,#a9c0da);display:grid;align-content:end;gap:18px;color:var(--deep)}
-#load.out{pointer-events:none;animation:out .65s ease-in-out forwards}#load.out>*{visibility:hidden}@keyframes out{to{opacity:0}}
+#retry{justify-self:start}#load.out{pointer-events:none;animation:out .65s ease-in-out forwards}#load.out>*{visibility:hidden}@keyframes out{to{opacity:0}}
 .track{height:6px;background:rgba(22,34,46,.18);max-width:420px;border-radius:3px;overflow:hidden}#bar{height:100%;width:0;background:var(--red)}
 #menu{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%)}
 #menu p{max-width:33ch;font-size:18px;margin:18px 0 26px}
@@ -49,7 +49,7 @@ kbd{font:inherit;min-width:30px;height:30px;display:inline-grid;place-items:cent
 </style>
 <canvas id="c" aria-label="Karlı Yol 2 kaykay oyunu"></canvas>
 <div id="hud" hidden><div class="tl"><div id="time">70,0</div><span data-t="tleft"></span></div><div class="top"><div class="line"><div id="fill"></div><i id="j1"></i><i id="j2"></i></div><span id="where"></span></div><div id="count" aria-live="polite"></div><div class="bl" id="bl"><span id="grip"></span></div><div class="br"><span id="spd">0</span><small data-t="kmh"></small></div></div>
-<section id="load" class="screen"><!--BACK--><h1 data-t="title">Karlı Yol 2</h1><div class="track"><div id="bar"></div></div><div id="pct"></div><div id="ph"><p data-t="phone"></p><button id="any" class="quiet" data-t="any"></button></div></section>
+<section id="load" class="screen"><!--BACK--><h1 data-t="title">Karlı Yol 2</h1><div class="track"><div id="bar"></div></div><div id="pct" role="status"></div><button id="retry" class="quiet" data-t="reload" hidden></button><div id="ph"><p data-t="phone"></p><button id="any" class="quiet" data-t="any"></button></div></section>
 <section id="menu" class="screen" hidden><div><!--BACK--><h1 data-t="@name">Karlı Yol 2</h1><p data-t="@lead"></p><div class="row"><button id="go" data-t="play"<!--GO-->></button><button id="maps1" class="quiet" data-t="maps"></button><button id="lang" class="quiet" data-t="lang"></button><span id="best"></span></div></div>
 <div><dl class="keys"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd data-t="k1"></dd><dt><kbd>↑</kbd></dt><dd data-t="k2"></dd><dt><kbd>↓</kbd></dt><dd data-t="k3"></dd><dt><kbd>R</kbd><kbd>P</kbd><kbd>M</kbd></dt><dd data-t="k4"></dd></dl><p class="credit"><span data-t="@credit"></span><!--LIC--></p></div></section>
 <section id="pause" class="screen" hidden><div class="card"><h2 data-t="paused"></h2><div class="row" style="margin-top:20px"><button id="resume" data-t="resume"></button><button id="snd" class="quiet" aria-pressed="false"></button></div></div></section>

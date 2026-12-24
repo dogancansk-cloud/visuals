@@ -64,3 +64,5 @@ export function tap(u, v, c) {
   return ((p(x, y) * (1 - a) + p(x + 1, y) * a) * (1 - b) + (p(x, y + 1) * (1 - a) + p(x + 1, y + 1) * a) * b) / 255;
 }
 export const fbm = (u, v) => tap(u, v, 3);
+// the bytes of one texel, as texelFetch reads them in a shader
+export const texel = (x, y) => data.subarray((y * N + x) * 4, (y * N + x) * 4 + 4);

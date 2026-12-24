@@ -5,6 +5,12 @@ const TX = {
     'Oyun açılamadı. Bu sayfayı bilgisayarda güncel Chrome, Edge ya da Safari ile aç.',
     'The game could not open. Try a current Chrome, Edge or Safari on a computer.',
   ],
+  fail_net: [
+    'Oyunun dosyaları indirilemedi. Bağlantını kontrol edip sayfayı yenile.',
+    'The game’s files could not be downloaded. Check your connection and reload the page.',
+  ],
+  fail_lost: ['Ekran kartı görüntüyü bıraktı. Sürmeye devam etmek için sayfayı yenile.', 'The graphics card dropped the picture. Reload the page to ride on.'],
+  reload: ['Sayfayı yenile', 'Reload the page'],
   back: ['← Projeler', '← Projects'],
   title: ['Karlı Yol 2', 'Snow Road 2'],
   pick: ['Haritanı seç', 'Choose your map'],
@@ -15,7 +21,10 @@ const TX = {
   no_info: ['Rv52 · 1,0 km · kapalı hava, sonunda tipi', 'Rv52 · 1.0 km · overcast, a blizzard at the end'],
   iz_name: ['İzlanda · Vatnaleið', 'Iceland · Vatnaleið'],
   iz_info: ['56 numaralı yol · 1,9 km · alçak güneş, yerden esen kar', 'Road 56 · 1.9 km · low sun, drifting snow'],
-  no_lead: ['{} saniye içinde bitişe ulaş. Gri asfalt tutar ve hızlandırır, beyaz kar kaydırır.', 'Reach the finish within {} seconds. Grey asphalt grips and is fast, white snow slides.'],
+  no_lead: [
+    '{} saniye içinde bitişe ulaş. Gri asfalt tutar ve hızlandırır, beyaz kar kaydırır.',
+    'Reach the finish within {} seconds. Grey asphalt grips and is fast, white snow slides.',
+  ],
   iz_lead: [
     '{} saniye içinde bitişe ulaş. Islak asfalt tutar, kar kaydırır; soldan esen rüzgâr seni sağa iter.',
     'Reach the finish within {} seconds. Wet asphalt grips, snow slides; the wind from the left pushes you to the right.',

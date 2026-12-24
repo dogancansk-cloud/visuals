@@ -17,7 +17,9 @@ void main() { vec4 a = uInv * vec4(vNdc, 1., 1.); vec3 d = normalize(a.xyz / a.w
 }`;
 const PANO =
   '#define PANO 1\n' +
-  COMMON.replace("uNoise, uPano", "uNoise").replace(/vec3 atmos\([\s\S]*?\n}\n/g, "").replace(/vec3 FIN\(.*\n/g, "") +
+  COMMON.replace('uNoise, uPano', 'uNoise')
+    .replace(/vec3 atmos\([\s\S]*?\n}\n/g, '')
+    .replace(/vec3 FIN\(.*\n/g, '') +
   SKY +
   /* glsl */ `varying vec2 vNdc;
 void main() { float az = vNdc.x * PI, w = vNdc.y, el = sign(w) * w * w * PI * .5; vec3 d = vec3(cos(el) * sin(az), sin(el), -cos(el) * cos(az)); vec3 h = normalize(vec3(d.x, max(d.y, .03), d.z));
@@ -81,10 +83,7 @@ export async function makeSky(U, aniso) {
       depthBuffer: false,
     });
   uPano.value = rt.texture;
-  const pm = new THREE.Mesh(
-      tri,
-      new THREE.ShaderMaterial({ vertexShader: VS('0.'), fragmentShader: PANO, uniforms: rest, depthTest: false, depthWrite: false }),
-    ),
+  const pm = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: VS('0.'), fragmentShader: PANO, uniforms: rest, depthTest: false, depthWrite: false })),
     sc = new THREE.Scene(),
     cam = new THREE.Camera();
   pm.frustumCulled = false;

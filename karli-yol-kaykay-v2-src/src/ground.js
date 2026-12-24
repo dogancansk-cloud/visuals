@@ -1,9 +1,10 @@
 // The ground: road and snow. Near the camera a fine grid (5 cm) that really bulges with banks, clods and drifts;
 // further away the coarse terrain. Both share one shader, so there is no visible border.
 import * as THREE from 'three';
-import { COMMON, DRIFT, IGN, CA, SA } from './glsl.js';
+import { COMMON, DRIFT, CA, SA } from './glsl.js';
 import { IS_IZ, M as MAP } from './maps.js';
 import { FLORA } from './flora.js';
+import { ROCK_SHADOW } from './rocks.js';
 
 const REACH = 16.5,
   DS = 0.3,
@@ -87,12 +88,13 @@ float skShadow(vec3 wp) {
   for (int i = 0; i < 8; i++) { float t = (float(i) + .5) / 8., r = sqrt(t), th = float(i) * 2.39996; vec2 o = rot * vec2(cos(th), sin(th)) * r * rad; float z = texture(tShadow, p.xy + o).r; sh += step(z, p.z - .003) * step(z, .9995); }
   return sh / 8. * uSh.z * exp(-dist * .028);
 }
-// the reflector posts stand every 25 m on both edges; each throws a thin shadow, twelve times its height, away from the sun
+// the edge posts stand in pairs about every 25 m (tPost: for every metre of road the post station before it and the one after); each throws a thin shadow, twelve times its height, away from the sun
+uniform sampler2D tPost;
 float postShadow(float s, float d, vec2 sunSD) {
-  float len = 1.02 / max(uSun.y, .03) * length(sunSD), k = 0.; vec2 dir = -normalize(sunSD);
-  for (int i = 0; i < 2; i++) { float sp = (floor((s + 17.) / 25.) + float(i)) * 25. - 17.;
+  float len = .80 / max(uSun.y, .03) * length(sunSD), k = 0.; vec2 dir = -normalize(sunSD), st = texelFetch(tPost, ivec2(clamp(int(floor(s + 48.)), 0, 2047), 0), 0).rg;
+  for (int i = 0; i < 2; i++) { float sp = i == 0 ? st.x : st.y;
     for (int j = 0; j < 2; j++) { vec2 r = vec2(s - sp, d - (j == 0 ? -3.41 : 3.41)); float al = dot(r, dir), pe = abs(r.x * dir.y - r.y * dir.x);
-      float w = .035 + al * .011; k = max(k, smoothstep(w * 1.9, w * .5, pe) * smoothstep(-.02, .05, al) * smoothstep(len, len * .55, al) * exp(-al * .10)); } }
+      float w = .05 + al * .011; k = max(k, smoothstep(w * 1.9, w * .5, pe) * smoothstep(-.02, .05, al) * smoothstep(len, len * .55, al) * exp(-al * .10)); } }
   return k;
 }
 #endif
@@ -105,11 +107,12 @@ void main() {
   float bias = exp2(uBias), close = smoothstep(.030, .004, px), verge = smoothstep(-.10, .55, o); // close: 1 where stones and grains are larger than a pixel
   vec3 lat = vec3(vT.x, 0., vT.y), fwd = vec3(vT.y, 0., -vT.x), N0 = normalize(vN), sBase = lin(uNearSnow) * 1.07 * (1. + (n1 - .5) * .20);
 #ifdef IZ
-  sBase = vec3(1. + (n1 - .5) * .14); vec2 sunSD = vec2(dot(uSun, fwd), dot(uSun, lat));
-  gSun = vSv;
+  sBase = vec3(.96, 1.10, 1.26) * (1. + (n1 - .5) * .14); vec2 sunSD = vec2(dot(uSun, fwd), dot(uSun, lat));
+  gSun = vSv; gBack = backlit(V);
 #ifndef NOSH
   gSun *= (1. - skShadow(vW)) * (1. - .7 * (D < 160. ? postShadow(s, d, sunSD) : 0.));
 #endif
+  ${ROCK_SHADOW}
 #endif
 
   // ---- snow surface: calm on the road's edge, rougher outside
@@ -130,32 +133,35 @@ void main() {
 #ifdef IZ
   { // crust and crystals mirror the low sun: a sheen at a glancing angle, and single glints close by
     vec3 Hs = normalize(V + uSun); float nh = max(dot(Ns, Hs), 0.), glint = N2(sd * 3.1 + V.xz * .7).r * N2(sd * 7.7 - V.zx * .9).g;
-    c += uSunC * gSun * (pow(nh, 46.) * .34 + pow(nh, 9.) * .035 + smoothstep(.62, .78, glint) * pow(nh, 14.) * 1.6 * close) * sat(ao + .2); }
+    c += uSunC * gSun * (pow(nh, 22.) * .075 + pow(nh, 7.) * .030 + smoothstep(.62, .78, glint) * pow(nh, 14.) * 1.6 * close) * sat(ao + .2); }
 #endif
 
   // ---- road
   if (verge < 1.) {
     float lay = floor(ss / 82.); vec3 ru = vec3(d / uHalf * .5 + .5, (ss - lay * 82. + 1.6667) / 85.3333, lay); vec2 k2 = vec2(.5 / uHalf, 1. / 85.3333) * bias; float dir = (s < 0. ? -1. : 1.) * (abs(s) > uL ? -1. : 1.);
     vec3 R = textureGrad(tRoad, ru, vec2(gx.y, gx.x * dir) * k2, vec2(gy.y, gy.x * dir) * k2).rgb; vec4 as = textureGrad(tAs, sd / 1.6, gx / 1.6 * bias, gy / 1.6 * bias);
-    vec2 tg = tongue(vec2(ss, d)); float te = (N2(vec2(s * .021, d * .10)).g - .5) * 1.3 + (N2(vec2(s * .09, d * .33)).b - .5) * .7 + (cr.b - .45) * 1.5;
-    float tongueK = smoothstep(-.02, .10, tg.y) * smoothstep(-.12, .34, tg.x + te * .50 * tg.y), loose = max(verge, tongueK), fill = max(R.r, loose); // how much snow lies here
 #ifdef IZ
-    { // the wind combs the snow on the road into long ragged tongues, and the wheels keep two tracks bare in each lane
-      float rag = (N2(vec2(w.x * .013, w.y * .16)).g - .5) * .62 + (N2(vec2(w.x * .045, w.y * .61) + .3).b - .5) * .40 + (N2(vec2(w.x * .15, w.y * 2.1) + .7).r - .5) * .22;
-      float a_ = abs(abs(d) - 1.62), tr = smoothstep(.62, .18, abs(a_ - .78)) * (.6 + .5 * N2(vec2(s * .011, d * .21)).g);
-      fill = clamp(fill + rag * smoothstep(.02, .30, fill) * (1. - .55 * smoothstep(.75, 1., fill)) - tr * .20 * (1. - loose), 0., 1.); }
+    // the filmed road: how much snow lies on every few centimetres of it (0 bare wet tar ... 1 as white as the verge), square-root coded so that the dark tar keeps its shades
+    // (no drawn snow tongues on this map: the film shows where the snow lies)
+    float loose = verge, film = R.r * R.r * 1.15, fill = max(film, loose);
+#else
+    vec2 tg = tongue(vec2(ss, d)); float te = (N2(vec2(s * .021, d * .10)).g - .5) * 1.3 + (N2(vec2(s * .09, d * .33)).b - .5) * .7 + (cr.b - .45) * 1.5;
+    float tongueK = smoothstep(-.02, .10, tg.y) * smoothstep(-.12, .34, tg.x + te * .50 * tg.y), loose = max(verge, tongueK);
+    float fill = max(R.r, loose); // how much snow lies here
 #endif
     float t = fill + (.5 - as.b) * .50 * close * (1. - verge) + (gr.b - .5) * .30 * close + (cr.b - .45) * .22, wd = mix(.34, .10, close);
     float cov = max(smoothstep(.56 - wd, .56 + wd, t), smoothstep(.80, 1., loose));
     vec2 na = as.xy * 2. - 1.; vec3 Nr = normalize(N0 + (lat * na.y + fwd * na.x) * .85 * close);
 #ifdef IZ
     // wet, icy tar: little light of its own, but it mirrors the bright horizon, the more the flatter you look, and it throws the sun back as a glittering path
-    float tone = R.b * 2., nv = max(dot(Nr, V), 0.), rough = clamp(mix(.27, .12, smoothstep(.75, 1.15, 2. - tone)) + (as.b - .5) * .10 * close + (N2(sd * .9).g - .5) * .10, .08, .5), a2 = rough * rough;
+    // the darkest tar on the film is the wettest and smoothest; greyer tar carries frost and grit
+    float tone = mix(.60, 1.42, smoothstep(.0, .36, film)), nv = max(dot(Nr, V), 0.), rough = clamp(mix(.27, .12, smoothstep(.75, 1.15, 2. - tone)) + (as.b - .5) * .10 * close + (N2(sd * .9).g - .5) * .10, .08, .5), a2 = rough * rough;
     vec3 asph = lin(uAsp) * mix(1., .35 + as.a * 2.55, .85 * close + .10) * mix(1., tone, .7) * domeLight(Nr, mix(1., .55 + .6 * as.b, close));
     vec3 rf = reflect(-V, Nr), env = textureLod(uPano, panoUV(normalize(vec3(rf.x, max(rf.y, .02), rf.z))), 0.).rgb; float F = .035 + .965 * pow(1. - nv, 5.);
-    vec3 Hh = normalize(V + uSun); float nh = max(dot(Nr, Hh), 0.), q_ = nh * nh * (a2 - 1.) + 1., Dg = a2 / (PI * q_ * q_);
-    float spark = .35 + 1.3 * N2(sd * 2.3 + V.xz * 1.9).r * N2(sd * 5.9 - V.zx * 1.3).b * 2.;   // ice crystals and wet grit: the path is made of single flashes
-    asph += env * F * (1. - rough) * (1. - rough) * .40 + uSunC * gSun * (Dg * F / (4. * max(nv, .06)) * .16 * spark);
+    // the sun's path: the stones of the tar tilt every way, so the path is broad (twice the mirror's roughness and more) and made of single flashes
+    float rs = clamp(rough * .55 + .12, .16, .30), s2_ = rs * rs; vec3 Hh = normalize(V + uSun); float nh = max(dot(Nr, Hh), 0.), q_ = nh * nh * (s2_ - 1.) + 1., Dg = s2_ / (PI * q_ * q_);
+    float spark = .22 + 1.9 * N2(sd * 2.3 + V.xz * 1.9).r * N2(sd * 5.9 - V.zx * 1.3).b * 2.;   // ice crystals and wet grit: single flashes
+    asph += env * F * (1. - rough) * (1. - rough) * .40 + uSunC * gSun * (Dg * F / (4. * max(nv, .06)) * .013 * spark);
 #else
     vec3 asph = lin(uAsp) * mix(1., .35 + as.a * 2.55, .85 * close + .10) * mix(1., R.b * 2., .9) * (domeLight(Nr, mix(1., .55 + .6 * as.b, close)) * .9 + .1);
 #endif
@@ -185,8 +191,9 @@ void main() {
   gl_FragColor = vec4(OUT(atmos(c, vW, vReal)), 1.);
 #else
   // the snow that streams over the surface: lit by the sky, and glowing where you look towards the sun
-  float dr = drift(sd, 0.) * uAtm.z, dz = smoothstep(170., 30., D), mu = dot(-V, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5);
-  vec3 dc = uSkyC * 1.5 + uSunC * gSun * (.085 + ph * .05); c = mix(c, dc, sat(dr * (.70 * dz + .34)) * mix(.35, 1., 1. - verge));
+  // a thin veil: looked at from above one sees the tar through it, along the surface it closes to white (the far road in the film)
+  float dr = drift(sd, 0.) * min(uAtm.z, 1.), mu = dot(-V, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5), graze = max(dot(V, N0), .035);
+  vec3 dc = uSkyC * 1.5 + uSunC * gSun * (.085 + min(ph, 5.) * .045); c = mix(c, dc, (1. - exp(-dr * .075 / graze)) * mix(.4, 1., 1. - verge));
   gl_FragColor = vec4(atmos(c, vW, vReal), 1.);
 #endif
 }`;
@@ -220,6 +227,16 @@ export function makeGround(W, U, M, road) {
     ed = new Float32Array(ew * eh * 2);
   ed.set(W.edge);
   const tEdge = tex(ed, ew, eh, THREE.RGFormat, THREE.FloatType);
+  // Iceland's post stations, for the posts' shadows: per metre of road (from s = -48) the station before and the one after
+  const ps = (W.extra || {}).posts || [],
+    pd = new Float32Array(2048 * 2);
+  for (let i = 0, k = 0; i < 2048; i++) {
+    const s = i - 47.5;
+    while (k < ps.length && ps[k] <= s) k++;
+    pd[i * 2] = k ? ps[k - 1] : -1e4;
+    pd[i * 2 + 1] = k < ps.length ? ps[k] : 1e4;
+  }
+  const tPost = tex(pd, 2048, 1, THREE.RGFormat, THREE.FloatType);
   // ---- fine grid: rows get coarser with distance, columns too; the last row of each level snaps to the next one
   const pos = [];
   {
@@ -312,7 +329,7 @@ export function makeGround(W, U, M, road) {
       sun.minFilter = sun.magFilter = THREE.LinearFilter;
       sun.unpackAlignment = 1;
       sun.needsUpdate = true;
-      Object.assign(un, { tSun: { value: sun }, tShadow: U.tShadow, uShM: U.uShM, uSh: U.uSh });
+      Object.assign(un, { tSun: { value: sun }, tShadow: U.tShadow, uShM: U.uShM, uSh: U.uSh, tPost: { value: tPost } });
     }
     const uS0 = { value: 0 };
     const gm = new THREE.ShaderMaterial({

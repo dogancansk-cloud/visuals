@@ -60,8 +60,9 @@ export async function loadWorld() {
     return [Math.min(f, 3), r];
   };
   const tongueAt = (s, d) => Math.min(1, Math.max(0, tongueField(s, d)[0] / 0.45));
+  const [g0, g1] = m.grip || [0.14, 0.42]; // how much snow starts to let the board slide, and how much more makes it slide fully
   const grip = (s, d) => {
-    let x = (snowAt(s, d) - 0.14) / 0.42;
+    let x = (snowAt(s, d) - g0) / g1;
     x = Math.min(Math.max(x, 0), 1);
     return Math.max(x * x * (3 - 2 * x), tongueAt(s, d));
   };

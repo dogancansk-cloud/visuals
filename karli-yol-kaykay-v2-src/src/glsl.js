@@ -1,9 +1,9 @@
 // Shared shader code.
 // Norway: colours are display-referred (sRGB values sampled from the three videos), so the filmed photos can be used as they are; only the very last step turns them into light.
 // Iceland (IZ): everything is light from the start - scene-linear values in the units of the filmed sky (flat open snow in the sun is about 0.5, the sun's disc far above 1).
-import { IS_IZ } from './maps.js';
-export const CA = IS_IZ ? '.891' : '.98723', // the wind's direction against the road: cos, sin
-  SA = IS_IZ ? '.454' : '.15932';
+import { IS_IZ, M } from './maps.js';
+export const CA = IS_IZ ? M.windDir[0].toFixed(4) : '.98723', // the wind's direction against the road: across, along
+  SA = IS_IZ ? M.windDir[1].toFixed(4) : '.15932';
 export const COMMON =
   (IS_IZ ? '\n#define IZ 1\n' : '\n') +
   /* glsl */ `
@@ -42,9 +42,11 @@ vec3 atmos(vec3 c, vec3 wp, float real) {
   return c * T + hz * (1. + .9 * pow(mu, 8.)) * (1. - T);
 }
 // Light on snow with normal n: the blue sky from above, and the low sun, which only reaches what leans towards it.
+float gBack = 1.;     // rough snow seen against the low sun shows the camera the shaded backs of its ripples: the share of the sun's light that still comes this way
+float backlit(vec3 toCam) { return mix(1., .34, smoothstep(.1, .85, -dot(normalize(toCam.xz + 1e-5), normalize(uSun.xz)))); }
 vec3 domeLight(vec3 n, float ao) {
   float up = n.y * .5 + .5;
-  return uSkyC * (mix(.5, 1., up) * mix(.55, 1., ao)) + uSunC * (max(dot(n, uSun), 0.) * gSun * mix(.7, 1., ao));
+  return uSkyC * (mix(.5, 1., up) * mix(.55, 1., ao)) + uSunC * (max(dot(n, uSun), 0.) * gSun * gBack * mix(.7, 1., ao));
 }
 vec3 FIN(vec3 c, vec3 wp, float real) { return atmos(c, wp, real); }   // a lit colour -> what the frame stores
 vec3 OUT(vec3 c) { return c; }
@@ -102,13 +104,17 @@ vec3 skyCol(vec3 d) {
 export const DRIFT = /* glsl */ `
 float drift(vec2 sd, float h) {
   const float ca = ${CA}, sa = ${SA}; vec2 w = vec2(sd.y * ca + sd.x * sa, sd.x * ca - sd.y * sa); float t = uTime;
-  vec4 n = N2(vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13))); float g = smoothstep(.42, .72, n.a); w.y += (n.g - .5) * 4.2 + (n.b - .5) * 1.6; // gusts, and the streaks snake along
+  vec4 n = N2(vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13))); float g = smoothstep(.42, .72, n.a);
 #ifdef IZ
-  // thinner and many more: the snow runs over the tar in ribbons a hand wide
-  float s1 = N2(vec2(w.x * .017 - t * .21, w.y * .17 + h * .9)).g, s2 = N2(vec2(w.x * .041 - t * .46, w.y * .52 + .37 + h * 1.7)).b;
-  float s3 = N2(vec2(w.x * .09 - t * .95, w.y * 1.6 + .11 + h * 2.9)).g, s4 = N2(vec2(w.x * .19 - t * 1.9, w.y * 3.7 + .5)).r;
-  float s = smoothstep(.47, .80, s1 * .44 + s2 * .30 + s3 * .20 + s4 * .14); return s * (.30 + .95 * g);
+  // The snow runs over the tar in ribbons a hand to a forearm wide and many metres long, almost straight, with bare tar between them;
+  // a gust brings more of them, not wider ones. (Seen along the wind, as on this road, anything shorter looks like curls.)
+  // They swing slowly from side to side but do not wiggle (the swing is read from a blurred copy of the noise); each is a soft plume some metres long, not a line.
+  vec4 nl = textureLod(uNoise, vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13)), 3.5); w.y += (nl.g - .5) * 1.7 + (nl.b - .5) * .7;
+  float s1 = N2(vec2(w.x * .009 - t * .11, w.y * .30 + h * .9)).g, s2 = N2(vec2(w.x * .019 - t * .24, w.y * .62 + .37 + h * 1.7)).b;
+  float s3 = N2(vec2(w.x * .037 - t * .48, w.y * 1.25 + .11 + h * 2.9)).g, s4 = N2(vec2(w.x * .07 - t * .9, w.y * 2.7 + .5)).r;
+  float k = clamp(uAtm.z, 0., 1.2), lo = mix(.66, .50, k * (.45 + .55 * g)), s = smoothstep(lo, lo + .24, s1 * .34 + s2 * .30 + s3 * .20 + s4 * .16); return s * (.45 + .55 * g);
 #else
+  w.y += (n.g - .5) * 4.2 + (n.b - .5) * 1.6; // the streaks snake along
   float s1 = N2(vec2(w.x * .011 - t * .135, w.y * .105 + h * .9)).g, s2 = N2(vec2(w.x * .027 - t * .30, w.y * .31 + .37 + h * 1.7)).b;
   float s3 = N2(vec2(w.x * .06 - t * .62, w.y * .83 + .11 + h * 2.9)).g;
   float s = smoothstep(.50, .88, s1 * .56 + s2 * .34 + s3 * .16); return s * (.25 + .95 * g);

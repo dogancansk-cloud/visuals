@@ -3,7 +3,7 @@ import { bitmap, preload } from './assets.js';
 import { T } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
 import { M, IS_IZ, CHOICE } from './maps.js';
-import { LIMIT, START, FINISH, JOINS, sceneAt, makeGame } from './game.js';
+import { START, FINISH, JOINS, sceneAt, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
 import { makeMaterials } from './matgen.js';
 import { makeGround } from './ground.js';
@@ -20,7 +20,6 @@ import { Sound, prepareSound } from './sound.js';
 import { makeUI } from './ui.js';
 
 const V3 = THREE.Vector3,
-  rgb = (r, g, b) => new V3(r / 255, g / 255, b / 255),
   DBG = window.__dbgMode | 0,
   /* tests: 1 = frames on demand, 2 = the normal loop with a look inside */ SHUTTER = 1 / 180,
   MAXPX = 3840 * 2400;
@@ -53,6 +52,11 @@ async function load() {
   let done = 0;
   const tick = () => ui.progress(base + ((1 - base) * ++done) / 25);
   gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: false });
+  {
+    // the picture is built in half-float buffers: a browser that cannot draw into them would show a black screen without a word
+    const g = gl.getContext();
+    if (!g.getExtension('EXT_color_buffer_float') && !g.getExtension('EXT_color_buffer_half_float')) throw new Error('no float render targets');
+  }
   gl.autoClear = false;
   gl.toneMapping = THREE.NoToneMapping;
   THREE.ColorManagement.enabled = false;
@@ -79,7 +83,10 @@ async function load() {
     uBias: val(-0.5),
   };
   if (IS_IZ) {
-    shade = { rt: new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), cam: new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, 0.2, 26) };
+    shade = {
+      rt: new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+      cam: new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, 0.2, 26),
+    };
     shade.rt.depthTexture = new THREE.DepthTexture(1024, 1024);
     shade.rt.depthTexture.minFilter = shade.rt.depthTexture.magFilter = THREE.NearestFilter; // a depth picture cannot be read smoothed
     Object.assign(U, {
@@ -106,10 +113,10 @@ async function load() {
   game = makeGame(W, { spray: (n, b) => fx.emit(n, b, G, W.scenes[sceneAt(G.s - view.back)]), thud: () => Sound.thud(), end: finish });
   ({ G, K } = game);
   tick();
-sky = await makeSky(U, aniso);
+  sky = await makeSky(U, aniso);
   world.add(sky.mesh);
   fx = makeEffects(W, U);
-pipe = makePipeline(gl, U);
+  pipe = makePipeline(gl, U);
   quality = makeQuality(gl, resize, () => {
     // start from the fineness that held last time on this screen at this size, instead of feeling the way up again
     try {
@@ -148,7 +155,8 @@ pipe = makePipeline(gl, U);
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
     plants[k] = leaves ? makePlants(W, S, U, leaves) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
-    g.add(mesh, buildProps(W, S, U), plants[k].group);
+    S.props = buildProps(W, S, U);
+    g.add(mesh, S.props, plants[k].group);
     for (const [at, key, on] of [
       [START + 9, 'start', k === 0],
       [FINISH, 'finish', k === last],
@@ -173,19 +181,28 @@ async function roadArray(tick, aniso) {
   // the filmed road, 82 m per layer
   const n = W.meta.tiles,
     [w, h] = M.tile,
-    data = new Uint8Array(w * h * 4 * n),
+    ext = M.roadFile || 'jpg',
+    one = ext === 'webp', // Iceland: a single channel (a quarter of the memory)
+    data = new Uint8Array(w * h * (one ? 1 : 4) * n),
     c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true });
   for (let i = 0; i < n; i++) {
-    const b = await bitmap(`${M.dir}yol${String(i).padStart(2, '0')}.jpg`);
+    const b = await bitmap(`${M.dir}yol${String(i).padStart(2, '0')}.${ext}`);
     x.drawImage(b, 0, 0);
     b.close();
-    data.set(x.getImageData(0, 0, w, h).data, i * w * h * 4);
+    const px = x.getImageData(0, 0, w, h).data;
+    if (one) for (let k = 0, o = i * w * h; k < w * h; k++) data[o + k] = px[k * 4];
+    else data.set(px, i * w * h * 4);
     tick();
   }
   const t = new THREE.DataArrayTexture(data, w, h, n);
+  if (one) {
+    t.format = THREE.RedFormat;
+    t.internalFormat = 'R8';
+    t.unpackAlignment = 1;
+  }
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -264,7 +281,8 @@ function weather(s) {
   U.uSun.value.normalize();
   const squall = Math.max(0, ...JOINS.map((x) => Math.exp(-(((s - x + 2) / 34) ** 4)))),
     tail = Math.max(0, ...JOINS.map((x) => Math.exp(-(((s - x) / 80) ** 2)))); // a snow squall hides the change of place
-  U.uAtm.value.set(m('fog'), squall * 1.45 + tail * 0.022, Math.min(1.15, m('drift') + tail * 0.6), m('hide'));
+  // Iceland: how much snow streams over the road follows the wind at this place and its gusts
+  U.uAtm.value.set(m('fog'), squall * 1.45 + tail * 0.022, Math.min(1.15, (m('drift') + tail * 0.6) * (IS_IZ ? 0.42 + 0.8 * G.gust : 1)), m('hide'));
   U.uCl.value.set(...A.cl.map((a, i) => mix(a, B.cl[i], t)));
   return { flakes: m('flakes') + tail * 1300, wind: m('wind') + tail * 7 };
 }
@@ -302,8 +320,8 @@ function lowSun(dt, S, sc) {
   a4.set(cs, 0, sn).cross(a3).normalize(); // right x forward = up of the road's surface
   if (a4.y < 0) a4.negate();
   f.uPlane.value.set(a4.x, a4.y, a4.z, -a4.dot(a2));
-  f.uWind.value.set(cs * 0.891 + sn * 0.454, sn * 0.891 - cs * 0.454);
-  f.uFog.value.x = 0.13 * (0.75 + 1.0 * G.gust) * U.uAtm.value.z;
+  f.uWind.value.set(cs * M.windDir[0] + sn * M.windDir[1], sn * M.windDir[0] - cs * M.windDir[1]);
+  f.uFog.value.x = 0.13 * (0.5 + 0.9 * G.gust) * PAL[0].drift; // calm: a thin veil over the ground; in a gust the far road goes under
   // where the sun stands on the screen, for the lens's reflection
   sunPos.copy(cam.position).addScaledVector(U.uSun.value, 1000);
   sunScreen.copy(sunPos).project(cam);
@@ -364,6 +382,7 @@ function placeCamera(dt, S) {
     S.at(G.s, G.d, 0, a1);
     cam.position.set(a1.x + q[0], a1.y + q[1], a1.z + q[2]);
     cam.lookAt(a1.x + q[3], a1.y + q[4], a1.z + q[5]);
+    if (q[6]) cam.rotateZ(q[6]); // tilted camera (the film's)
   }
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld(true);
@@ -459,6 +478,7 @@ function frame(dt) {
   });
   ground.scenes[k].update(sc, M.view[k]);
   plants[k].update(sc);
+  S.props.userData.tick?.(G.s);
   U.uShear.value = S.m;
   if (S.warp) U.uWarp.value.set(S.warp.u0, S.warp.c, S.warp.w);
   else U.uWarp.value.set(0, 0, 1);
@@ -478,7 +498,8 @@ function frame(dt) {
   if (IS_IZ) {
     const th = S.path(sc).th,
       v = w.wind * (0.8 + 0.6 * G.gust);
-    windV.set(v * (Math.cos(th) * 0.891 + Math.sin(th) * 0.454), -0.25, v * (Math.sin(th) * 0.891 - Math.cos(th) * 0.454)); // from the left and a little from behind, almost level
+    const [wa, wl] = M.windDir;
+    windV.set(v * (Math.cos(th) * wa + Math.sin(th) * wl), -0.25, v * (Math.sin(th) * wa - Math.cos(th) * wl)); // from behind and from the left, almost level
   } else windV.set(w.wind * (0.8 + 0.5 * G.gust), -0.9, 1.2);
   if (dt > 0) camV.copy(cam.position).sub(lastCam).divideScalar(dt);
   else camV.set(0, 0, 0);
@@ -556,7 +577,7 @@ function finish(r) {
 const keys = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
 function listen() {
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || G.mode === 'load') return; // 'load' after the start: the card dropped the picture, only reloading helps
     const k = keys[e.code],
       enter = e.code === 'Enter' || e.code === 'Space';
     if (enter && e.target.closest?.('a, button')) return; // the focused button answers by itself
@@ -589,6 +610,7 @@ function listen() {
   addEventListener('blur', away);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) away();
+    Sound.sleep(document.hidden); // nothing is drawn in a hidden tab, so nothing would turn the wind down either (it kept blowing on the result screen)
   });
   ui.on('lang', () => gates.forEach((g) => g.userData.relabel()));
   ui.on('maps', () => (location.search = ''));
@@ -600,8 +622,10 @@ function listen() {
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     G.mode = 'load';
+    game.release();
+    Sound.sleep(true);
     ui.show('load');
-    ui.fail();
+    ui.fail('lost');
   });
 }
 
@@ -647,7 +671,7 @@ function tick(now) {
   G.stand += ((G.v < 0.5 && G.push < 0.2 && !(G.fall > 0) ? 1 : 0) - G.stand) * Math.min(1, dt * 5);
   if (DEMO && G.mode === 'run') game.demo();
   if (G.mode === 'run' || G.mode === 'end')
-    for (let r = dt; r > 1e-5; ) {
+    for (let r = dt; r > 1e-5;) {
       const h = Math.min(r, 1 / 90);
       game.step(h);
       r -= h;
@@ -698,7 +722,7 @@ function tick(now) {
     ok = true;
   } catch (e) {
     console.error(e);
-    ui.fail(e);
+    ui.fail(/^\S+ \d{3}$|fetch|network|load failed/i.test(String(e?.message)) ? 'net' : ''); // a file that did not arrive is not the browser's fault
   }
   if (!ok) return;
   if (DBG) {

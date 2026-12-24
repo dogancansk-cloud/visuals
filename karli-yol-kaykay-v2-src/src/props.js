@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { T } from './dil.js';
 import { COMMON } from './glsl.js';
 import { HOUSES } from './world.js';
-import { IS_IZ } from './maps.js';
+import { IS_IZ, M } from './maps.js';
 import { wireVS, wireFS, flagVS, flagFS } from './shaders.js';
+import { rocks } from './rocks.js';
 
-// colour and material: 0 paint, 1 galvanised steel, 2 wooden pole, 3 snow, 4 light source, 5 cabin wall
+// colour and material: 0 paint, 1 galvanised steel, 2 wooden pole, 3 snow, 4 light source, 5 cabin wall, 6 thin plastic, 7 basalt
 const STEEL = [0.66, 0.69, 0.72, 1],
   STEEL2 = [0.6, 0.635, 0.665, 1],
   LAMP = [0.4, 0.43, 0.46, 1],
@@ -15,7 +16,10 @@ const STEEL = [0.66, 0.69, 0.72, 1],
   WOOD = [0.43, 0.39, 0.37, 2],
   STONE = [0.4, 0.4, 0.41, 5],
   POST = [0.29, 0.32, 0.35, 0],
-  BLACK = [0.09, 0.1, 0.12, 0];
+  BLACK = [0.09, 0.1, 0.12, 0],
+  PLASTIC = [0.8, 0.43, 0.07, 6], // 6: thin plastic; the low sun shines through it
+  REFLEX = [0.16, 0.16, 0.18, 6],
+  BASALT = [0.2, 0.185, 0.17, 7];
 
 const VS =
   COMMON +
@@ -23,10 +27,11 @@ const VS =
 attribute vec4 color; varying vec4 vC; varying vec3 vW, vN, vO;
 void main() {
   vC = color; vO = position; vec4 w = vec4(position, 1.); mat3 m = mat3(modelMatrix);
+  vec3 n = normal;
   #ifdef USE_INSTANCING
-    w = instanceMatrix * w; m = m * mat3(instanceMatrix);
+    mat3 im = mat3(instanceMatrix); w = instanceMatrix * w; n = im * (n / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])));   // right for stretched things too
   #endif
-  vN = m * normal; w = modelMatrix * w; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  vN = m * n; w = modelMatrix * w; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FS =
   COMMON +
   /* glsl */ `
@@ -34,7 +39,7 @@ varying vec4 vC; varying vec3 vW, vN, vO;
 void main() {
   vec3 N = normalize(vN), V = uCam - vW; float D = length(V), k = vC.a; V /= D; vec3 sun = lin(uNearSnow) * 1.07;
 #ifdef IZ
-  sun = vec3(1.); gSun = uSunK; vec3 windward = vec3(-.89, .05, .45);
+  sun = vec3(1.); gSun = uSunK; vec3 windward = vec3(-.375, .05, .927);
   if (k > 3.5 && k < 4.5) { gl_FragColor = vec4(atmos(lin(vC.rgb) * (uSkyC * 2.6 + uSunC * uSunK * .10), vW, D), 1.); return; }
 #else
   vec3 windward = vec3(-.985, .05, -.16);
@@ -43,15 +48,19 @@ void main() {
   vec2 q = vec2(vW.x * 1.3 + vW.z * 1.1, vW.y); float n1 = N2(q * vec2(.9, .11)).r, n2 = N2(q * vec2(2.7, .9) + .3).g, n3 = N2(q * vec2(6.1, 5.3) + .7).b; vec3 al = lin(vC.rgb);
   if (k > .5 && k < 1.5) al *= .80 + .26 * n1 + .22 * (n3 - .5);                 // zinc: long stains, fine crystals
   else if (k > 1.5 && k < 2.5) al *= .55 + .95 * N2(q * vec2(4.3, .06)).g;        // weathered grain
-  else if (k > 4.5) al *= (.72 + .5 * n1) * mix(1., smoothstep(.0, .22, abs(fract(vO.y * 5.) - .5)), smoothstep(90., 25., D)); // boards
+  else if (k > 4.5 && k < 5.5) al *= (.72 + .5 * n1) * mix(1., smoothstep(.0, .22, abs(fract(vO.y * 5.) - .5)), smoothstep(90., 25., D)); // boards
+  else if (k > 6.5) al *= .5 + 1.2 * n3;                                         // basalt: dull, pitted
   vec3 c = al * domeLight(N, .9) * sun * 1.18;
+#ifdef IZ
+  if (k > 5.5) c += al * uSunC * (gSun * .10 * max(dot(-N, uSun), 0.));          // backlit plastic glows
+#endif
   if (k > .5 && k < 1.5) { vec3 r = reflect(-V, N), e = textureLod(uPano, panoUV(normalize(vec3(r.x, max(r.y, .02), r.z))), 0.).rgb;
 #ifndef IZ
     e = lin(e);
 #endif
     c = mix(c, e * (.5 + .5 * n1), .16 + .5 * pow(1. - max(dot(N, V), 0.), 4.)); }
   // snow blown against the windward side, lying on top and splashed round the foot
-  float wind = dot(N, windward) + (n1 - .5) * .9 + (n2 - .5) * .8 + (n3 - .5) * .5 + uAtm.z * .22, s = smoothstep(.72, 1.02, wind) * (k > 4.5 ? 0. : k > 1.5 ? .35 : .92);
+  float wind = dot(N, windward) + (n1 - .5) * .9 + (n2 - .5) * .8 + (n3 - .5) * .5 + uAtm.z * .22, s = smoothstep(.72, 1.02, wind) * (k > 6.5 ? .85 : k > 4.5 ? 0. : k > 1.5 ? .35 : .92);
   s = max(s, smoothstep(.55, .82, N.y + (n3 - .5) * .3)); s = max(s, smoothstep(.42, .05, vO.y + (n2 - .5) * .5) * step(-.45, vO.y) * step(k, 4.5) * .9); if (k > 2.5 && k < 3.5) s = 1.;
   c = mix(c, sun * domeLight(N, .92) * (.94 + .12 * n3), s);
   gl_FragColor = vec4(FIN(c, vW, D), 0.); }`; // 0: not the ground itself (the layer of blowing snow asks)
@@ -195,13 +204,11 @@ function cabin(w, d, h, lit) {
   return merge(g);
 }
 
-// ---- Iceland, road 56: yellow edge posts every 25 m, taller snow stakes further on, the 66 kV line on its wooden H-frames, a weather mast, a sign or two, a sheep fence
+// ---- Iceland, road 56: orange edge posts every 25 m, the 66 kV line on its wooden H-frames, a weather mast, the road-conditions board, a speed sign, a sheep fence
 const YELLOW = [0.93, 0.74, 0.12, 0],
-  ORANGE = [0.93, 0.47, 0.1, 0],
-  SILVER = [0.9, 0.92, 0.95, 4],
   DARKWOOD = [0.3, 0.26, 0.24, 2];
-const edgePost = () => merge([box(0.09, 1.12, 0.03, 0, 0.46, 0, YELLOW), box(0.094, 0.1, 0.034, 0, 0.86, 0, SILVER), box(0.094, 0.03, 0.034, 0, 0.72, 0, BLACK)]);
-const snowStake = () => merge([tube(0.024, 0.024, 1.18, -0.1, ORANGE, 8), tube(0.0255, 0.0255, 0.14, 1.08, SILVER, 8), tube(0.023, 0.022, 0.62, 1.22, WHITE, 8)]);
+// Iceland's edge posts: a flat orange slat, 12 cm wide, 80 cm of it above the snow, the top fifth dark with the reflector
+const edgePost = () => merge([box(0.118, 0.92, 0.028, 0, 0.34, 0, PLASTIC), box(0.122, 0.165, 0.032, 0, 0.72, 0, REFLEX)]);
 const hFrame = () => {
   const g = [box(4.6, 0.16, 0.16, 0, 8.3, 0, DARKWOOD)];
   for (const x of [-1.75, 1.75]) g.push(tube(0.15, 0.11, 9.6, -0.6, DARKWOOD, 9).translate(x, 0, 0));
@@ -214,12 +221,53 @@ const signPost = (kind) => {
   if (kind === 'limit') {
     // speed limit and, under it, the priority-road diamond
     g.push(disc(0.36, 2.05, 0.04, RED), disc(0.275, 2.05, 0.052, WHITE), box(0.22, 0.045, 0.012, 0, 2.05, 0.058, BLACK));
-    g.push(box(0.4, 0.4, 0.02, 0, 0, 0, WHITE).rotateZ(Math.PI / 4).translate(0, 1.32, 0.04), box(0.3, 0.3, 0.02, 0, 0, 0, YELLOW).rotateZ(Math.PI / 4).translate(0, 1.32, 0.052));
+    g.push(
+      box(0.4, 0.4, 0.02, 0, 0, 0, WHITE)
+        .rotateZ(Math.PI / 4)
+        .translate(0, 1.32, 0.04),
+      box(0.3, 0.3, 0.02, 0, 0, 0, YELLOW)
+        .rotateZ(Math.PI / 4)
+        .translate(0, 1.32, 0.052),
+    );
   } else {
-    // a direction board seen from behind
-    g.push(tube(0.03, 0.03, 2.85, -0.4, STEEL, 10).translate(1.5, 0, 0), box(2.3, 1.15, 0.03, 0.75, 1.85, 0.05, STEEL2), box(2.3, 0.06, 0.05, 0.75, 1.5, 0.02, STEEL2), box(2.3, 0.06, 0.05, 0.75, 2.2, 0.02, STEEL2));
+    // the road-conditions board of the pass, as on the film: a dark case on two legs, a lit strip for the name, the display below it, a cabinet at the right leg, an aerial and a lamp on top
+    const CASE = [0.2, 0.21, 0.23, 0],
+      GLASS = [0.05, 0.055, 0.06, 0],
+      STRIP = [0.42, 0.43, 0.4, 0];
+    g.length = 0;
+    for (const x of [-0.85, 0.85]) g.push(tube(0.06, 0.06, 2.2, -0.4, STEEL, 10).translate(x, 0, 0));
+    g.push(
+      box(3.0, 1.25, 0.14, 0, 2.38, 0, CASE),
+      box(2.76, 0.2, 0.02, 0, 2.82, 0.075, STRIP),
+      box(1.98, 0.46, 0.02, -0.38, 2.38, 0.075, GLASS),
+      box(0.56, 0.46, 0.02, 1.02, 2.38, 0.075, GLASS),
+      box(2.76, 0.22, 0.02, 0, 1.94, 0.075, [0.24, 0.25, 0.27, 0]),
+    );
+    g.push(
+      box(0.34, 0.46, 0.26, 0.85, 0.42, 0.02, STEEL2),
+      tube(0.012, 0.012, 0.28, 3.0, STEEL, 6).translate(-0.82, 0, 0),
+      tube(0.016, 0.016, 0.16, 3.0, STEEL, 6).translate(0.72, 0, 0),
+      box(0.09, 0.09, 0.09, 0.72, 3.2, 0, STEEL2),
+    );
   }
   return merge(g);
+};
+// a stone: a ball of 80 faces (20 for the small ones), dented here and there, with smooth sides (one shape; every stone turns and stretches it its own way)
+const roundStone = (detail) => {
+  const g = new THREE.IcosahedronGeometry(1, detail),
+    p = g.attributes.position,
+    v = V3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.16 * Math.sin(v.x * 3.1 + 1.3) * Math.sin(v.y * 2.3 + 0.4) + 0.12 * Math.sin(v.z * 4.3 + v.x * 1.7); // the same dent for a corner whichever face it belongs to
+    p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+  }
+  const n = g.attributes.normal; // smooth: a corner's normal points away from the middle
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
 };
 const weatherMast = () =>
   merge([
@@ -233,19 +281,33 @@ const weatherMast = () =>
 function buildIz(W, S, U, at, put, group) {
   const R = random(4711),
     posts = [],
-    stakes = [],
     s1 = S.s0 + (S.n - 4) * S.step;
-  for (let s = -42; s < s1; s += 25)
-    for (const side of [-1, 1]) {
-      const lean = (R() - 0.5) * 0.07,
-        q = at(s + (R() - 0.5) * 0.4, side * 3.41, -0.02, side > 0 ? 0 : Math.PI, lean);
-      if ((s > 1120 && side < 0) || s > 1480) stakes.push(q);
-      else posts.push(q);
-    }
+  // the posts stand where the film shows them (about every 25 m, in pairs; the same slats all the way)
+  for (const s of (W.extra || {}).posts || [])
+    if (s > S.s0 + 6 && s < s1) for (const side of [-1, 1]) posts.push(at(s, side * 3.41, -0.02, side > 0 ? 0 : Math.PI, (R() - 0.5) * 0.07));
   put(edgePost(), posts);
-  put(snowStake(), stakes);
   put(signPost('limit'), [at(372, 5.4, 0, 0, 0.02)]);
-  put(signPost('board'), [at(151, 6.2, 0, Math.PI, 0)]);
+  put(signPost('board'), [at(228, 9.5, 0, 0, 0)]);
+  // the stones of the lava field: each a squat lump, half sunk, turned and stretched its own way (rocks.js says where they stand)
+  // They are drawn in stretches of 80 m, and only the stretches near the rider (there are several thousand stones); the small ones are simpler shapes.
+  const lumps = [paint(roundStone(0), BASALT), paint(roundStone(1), BASALT)],
+    q7 = new THREE.Quaternion(),
+    up = V3(0, 1, 0),
+    parts = new Map(),
+    first = group.children.length;
+  for (const [x, y, z, r, turn, sx, sy, sz, s] of rocks(W, S, M.PAL[0].sun.clone().normalize())) {
+    const key = Math.floor(s / 80) * 2 + (r > 0.085 ? 1 : 0);
+    if (!parts.has(key)) parts.set(key, []);
+    parts.get(key).push(new THREE.Matrix4().compose(V3(x, y + r * (0.86 - sy), z), q7.setFromAxisAngle(up, turn), V3(r * sx, r * sy, r * sz)));
+  }
+  for (const [key, list] of parts) {
+    put(lumps[key & 1], list);
+    group.children[group.children.length - 1].userData.from = Math.floor(key / 2) * 80;
+  }
+  const stretches = group.children.slice(first);
+  group.userData.tick = (s) => {
+    for (const m of stretches) m.visible = m.userData.from > s - 110 && m.userData.from < s + 300;
+  };
   const X = W.extra || {};
   for (const m of X.mast || []) put(weatherMast(), [at(m.s, m.d, 0, 0.6, 0)]);
   // sheep fence on the right-hand side
@@ -297,7 +359,10 @@ function buildIz(W, S, U, at, put, group) {
     }
   const lines = new THREE.BufferGeometry();
   lines.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
-  const lm = new THREE.LineSegments(lines, new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false }));
+  const lm = new THREE.LineSegments(
+    lines,
+    new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false }),
+  );
   lm.frustumCulled = false;
   group.add(lm);
   return group;
@@ -384,10 +449,7 @@ export function buildProps(W, S, U) {
     const lines = new THREE.BufferGeometry();
     lines.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
     group.add(
-      new THREE.LineSegments(
-        lines,
-        new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false }),
-      ),
+      new THREE.LineSegments(lines, new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false })),
     );
   }
   for (const [s, d, lift, turn, w, depth, h, lit] of HOUSES[S.k]) put(cabin(w, depth, h, lit), [at(s, d, -0.12, turn)]);

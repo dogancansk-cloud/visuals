@@ -22,22 +22,23 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | Dosya | Ne yapar |
 | --- | --- |
 | `page.html` | Ekranlar ve biçim (harita seçimi, menü, süre, duraklatma, sonuç) |
-| `src/maps.js` | İki haritanın ayarları: süre, başlangıç ve bitiş, ışık, rüzgâr, kar dilleri, evler |
-| `src/main.js` | Yükleme, hava, kamera, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi |
+| `src/maps.js` | İki haritanın ayarları: süre, başlangıç ve bitiş, ışık, rüzgârın gücü ve yönü, kar dilleri (yalnız Norveç), evler |
+| `src/main.js` | Yükleme, hava, kamera, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
 | `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr, süre |
 | `src/dil.js` | Türkçe ve İngilizce metinler |
 | `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır |
 | `src/render.js` | Kare kurulumu: HDR, yerden esen karın ışıklı katmanı, karelerin toplanması, parıltı, ton eşleme |
-| `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık) |
-| `src/world.js` | Yolun ve arazinin geometrisi, kar dilleri |
-| `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da ıslak asfalt, güneş yolu, direk gölgeleri |
+| `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır |
+| `src/world.js` | Yolun ve arazinin geometrisi, tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
+| `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), ıslak asfalt, güneş yolu, direk ve taş gölgeleri |
 | `src/shaders.js` | Uzak arazi, esen kar katmanları, kaykaycı |
-| `src/props.js` | Yol kenarı: direkler, kar çubukları, elektrik hattı, hava direği, tabelalar, pankartlar |
+| `src/props.js` | Yol kenarı: direkler (İzlanda'da videodaki yerlerinde), kar çubukları, elektrik hattı, hava direği, yol durumu panosu, tabelalar, taşlar, pankartlar |
+| `src/rocks.js` | İzlanda'da kardan çıkan taşların yeri: taşın kendisi (`props.js`) ve yerdeki gölgesi (`ground.js`) aynı hesaptan çıkar |
 | `src/plants.js`, `src/flora.js` | Norveç'teki bitkiler |
 | `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş |
 | `src/effects.js` | Kar taneleri, tekerlekten kalkan kar, tekerlek izleri |
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
-| `src/sound.js` | Sesler (hepsi kodla üretilir) |
+| `src/sound.js` | Sesler (hepsi kodla üretilir); sekme gizlenince susar |
 
 Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `wind`, `windPush`), ortak fizik `src/game.js`.
 

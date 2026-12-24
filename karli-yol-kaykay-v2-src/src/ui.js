@@ -25,6 +25,7 @@ export function makeUI() {
       handlers[ev]?.();
       e.currentTarget.blur();
     });
+  $('retry').addEventListener('click', () => location.reload());
   const ui = {
     on(ev, f) {
       handlers[ev] = f;
@@ -49,8 +50,11 @@ export function makeUI() {
       $('bar').style.width = Math.round(p * 100) + '%';
       $('pct').textContent = T('load', Math.round(p * 100));
     },
-    fail() {
-      $('pct').textContent = T('fail');
+    // kind: '' the browser or the graphics card cannot draw the game, 'net' a file did not arrive, 'lost' the card dropped the picture while playing
+    fail(kind = '') {
+      $('pct').textContent = T(kind ? 'fail_' + kind : 'fail');
+      $('load').classList.remove('gate');
+      $('retry').hidden = !kind;
     },
     show(name) {
       clearTimeout(endTimer);
