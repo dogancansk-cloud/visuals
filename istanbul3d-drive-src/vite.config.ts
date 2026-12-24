@@ -2,26 +2,15 @@ import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** Dev server: map bytes stay in ../istanbul3d and are not copied into this package. */
-function serveSiblingMap(): Plugin {
-  const root = path.resolve(__dirname, '../istanbul3d');
-  const types: Record<string, string> = {
-    '.json': 'application/json',
-    '.js': 'text/javascript',
-    '.wasm': 'application/wasm',
-    '.ktx2': 'application/octet-stream',
-    '.glb': 'model/gltf-binary',
-    '.jpg': 'image/jpeg',
-    '.css': 'text/css',
-  };
+// Geliştirme sunucusu: harita verisi ve dokular ../istanbul3d-drive, bina dokuları ../istanbul3d (kopyalanmaz)
+function serveSiblings(): Plugin {
+  const roots: Record<string, string> = { '/data': path.resolve(__dirname, '../istanbul3d-drive/data'), '/istanbul3d': path.resolve(__dirname, '../istanbul3d'), '/doku': path.resolve(__dirname, '../istanbul3d-drive/doku') };
   return {
-    name: 'serve-sibling-map',
+    name: 'serve-siblings',
     configureServer(server) {
-      server.middlewares.use('/istanbul3d', (req, res, next) => {
-        const rel = decodeURIComponent((req.url || '/').split('?')[0]);
-        const fp = path.normalize(path.join(root, rel));
+      for (const [mount, root] of Object.entries(roots)) server.middlewares.use(mount, (req, res, next) => {
+        const fp = path.normalize(path.join(root, decodeURIComponent((req.url || '/').split('?')[0])));
         if (!fp.startsWith(root) || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) return next();
-        res.setHeader('Content-Type', types[path.extname(fp)] || 'application/octet-stream');
         fs.createReadStream(fp).pipe(res);
       });
     },
@@ -31,11 +20,7 @@ function serveSiblingMap(): Plugin {
 export default defineConfig({
   base: './',
   publicDir: false,
-  build: {
-    outDir: '../istanbul3d-drive',
-    emptyOutDir: true,
-    sourcemap: false,
-    chunkSizeWarningLimit: 1600,
-  },
-  plugins: [serveSiblingMap()],
+  build: { outDir: '../istanbul3d-drive', emptyOutDir: false, sourcemap: false, chunkSizeWarningLimit: 1200, target: 'es2020' },
+  worker: { format: 'es' },
+  plugins: [serveSiblings()],
 });

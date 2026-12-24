@@ -2,30 +2,57 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#1b1e24" />
 <link rel="icon" href="data:," />
-<title>İstanbul 3D — Galata Köprüsü</title>
-<<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-/head>
+<title>İstanbul 3D Sürüş</title>
+<meta property="og:title" content="İstanbul 3D Sürüş">
+<meta property="og:description" content="İstanbul sokaklarında araba sür: Eminönü, Karaköy, Sultanahmet, Beşiktaş, Üsküdar. Tarayıcıda, telefonda ve bilgisayarda.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dogancansk.com/visuals/istanbul3d-drive/">
+<link rel="canonical" href="https://dogancansk.com/visuals/istanbul3d-drive/">
+<meta property="og:image" content="https://dogancansk.com/visuals/og/k/istanbul-surus.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="İstanbul sokaklarında araba sür: Eminönü, Karaköy, Sultanahmet, Beşiktaş. Tarayıcıda, telefonda ve bilgisayarda." />
+</head>
 <body>
 <div id="app"></div>
-<div id="labels"></div>
-<div id="badge">Galata Köprüsü · yükseklikler yaklaşık</div>
-<div id="hud">
-  <p id="hint">Köprü ağzındasın. Gaz sağda, direksiyon solda. Takılırsan <b>Sıfırla</b>.</p>
-  <div id="speed" aria-live="polite">0 km/sa</div>
-  <button id="reset" type="button">Sıfırla</button>
+
+<div id="loading"><div class="lbox"><b>İstanbul 3D · Sürüş</b><span id="ltext">Harita yükleniyor…</span><div class="bar"><i id="lbar"></i></div></div></div>
+
+<div id="top">
+  <div id="clock" title="Saat">16:30</div>
+  <button id="b-weather" type="button" title="Hava">🌤</button>
+  <button id="b-time" type="button" title="Günün saati: sabah, öğle, gün batımı, gece">☀️</button>
+  <button id="b-cam" type="button" title="Kamera (C)">🎥</button>
+  <button id="b-sound" type="button" title="Ses">🔊</button>
+  <button id="b-q" type="button" title="Grafik kalitesi">Oto</button>
+  <button id="b-mb" type="button" title="Hareket bulanıklığı: aç / kapat">💨</button>
+  <button id="b-reset" type="button" title="Yola dön (R)">↺</button>
 </div>
+
+<canvas id="minimap" width="300" height="300"></canvas>
+<div id="explore" title="Keşif: anıtlar · gezilen sokaklar · yol"></div>
+<div id="card"><b id="card-title"></b><span id="card-text"></span></div>
+<div id="toast"></div>
+<button id="b-ferry" type="button" hidden>⛴ Vapura bin<small>E tuşu ya da dokun</small></button>
+<div id="street"></div>
+
+<div id="speedo"><b id="kmh">0</b><span>km/sa</span><i id="gear">1</i><em id="dmg" hidden>🔧 0%</em></div>
+
 <div id="touch">
-  <div id="steer" aria-label="Direksiyon"></div>
+  <div id="steerzone"><div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="9"/><path d="M8 54 H92 M50 54 V92" stroke="currentColor" stroke-width="9" fill="none"/><circle cx="50" cy="54" r="10" fill="currentColor"/></svg></div><small>sürükle: direksiyon</small></div>
   <div id="pedals">
-    <button id="gas" type="button">Gaz</button>
+    <button id="horn" type="button">Korna</button>
+    <button id="hb" type="button">El freni</button>
     <button id="brake" type="button">Fren</button>
+    <button id="gas" type="button">Gaz</button>
   </div>
 </div>
-<div id="tod" hidden><label for="hour">☀︎ <span id="hourtxt">15:30</span></label><input id="hour" type="range" min="6.5" max="22" step="0.25" value="15.5" aria-label="Saat / time of day" /></div>
-<div id="loading">Yükleniyor… / Loading…</div>
-<footer id="credit"><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</span> · <span>Textures: FreeStylized.com (custom CC0)</span> · <span id="cr-dem">Kıyı/coast: Copernicus DEM GLO-30 (© DLR, Airbus DS)</span> · <span>Hipodrom anıtları: Grokisual 1786 LandmarkKit</span> · <b>Taslak / work in progress</b></footer>
+
+<div id="help"><b>Klavye:</b> W/↑ gaz · S/↓ fren-geri · A/D direksiyon · Boşluk el freni · H korna · C kamera · R yola dön · E vapura bin · T saat · Y hava · M harita</div>
+
+<footer id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), Overture Maps · Bina yükseklikleri: GlobalBuildingAtlas (CC BY-NC 4.0) · Arazi: Copernicus DEM (© DLR, Airbus DS) · Modeller: Grokisual · İnsanlar: <a href="data/people/LICENSE.txt" target="_blank" rel="noopener">Microsoft Rocketbox</a> (MIT) · Yüzey dokuları: ambientCG (CC0) · Gökyüzü: Poly Haven (CC0) · © Doğancan Işık</footer>
 <script type="module" src="/src/main.ts"></script>
+<script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

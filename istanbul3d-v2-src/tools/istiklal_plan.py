@@ -9,7 +9,7 @@ T = np.fromfile(D + '/terrain.bin', '<i2').reshape(NZ, NX) / 10
 def g(x, z):
     fx, fz = (x - X0) / STEP, (z - Z0) / STEP; i, j = int(fx), int(fz); a, b = fx - i, fz - j; p, q, r, s = T[j, i], T[j, i + 1], T[j + 1, i], T[j + 1, i + 1]
     return float(p + (q - p) * a + (r - p) * b if a + b <= 1 else s + (r - s) * (1 - a) + (q - s) * (1 - b))
-Tr = [np.array(t).reshape(-1, 2) for t in json.load(open(os.path.join(HERE, '..', '..', 'istanbul3d-drive-v2', 'data', 'roads.json')))['trams']]
+Tr = [np.array(t).reshape(-1, 2) for t in json.load(open(os.path.join(HERE, '..', '..', 'istanbul3d-drive', 'data', 'roads.json')))['trams']]
 sec = lambda n, x: [t for t in Tr if len(t) == n and abs(t[0][0] - x) < 2][0]
 L = LineString(np.vstack([sec(22, 495), sec(3, -91)[1:], sec(34, -143)[1:]]))          # Taksim → Galatasaray → Tünel
 SA = [(-204.8, -976.4), (-194.9, -998.2), (-204.3, -999.9), (-186.1, -998.4), (-194.2, -967.9)]      # Sent Antuan'ın cadde binaları: foto_patch.py çıkarır, models/kiyi.mjs kurar

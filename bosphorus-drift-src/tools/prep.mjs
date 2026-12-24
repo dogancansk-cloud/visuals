@@ -1,12 +1,12 @@
 // Bosphorus Drift — veri hazırlama (bir kez çalışır).
-// Girdi: ../istanbul3d-drive-v2/data (İstanbul 3D Sürüş v2 verisi), ../istanbul3d/models (simge yapılar)
+// Girdi: ../istanbul3d-drive/data (İstanbul 3D Sürüş verisi), ../istanbul3d/models (simge yapılar)
 // Çıktı: ../bosphorus-drift/data (yalnız Galata–Karaköy ve karşı kıyı), ../bosphorus-drift/models
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.resolve(HERE, '../../istanbul3d-drive-v2/data');
+const SRC = path.resolve(HERE, '../../istanbul3d-drive/data');
 const MOD = path.resolve(HERE, '../../istanbul3d/models');
 const OUT = path.resolve(HERE, '../../bosphorus-drift/data');
 const OUTM = path.resolve(HERE, '../../bosphorus-drift/models');

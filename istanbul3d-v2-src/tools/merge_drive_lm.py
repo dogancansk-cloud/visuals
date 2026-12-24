@@ -1,6 +1,6 @@
 # Sürüş v2 oyununda yeniden kurulan yapıları (mahalle camileri, kiliseler, büyük camiler, Bizans kiliseleri, Bozdoğan Kemeri,
 # Taksim Anıtı, gerçek yerindeki Ortaköy Camii, Dolmabahçe / Kadırga / Azapkapı camileri) haritaya aktarır.
-# Kaynak: ../../istanbul3d-drive-v2/data/lm  (karo biçimi haritanınkiyle aynı; yeni modeller i >= 400 numaralı karolarda).
+# Kaynak: ../../istanbul3d-drive/data/lm  (karo biçimi haritanınkiyle aynı; yeni modeller i >= 400 numaralı karolarda).
 #   1) yeni karolar haritanın arazisine oturtulur (oyunun zemini yollar için düzleştirilmiş; fark çoğu yerde < 0,7 m) ve kopyalanır
 #   2) eski karolardan, oyunda bütünüyle çıkarılmış parçalar silinir (yerine yenisi kurulan kubbe/minare/gövdeler, havada kalan artıklar).
 #      Oyunun yol açmak için kestiği parçalar (surlar, köprüler) haritada kesilmeden kalır.
@@ -14,7 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.environ.get('DATA') or os.path.join(HERE, '..', '..', 'istanbul3d-v2', 'data'); LM = D + '/lm'
-DRV = os.path.join(HERE, '..', '..', 'istanbul3d-drive-v2', 'data'); DLM = DRV + '/lm'
+DRV = os.path.join(HERE, '..', '..', 'istanbul3d-drive', 'data'); DLM = DRV + '/lm'
 SKIP_NEW = {(901, 0)}                      # 15 Temmuz Şehitler Köprüsü: haritanın kendi köprüsü var
 meta = json.load(open(D + '/meta.json')); NX, NZ, STEP, X0, Z0, REG = meta['nx'], meta['nz'], meta['step'], meta['x0'], meta['z0'], meta['reg']
 T = np.frombuffer(open(D + '/terrain.bin', 'rb').read(), dtype=np.int16).reshape(NZ, NX)
