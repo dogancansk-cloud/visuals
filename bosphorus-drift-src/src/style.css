@@ -1,3 +1,10 @@
+/* yazı tipleri (OFL): BD Display = Titan One + İ harfi, Nunito */
+@font-face { font-family: 'BD Display'; src: url('../assets/font/bd-ext.woff2') format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0100-012F, U+0132-02FF, U+20A0-20C0; }
+@font-face { font-family: 'BD Display'; src: url('../assets/font/bd-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+0130-0131, U+2000-206F; }
+@font-face { font-family: 'BD Text'; src: url('../assets/font/nunito-latin-ext-800-normal.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0100-0130, U+0132-02FF, U+20A0-20C0; }
+@font-face { font-family: 'BD Text'; src: url('../assets/font/nunito-latin-800-normal.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: 'BD Text'; src: url('../assets/font/nunito-latin-ext-900-normal.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0100-0130, U+0132-02FF, U+20A0-20C0; }
+@font-face { font-family: 'BD Text'; src: url('../assets/font/nunito-latin-900-normal.woff2') format('woff2'); font-weight: 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
 :root {
   --ink: #3c3a47; --cream: #fff8ee; --coral: #ff5d52; --sky: #2ea6ff; --mint: #3fd08a; --butter: #ffd21a; --lilac: #a678ff; --navy: #2f4b6e;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;

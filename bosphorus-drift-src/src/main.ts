@@ -1,9 +1,12 @@
 // Bosphorus Drift — ana döngü, oyun durumu, kamera, menüler.
+import logoUrl from '../assets/tex/ui_logo.webp';
 import * as THREE from 'three';
 import { Track, Textures, type Frame } from './track';
-import { World, WorldData, SUN_DIR } from './world/world';
+import { World, WorldData, SUN_DIR, DATA_BASE } from './world/world';
 import { Props } from './props';
 import { Ink } from './post';
+import { Painted } from './post2';
+import { FAC, NEW, TX, loadLook, patchLighting } from './look';
 import { Trails } from './trails';
 import { Life } from './life';
 import { Weather } from './weather';
@@ -29,10 +32,12 @@ import { Bosphorus, BG_SUN } from './bg/bosphorus';
 import { Particles } from './fx';
 import { Input } from './input';
 import { Audio } from './audio';
-import { CHARS, buildKart, PAINTS, HATS, TRAILS, type Look } from './characters';
+import { CHARS, buildKart, charU, PAINTS, HATS, TRAILS, type Look } from './characters';
 import { shop, PLACE_BONUS } from './shop';
 import { adsAvailable, rewarded, interstitial, buyNoAds, restoreNoAds, noAdsPrice } from './ads';
-import { ICONS, ITEM_NAME, MiniMap, Msg, fmt } from './hud';
+import { ICONS, ITEM_NAME, MiniMap, Msg, fmt, gt, ic, setT } from './hud';
+import { bakeIcons, makeIcons, Studio } from './icons';
+import { cullCells, splitInstanced } from './cells';
 
 const LAPS = 3;
 const Q = new URLSearchParams(location.search);
@@ -55,45 +60,40 @@ let PR = Number(Q.get('pr')) || Math.min(devicePixelRatio, saver() ? 1.25 : 2); 
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-const ink = new Ink(renderer, mobile ? 0 : 4);
-ink.mat.uniforms.vivid.value = PIST === 'bg' || PIST === 'sa' ? 0.7 : 1.05; // canlı renkler
+patchLighting();
+const ink: Ink | Painted = NEW ? new Painted(renderer, mobile ? 0 : 4) : new Ink(renderer, mobile ? 0 : 4);
+ink.mat.uniforms.vivid.value = NEW ? 1 : PIST === 'bg' || PIST === 'sa' ? 0.7 : 1.05; // canlı renkler
 ink.bloomStrength = PIST === 'kc' ? 0.7 : 0.5;
 if (saver()) ink.bloom = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.3, 2000);
 let hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight;
 if (PIST === 'galata') {
-  scene.fog = new THREE.Fog(0xcdeaff, 260, 1500);
-  // parlak öğle: beyaz güneş, mavi gök ışığı, sıcak zemin yansıması
-  hemi = new THREE.HemisphereLight(0xe2f1ff, 0xd8c4a4, 2.2);
-  sun = new THREE.DirectionalLight(0xfff3da, 2.8);
+  // yeni tarz: sıcak altın güneş, gölgelerde mor-mavi gök ışığı
+  scene.fog = NEW ? new THREE.Fog(0xb8dcff, 160, 1350) : new THREE.Fog(0xcdeaff, 260, 1500);
+  hemi = new THREE.HemisphereLight(0xa9c2ff, 0xc98a5c, 1.75);
+  sun = new THREE.DirectionalLight(0xffdca6, 3.9);
 } else if (PIST === 'sa') {
-  scene.fog = new THREE.Fog(0xcfe9ff, 300, 1600);
-  hemi = new THREE.HemisphereLight(0xe8f3ff, 0xd9c8a4, 2.3);
-  sun = new THREE.DirectionalLight(0xfff2d6, 2.8);
+  scene.fog = new THREE.Fog(0xc4dcff, 180, 1400);
+  hemi = new THREE.HemisphereLight(0xb0c4ff, 0xc8986a, 1.8);
+  sun = new THREE.DirectionalLight(0xffdfae, 3.8);
 } else if (PIST === 'bg') {
-  // Boğaz: parlak öğle, masmavi gök
-  { // gök: tepede koyu mavi, ufka doğru açılır
-    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const c = cv.getContext('2d')!;
-    const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#1f86ff'); g.addColorStop(0.45, '#5cc0ff'); g.addColorStop(0.62, '#c9efff'); g.addColorStop(1, '#c9efff');
-    c.fillStyle = g; c.fillRect(0, 0, 4, 256);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
-  }
-  scene.fog = new THREE.Fog(0xc4e8ff, 320, 1750);
-  hemi = new THREE.HemisphereLight(0xe6f4ff, 0xa8d49a, 2.3);
-  sun = new THREE.DirectionalLight(0xfff4dc, 2.7);
+  // Boğaz: altın güneş, masmavi gök; gölgelerde deniz mavisi
+  scene.fog = new THREE.Fog(0xb4dcff, 200, 1500);
+  hemi = new THREE.HemisphereLight(0xaecbff, 0xb89a78, 1.8);
+  sun = new THREE.DirectionalLight(0xffe0ae, 3.8);
 } else {
   // çarşı içi: sıcak fener ışığı, tepe pencerelerinden gelen yumuşak ışık
-  scene.background = new THREE.Color(0x5a4a44);
-  scene.fog = new THREE.Fog(0x9a8478, 70, 320);
-  hemi = new THREE.HemisphereLight(0xfff3e0, 0x8a7066, 2.5);
-  sun = new THREE.DirectionalLight(0xfff0dc, 1.5);
+  scene.fog = new THREE.Fog(0xc4845c, 50, 360);
+  hemi = new THREE.HemisphereLight(0xe4e0f4, 0xd8a68c, 2.25);
+  sun = new THREE.DirectionalLight(0xffeac8, 2.2);
 }
 scene.add(hemi);
 sun.castShadow = true;
 sun.shadow.mapSize.set(mobile ? 1536 : 2048, mobile ? 1536 : 2048);
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 400 });
 sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.06;
+if (NEW) { sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 72, bottom: -72, near: 1, far: 460 }); sun.shadow.normalBias = 0.10; }
 scene.add(sun, sun.target);
 const SUN_FROM = PIST === 'galata' ? SUN_DIR : PIST === 'bg' ? BG_SUN : PIST === 'sa' ? SA_SUN : new THREE.Vector3(0.25, 1, 0.15).normalize();
 
@@ -102,13 +102,15 @@ let loadShown = 0;
 const setLoad = (p: number, t?: string) => { loadShown = Math.max(loadShown, p); loadBar.style.width = loadShown * 100 + '%'; loadPct.textContent = `%${Math.round(loadShown * 100)}`; if (t) loadTxt.textContent = t; };
 const frameWait = () => new Promise((r) => requestAnimationFrame(() => r(0)));
 const tex = new Textures();
+await loadLook((p) => setLoad(0.02 + p * 0.18, 'Boyalar karıştırılıyor…'));
+await document.fonts?.load('40px "BD Display"', 'BOSPHORUS DRİFT ŞĞIİ').catch(() => { /* yazı tipi yoksa yedek */ });
 interface Ground { hAt(x: number, z: number): number; update(t: number): void; skyMats: THREE.ShaderMaterial[] }
 let track: Track, world: Ground, props: { update(dt: number, t: number): void; uPlayer: { value: THREE.Vector3 } };
 let street: Street | null = null;
 let itemLayout: ItemLayout = GALATA_ITEMS, lifeCfg = { cats: 30, vendors: [120, 446, 880, 1290], gulls: 24, ferries: true };
 if (PIST === 'galata') {
   setLoad(0.02, 'Harita indiriliyor…');
-  const data = await WorldData.load('./', (p) => setLoad(0.02 + p * 0.38));
+  const data = await WorldData.load(DATA_BASE, (p) => setLoad(0.2 + p * 0.2));
   setLoad(0.42, 'Pist çiziliyor…'); await frameWait();
   track = new Track(data.H);
   track.build(scene, tex);
@@ -123,9 +125,10 @@ if (PIST === 'galata') {
   setLoad(0.1, 'Vapurlar iskeleye yanaşıyor…'); await frameWait();
   track = new Track(buildBosphorusTrack());
   const T = track.T;
-  track.build(scene, tex, { hide: (i) => !!(T.flags[i] & (F_WOOD | F_GAP)), supports: false, under: 0xd9dfe8 });
+  track.build(scene, tex, { skin: 'bg', supports: false, deck: (i) => !!(T.flags[i] & F_WOOD), hide: (i) => !!(T.flags[i] & F_GAP) });
   setLoad(0.4, 'Boğaz dolduruluyor…'); await frameWait();
   const bg = new Bosphorus(scene, track, tex, mobile);
+  setLoad(0.6, 'Yalılar boyanıyor…'); await bg.ready;
   world = bg; props = bg;
   {
     // eşya düzeni işaret noktalarından hesaplanır; sıçrama boşluklarına bir şey konmaz
@@ -144,12 +147,10 @@ if (PIST === 'galata') {
   setLoad(0.1, 'Meydan süpürülüyor…'); await frameWait();
   track = new Track(buildSultanahmetTrack());
   const T = track.T, M = SA_MARKS;
-  const cobble = tex.make(256, 256, (c, w, h) => { c.fillStyle = '#a9a297'; c.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let k = 0; k < 16; k++) { c.fillStyle = ['#c2bbb0', '#b3aca1', '#bab3a8', '#c9c2b6', '#aea79c'][(r * 3 + k * 7 + (r * k) % 3) % 5]; c.fillRect(k * 16 + (r % 2) * 8 + 1, r * 16 + 1, 14, 14); } }, true);
-  const marble = tex.make(64, 64, (c, w, h) => { c.fillStyle = '#f4efe4'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8473a'; c.fillRect(0, 0, w, h / 2); }, true);
-  const parapet = tex.make(128, 64, (c, w, h) => { c.fillStyle = '#eadfc8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#cdbf9f'; c.lineWidth = 3; for (let k = 0; k < 4; k++) c.strokeRect(k * 32, 0, 32, h); c.fillStyle = '#d6c8aa'; c.fillRect(0, 0, w, 8); }, true);
-  track.build(scene, tex, { road: cobble, curb: marble, wall: parapet, rail: parapet, under: 0x8a6a56, hide: (i) => !!(T.flags[i] & F_SGAP), supports: false });
+  track.build(scene, tex, { skin: 'sa', deck: false, supports: false, hide: (i) => !!(T.flags[i] & F_SGAP) });
   setLoad(0.4, 'Kubbeler yerleştiriliyor…'); await frameWait();
   const sa = new Sultanahmet(scene, track, tex, mobile);
+  setLoad(0.6, 'Konaklar boyanıyor…'); await sa.ready;
   world = sa; props = sa;
   {
     const free = (q: number) => { for (let k = -10; k <= 10; k++) if (T.flags[track.wrap(Math.round(q) + k)] & (F_SGAP | F_RAMP)) return false; return true; };
@@ -167,10 +168,7 @@ if (PIST === 'galata') {
 } else {
   setLoad(0.1, 'Çarşı kapıları açılıyor…'); await frameWait();
   track = new Track(buildBazaarTrack());
-  const stone = tex.make(256, 256, (c, w, h) => { c.fillStyle = '#d6c8b4'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b3a48e'; c.lineWidth = 4; for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) c.strokeRect(k * 64 + (r % 2) * 32, r * 64, 64, 64); c.fillStyle = 'rgba(255,240,210,0.18)'; for (let k = 0; k < 30; k++) c.fillRect((k * 71) % w, (k * 37) % h, 18, 6); c.fillStyle = '#e8d9bf'; c.fillRect(w * 0.035, 0, w * 0.02, h); c.fillRect(w * 0.945, 0, w * 0.02, h); }, true);
-  const carpet = tex.make(64, 64, (c, w, h) => { c.fillStyle = '#9e2b25'; c.fillRect(0, 0, w, h); c.fillStyle = '#e6c15a'; c.fillRect(0, h / 2 - 4, w, 8); c.fillStyle = '#1f3f6e'; c.fillRect(w / 2 - 6, 0, 12, h); }, true);
-  const counter = tex.make(256, 64, (c, w, h) => { c.fillStyle = '#7a4a32'; c.fillRect(0, 0, w, h); ['#c8302c', '#2a5fa8', '#e6a82c', '#2a8a6a', '#8a3a7a', '#e8e0d0'].forEach((col, k) => { c.fillStyle = col; c.fillRect(6 + k * 42, 12, 36, h - 18); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(6 + k * 42, 12 + (k % 3) * 9, 36, 4); }); c.fillStyle = '#e6c15a'; c.fillRect(0, 0, w, 7); }, true);
-  track.build(scene, tex, { road: stone, curb: carpet, wall: counter, rail: counter, under: 0x6a4a3a });
+  track.build(scene, tex, { skin: 'kc' });
   setLoad(0.45, 'Dükkânlar kuruluyor…'); await frameWait();
   const bz = new Bazaar(scene, track, tex, mobile);
   world = bz; props = bz;
@@ -359,7 +357,9 @@ function updateCamera(dt: number, time: number) {
     const tw = track.T.tower, a = time * 0.06 + 2.2;
     const far = camera.aspect < 1 ? 150 / Math.max(0.5, camera.aspect) : 150;
     camera.position.set(tw.x + Math.cos(a) * far, tw.y0 + 52 + (far - 150) * 0.25, tw.z + Math.sin(a) * far);
-    camera.lookAt(tw.x, tw.y0 + 26, tw.z); camera.fov = 50; camera.updateProjectionMatrix(); camInit = false; return;
+    camera.lookAt(tw.x, tw.y0 + 26, tw.z); camera.fov = 50; camera.updateProjectionMatrix(); camInit = false;
+    // kule logonun arkasında kalmasın: geniş ekranda sağa, dik ekranda düğmelerin altına kayar
+    if (menu.querySelector('.title')) { const W = innerWidth, H = innerHeight, a2 = W / H; a2 > 1.25 ? camera.setViewOffset(W, H, -W * 0.30, -H * 0.02, W, H) : camera.setViewOffset(W, H, 0, -H * 0.30, W, H); } return;
   }
   const k = player;
   // kamera yönü kartı biraz geriden izler: driftte kayış görünür
@@ -392,7 +392,7 @@ function updateCamera(dt: number, time: number) {
 }
 
 // ---------- efektler ----------
-const C = { white: new THREE.Color(0xffffff), grey: new THREE.Color(0xd9d4d0), pink: new THREE.Color(0xff7aa8), l1: new THREE.Color(0x7ec0f0), l2: new THREE.Color(0xf6a65a), l3: new THREE.Color(0xb48ef0), flame: new THREE.Color(0xffb35c), flame2: new THREE.Color(0xfff1a0), dust: new THREE.Color(0xeadfce), spray: new THREE.Color(0xdfe6f5) };
+const C = { white: new THREE.Color(0xffffff), grey: new THREE.Color(0xd9d4d0), pink: new THREE.Color(0xff7aa8), l1: new THREE.Color(0x3aaeff), l2: new THREE.Color(0xff8a1a), l3: new THREE.Color(0xb060ff), flame: new THREE.Color(0xff8a2a), flame2: new THREE.Color(0xffcf3a), dust: new THREE.Color(0xeadfce), spray: new THREE.Color(0xdfe6f5) };
 const tmp = new THREE.Vector3();
 function local(k: Kart, lx: number, ly: number, lz: number) {
   const c = Math.cos(k.yaw), s = Math.sin(k.yaw);
@@ -438,11 +438,12 @@ function dust(k: Kart, n: number) { for (let i = 0; i < n; i++) fx.emit(k.pos.x 
 // ---------- HUD ----------
 const hud = { spd: $('#spd b'), pos: $('#pos b'), lap: $('#lap'), time: $('#time'), item: $('#item'), itembox: $('#itembox'), simit: $('#simit b'), simitBox: $('#simit'), drift: $('#drift'), fill: $('#drift .fill'), zone: $('#drift .zone'), pips: [...document.querySelectorAll<HTMLElement>('#drift .pips i')], wrong: $('#wrong'), count: $('#count') };
 hud.zone.style.display = "none";
-let rollIcon = 0, lastLap = 0;
+let rollIcon = 0, lastLap = 0, spdQ = -1;
 function updateHud(dt: number) {
   const k = player;
-  if (hud.pos.textContent !== String(k.place)) { const up = Number(hud.pos.textContent) > k.place; hud.pos.textContent = String(k.place); if (state === 'race') { const el = hud.pos.parentElement!; el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(up ? 'up' : 'down'); } }
-  hud.spd.textContent = String(Math.max(0, Math.round(k.speed * 3.6 * 1.65)));
+  if (hud.pos.textContent !== String(k.place)) { const up = Number(hud.pos.textContent) > k.place; setT(hud.pos, String(k.place)); hud.pos.parentElement!.dataset.p = String(Math.min(4, k.place)); if (state === 'race') { const el = hud.pos.parentElement!; el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(up ? 'up' : 'down'); } }
+  const kmh = Math.max(0, Math.round(k.speed * 3.6 * 1.65)); hud.spd.textContent = String(kmh);
+  const nq = Math.min(100, Math.round(kmh / 2.6)); if (nq !== spdQ) { spdQ = nq; hud.spd.parentElement!.style.setProperty('--v', String(nq / 100)); }
   hud.spd.parentElement!.classList.toggle('boost', k.boostT > 0);
   hud.lap.textContent = `TUR ${Math.min(LAPS, Math.max(1, k.lap))}/${LAPS}`;
   hud.time.textContent = fmt(k.finished ? k.finishTime : raceT);
@@ -456,7 +457,7 @@ function updateHud(dt: number) {
   if (k.drifting) {
     hud.fill.style.width = Math.min(100, (k.charge / DRIFT_LV[2]) * 100) + '%';
     hud.drift.classList.toggle('ready', k.boosts > 0);
-    hud.fill.style.background = ['#ffffff', '#7ec0f0', '#f6a65a', '#b48ef0'][k.boosts];
+    hud.fill.style.background = ['linear-gradient(#fff,#d8d2e8)', 'linear-gradient(#8fe4ff,#1d8cff)', 'linear-gradient(#ffd25a,#ff6a10)', 'linear-gradient(#e9a8ff,#8a2be8)'][k.boosts];
     hud.pips.forEach((p, i) => p.classList.toggle('on', i < k.boosts));
   }
   hud.wrong.classList.toggle('hide', !(k.wrongT > 1.2 && !k.finished));
@@ -583,7 +584,7 @@ function bindFs(id: string, back: () => void) {
 }
 /** iPhone: Safari sitelere tam ekran izni vermez; ana ekrana ekleyince adres çubuğu olmadan açılır */
 function showInstall(back: () => void) {
-  menu.innerHTML = `<div class="panel"><h2>Tam ekran oyna</h2><div class="help"><p>iPhone’da Safari, sitelerin tam ekran olmasına izin vermiyor. Oyunu ana ekrana eklersen uygulama gibi, adres çubuğu olmadan açılır:</p>
+  menu.innerHTML = `<div class="panel"><h2>${gt('Tam ekran oyna')}</h2><div class="help"><p>iPhone’da Safari, sitelerin tam ekran olmasına izin vermiyor. Oyunu ana ekrana eklersen uygulama gibi, adres çubuğu olmadan açılır:</p>
     <ol><li>Safari’de alttaki <b>Paylaş</b> düğmesine dokun (kare ve yukarı ok).</li><li>Listeden <b>Ana Ekrana Ekle</b>’yi seç.</li><li>Ana ekrandaki <b>Bosphorus Drift</b> simgesinden aç.</li></ol>
     <p>Telefonu yan çevirirsen ekran daha da genişler.</p></div><div class="row"><button class="btn" id="iOk">Tamam</button></div></div>`;
   $('#iOk').onclick = () => { audio.click(); back(); };
@@ -594,25 +595,18 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 const menu = $('#menu');
 let portraits: string[] = [];
 function makePortraits() {
-  const rt = new THREE.WebGLRenderTarget(256, 256, { colorSpace: THREE.SRGBColorSpace } as THREE.RenderTargetOptions);
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xfff3e6);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0xf3d6bd, 2.2)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); sc.add(dl);
-  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50); cam.position.set(3.5, 2.5, 3.9); cam.lookAt(-0.1, 1.12, 0);
-  const buf = new Uint8Array(256 * 256 * 4), cv = document.createElement('canvas'); cv.width = cv.height = 256; const c2 = cv.getContext('2d')!;
-  for (const d of CHARS) {
-    const m = buildKart(d); m.root.rotation.y = -0.5; sc.add(m.root);
-    renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, 256, 256, buf); renderer.setRenderTarget(null);
-    const img = c2.createImageData(256, 256);
-    for (let y = 0; y < 256; y++) img.data.set(buf.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024);
-    c2.putImageData(img, 0, 0); portraits.push(cv.toDataURL()); sc.remove(m.root);
-  }
-  rt.dispose();
+  const st = new Studio(renderer);
+  for (const d of CHARS) { const m = buildKart(d); m.root.rotation.y = -0.62; const box = PORTRAIT[d.id] || [1.62, 5.2]; portraits.push(st.shot(m.root, [box[1] * 0.93, box[0] + 0.55, box[1] * 0.40], [-0.12, box[0], 0.12], 20, 6)); }
+  st.dispose();
 }
+/** karakter resminde bakış yüksekliği ve uzaklık (şapkası uzun olanlar için) */
+const PORTRAIT: Record<string, [number, number]> = {};
+let hatIcons: Record<string, string> = {};
 
 /** Reklamsız satın alma paneli */
 async function showNoAds() {
   const price = await noAdsPrice();
-  menu.innerHTML = `<div class="panel"><h2>Reklamsız</h2>
+  menu.innerHTML = `<div class="panel"><h2>${gt('Reklamsız')}</h2>
     <p>Tek seferlik <b>${price}</b>. Ara reklamlar kalkar; simit ikiye katlama ve günlük hediye reklam izlemeden gelir.</p>
     <div class="row col"><button class="btn" id="naBuy">Satın al · ${price}</button><button class="btn alt" id="naRes">Satın almayı geri yükle</button><button class="btn ghost" id="naBack">Geri</button></div><div class="note" id="naNote"></div></div>`;
   const note = $('#naNote');
@@ -623,11 +617,11 @@ async function showNoAds() {
 function showTitle() {
   if (cup) endCup();
   state = 'title'; view = 'title'; paused = false; setHud(false); podium.hide(); setTod(0); weather.clear(); audio.rain(0); audio.music(true);
-  menu.innerHTML = `<div class="title"><div class="logo">BOSPHORUS<br>DRIFT<small>${PISTS[PIST].toLocaleUpperCase("tr")}</small></div>
+  menu.innerHTML = `<div class="title"><div class="logo"><img src="${logoUrl}" alt="Bosphorus Drift"><small>${PISTS[PIST].toLocaleUpperCase("tr")}</small></div>
     <div class="seg pist tpist">${(Object.keys(PISTS) as (keyof typeof PISTS)[]).map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div>
     <div class="row"><button class="btn" id="bPlay">Yarış</button><button class="btn on" id="bOn">Online</button><button class="btn alt" id="bHow">Nasıl oynanır</button></div>
-    ${adsAvailable && shop.giftReady() ? `<div class="row"><button class="btn gift" id="bGift">🎁 Günlük hediye: 100 simit${shop.noAds ? '' : ' (reklam)'}</button></div>` : ''}
-    </div><div class="wallet t">🥯 <b>${shop.simit}</b></div><div class="corner l"><button class="btn ghost" id="bMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button></div><div class="corner r">${adsAvailable && !shop.noAds ? '<button class="btn ghost" id="bNoAds">Reklamsız</button>' : ''}${fsBtnHtml('bFs')}</div>`;
+    ${adsAvailable && shop.giftReady() ? `<div class="row"><button class="btn gift" id="bGift">${ic('gift')}Günlük hediye: 100 simit${shop.noAds ? '' : ' (reklam)'}</button></div>` : ''}
+    </div><div class="wallet t">${ic('simit')}<b>${shop.simit}</b></div><div class="corner l"><button class="btn ghost" id="bMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button></div><div class="corner r">${adsAvailable && !shop.noAds ? '<button class="btn ghost" id="bNoAds">Reklamsız</button>' : ''}${fsBtnHtml('bFs')}</div>`;
   bindFs('bFs', showTitle);
   const gf = document.getElementById('bGift'); if (gf) gf.onclick = async () => { gf.setAttribute('disabled', ''); audio.start(); if (await rewarded('gift')) { shop.takeGift(100); ev('ad_gift'); audio.boost(2); } showTitle(); };
   const na = document.getElementById('bNoAds'); if (na) na.onclick = () => { audio.start(); audio.click(); void showNoAds(); };
@@ -653,7 +647,7 @@ const within = <T,>(p: Promise<T>, ms = 12000) => Promise.race([p, new Promise<T
 async function ensureNet() { if (!net) net = await connect(Q.get('net') === 'local' ? 'local' : 'firebase'); return net; }
 function showOnline(note = '') {
   state = 'title'; view = 'online'; audio.music(true);
-  menu.innerHTML = `<div class="panel online"><h2>Online yarış</h2>
+  menu.innerHTML = `<div class="panel online"><h2>${gt('Online yarış')}</h2>
     <label class="fld">Takma adın<input id="oName" maxlength="12" autocomplete="off" value="${esc(myName())}" placeholder="Adını yaz"></label>
     <div class="row"><button class="btn" id="oQuick">Rastgele eşleş</button><button class="btn alt" id="oNew">Oda kur</button></div>
     <div class="row join"><input id="oCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="KOD" value="${esc((Q.get('oda') || '').toLocaleUpperCase('en').slice(0, 4))}"><button class="btn ghost" id="oJoin">Kodla katıl</button></div>
@@ -713,7 +707,7 @@ function showLobby() {
     : busy.length ? `${busy.map((id) => esc(r.players[id].name)).join(', ')} hâlâ yarışıyor. Bitirince (en çok ${Math.max(1, Math.ceil(((m.holdTo || 0) - r.net.now()) / 1000))} sn) yeni yarış başlayabilir.`
     : m.pub ? (ids.length < 2 ? 'Rakip bekleniyor… Biri gelince yarış başlar.' : `Yarış ${left} sn sonra başlıyor`)
     : host ? (ids.length < 2 ? 'Kodu arkadaşlarına gönder. Hazır olunca başlat.' : 'Herkes hazırsa başlat.') : 'Oda sahibinin başlatması bekleniyor…';
-  menu.innerHTML = `<div class="panel lobby"><h2>${m.pub ? 'Rastgele eşleşme' : `Oda kodu <span class="code">${r.code}</span>`}</h2>
+  menu.innerHTML = `<div class="panel lobby"><h2>${m.pub ? gt('Rastgele eşleşme') : `${gt('Oda kodu')} <span class="code">${r.code}</span>`}</h2>
     <div class="lcols"><div class="lcol">${m.pub ? '' : '<div class="row"><button class="btn ghost" id="lShare">Kodu paylaş</button></div>'}
     <div class="plist">${ids.map((id) => { const p = r.players[id]; return `<div class="pl${id === r.uid ? ' me' : ''}"><img src="${portraits[p.char] || ''}" alt=""><b>${esc(p.name)}</b>${id === m.host ? '<i>oda sahibi</i>' : ''}</div>`; }).join('')}<div class="pl empty">${ids.length}/8 oyuncu</div></div></div>
     <div class="lcol"><div class="lbl">Karakterin</div>
@@ -737,9 +731,9 @@ function showLobby() {
 }
 function nameTag(text: string) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d')!;
-  c.font = '900 34px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = Math.min(244, c.measureText(text).width + 30); c.fillStyle = 'rgba(29,37,80,.78)'; c.beginPath(); c.roundRect(128 - w / 2, 8, w, 48, 24); c.fill();
-  c.fillStyle = '#fff'; c.fillText(text, 128, 33, 220);
+  c.font = '32px "BD Display", ui-rounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = Math.min(244, c.measureText(text).width + 30); c.beginPath(); c.roundRect(128 - w / 2, 7, w, 50, 14); c.fillStyle = '#2b0d18'; c.fill(); c.beginPath(); c.roundRect(131 - w / 2, 10, w - 6, 44, 11); c.fillStyle = '#ffb81e'; c.fill(); c.beginPath(); c.roundRect(135 - w / 2, 14, w - 14, 36, 8); c.fillStyle = '#8a4a22'; c.fill();
+  c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#2b0d18'; c.strokeText(text, 128, 34, 216); c.fillStyle = '#fff'; c.fillText(text, 128, 34, 216);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(4.4, 1.1, 1); s.position.y = 3.7; s.renderOrder = 5; return s;
 }
@@ -843,17 +837,17 @@ function showSelect() {
   const c = CHARS[charIdx], open = shop.charOpen(charIdx);
   const pistKeys = Object.keys(PISTS) as (keyof typeof PISTS)[];
   menu.innerHTML = `<div class="cs" style="--n:${CHARS.length};--half:${Math.ceil(CHARS.length / 2)}">
-    <div class="wallet">🥯 <b>${shop.simit}</b></div>
+    <div class="wallet">${ic('simit')}<b>${shop.simit}</b></div>
     <div class="selInfo"><small>KARAKTER ${charIdx + 1}/${CHARS.length}</small>
-      <div class="siL"><h1>${c.name}${open ? '' : ' <span class="lk">🔒</span>'}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}</div>
+      <div class="siL"><h1>${gt(c.name)}${open ? '' : ' '+ic('lock')}</h1><p>${c.blurb}</p>${rec.race ? `<div class="recs">${PISTS[PIST]} rekorun <b>${fmt(rec.race)}</b>${rec.lap ? ` · tur <b>${fmt(rec.lap)}</b>` : ''}</div>` : ''}</div>
       <div class="siR">${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><div class="bars">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</div></div>`).join('')}</div>
     </div>
     <button class="selArrow l" id="sPrev" aria-label="Önceki">‹</button><button class="selArrow r" id="sNext" aria-label="Sonraki">›</button>
     <div class="selBottom">
       <div class="chips">${CHARS.map((ch, i) => `<button class="chip${i === charIdx ? ' sel' : ''}${shop.charOpen(i) ? '' : ' locked'}" data-i="${i}" aria-label="${ch.name}" style="--c:#${ch.color.toString(16).padStart(6, '0')}"><img src="${portraits[i]}" alt="${ch.name}"></button>`).join('')}</div>
       <div class="selCtl">
-        <div class="selOpts"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : 'Kupa 🏆'}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${pistKeys.map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${pistKeys[(pistKeys.indexOf(PIST) + 1) % pistKeys.length]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div></div>
-        <div class="selBtns"><button class="btn ghost" id="bBack">Geri</button><button class="btn alt" id="bGar">Garaj</button>${open ? '<button class="btn" id="bGo">Başla</button>' : `<button class="btn" id="bUnlock"${shop.simit < (c.price || 0) ? ' disabled' : ''}>Aç · 🥯 ${c.price}</button>`}</div>
+        <div class="selOpts"><div class="seg">${(['tek', 'kupa'] as const).map((m) => `<button data-m="${m}" class="${m === mode ? 'sel' : ''}">${m === 'tek' ? 'Tek yarış' : `${ic('cup')}Kupa`}</button>`).join('')}</div>${mode === 'kupa' ? `<div class="cupnote">4 pist art arda${store.get('cup.' + diff) ? ` · en iyin ${store.get('cup.' + diff)}.` : ''}</div>` : `<div class="seg pist wide">${pistKeys.map((k) => `<button data-p="${k}" class="${k === PIST ? 'sel' : ''}">${PISTS[k]}</button>`).join('')}</div><div class="seg narrow"><button data-p="${pistKeys[(pistKeys.indexOf(PIST) + 1) % pistKeys.length]}" class="sel">${PISTS[PIST]} ▸</button></div>`}<div class="seg">${(['kolay', 'normal', 'zor'] as const).map((d) => `<button data-d="${d}" class="${d === diff ? 'sel' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div></div>
+        <div class="selBtns"><button class="btn ghost" id="bBack">Geri</button><button class="btn alt" id="bGar">Garaj</button>${open ? '<button class="btn" id="bGo">Başla</button>' : `<button class="btn" id="bUnlock"${shop.simit < (c.price || 0) ? ' disabled' : ''}>Aç ${ic('simit')}${c.price}</button>`}</div>
       </div>
     </div></div>`;
   selFree = null;
@@ -889,20 +883,20 @@ function showGarage(tab: GTab, sel?: string) {
     : TRAILS.map((t) => ({ id: t.id, name: t.name, price: t.price, key: `trail:${t.id}`, sw: `linear-gradient(90deg,${t.colors.map((c) => '#' + hex(c)).join(',')})` }));
   const pick = sel !== undefined ? sel : cur[tab] || '';
   const it = list.find((x) => x.id === pick), owned = !it || shop.owns(it.key), equipped = (cur[tab] || '') === pick;
-  const HAT_ICON: Record<string, string> = { fes: '🟥', kasket: '🧢', gozluk: '🕶️', nazar: '🧿', tac: '👑' };
+  const hatI = (id: string) => (hatIcons[id] ? `<img src="${hatIcons[id]}" alt="">` : '');
   selFree = null;
   const oldList = menu.querySelector<HTMLElement>('.glist'), keepScroll = oldList && oldList.dataset.tab === tab ? oldList.scrollTop : -1;
   menu.innerHTML = `<div class="cs gar">
-    <div class="wallet">🥯 <b>${shop.simit}</b></div>
+    <div class="wallet">${ic('simit')}<b>${shop.simit}</b></div>
     <div class="garPanel"><small>GARAJ · ${ch.name}</small>
       <div class="seg gtabs">${(['paint', 'hat', 'trail'] as GTab[]).map((t) => `<button data-t="${t}" class="${t === tab ? 'sel' : ''}">${{ paint: 'Renk', hat: 'Aksesuar', trail: 'İz' }[t]}</button>`).join('')}</div>
       <div class="glist" data-tab="${tab}">
         <button class="gi${pick === '' ? ' sel' : ''}" data-id=""><i class="sw none"></i><span>${tab === 'paint' ? 'Orijinal' : 'Yok'}</span><em>${(cur[tab] || '') === '' ? '✓' : ''}</em></button>
-        ${list.map((x) => `<button class="gi${x.id === pick ? ' sel' : ''}" data-id="${x.id}"><i class="sw" style="${x.sw ? `background:${x.sw}` : ''}">${tab === 'hat' ? HAT_ICON[x.id] || '' : ''}</i><span>${x.name}</span><em>${(cur[tab] || '') === x.id ? '✓' : shop.owns(x.key) ? '' : '🥯 ' + x.price}</em></button>`).join('')}
+        ${list.map((x) => `<button class="gi${x.id === pick ? ' sel' : ''}" data-id="${x.id}"><i class="sw" style="${x.sw ? `background:${x.sw}` : ''}">${tab === 'hat' ? hatI(x.id) : ''}</i><span>${x.name}</span><em>${(cur[tab] || '') === x.id ? '✓' : shop.owns(x.key) ? '' : ic('simit') + x.price}</em></button>`).join('')}
       </div>
       ${tab === 'paint' ? '<p class="gnote">Renk bu karaktere özel; aksesuar ve iz bütün karakterlerde kullanılır.</p>' : ''}
       <div class="garBtns"><button class="btn ghost" id="gBack">Geri</button>
-        ${equipped ? '<button class="btn" disabled>Kullanılıyor</button>' : owned ? '<button class="btn" id="gUse">Kullan</button>' : `<button class="btn" id="gBuy"${shop.simit < it!.price ? ' disabled' : ''}>Satın al · 🥯 ${it!.price}</button>`}</div>
+        ${equipped ? '<button class="btn" disabled>Kullanılıyor</button>' : owned ? '<button class="btn" id="gUse">Kullan</button>' : `<button class="btn" id="gBuy"${shop.simit < it!.price ? ' disabled' : ''}>Satın al ${ic('simit')}${it!.price}</button>`}</div>
       ${!owned && shop.simit < it!.price ? `<div class="gnote c">${it!.price - shop.simit} simit daha lazım. Yarışlarda topla.</div>` : ''}
     </div>
   </div>`;
@@ -943,7 +937,7 @@ function cupTable(c: Cup) { return `<table class="res">${cupRank(c).map((ci, n) 
 function showCupIntro() {
   if (!cup) return showTitle();
   state = 'title'; view = 'title'; setHud(false);
-  menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2>${cupTable(cup)}
+  menu.innerHTML = `<div class="panel"><h2>${ic('cup')}${gt(`${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}`)}</h2>${cupTable(cup)}
     <div class="row"><button class="btn" id="cGo">Başla</button><button class="btn ghost" id="cQuit">Kupadan çık</button></div></div>`;
   $('#cGo').onclick = () => { audio.start(); audio.click(); startCountdown(); };
   $('#cQuit').onclick = () => { audio.start(); audio.click(); endCup(); showTitle(); };
@@ -960,14 +954,14 @@ function showCupFinal() {
   const best = Number(store.get('cup.' + c.diff) || 9); if (me < best) store.set('cup.' + c.diff, String(me));
   ev('cup_finish', { place: me }); if (me === 1) ev('cup_win');
   podium.show(SR, srRight, rank.slice(0, 3), me > 3 ? c.char : null, me, rank.slice(0, 3).map((ci) => (ci === c.char ? myLook() : undefined)), myLook()); life.fireworks(SR);
-  menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? 'Kupa senin! 🏆' : `Kupa bitti: ${me}. oldun`}</h2>
+  menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? ic('cup') + gt('Kupa senin!') : gt(`Kupa bitti: ${me}. oldun`)}</h2>
     <div class="podnames">${rank.slice(0, 3).map((ci, i) => `<span class="${ci === c.char ? 'me' : ''}"><b>${i + 1}</b>${CHARS[ci].name} · ${c.pts[ci]}</span>`).join('')}</div>
     <div class="row"><button class="btn" id="cEnd">Bitir</button></div></div>`;
   $('#cEnd').onclick = () => { audio.click(); endCup(); showTitle(); };
 }
 function showHelp(back: () => void) {
   const it = (k: keyof typeof ICONS, t: string) => `<div><img src="${ICONS[k]}" alt=""><span><b>${ITEM_NAME[k]}</b><br>${t}</span></div>`;
-  menu.innerHTML = `<div class="panel help"><h2>Nasıl oynanır</h2>
+  menu.innerHTML = `<div class="panel help"><h2>${gt('Nasıl oynanır')}</h2>
     <div class="setrow">${mobile ? flipBtn('hFlip') : ''}${saverBtn('hSaver')}</div>
     <p>${PISTS[PIST]} pistinde <b>3 tur</b>. İlk bitiren kazanır.</p>
     <table>
@@ -993,7 +987,7 @@ function flipBtn(id: string) { return `<button class="btn ghost" id="${id}">${fl
 function bindFlip(id: string, redraw: () => void) { const b = document.getElementById(id); if (b) b.onclick = () => { audio.click(); store.set('flip', flipped() ? '0' : '1'); applyFlip(); redraw(); }; }
 function showPause() {
   paused = true; input.reset();
-  menu.innerHTML = `<div class="panel pause"><h2>Duraklatıldı</h2><div class="row col">
+  menu.innerHTML = `<div class="panel pause"><h2>${gt('Duraklatıldı')}</h2><div class="row col">
     <button class="btn" id="pRes">Devam</button><button class="btn alt" id="pRe">Yeniden başla</button><button class="btn ghost" id="pHow">Nasıl oynanır</button><button class="btn ghost" id="pMute">${audio.muted ? 'Ses: kapalı' : 'Ses: açık'}</button>${mobile ? flipBtn('pFlip') : ''}${saverBtn('pSaver')}${fsBtnHtml('pFs')}<button class="btn ghost" id="pMenu">Ana menü</button></div></div>`;
   bindFs('pFs', showPause); bindFlip('pFlip', showPause); bindSaver('pSaver', showPause);
   $('#pRes').onclick = resume;
@@ -1011,7 +1005,7 @@ function resume() { paused = false; menu.innerHTML = ''; audio.music(true); last
 function rewardHtml() {
   if (!earned) return '';
   const can = adsAvailable && !doubled;
-  return `<div class="reward">🥯 <b>+${doubled ? earned * 2 : earned}</b> simit${can ? ` <button class="btn mini" id="x2">${shop.noAds ? 'İkiye katla' : '▶ Reklam izle, ikiye katla'}</button>` : doubled ? ' <span class="x2ok">ikiye katlandı</span>' : ''}</div>`;
+  return `<div class="reward">${ic('simit')}<b>+${doubled ? earned * 2 : earned}</b> simit${can ? ` <button class="btn mini" id="x2">${shop.noAds ? 'İkiye katla' : '▶ Reklam izle, ikiye katla'}</button>` : doubled ? ' <span class="x2ok">ikiye katlandı</span>' : ''}</div>`;
 }
 function bindReward(redraw: () => void) {
   const b = document.getElementById('x2'); if (!b) return;
@@ -1022,7 +1016,7 @@ function showPodium() {
   const order = [...karts].sort((a, b) => a.place - b.place), top = order.slice(0, 3), me = player.place;
   podium.show(SR, srRight, top.map((k) => CHARS.indexOf(k.def)), me > 3 ? CHARS.indexOf(player.def) : null, me, top.map((k) => k.look), player.look);
   if (me <= 3) life.fireworks(SR);
-  menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? 'Kazandın! 🏆' : me <= 3 ? `Kürsüdesin: ${me}. oldun!` : `${me}. oldun`}</h2>
+  menu.innerHTML = `<div class="podbar"><h2>${me === 1 ? ic('cup') + gt('Kazandın!') : gt(me <= 3 ? `Kürsüdesin: ${me}. oldun!` : `${me}. oldun`)}</h2>
     <div class="podnames">${top.map((k, i) => `<span class="${k === player ? 'me' : ''}"><b>${i + 1}</b>${esc(nm(k))}</span>`).join('')}</div>
     ${rewardHtml()}<div class="row"><button class="btn" id="pdRes">Sonuçlar</button>${onMeta ? '' : '<button class="btn ghost" id="pdMenu">Ana menü</button>'}</div></div>`;
   const pm = document.getElementById('pdMenu'); if (pm) pm.onclick = () => { audio.click(); toMenu(); };
@@ -1036,14 +1030,14 @@ function showResults() {
   const recLine = onMeta ? '' : `<div class="recline">${newRec ? '<b class="nr">Yeni rekor!</b> ' : ''}Süren <b>${fmt(player.finishTime)}</b>${myBestLap ? ` · en iyi turun <b>${fmt(myBestLap)}</b>` : ''}${rec.race && !newRec && rec.race < player.finishTime - 0.005 ? ` · rekorun ${fmt(rec.race)}` : ''}</div>`;
   if (cup && !onMeta) {
     const last = cup.i >= cup.order.length - 1;
-    menu.innerHTML = `<div class="panel"><h2>Kupa · ${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
+    menu.innerHTML = `<div class="panel"><h2>${ic('cup')}${gt(`${cup.i + 1}/${cup.order.length} · ${PISTS[PIST]}`)}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
       <div class="row"><button class="btn" id="cNext">${last ? 'Kupa töreni' : `Sonraki: ${PISTS[cup.order[cup.i + 1] as keyof typeof PISTS]}`}</button><button class="btn ghost" id="cQuit">Kupadan çık</button></div></div>`;
     $('#cNext').onclick = () => { audio.click(); cupCommit(); if (!cup) return; if (last) showCupFinal(); else { cup.i++; cupStore.set(cup); void raceWithAd(cupGo); } };
     $('#cQuit').onclick = () => { audio.click(); endCup(); showTitle(); };
     bindReward(showResults);
     return;
   }
-  menu.innerHTML = `<div class="panel"><h2>${player.place === 1 ? 'Kazandın! 🏆' : 'Yarış bitti'}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
+  menu.innerHTML = `<div class="panel"><h2>${player.place === 1 ? ic('cup') + gt('Kazandın!') : gt('Yarış bitti')}</h2><table class="res" id="resT">${resRows()}</table>${recLine}${rewardHtml()}
     <div class="row">${onMeta ? '<button class="btn" id="rLobby">Lobiye dön</button><button class="btn ghost" id="rLeave">Odadan çık</button>' : '<button class="btn" id="rAgain">Tekrar yarış</button><button class="btn alt" id="rSel">Karakter seç</button><button class="btn ghost" id="rMenu">Ana menü</button>'}</div><div class="credit">© 2026 Doğancan Işık · Bosphorus Drift · 1.1</div></div>`;
   if (onMeta) { bindReward(showResults); $('#rLobby').onclick = () => { audio.click(); room?.backToLobby(); showLobby(); }; $('#rLeave').onclick = () => { audio.click(); leaveRoom(); }; return; }
   bindReward(showResults);
@@ -1115,27 +1109,34 @@ addEventListener('orientationchange', () => { for (const ms of [60, 250, 600]) s
 window.visualViewport?.addEventListener('resize', resize);
 
 let last = performance.now(), lastRaw = last, time = 0, pausedCls = false;
-// otomatik kalite: yarışta kare hızı düşerse çözünürlük kademeli iner, en sonda parlama kapanır
-const Q_LEVELS = [PR, 1.5, 1.25, 1].filter((v, i) => i === 0 || v < PR);
-let qLevel = 0, qAcc = 0, qN = 0;
+// otomatik kalite: çözünürlük hiç düşmez (Doğancan'ın tercihi). Yarış yavaşlarsa sırayla köşe gölgesi, sonra parlama kapanır;
+// yine yetişmezse kare hızı sabitlenir (120 Hz ekranda 40, 60 Hz ekranda 30): dalgalanan hızdan daha düzgün görünür
+let qAcc = 0, qN = 0, qSlow = 0, capFps = 60;
 function qualityTick(raw: number) {
   if (state !== 'race' || paused || raw > 0.2) return;
   qAcc += raw; qN++;
   if (qN < 100) return;
   const avg = qAcc / qN; qAcc = 0; qN = 0;
-  if (avg > 1 / 43 && (qLevel < Q_LEVELS.length - 1 || ink.bloom)) {
-    if (qLevel < Q_LEVELS.length - 1) PR = Q_LEVELS[++qLevel]; else ink.bloom = false;
-    resize();
-  }
+  if (capFps < 60) return;
+  if (avg <= 1 / 43) { qSlow = 0; return; }
+  qSlow++;
+  if (NEW && (ink as Painted).ao) { (ink as Painted).ao = false; qSlow = 0; } else if (ink.bloom) { ink.bloom = false; qSlow = 0; } else if (qSlow >= 3) capFps = 40;
 }
 const ts = Number(Q.get('t') || 1), fast = Number(Q.get('fast') || 0), noRender = Q.has('norender'); // yalnızca test: hızlı benzetim
 // kare sınırı: 120 Hz ekranlarda bile yarış en çok 60 (pil tasarrufunda 30), menüler 30 kare/sn
 let lastDraw = 0;
+/** Yerebatan'ın içinde ana ışık kısılıp sıcaklaşır: günün saatinden etkilenmez */
+const inS = { sky: new THREE.Color(0xdcb8ac), gnd: new THREE.Color(0xb87044), a: new THREE.Color(), b: new THREE.Color() };
+function draw() {
+  const d = (world as { dim?: number }).dim || 0; if (d < 0.01) { ink.render(scene, camera); return; }
+  const h = hemi.intensity; inS.a.copy(hemi.color); inS.b.copy(hemi.groundColor); hemi.intensity = h + (1.2 - h) * d; hemi.color.lerp(inS.sky, d); hemi.groundColor.lerp(inS.gnd, d);
+  ink.render(scene, camera); hemi.intensity = h; hemi.color.copy(inS.a); hemi.groundColor.copy(inS.b);
+}
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (!fast) {
     const racing = (state === 'race' || state === 'count') && !paused;
-    const minMs = racing ? (saver() ? 1000 / 30 : 1000 / 60) : 1000 / 30;
+    const minMs = 1000 / (racing ? (saver() ? 30 : capFps) : 30);
     if (now - lastDraw < minMs - 2) return;
     lastDraw = now;
   }
@@ -1146,10 +1147,11 @@ function frame(now: number) {
   const rawDt = Math.max(0, Math.min(0.25, (now - lastRaw) / 1000)); lastRaw = now;
   if (simHold) return; // yalnızca test: benzetim elle ilerletilirken kareler oyunu ilerletmez
   advance(dt, rawDt);
-  if (!noRender) ink.render(scene, camera);
+  if (!noRender) draw();
 }
 /** oyunu bir adım ilerletir (çizim hariç her şey) */
 let simHold = false;
+const shF = new THREE.Vector3(), shR = new THREE.Vector3(), shU = new THREE.Vector3();
 function advance(dt: number, rawDt: number) {
   if (paused && !onMeta) dt = 0;
   if (paused !== pausedCls) { pausedCls = paused; document.body.classList.toggle('paused', paused); }
@@ -1158,9 +1160,9 @@ function advance(dt: number, rawDt: number) {
   if (state === 'count') {
     countT -= dt; if (onMeta && room) countT = (onMeta.startAt - room.net.now()) / 1000 + 0.6;
     const n = Math.ceil(countT - 0.6);
-    if (n < lastBeep && n >= 1 && n <= 3) { lastBeep = n; hud.count.innerHTML = `<div>${n}</div>`; audio.beep(false); }
+    if (n < lastBeep && n >= 1 && n <= 3) { lastBeep = n; hud.count.innerHTML = `<div class="gt n${n}" data-t="${n}">${n}</div>`; audio.beep(false); }
     if (countT <= 0.6 && lastBeep > 0) {
-      lastBeep = 0; hud.count.innerHTML = '<div class="go">BAŞLA!</div>'; audio.beep(true);
+      lastBeep = 0; hud.count.innerHTML = '<div class="gt go" data-t="BAŞLA!">BAŞLA!</div>'; audio.beep(true);
       if (tod.mode) msg.show(tod.mode === 2 ? 'Gece yarışı' : 'Gün batımı yarışı', 't1');
       state = 'race'; raceT = 0;
       // başlangıç turbosu: son 0.45 sn içinde basıldıysa
@@ -1203,12 +1205,20 @@ function advance(dt: number, rawDt: number) {
   }
   lamps.update(karts, player || null, (state === 'count' || racing) && !podium.on);
   if (podium.on) lamps.focus(SR.x + srRight.x * 5, SR.y + 4.5, SR.z + srRight.z * 5);
-  updateCamera(dt, time);
+  updateCamera(dt, time); if (NEW) cullCells(camera.position); charU.sun.value.copy(SUN_FROM); charU.env.value = (tod.mode === 2 ? 0.42 : tod.mode === 1 ? 0.85 : 1) * (1 - weather.level * 0.4) * (PIST === 'kc' ? 0.7 : 1);
   // gölge kamerası oyuncuyu izler
   const focus = state === 'title' ? (PIST === 'kc' ? camera.position : new THREE.Vector3(track.T.tower.x, track.T.tower.y0 + 10, track.T.tower.z)) : state === 'select' || podium.on ? SR : player.pos;
-  sun.position.copy(focus).addScaledVector(SUN_FROM, 220); sun.target.position.copy(focus);
+  if (NEW) { // gölge alanı kartın önüne kaydırılır; doku adımına oturtulur ki gölge kenarı titremesin
+    if (player && state !== 'title' && state !== 'select' && !podium.on) { shF.set(Math.cos(camYaw), 0, Math.sin(camYaw)).multiplyScalar(38).add(player.pos); } else shF.copy(focus);
+    shR.set(0, 1, 0).cross(SUN_FROM).normalize(); shU.copy(SUN_FROM).cross(shR); const st = 144 / 2048, a = Math.round(shF.dot(shR) / st) * st - shF.dot(shR), b = Math.round(shF.dot(shU) / st) * st - shF.dot(shU); shF.addScaledVector(shR, a).addScaledVector(shU, b); sun.position.copy(shF).addScaledVector(SUN_FROM, 230); sun.target.position.copy(shF);
+    const pk = ink as Painted; pk.sunDir.copy(SUN_FROM); pk.sunK = (1 - weather.level) * (tod.mode === 2 ? 0 : tod.mode === 1 ? 1.25 : 0.8); pk.mat.uniforms.sunC.value.setHex(tod.mode === 1 ? 0xff9a4a : 0xffdca0);
+  } else { sun.position.copy(focus).addScaledVector(SUN_FROM, 220); sun.target.position.copy(focus); }
 }
 
+setLoad(0.98, 'Eşyalar hazırlanıyor…'); await frameWait(); if (NEW) splitInstanced(scene); hatIcons = makeIcons(renderer);
+// gölgelendiriciler ve dokular yarış başlamadan ekran kartına hazırlanır: ilk turda takılma olmasın
+setLoad(0.99, 'Boyalar kurutuluyor…'); await frameWait();
+try { for (const t of Object.values(TX)) renderer.initTexture(t); if (FAC) { renderer.initTexture(FAC.col); renderer.initTexture(FAC.glow); } renderer.setRenderTarget(ink.rt); const ready = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([ready, new Promise((r) => setTimeout(r, 6000))]); } catch { renderer.setRenderTarget(null); }
 setLoad(1, 'Hazır!');
 setTimeout(() => $('#loading').remove(), 250);
 applyFlip();
@@ -1219,8 +1229,8 @@ if (Q.has('sel')) { audio.start(); showSelect(); } else if (cup) showCupIntro();
 if (Q.has('oda') && myName()) void (async () => { try { const n = await within(ensureNet()), r = await within(Room.join(n, Q.get('oda')!, { name: myName(), char: charIdx, t: 0, look: myLook() })); if (r instanceof Room) { ev('room_link'); enterRoom(r); } else showOnline(r === 'full' ? 'Oda dolu (8 kişi).' : 'Bu kodla bir oda yok.'); } catch { showOnline('Bağlanılamadı. İnternetini kontrol edip tekrar dene.'); } })();
 if (Q.has('skip')) { audio.muted = true; startCountdown(); }
 requestAnimationFrame(frame);
-(window as unknown as Record<string, unknown>).__bd = { items, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; }, get srKart() { return srKart; }, get podium() { return podium; }, weather, get cup() { return cup; },
+(window as unknown as Record<string, unknown>).__bd = { items, ink, cull: () => cullCells(camera.position), bakeIcons: () => bakeIcons(renderer).all, get q() { return { capFps, PR }; }, get room() { return room; }, get player() { return player; }, get karts() { return karts; }, get state() { return state; }, track, camera, scene, renderer, get raceT() { return raceT; }, get srKart() { return srKart; }, get podium() { return podium; }, weather, get cup() { return cup; },
   /** yalnızca test: kareleri durdurup oyunu n adım elle ilerletir (hızlı benzetim) */
-  sim(n: number, dt = 1 / 60) { simHold = true; for (let i = 0; i < n; i++) advance(dt, dt); }, simEnd() { simHold = false; last = lastRaw = performance.now(); }, render() { ink.render(scene, camera); },
+  sim(n: number, dt = 1 / 60) { simHold = true; for (let i = 0; i < n; i++) advance(dt, dt); }, simEnd() { simHold = false; last = lastRaw = performance.now(); }, render() { draw(); },
   /** yalnızca test: ekrandaki bir noktanın (−1..1) altındaki ilk nesneler */
   pick(nx: number, ny: number, n = 3) { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera); return rc.intersectObjects(scene.children, true).slice(0, n).map((h) => { const o = h.object as THREE.Mesh, m = o.material as THREE.MeshLambertMaterial; return { d: +h.distance.toFixed(2), p: h.point.toArray().map((v) => +v.toFixed(2)), type: o.geometry?.type, name: o.name, parent: o.parent?.name || o.parent?.type, inst: h.instanceId, col: m?.color?.getHexString?.(), map: m?.map?.image ? [m.map.image.width, m.map.image.height] : null, verts: o.geometry?.attributes?.position?.count }; }); } };

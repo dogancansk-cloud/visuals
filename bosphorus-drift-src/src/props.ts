@@ -7,6 +7,9 @@ import { F_BRIDGE, F_TUNNEL, F_SPIRAL } from './trackpath';
 import { toon } from './characters';
 import { TRAM, inTram } from './street';
 import { critterGeos } from './critters';
+import { NEW, lam, lamVC, own, paint, chunk } from './look';
+import { bakeParts, signBoard } from './track';
+import { lampPostGeo, lampMat, simitGeo } from './models';
 
 const up = new THREE.Vector3(0, 1, 0);
 
@@ -30,7 +33,14 @@ export class Props {
     return new THREE.Vector3(x, this.world.hAt(x, z), z);
   }
 
+  /** yeni tarz: dökme demir çift fener, çiçek sepetleri üstünde */
+  private ironLamps() {
+    const T = this.track.T, at: THREE.Matrix4[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+    for (let i = 8, k = 0; i < T.n; i += 26, k++) { if (T.flags[i] & F_TUNNEL) continue; let sd = (i / 26) % 2 < 1 ? 1 : -1; const br = T.flags[i] & F_BRIDGE; if (sd === TRAM.side && inTram(i)) sd = -sd; const d = sd * (T.w[i] / 2 + (br ? 1.9 : 2.7)), p = br ? this.track.point(i * (this.track.L / T.n), d).setY(T.y[i] + T.bank[i] * d + 0.2) : this.side(i, d); e.set(Math.sin(k * 5.1) * 0.05, -Math.atan2(T.tz[i], T.tx[i]) + Math.PI / 2 * 0, Math.cos(k * 3.7) * 0.05); at.push(m.compose(p, q.setFromEuler(e), one).clone()); }
+    const im = new THREE.InstancedMesh(lampPostGeo(), lampMat(), at.length), gl = new THREE.InstancedMesh(mergeGeometries([-1, 1].map((s) => new THREE.SphereGeometry(0.23, 9, 7).translate(0, 4.35, s)))!, new THREE.MeshBasicMaterial({ color: 0xffdc96 }), at.length); at.forEach((x, k) => { im.setMatrixAt(k, x); gl.setMatrixAt(k, x); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = gl.frustumCulled = false; this.scene.add(im, gl);
+  }
   private lamps() {
+    if (NEW) return this.ironLamps();
     const T = this.track.T, poles: THREE.Matrix4[] = [], heads: THREE.Matrix4[] = [], m = new THREE.Matrix4();
     for (let i = 8; i < T.n; i += 26) {
       if (T.flags[i] & F_TUNNEL) continue;
@@ -49,11 +59,12 @@ export class Props {
 
   private crowdMaterial(color: number) {
     const m = new THREE.MeshLambertMaterial({ color });
-    m.onBeforeCompile = (sh) => {
+    const cheerFx = (sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }) => {
       sh.uniforms.uTime = this.uTime; sh.uniforms.uPlayer = this.uPlayer;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec3 uPlayer;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * 0.71 + instanceMatrix[3].z * 1.31;\nfloat cheer = 1.0 - smoothstep(10.0, 34.0, distance(instanceMatrix[3].xz, uPlayer.xz));\ntransformed.y += abs(sin(uTime * (5.5 + cheer * 4.0) + ph)) * (0.22 + cheer * 0.55);\ntransformed.x += sin(uTime * 3.0 + ph) * 0.04;');
     };
+    if (NEW) paint(m, { det: 'fur', scale: 0.8, mean: 0.5, amt: 0.6, obj: true, rim: 0.5 }, cheerFx as never); else m.onBeforeCompile = cheerFx as never;
     this.crowdMats.push(m); return m;
   }
 
@@ -104,7 +115,7 @@ export class Props {
       list.forEach((s, k) => { q.setFromAxisAngle(up, -s.yaw); m.compose(s.p, q, new THREE.Vector3(1, 1, 1)); for (const me of meshes) me.setMatrixAt(k, m); });
       for (const me of meshes) { me.castShadow = !this.mobile; this.scene.add(me); }
     });
-    if (standGeo.length) { const sm = new THREE.Mesh(mergeGeometries(standGeo), new THREE.MeshLambertMaterial({ color: 0x3f6fd6 })); sm.castShadow = true; sm.receiveShadow = true; this.scene.add(sm); }
+    if (standGeo.length) { const sm = new THREE.Mesh(mergeGeometries(standGeo), NEW ? own('wood', 0.5, 0xbcd4ff) : new THREE.MeshLambertMaterial({ color: 0x3f6fd6 })); sm.castShadow = true; sm.receiveShadow = true; this.scene.add(sm); }
   }
 
   /** pistin üstünden geçen ampul dizileri ve flamalar */
@@ -129,7 +140,7 @@ export class Props {
         }
       }
     });
-    const pm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.12, 1, 6), new THREE.MeshLambertMaterial({ color: 0x2c3566 }), posts.length);
+    const pm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.12, 1, 6), NEW ? lam(0x8a5230, { det: 'wood', scale: 0.8, amt: 0.6 }) : new THREE.MeshLambertMaterial({ color: 0x2c3566 }), posts.length);
     posts.forEach((mm, k) => pm.setMatrixAt(k, mm)); this.scene.add(pm);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
     this.scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x1d2550 })));
@@ -139,7 +150,20 @@ export class Props {
   }
 
   /** keskin virajların dışında ok tabelaları */
+  /** yeni tarz: ahşap direkli, sarı boyalı ok tahtaları */
+  private woodArrows() {
+    const T = this.track.T, at: THREE.Matrix4[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1); let last = -99;
+    for (let i = 0; i < T.n; i += 3) {
+      if (T.flags[i] & (F_SPIRAL | F_TUNNEL | F_BRIDGE) || i - last < 40) continue; const a = (i - 10 + T.n) % T.n, b = (i + 10) % T.n; let turn = Math.atan2(T.tz[b], T.tx[b]) - Math.atan2(T.tz[a], T.tx[a]); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); if (Math.abs(turn) < 0.55) continue; last = i; const out = turn > 0 ? -1 : 1;
+      for (let k = -1; k <= 1; k++) { const j = (i + k * 7 + T.n) % T.n, p = this.side(j, out * (T.w[j] / 2 + 2.1)); e.set(0, -Math.atan2(T.tz[j], T.tx[j]) + (turn > 0 ? Math.PI : 0), Math.sin(j * 1.3) * 0.08); at.push(m.compose(p, q.setFromEuler(e), one).clone()); }
+    }
+    const sh = new THREE.Shape(); for (const [n, [x, y]] of ([[-1.35, -0.62], [0.55, -0.62], [1.4, 0], [0.55, 0.62], [-1.35, 0.62], [-0.65, 0]] as const).entries()) n ? sh.lineTo(x, y) : sh.moveTo(x, y); const board = (k: number, d: number) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }); g.scale(k, k, 1); g.translate(0, 2.15, -d / 2); return g; };
+    const ch = (x: number) => { const s = new THREE.Shape(); [[-0.5, -0.42], [-0.18, -0.42], [0.2, 0], [-0.18, 0.42], [-0.5, 0.42], [-0.12, 0]].forEach(([a, b], n) => (n ? s.lineTo(a, b) : s.moveTo(a, b))); const g = new THREE.ExtrudeGeometry(s, { depth: 0.36, bevelEnabled: false }); g.translate(x, 2.15, -0.18); return g; };
+    const g = bakeParts([[board(1.12, 0.12), 0x7a4022], [board(0.98, 0.22), 0xffb81e], [ch(-0.1), 0xc8281e], [ch(0.62), 0xc8281e], [chunk(0.24, 2.6, 0.24, 0.05, 0.03, 3).translate(-0.6, 0.9, 0), 0x9a5a34], [chunk(0.24, 2.6, 0.24, 0.05, 0.03, 4).translate(0.35, 0.9, 0), 0x9a5a34]], { ground: 0, k: 0.4 });
+    const im = new THREE.InstancedMesh(g, lamVC({ det: 'wood', scale: 0.7, amt: 0.6 }), at.length); at.forEach((x, k) => im.setMatrixAt(k, x)); im.castShadow = true; this.scene.add(im);
+  }
   private chevrons() {
+    if (NEW) return this.woodArrows();
     const T = this.track.T, tex = this.tex.make(256, 128, (c, w, h) => {
       c.fillStyle = '#1d2550'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c94c';
       for (let k = 0; k < 3; k++) { c.beginPath(); const x = 40 + k * 70; c.moveTo(x, 20); c.lineTo(x + 40, 64); c.lineTo(x, 108); c.lineTo(x + 22, 108); c.lineTo(x + 62, 64); c.lineTo(x + 22, 20); c.fill(); }
@@ -173,6 +197,10 @@ export class Props {
     for (const [s, text, bg, fg] of words) {
       const i = this.track.idxOf(s); if (T.flags[i] & F_BRIDGE) continue;
       for (const sd of [-1, 1]) {
+        if (NEW) { // ahşap ayaklı, çerçeveli pano
+          const w = text.length > 9 ? 9 : 6.5, p = this.side(i, sd * (T.w[i] / 2 + 2.3)), g = signBoard(this.tex, text, w, 1.5, bg === '#1d2550' ? '#1f3f8a' : bg, fg === '#ffffff' ? '#fff3d6' : '#ffd23a', true); const legs = new THREE.Mesh(bakeParts([-1, 1].flatMap((s) => [[chunk(0.3, 2.9, 0.3, 0.06, 0.04, s + 5).translate(s * w * 0.5, -1.0, 0), 0x9a5a34], [chunk(0.42, 0.24, 0.42, 0.05, 0.02, s + 8).translate(s * w * 0.5, 0.98, 0), 0xffc02a]] as [THREE.BufferGeometry, number][]), { k: 0.3 }), lamVC({ det: 'wood', scale: 0.7, amt: 0.6 })); legs.castShadow = true; g.add(legs);
+          g.position.set(p.x, Math.max(p.y, T.y[i]) + 2.25, p.z); g.rotation.set(0, -Math.atan2(T.tz[i], T.tx[i]) + (sd > 0 ? Math.PI : 0), Math.sin(s) * 0.045); this.scene.add(g); continue;
+        }
         const p = this.side(i, sd * (T.w[i] / 2 + 1.75));
         const me = new THREE.Mesh(new THREE.PlaneGeometry(text.length > 9 ? 9 : 6.5, 1.3), new THREE.MeshBasicMaterial({ map: this.tex.sign(text, bg, fg), transparent: true, side: THREE.DoubleSide }));
         me.position.set(p.x, Math.max(p.y, T.y[i]) + 1.75, p.z); me.rotation.y = -Math.atan2(T.tz[i], T.tx[i]) + (sd > 0 ? Math.PI : 0); // yazılı yüz her iki yanda da piste bakar (sağdaki tabela ters okunmasın)
@@ -191,7 +219,7 @@ export class Props {
     });
     const fm = new THREE.MeshLambertMaterial({ map: flagTex, side: THREE.DoubleSide });
     fm.onBeforeCompile = (sh) => { sh.uniforms.uTime = this.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat wv = position.x / 2.4; transformed.z += sin(position.x * 2.6 - uTime * 7.0 + modelMatrix[3].x) * 0.22 * wv; transformed.y += sin(position.x * 1.7 - uTime * 5.0) * 0.06 * wv;'); };
-    const poleM = new THREE.MeshLambertMaterial({ color: 0xe9e8f2 });
+    const poleM = lam(NEW ? 0xffe9c0 : 0xe9e8f2, { det: 'noise', scale: 0.5 });
     for (const s of [10, 25, 1290, 1310, 470, 760]) {
       const i = this.track.idxOf(s);
       for (const sd of [-1, 1]) {
@@ -211,6 +239,7 @@ export class Props {
     const s0 = this.track.point(0, 0);
     eye.position.set(s0.x, s0.y + 10.6, s0.z); eye.rotation.y = -Math.atan2(T.tz[0], T.tx[0]) + Math.PI / 2;
     this.scene.add(eye); this.flags.push(eye as unknown as THREE.Mesh);
+    if (NEW) { const tw = T.tower, s = new THREE.Mesh(simitGeo(), paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { det: 'noise', scale: 2.2, obj: true, rim: 0.4 })); s.scale.setScalar(9.4); s.position.set(tw.x + 40, tw.y0 + 3.7, tw.z + 18); s.rotation.set(0.2, 0.6, 0); s.castShadow = true; this.scene.add(s); return; }
     const simit = new THREE.Mesh(new THREE.TorusGeometry(3.2, 1.25, 16, 32), toon(0xd88f45));
     const tw = T.tower; simit.position.set(tw.x + 40, tw.y0 + 3.5, tw.z + 18); simit.rotation.set(0.2, 0.6, 0); simit.castShadow = true; this.scene.add(simit);
     const sesame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 5, 4), toon(0xfff3d6), 70), m = new THREE.Matrix4();

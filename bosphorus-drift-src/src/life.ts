@@ -7,6 +7,8 @@ import type { Items } from './items';
 import type { Kart } from './kart';
 import type { Particles } from './fx';
 import { toon } from './characters';
+import { NEW } from './look';
+import { catParts, objMat, gullModel, vendorModel, ferryGeo } from './models';
 import { F_BRIDGE, F_TUNNEL } from './trackpath';
 
 interface StreetCat { g: THREE.Group; home: THREE.Vector3; away: THREE.Vector3; t: number; state: 'sit' | 'flee' | 'back'; tail: THREE.Object3D; legs: THREE.Object3D[]; face: number }
@@ -26,12 +28,18 @@ export class Life {
 
   private side(i: number, d: number) { const T = this.track.T, x = T.x[i] - T.tz[i] * d, z = T.z[i] + T.tx[i] * d; return new THREE.Vector3(x, this.world.hAt(x, z), z); }
 
+  private catG = new Map<number, ReturnType<typeof catParts>>();
   private makeCats(n: number) {
     const T = this.track.T, cols = [0xf3a65a, 0xa9a39d, 0x3c3a47, 0xffffff, 0xd9a066];
     for (let k = 0; k < n; k++) {
       const i = Math.floor(((k + 0.37) / n) * T.n) % T.n; if (T.flags[i] & (F_BRIDGE | F_TUNNEL)) continue;
       const sd = k % 2 ? 1 : -1, home = this.side(i, sd * (T.w[i] / 2 + 2.6)), away = this.side(i, sd * (T.w[i] / 2 + 9));
       const c = cols[k % cols.length], g = new THREE.Group(), legs: THREE.Object3D[] = [];
+      if (NEW) {
+        let P = this.catG.get(c); if (!P) this.catG.set(c, (P = catParts([0xff9a3c, 0xa7a3a0, 0x4a4458, 0xfff6ea, 0xe0a050][k % 5]))); const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, p: THREE.Object3D = g) => { const m = new THREE.Mesh(geo, objMat()); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
+        add(P.body, 0, 0, 0); for (const [x, z] of [[0.26, 0.15], [0.26, -0.15], [-0.26, 0.15], [-0.26, -0.15]]) legs.push(add(P.leg, x, 0.16, z)); const tail = new THREE.Group(); tail.position.set(-0.42, 0.45, 0); add(P.tail, 0, 0, 0, tail); g.add(tail);
+        g.scale.setScalar(1.15); g.position.copy(home); const face = Math.atan2(T.z[i] - home.z, T.x[i] - home.x); g.rotation.y = -face; this.scene.add(g); this.cats.push({ g, home, away, t: Math.random() * 5, state: 'sit', tail, legs, face }); continue;
+      }
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), toon(c)); body.scale.set(1.45, 0.9, 0.85); body.position.y = 0.38; g.add(body);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), toon(c)); head.position.set(0.4, 0.62, 0); g.add(head);
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), toon(c)); e.position.set(0.42, 0.84, s * 0.11); g.add(e); }
@@ -44,11 +52,16 @@ export class Life {
     }
   }
 
+  private venG: ReturnType<typeof vendorModel> | null = null;
   private makeVendors(list: number[]) {
     const T = this.track.T;
     for (const s of list) {
       const i = this.track.idxOf(s); if (T.flags[i] & F_BRIDGE) continue;
       const sd = s % 2 ? 1 : -1, p = this.side(i, sd * (T.w[i] / 2 + 3.4)), g = new THREE.Group();
+      if (NEW) {
+        const V = (this.venG ||= vendorModel()), b = new THREE.Mesh(V.body, objMat()), arm = new THREE.Group(); b.castShadow = b.receiveShadow = true; const am = new THREE.Mesh(V.arm, objMat()); am.castShadow = true; arm.add(am); arm.position.set(0.02, 1.40, -0.72); g.add(b, arm); g.scale.setScalar(1.1);
+        g.position.copy(p); g.rotation.y = -Math.atan2(T.tz[i], T.tx[i]) + (sd > 0 ? 0 : Math.PI); this.scene.add(g); this.vendors.push({ g, arm, i, cd: 2 + Math.random() * 3, anim: 0 }); continue;
+      }
       // tezgâh arabası
       const cart = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.0), toon(0xd9534f)); cart.position.set(0, 0.9, 0); g.add(cart);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 0.8), new THREE.MeshLambertMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.55 })); glass.position.set(0, 1.7, 0); g.add(glass);
@@ -77,9 +90,12 @@ export class Life {
     const wg = new THREE.BoxGeometry(0.45, 0.05, 1.3); wg.translate(0, 0, 0.65);
     for (let k = 0; k < n; k++) {
       const g = new THREE.Group();
+      const wl = new THREE.Object3D(), wr = new THREE.Object3D();
+      if (NEW) { const G = gullModel(); g.add(new THREE.Mesh(G.body, objMat())); wr.add(new THREE.Mesh(G.wing, objMat())); const l = new THREE.Mesh(G.wing, objMat()); l.scale.z = -1; wl.add(l); }
+      else {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), bm); b.scale.set(1.7, 0.8, 0.8); g.add(b);
       const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.25, 6), km); beak.rotation.z = -Math.PI / 2; beak.position.x = 0.65; g.add(beak);
-      const wl = new THREE.Object3D(), wr = new THREE.Object3D(); wr.add(new THREE.Mesh(wg, wm)); const l = new THREE.Mesh(wg, wm); l.rotation.y = Math.PI; wl.add(l); g.add(wl, wr);
+      wr.add(new THREE.Mesh(wg, wm)); const l = new THREE.Mesh(wg, wm); l.rotation.y = Math.PI; wl.add(l); } g.add(wl, wr);
       const i = Math.floor((k / n) * T.n), c = k % 4 === 0 ? new THREE.Vector3(T.tower.x, 0, T.tower.z) : new THREE.Vector3(T.x[i], 0, T.z[i]);
       const h = (k % 4 === 0 ? T.tower.y0 + 30 : T.y[i] + 14) + (k % 3) * 4;
       g.scale.setScalar(1.3); this.scene.add(g);
@@ -87,10 +103,12 @@ export class Life {
     }
   }
 
+  private ferG: THREE.BufferGeometry | null = null;
   private makeFerries() {
     const lanes: [number, number, number, number][] = [[-660, 460, 300, 330], [300, 420, -540, 552], [-900, 300, 200, 230], [400, -200, 350, 600]];
     for (const [x0, z0, x1, z1] of lanes) {
       const g = new THREE.Group();
+      if (NEW) { const f = new THREE.Mesh((this.ferG ||= ferryGeo()), objMat()); g.add(f); this.scene.add(g); this.ferries.push({ g, x0, z0, x1, z1, t: Math.random(), sp: 9 / Math.hypot(x1 - x0, z1 - z0) }); continue; }
       const hull = new THREE.Mesh(new THREE.BoxGeometry(34, 3.2, 10), toon(0x2f4b6e)); hull.position.y = 1.2; g.add(hull);
       const deck = new THREE.Mesh(new THREE.BoxGeometry(30, 3.2, 9), toon(0xfbf7f0)); deck.position.y = 4.3; g.add(deck);
       const top = new THREE.Mesh(new THREE.BoxGeometry(18, 2.6, 7.5), toon(0xfbf7f0)); top.position.y = 7.2; g.add(top);
@@ -157,7 +175,7 @@ export class Life {
       this.fireT -= dt;
       if (Math.random() < dt * 3.5) {
         const c = FIRE[Math.floor(Math.random() * FIRE.length)], p = this.fireAt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 30, 18 + Math.random() * 14, (Math.random() - 0.5) * 30));
-        for (let n = 0; n < 40; n++) { const a = Math.random() * Math.PI * 2, e = Math.random() * Math.PI - Math.PI / 2, v = 8 + Math.random() * 4; this.fx.emit(p.x, p.y, p.z, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, c, 1, 0.5, 1.3, 6); }
+        for (let n = 0; n < 40; n++) { const a = Math.random() * Math.PI * 2, e = Math.random() * Math.PI - Math.PI / 2, v = 8 + Math.random() * 4; this.fx.emit(p.x, p.y, p.z, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, c, 1, 0.5, 1.3, 6, 1); }
       }
     }
   }

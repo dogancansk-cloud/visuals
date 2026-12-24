@@ -65,28 +65,35 @@ export class MiniMap {
     this.bg = document.createElement('canvas'); this.bg.width = cv.width; this.bg.height = cv.height;
     const b = this.bg.getContext('2d')!; b.lineJoin = b.lineCap = 'round';
     const path = () => { b.beginPath(); for (let i = 0; i <= T.n; i++) { const k = i % T.n; const [x, y] = this.p(T.x[k], T.z[k]); i ? b.lineTo(x, y) : b.moveTo(x, y); } };
-    path(); b.strokeStyle = 'rgba(60,58,71,.45)'; b.lineWidth = 11 * q; b.stroke();
-    path(); b.strokeStyle = '#fff8ee'; b.lineWidth = 6 * q; b.stroke();
-    const [tx, tz] = this.p(T.tower.x, T.tower.z); b.fillStyle = '#8da6c2'; b.beginPath(); b.arc(tx, tz, 5 * q, 0, 7); b.fill();
-    // başlangıç çizgisi: pist yönüne dik
-    const [sx, sz] = this.p(T.x[0], T.z[0]); b.strokeStyle = '#3c3a47'; b.lineWidth = 3 * q; b.lineCap = 'butt'; b.beginPath(); b.moveTo(sx + T.tz[0] * 7 * q, sz - T.tx[0] * 7 * q); b.lineTo(sx - T.tz[0] * 7 * q, sz + T.tx[0] * 7 * q); b.stroke();
+    b.translate(0, 2.5 * q); path(); b.strokeStyle = 'rgba(30,8,14,.45)'; b.lineWidth = 14 * q; b.stroke(); b.translate(0, -2.5 * q);
+    path(); b.strokeStyle = '#2b0d18'; b.lineWidth = 13.5 * q; b.stroke(); path(); b.strokeStyle = '#ffc63a'; b.lineWidth = 9 * q; b.stroke(); path(); b.strokeStyle = '#fff3cf'; b.lineWidth = 5 * q; b.stroke();
+    // kule: küçük külahlı simge
+    const [tx, tz] = this.p(T.tower.x, T.tower.z); b.lineWidth = 3 * q; b.strokeStyle = '#2b0d18'; const tr = (f: string, pts: number[][]) => { b.beginPath(); pts.forEach(([x, y], i) => (i ? b.lineTo(tx + x * q, tz + y * q) : b.moveTo(tx + x * q, tz + y * q))); b.closePath(); b.stroke(); b.fillStyle = f; b.fill(); };
+    tr('#f3c98a', [[-4, 6], [4, 6], [3.5, -4], [-3.5, -4]]); tr('#2f8fe8', [[-5.5, -4], [5.5, -4], [0, -13]]);
+    // başlangıç çizgisi: damalı
+    const [sx, sz] = this.p(T.x[0], T.z[0]); b.save(); b.translate(sx, sz); b.rotate(Math.atan2(T.tz[0], T.tx[0])); b.fillStyle = '#2b0d18'; b.fillRect(-3.5 * q, -8 * q, 7 * q, 16 * q); b.fillStyle = '#fff'; for (let k = 0; k < 6; k++) b.fillRect((k % 2 ? 0 : -2.5) * q, (-7 + k * 2.4) * q, 2.5 * q, 2.4 * q); b.restore();
   }
   private p(x: number, z: number): [number, number] { return [x * this.sx + this.ox, z * this.sx + this.oz]; }
   draw(karts: Kart[], player: Kart) {
     const c = this.c, q = this.q; c.clearRect(0, 0, this.cv.width, this.cv.height); c.drawImage(this.bg, 0, 0);
     for (const k of [...karts].sort((a, b) => Number(a === player) - Number(b === player))) {
       if (k.gone) continue;
-      const [x, y] = this.p(k.pos.x, k.pos.z);
-      c.fillStyle = '#' + k.def.color.toString(16).padStart(6, '0'); c.strokeStyle = k === player ? '#3c3a47' : '#fff'; c.lineWidth = (k === player ? 3 : 2) * q;
-      c.beginPath(); c.arc(x, y, (k === player ? 6.5 : 4.5) * q, 0, 7); c.fill(); c.stroke();
+      const [x, y] = this.p(k.pos.x, k.pos.z), me = k === player, col = '#' + k.def.color.toString(16).padStart(6, '0');
+      if (me) { c.save(); c.translate(x, y); c.rotate(k.yaw); c.beginPath(); c.moveTo(12 * q, 0); c.lineTo(-7 * q, 8 * q); c.lineTo(-3.5 * q, 0); c.lineTo(-7 * q, -8 * q); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 5.5 * q; c.strokeStyle = '#2b0d18'; c.stroke(); c.lineWidth = 2.5 * q; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#ff3a22'; c.fill(); c.restore(); continue; }
+      c.beginPath(); c.arc(x, y, 5.6 * q, 0, 7); c.fillStyle = '#2b0d18'; c.fill(); c.beginPath(); c.arc(x, y, 4 * q, 0, 7); c.fillStyle = col; c.fill(); c.beginPath(); c.arc(x - 1.3 * q, y - 1.4 * q, 1.2 * q, 0, 7); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill();
     }
   }
 }
 
+/** boyalı harf: koyu kenarın üstüne renk geçişli yazı (kenar yazının kendisi, üstü data-t) */
+export function setT(el: HTMLElement, t: string) { el.textContent = t; el.dataset.t = t; }
+const E = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const gt = (t: string, cls = '') => `<span class="gt ${cls}" data-t="${E(t)}">${E(t)}</span>`;
+export const ic = (k: 'simit' | 'cup' | 'lock' | 'gift') => `<i class="ic ${k}"></i>`;
 export class Msg {
   constructor(private el: HTMLElement) {}
   show(text: string, cls = '') {
-    const d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
+    const d = document.createElement('div'); d.className = 'gt ' + cls; setT(d, text);
     this.el.innerHTML = ''; this.el.appendChild(d);
   }
 }

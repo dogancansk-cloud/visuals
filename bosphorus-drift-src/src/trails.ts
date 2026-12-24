@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Kart } from './kart';
 
 const N = 26; // nokta sayısı / şerit
-const BOOST = [new THREE.Color(0xffd25a), new THREE.Color(0xff7ac0)];
-const LEVEL = [new THREE.Color(0xffffff), new THREE.Color(0x7ec0f0), new THREE.Color(0xf6a65a), new THREE.Color(0xb48ef0)];
+const BOOST = [new THREE.Color(0xffa01e), new THREE.Color(0xff5a2a)];
+const LEVEL = [new THREE.Color(0xffffff), new THREE.Color(0x2a9cff), new THREE.Color(0xff7a12), new THREE.Color(0xa04cff)];
 
 interface Ribbon { pts: THREE.Vector3[]; on: number[]; col: THREE.Color[]; geo: THREE.BufferGeometry; mesh: THREE.Mesh }
 

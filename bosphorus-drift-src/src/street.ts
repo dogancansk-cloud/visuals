@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Track, Textures } from './track';
+import { NEW, lamVC, paint, vertexAO, shadeColor } from './look';
 import { F_BRIDGE, F_TUNNEL, F_SPIRAL, F_RAMP } from './trackpath';
 
 /** tramvay hattı: pist metresi aralığı, taraf (+1 sağ) ve yol kenarından uzaklık */
@@ -27,15 +28,17 @@ export class Bag {
   /** yerel parçaları (model +x'e bakar) konuma ve yöne yerleştirir */
   put(parts: Part[], p: THREE.Vector3, yaw = 0, scale = 1) {
     this.m.compose(p, this.q.setFromAxisAngle(this.up, -yaw), this.one.set(scale, scale, scale));
+    const ao = NEW ? vertexAO(parts.map((x) => x[0]), { ground: 0, k: 0.6 }) : null; let pi = 0;
     for (const [g0, col] of parts) {
       const g = g0.clone(); g.deleteAttribute('uv'); g.applyMatrix4(this.m);
       if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
       const n = g.attributes.position.count, a = new Float32Array(n * 3); this.c.setHex(col);
       for (let i = 0; i < n; i++) { a[i * 3] = this.c.r; a[i * 3 + 1] = this.c.g; a[i * 3 + 2] = this.c.b; }
+      if (ao) shadeColor(a, ao[pi++]);
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.geos.push(g);
     }
   }
-  mesh(shadow = true) { const me = new THREE.Mesh(mergeGeometries(this.geos), new THREE.MeshLambertMaterial({ vertexColors: true })); me.castShadow = shadow; me.receiveShadow = true; return me; }
+  mesh(shadow = true) { const me = new THREE.Mesh(mergeGeometries(this.geos), lamVC({ det: 'noise', scale: 0.55 })); me.castShadow = shadow; me.receiveShadow = true; return me; }
   get empty() { return !this.geos.length; }
 }
 
@@ -145,7 +148,7 @@ export class Street {
     strip(-1.25, 1.25, 0.05, 0xb9b2a6); strip(-0.82, -0.68, 0.09, 0x4a4f5c); strip(0.68, 0.82, 0.09, 0x4a4f5c);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const nor = g.attributes.normal as THREE.BufferAttribute; for (let k = 0; k < nor.count; k++) if (nor.getY(k) < 0) nor.setXYZ(k, -nor.getX(k), -nor.getY(k), -nor.getZ(k));
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; this.scene.add(m);
+    const m = new THREE.Mesh(g, paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { det: 'pave', scale: 0.7, amt: 0.8 })); m.receiveShadow = true; this.scene.add(m);
     // havai hat ve direkler
     const wire: number[] = [], bag = new Bag();
     for (let s = TRAM.a - 9; s < TRAM.b + 9; s += 3) { const p0 = this.lane(s, 0, this.a), p1 = this.lane(s + 3, 0, this.b); wire.push(p0.x, p0.y + 5.2, p0.z, p1.x, p1.y + 5.2, p1.z); }
@@ -215,7 +218,7 @@ export class Street {
       }
     }
     // lamba direklerinde çiçek sepetleri (direkler Props ile aynı düzende)
-    for (let i = 8; i < T.n; i += 26) {
+    if (!NEW) for (let i = 8; i < T.n; i += 26) { // yeni tarzda sepetler direğin kendisinde
       if (T.flags[i] & (F_TUNNEL | F_BRIDGE)) continue;
       let sd = (i / 26) % 2 < 1 ? 1 : -1; if (sd === TRAM.side && inTram(i)) sd = -sd;
       const p = this.side(i, sd * (T.w[i] / 2 + 2.6)), c = FLOWER[(i / 26) % FLOWER.length | 0];

@@ -1,12 +1,12 @@
 // Gerçek Galata–Karaköy: arazi (pist çevresinde düzeltilmiş), sokaklar, binalar, ağaçlar, simge yapılar, deniz, gün batımı göğü.
 import { inTram } from '../street';
 import * as THREE from 'three';
-import { todU, TOD_GLSL } from '../tod';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import BWorker from './buildings.worker.ts?worker';
-import { facadeMaterial, facadeUniforms } from './facade';
+import { facadeMat, facadeUniforms } from './facade';
+import { groundMat, seaPlane, skyDome, treeSet } from './kit';
+import { NEW, paint } from '../look';
 import type { Track } from '../track';
 import { F_BRIDGE } from '../trackpath';
 
@@ -15,6 +15,8 @@ interface Meta { grid: Grid; chunk: number; chunks: number[][]; palette: { walls
 
 export const SUN_DIR = new THREE.Vector3(-0.5, 0.74, 0.46).normalize(); // parlak öğle: güneybatıdan, yüksek
 
+/** deneme sürümü harita verisini yayındaki klasörden okur */
+export const DATA_BASE = import.meta.env.VITE_DATA || './';
 export class WorldData {
   constructor(readonly meta: Meta, readonly ground: DataView, readonly buildings: ArrayBuffer, readonly trees: DataView, readonly roads: [number, number, number[]][]) {}
   static async load(base: string, onProgress: (p: number) => void) {
@@ -44,13 +46,13 @@ export class WorldData {
 export class World {
   readonly fine: Grid = { x0: -1100, z0: -800, step: 5, nx: 301, nz: 341 };
   readonly hm: Float32Array; // düzeltilmiş arazi (5 m)
-  private hash = new Map<string, number[]>();
+  private hash = new Map<number, number[]>();
   sea!: THREE.Mesh; sky!: THREE.Mesh; skyMats: THREE.ShaderMaterial[] = [];
   readonly landmarks = new THREE.Group();
   private worker?: Worker;
   constructor(readonly scene: THREE.Scene, readonly data: WorldData, readonly track: Track, readonly mobile: boolean) {
     const T = track.T;
-    for (let i = 0; i < T.n; i++) { const k = `${Math.floor(T.x[i] / 20)},${Math.floor(T.z[i] / 20)}`; (this.hash.get(k) || this.hash.set(k, []).get(k)!).push(i); }
+    for (let i = 0; i < T.n; i++) { const k = (Math.floor(T.x[i] / 20) + 4096) * 8192 + Math.floor(T.z[i] / 20) + 4096; (this.hash.get(k) || this.hash.set(k, []).get(k)!).push(i); }
     this.hm = this.buildHeights();
   }
 
@@ -58,7 +60,7 @@ export class World {
   nearest(x: number, z: number, skipBridge = false) {
     const T = this.track.T, ci = Math.floor(x / 20), cj = Math.floor(z / 20); let bi = -1, bd = 1e18;
     for (let r = 1; r <= 2 && bi < 0; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
-      const l = this.hash.get(`${ci + a},${cj + b}`); if (!l) continue;
+      const l = this.hash.get((ci + a + 4096) * 8192 + cj + b + 4096); if (!l) continue;
       for (const i of l) { if (skipBridge && T.flags[i] & F_BRIDGE) continue; const d = (x - T.x[i]) ** 2 + (z - T.z[i]) ** 2; if (d < bd) { bd = d; bi = i; } }
     }
     return { i: bi, d: Math.sqrt(bd) };
@@ -97,84 +99,28 @@ export class World {
     await Promise.all([this.buildBuildings((f) => { bd = f; tell(); }), this.loadLandmarks((f) => { lm = f; tell(); })]);
   }
 
-  private buildSky() {
-    const g = new THREE.SphereGeometry(1800, 40, 20);
-    const m = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { sun: { value: SUN_DIR }, rain: { value: 0 }, tod: todU },
-      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
-      fragmentShader: TOD_GLSL + `uniform vec3 sun; uniform float rain; varying vec3 vP;
-        void main(){
-          float h = vP.y; float s = max(0.0, dot(normalize(vP), sun));
-          vec3 top = vec3(0.07, 0.36, 0.92), mid = vec3(0.26, 0.62, 1.0), low = vec3(0.66, 0.88, 1.0), hor = vec3(0.80, 0.94, 1.0);
-          vec3 c = mix(low, mid, smoothstep(0.02, 0.22, h)); c = mix(c, top, smoothstep(0.22, 0.75, h));
-          c = mix(c, hor, smoothstep(0.08, -0.02, h) * 0.8);
-          c += vec3(1.0, 0.97, 0.85) * pow(s, 10.0) * 0.22 + vec3(1.0, 0.98, 0.9) * pow(s, 260.0) * 1.6;
-          if (h < -0.02) c = mix(hor, vec3(0.45, 0.72, 0.95), smoothstep(-0.02, -0.2, h));
-          c = todSky(c, normalize(vP), sun); c = mix(c, vec3(0.47, 0.5, 0.6) * (0.85 + 0.25 * h) * (1.0 - 0.7 * tod.y), rain * 0.88);
-          gl_FragColor = vec4(c, 1.0);
-        }`,
-    });
-    this.skyMats.push(m);
-    this.sky = new THREE.Mesh(g, m); this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.scene.add(this.sky);
-    // pembe-turuncu bulutlar (düz, çizgi film)
-    const parts: THREE.BufferGeometry[] = [];
-    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let k = 0; k < 26; k++) {
-      const a = rnd() * Math.PI * 2, r = 900 + rnd() * 500, y = 160 + rnd() * 260, cx = Math.cos(a) * r, cz = Math.sin(a) * r, s = 40 + rnd() * 50;
-      for (let b = 0; b < 6; b++) { const sg = new THREE.SphereGeometry(s * (0.6 + rnd() * 0.6), 9, 6); sg.scale(1.7, 0.55, 1.1); sg.translate(cx + (b - 3) * s * 0.8, y + rnd() * s * 0.3, cz + (rnd() - 0.5) * s); parts.push(sg); }
-    }
-    const cm = new THREE.ShaderMaterial({
-      fog: false, uniforms: { sun: { value: SUN_DIR }, rain: { value: 0 }, tod: todU },
-      vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW,1.0); }',
-      fragmentShader: TOD_GLSL + 'uniform vec3 sun; uniform float rain; varying vec3 vN; varying vec3 vW; void main(){ float l = dot(vN, sun) * 0.5 + 0.5; float t = step(0.55, l) * 0.5 + step(0.8, l) * 0.5; vec3 c = mix(vec3(0.74, 0.84, 0.97), vec3(0.95, 0.97, 1.0), t); c = mix(c, vec3(1.0, 1.0, 1.0), step(0.93, l) * 0.8); c = mix(c, mix(vec3(0.36, 0.38, 0.47), vec3(0.56, 0.58, 0.66), t), rain * (1.0 - 0.5 * tod.y)); c = todCloud(c); gl_FragColor = vec4(c, 1.0); }',
-    });
-    this.skyMats.push(cm);
-    const clouds = new THREE.Mesh(mergeGeometries(parts), cm); clouds.renderOrder = -9; this.scene.add(clouds);
-  }
+  private buildSky() { this.sky = skyDome(this.scene, this.skyMats, SUN_DIR); }
 
-  private buildSea() {
-    const g = new THREE.PlaneGeometry(6000, 6000, 1, 1); g.rotateX(-Math.PI / 2);
-    const m = new THREE.ShaderMaterial({
-      fog: true,
-      uniforms: { tod: todU, t: { value: 0 }, sun: { value: SUN_DIR }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 } },
-      vertexShader: '#include <fog_pars_vertex>\nvarying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vW,1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: `#include <fog_pars_fragment>
-        ${TOD_GLSL}
-        uniform float t; uniform vec3 sun; varying vec3 vW;
-        void main(){
-          vec3 V = normalize(cameraPosition - vW); vec3 R = reflect(-V, vec3(0.0,1.0,0.0));
-          float w = sin(vW.x*0.09 + t*0.8)*sin(vW.z*0.12 - t*0.6) + 0.5*sin(vW.x*0.27 - vW.z*0.2 + t*1.6);
-          vec3 c = mix(vec3(0.05, 0.42, 0.78), vec3(0.12, 0.62, 0.90), smoothstep(-0.6, 1.0, w));
-          float glint = pow(max(0.0, dot(R, sun)), 40.0);
-          c = mix(c, vec3(1.0, 0.98, 0.9), clamp(glint * 1.4, 0.0, 0.85));
-          c = mix(c, vec3(0.9, 0.97, 1.0), step(1.25, w + glint * 0.8) * 0.7);
-          c = todSea(c); gl_FragColor = vec4(c, 1.0);
-        #include <fog_fragment>
-        }`,
-    });
-    this.sea = new THREE.Mesh(g, m); this.sea.position.y = 0; this.scene.add(this.sea);
-  }
-
+  private buildSea() { this.sea = seaPlane(this.scene, SUN_DIR); this.skyMats.push(this.sea.material as THREE.ShaderMaterial); }
   private buildTerrain() {
-    const F = this.fine, D = this.data;
-    const g = new THREE.PlaneGeometry((F.nx - 1) * F.step, (F.nz - 1) * F.step, F.nx - 1, F.nz - 1);
+    const F = this.fine, D = this.data, T = this.track.T, tw = T.tower, g = new THREE.PlaneGeometry((F.nx - 1) * F.step, (F.nz - 1) * F.step, F.nx - 1, F.nz - 1);
     g.rotateX(-Math.PI / 2); g.translate(F.x0 + ((F.nx - 1) * F.step) / 2, 0, F.z0 + ((F.nz - 1) * F.step) / 2);
-    const pos = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-    const land = new THREE.Color(0xddd3bf), park = new THREE.Color(0x86dc6e), plaza = new THREE.Color(0xf3ead8), shore = new THREE.Color(0xf0dfb8);
+    const pos = g.attributes.position as THREE.BufferAttribute, w = new Float32Array(pos.count * 3);
     for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k), z = pos.getZ(k), i = Math.round((x - F.x0) / F.step), j = Math.round((z - F.z0) / F.step);
-      const h = this.hm[j * F.nx + i]; pos.setY(k, h);
-      const kd = D.kind(x, z);
-      c.copy(kd === 2 ? park : kd === 3 ? plaza : land);
-      if (h < 2.2 && kd !== 1) c.lerp(shore, 0.35);
-      col.set([c.r, c.g, c.b], k * 3);
+      const x = pos.getX(k), z = pos.getZ(k), i = Math.round((x - F.x0) / F.step), j = Math.round((z - F.z0) / F.step); pos.setY(k, this.hm[j * F.nx + i]);
+      const kd = D.kind(x, z), nb = this.nearest(x, z), near = nb.i >= 0 ? 1 - sm((nb.d - T.w[nb.i] / 2 - 7) / 9) : 0, n = Math.sin(x * 0.11) * Math.sin(z * 0.13) + 0.6 * Math.sin(x * 0.043 + z * 0.061), plaza = Math.hypot(x - tw.x, z - tw.z) < 46;
+      let gr = kd === 2 ? 1 : kd === 3 ? 0 : n > 0.62 ? 0.9 : 0.12, dr = kd === 2 ? 0 : n < -0.75 ? 0.8 : 0.1; if (plaza) { gr = 0; dr = 0; }
+      gr *= 1 - near * (kd === 2 ? 0.55 : 0.9); dr *= 1 - near * 0.8; w.set([gr, dr, near], k * 3);
     }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    m.receiveShadow = true; this.scene.add(m);
+    g.setAttribute('aw', new THREE.BufferAttribute(w, 3)); g.computeVertexNormals();
+    const m = groundMat();
+    // karo karo: yalnız kadrajdaki parça işlenir
+    const nx = F.nx - 1, nz = F.nz - 1, K = 40, ix = g.index!; for (let tz = 0; tz < nz; tz += K) for (let tx2 = 0; tx2 < nx; tx2 += K) {
+      const I: number[] = []; let y0 = 1e9, y1 = -1e9; const w = Math.min(K, nx - tx2), h = Math.min(K, nz - tz), P = g.attributes.position; for (let j = tz; j < tz + h; j++) for (let i = tx2; i < tx2 + w; i++) { const o = (j * nx + i) * 6; for (let q = 0; q < 6; q++) { const v = ix.getX(o + q); I.push(v); const y = P.getY(v); if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      const t = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) t.setAttribute(k, v as THREE.BufferAttribute); t.setIndex(I); const cx = F.x0 + (tx2 + w / 2) * F.step, cz = F.z0 + (tz + h / 2) * F.step; t.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (y0 + y1) / 2, cz), Math.hypot((w * F.step) / 2, (h * F.step) / 2, (y1 - y0) / 2) + 1);
+      const me = new THREE.Mesh(t, m); me.receiveShadow = true; me.renderOrder = 1; this.scene.add(me);
+    }
   }
-
   private buildRoads() {
     const pos: number[] = [], idx: number[] = [], T = this.track.T;
     for (const [code, w0, c] of this.data.roads) {
@@ -197,7 +143,7 @@ export class World {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     // ters sarmalı yüzleri yukarı çevir
     const nor = g.attributes.normal as THREE.BufferAttribute; for (let k = 0; k < nor.count; k++) if (nor.getY(k) < 0) nor.setXYZ(k, -nor.getX(k), -nor.getY(k), -nor.getZ(k));
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8b92a3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    const m = new THREE.Mesh(g, paint(new THREE.MeshLambertMaterial({ color: 0xb9a6b4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { det: 'pave', scale: 0.42, own: true }));
     m.receiveShadow = true; this.scene.add(m);
   }
 
@@ -211,21 +157,22 @@ export class World {
       const sd = rnd() < 0.5 ? -1 : 1, d = sd * (T.w[i] / 2 + 5 + rnd() * 3); pts.push([T.x[i] - T.tz[i] * d, T.z[i] + T.tx[i] * d, 1]);
     }
     const ok = pts.filter(([x, z]) => { const nb = this.nearest(x, z); return !(nb.i >= 0 && nb.d < T.w[nb.i] / 2 + (inTram(nb.i) ? 6.6 : 3.2)) && this.data.kind(x, z) !== 1; });
-    const canopy = mergeGeometries([0, 1, 2, 3].map((k) => { const s = new THREE.IcosahedronGeometry(1, 0); const a = k * 2.1; s.scale(k === 3 ? 1.1 : 0.85, k === 3 ? 0.95 : 0.8, k === 3 ? 1.1 : 0.85); s.translate(k === 3 ? 0 : Math.cos(a) * 0.8, k === 3 ? 0.9 : 0.35, k === 3 ? 0 : Math.sin(a) * 0.8); return s; }));
-    const trunk = new THREE.CylinderGeometry(0.16, 0.26, 3.2, 6); trunk.translate(0, 1.6, 0);
-    const cm = new THREE.InstancedMesh(canopy, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), ok.length);
-    const tm = new THREE.InstancedMesh(trunk, new THREE.MeshLambertMaterial({ color: 0x8a6a5a }), ok.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), greens = [0x3fc45a, 0x56d466, 0x2fae4e, 0x74dc62];
-    ok.forEach(([x, z, s0], k) => {
-      const s = (1.6 + rnd() * 0.9) * Math.max(0.8, Math.min(1.4, s0 || 1)), y = this.hAt(x, z);
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6);
-      m.compose(new THREE.Vector3(x, y + 2.6 + s * 0.6, z), q, new THREE.Vector3(s, s, s)); cm.setMatrixAt(k, m);
-      m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 0.8 + s * 0.15, 1)); tm.setMatrixAt(k, m);
-      cm.setColorAt(k, c.setHex(greens[k % 4]));
-    });
-    cm.castShadow = true; tm.castShadow = true; cm.receiveShadow = true;
-    this.scene.add(cm, tm);
+    this.paintedTrees(ok, rnd);
   }
+
+  /** çınar, servi, erguvan ve zeytin: yaprak dokulu yuvarlak taçlar, kıvrık gövde, köşe gölgesi */
+  private paintedTrees(ok: [number, number, number][], rnd: () => number) {
+    const { kinds, leaf: lm, bark, trunk: tg } = treeSet(this.uT), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+    const pick = ok.map(([x, z]) => { const r = rnd(); return this.data.kind(x, z) === 2 ? (r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : 3) : r < 0.55 ? 0 : r < 0.75 ? 1 : r < 0.85 ? 2 : 3; });
+    const tm = new THREE.InstancedMesh(tg, bark, ok.length); let ti = 0;
+    kinds.forEach((K, kk) => {
+      const list = ok.filter((_, i) => pick[i] === kk); if (!list.length) return; const im = new THREE.InstancedMesh(K.g, lm, list.length);
+      list.forEach(([x, z, s0], k) => { const s = (1.5 + rnd() * 0.8) * Math.max(0.8, Math.min(1.35, s0 || 1)) * (kk === 2 ? 0.8 : 1), y = this.hAt(x, z), H = K.h * (0.85 + s * 0.12); q.setFromAxisAngle(up, rnd() * 6.28); m.compose(new THREE.Vector3(x, y + H + (kk === 2 ? 0 : s * 0.35), z), q, new THREE.Vector3(s, s * (0.95 + rnd() * 0.15), s)); im.setMatrixAt(k, m); im.setColorAt(k, c.setRGB(0.88 + rnd() * 0.24, 0.90 + rnd() * 0.2, 0.86 + rnd() * 0.2)); m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(K.tr, (H + s * 0.3) / 3.1, K.tr)); tm.setMatrixAt(ti++, m); });
+      im.userData.lo = K.lo; im.userData.loAt = 70; im.castShadow = true; im.receiveShadow = false; im.frustumCulled = false; this.scene.add(im);
+    });
+    tm.userData.far = 520; tm.castShadow = true; tm.receiveShadow = true; tm.frustumCulled = false; this.scene.add(tm);
+  }
+  private uT = { value: 0 };
 
   private buildBuildings(onProgress: (f: number) => void) {
     const D = this.data, T = this.track.T, trk = new Float32Array(T.n * 3), tw = T.tower;
@@ -235,21 +182,24 @@ export class World {
     for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; for (const r of [8, 22, 34]) { if (n * 3 + 2 >= trk.length) break; trk[n * 3] = tw.x + Math.cos(a) * r; trk[n * 3 + 1] = tw.z + Math.sin(a) * r; trk[n * 3 + 2] = 14; n++; } }
     const F = this.fine;
     const w = (this.worker = new BWorker());
-    w.postMessage({ type: 'init', buf: D.buildings, index: D.meta.chunks, palette: D.meta.palette, keep: { gx0: F.x0, gz0: F.z0, step: F.step, nx: F.nx, nz: F.nz, h: this.hm, trk: trk.subarray(0, n * 3) } });
-    const mat = facadeMaterial(); facadeUniforms.uNight.value = 0.42;
+    w.postMessage({ type: 'init', buf: D.buildings, index: D.meta.chunks, palette: D.meta.palette, keep: { gx0: F.x0, gz0: F.z0, step: F.step, nx: F.nx, nz: F.nz, h: this.hm, trk: trk.subarray(0, n * 3) }, fresh: NEW });
+    const mat = facadeMat();
+    // gölge için basit kütleler: ayrıntılı cephe yerine bunlar gölge haritasına çizilir (telefonda da bina gölgesi)
+    const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); facadeUniforms.uNight.value = 0.42;
     const chunks = D.meta.chunks.map((r, ci) => ({ ci, cx: (r[0] + 0.5) * D.meta.chunk, cz: (r[1] + 0.5) * D.meta.chunk }));
     // pistten uzaklığa göre detay
     const lodOf = (cx: number, cz: number) => { let best = 1e9; for (let i = 0; i < T.n; i += 20) best = Math.min(best, Math.hypot(cx - T.x[i], cz - T.z[i])); return best < (this.mobile ? 160 : 230) ? (best < 90 && !this.mobile ? 0 : 1) : 2; };
     let pending = chunks.length;
     return new Promise<void>((res) => {
       w.onmessage = (e) => {
-        const d = e.data as { pos: Float32Array; nor: Float32Array; col: Float32Array; fac: Float32Array; lod: number };
+        const d = e.data as { pos: Float32Array; nor: Float32Array; col: Float32Array; fac: Float32Array; sh: Float32Array; lod: number };
         if (d.pos.length) {
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3));
           g.setAttribute('color', new THREE.BufferAttribute(d.col, 3)); g.setAttribute('fac', new THREE.BufferAttribute(d.fac, 4));
           g.computeBoundingSphere();
-          const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.castShadow = d.lod < 2 && !this.mobile; m.receiveShadow = true; this.scene.add(m);
+          const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.castShadow = !NEW && d.lod < 2 && !this.mobile; m.receiveShadow = true; this.scene.add(m);
+          if (NEW && d.sh.length) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(d.sh, 3)); const sm2 = new THREE.Mesh(sg, ghost); sm2.matrixAutoUpdate = false; sm2.castShadow = true; sm2.renderOrder = 50; this.scene.add(sm2); }
         }
         onProgress(1 - (pending - 1) / chunks.length);
         if (--pending === 0) { w.terminate(); res(); }
@@ -260,10 +210,10 @@ export class World {
 
   private async loadLandmarks(onProgress: (f: number) => void) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = paint(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { det: 'stone', scale: 0.34, amt: 0.9 });
     for (const L of this.data.meta.landmarks) {
       try {
-        const gltf = await loader.loadAsync(`./models/${L.model}`);
+        const gltf = await loader.loadAsync(`${DATA_BASE}models/${L.model}`);
         const node = gltf.scene.getObjectByName('LOD0') || gltf.scene;
         node.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = true; m.receiveShadow = true; if (!m.geometry.getAttribute('color')) { const a = new Float32Array(m.geometry.attributes.position.count * 3).fill(0.85); m.geometry.setAttribute('color', new THREE.BufferAttribute(a, 3)); } } });
         const y = L.id === 'galata' ? this.track.T.tower.y0 - 0.2 : this.hAt(L.x, L.z) - 0.3;
@@ -275,7 +225,7 @@ export class World {
     this.scene.add(this.landmarks);
   }
 
-  update(time: number) { (this.sea.material as THREE.ShaderMaterial).uniforms.t.value = time; }
+  update(time: number) { this.uT.value = time; for (const m of this.skyMats) if (m.uniforms.t) m.uniforms.t.value = time; }
 }
 
 function sm(t: number) { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); }

@@ -4,9 +4,11 @@
 import { ShapeUtils, Vector2 } from 'three';
 
 type Ring = number[]; type Poly = Ring[];
-interface Bld { k: number; w: number; r: number; fl: number; base: number; eave: number; rh: number; c: number; hip: number[] | null; p: Poly[]; inn: Poly[] }
+/** Boğaz ve Sultanahmet evleri: ölçüleriyle verilen dikdörtgen ev (kit.ts, House) */
+interface House { x: number; z: number; y: number; ang: number; L: number; W: number; h: number; rh?: number; roof?: number; wall?: string; roofC?: string; wood?: boolean; front?: boolean; seed?: number; noShop?: boolean }
+interface Bld { wood?: boolean; noShop?: boolean; front?: [number, number]; k: number; w: number; r: number; fl: number; base: number; eave: number; rh: number; c: number; hip: number[] | null; p: Poly[]; inn: Poly[] }
 interface Keep { gx0: number; gz0: number; step: number; nx: number; nz: number; h: Float32Array; trk: Float32Array }
-interface Req { type: 'init'; buf: ArrayBuffer; index: number[][]; palette: { walls: string[]; roofs: string[]; flats: string[] }; keep: Keep }
+interface Req { type: 'init'; buf: ArrayBuffer; index: number[][]; palette: { walls: string[]; roofs: string[]; flats: string[] }; keep: Keep; fresh?: boolean }
 interface Build { type: 'build'; id: number; chunk: number; lod: number }
 
 let KEEP: Keep; const HASH = new Map<string, number[]>();
@@ -32,6 +34,8 @@ function blocked(o: { p: number[][][] }) {
   return false;
 }
 let BUF: DataView; let INDEX: number[][]; let CH = 250;
+/** yeni tarz: boyalı cepheler, hafif yamuk evler, bacalar */
+let FRESH = false;
 let WALLS: number[][] = [], ROOFS: number[][] = [], FLATS: number[][] = [];
 const hex = (s: string) => { const n = parseInt(s.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map((v) => Math.pow(v, 2.2)); };
 
@@ -53,7 +57,7 @@ function decode(ci: number): { ox: number; oz: number; list: Bld[] } {
 // ---------- üçgen toplayıcı ----------
 class B {
   pos: number[] = []; nor: number[] = []; col: number[] = []; fac: number[] = [];
-  seed = 0; base = 0;
+  seed = 0; base = 0; vs = 1; sp = 3; wood = false;
   tri(a: number[], b: number[], c: number[], col: number[], up: boolean, uv: number[][] | null, kind: number) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -68,12 +72,18 @@ class B {
   }
 }
 const area = (r: Ring) => { let s = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; s += r[i] * r[j + 1] - r[j] * r[i + 1]; } return s / 2; };
+/** kenara sığan pencere sütunu sayısı */
+const nCell = (len: number, sp: number) => Math.max(1, Math.round(len / sp));
 function walls(b: B, ring: Ring, y0: number, y1: number, col: number[], hole: boolean, windows: boolean) {
   let r = ring; const a = area(r);
   if ((!hole && a > 0) || (hole && a < 0)) { const rr: number[] = []; for (let i = r.length - 2; i >= 0; i -= 2) rr.push(r[i], r[i + 1]); r = rr; }
-  let run = 0;
+  let run = 0, cell = 0;
   for (let i = 0; i < r.length; i += 2) {
     const j = (i + 2) % r.length, len = Math.hypot(r[j] - r[i], r[j + 1] - r[i + 1]); if (len < 0.05) continue;
+    if (FRESH) {
+      const q0 = [r[i], y0, r[i + 1]], q1 = [r[j], y0, r[j + 1]], q2 = [r[j], y1, r[j + 1]], q3 = [r[i], y1, r[i + 1]], n = nCell(len, b.sp), w0 = (y0 - b.base) * b.vs, w1 = (y1 - b.base) * b.vs, kd = b.wood && len >= 1.2 ? 6 : windows && len >= 2.1 ? 1 : 2;
+      b.tri(q0, q1, q2, col, false, [[cell, w0], [cell + n, w0], [cell + n, w1]], kd); b.tri(q0, q2, q3, col, false, [[cell, w0], [cell + n, w1], [cell, w1]], kd); cell += n; continue;
+    }
     const p0 = [r[i], y0, r[i + 1]], p1 = [r[j], y0, r[j + 1]], p2 = [r[j], y1, r[j + 1]], p3 = [r[i], y1, r[i + 1]];
     const v0 = y0 - b.base, v1 = y1 - b.base, kind = windows && len >= 2.4 ? 1 : 2;
     b.tri(p0, p1, p2, col, false, [[run, v0], [run + len, v0], [run + len, v1]], kind);
@@ -193,12 +203,12 @@ function face(b: B, p0: number[], p1: number[], p2: number[], p3: number[], n: n
   else { b.tri(p0, p2, p1, col, false, [U[0], U[2], U[1]], kind); b.tri(p0, p3, p2, col, false, [U[0], U[3], U[2]], kind); }
 }
 /** dış halkayı duvarlarla aynı yönde gez: her kenar için başlangıç, yön, dış normal, uzunluk ve cephe boyunca konum (run) */
-function edges(ring: Ring) {
+function edges(ring: Ring, sp = 3) {
   let r = ring; if (area(r) > 0) { const rr: number[] = []; for (let i = r.length - 2; i >= 0; i -= 2) rr.push(r[i], r[i + 1]); r = rr; }
-  const out: { ax: number; az: number; tx: number; tz: number; nx: number; nz: number; len: number; run: number }[] = []; let run = 0;
+  const out: { ax: number; az: number; tx: number; tz: number; nx: number; nz: number; len: number; run: number; cell: number }[] = []; let run = 0, cell = 0;
   for (let i = 0; i < r.length; i += 2) {
     const j = (i + 2) % r.length, dx = r[j] - r[i], dz = r[j + 1] - r[i + 1], len = Math.hypot(dx, dz); if (len < 0.05) continue;
-    const tx = dx / len, tz = dz / len; out.push({ ax: r[i], az: r[i + 1], tx, tz, nx: -tz, nz: tx, len, run }); run += len;
+    const tx = dx / len, tz = dz / len; out.push({ ax: r[i], az: r[i + 1], tx, tz, nx: -tz, nz: tx, len, run, cell }); run += len; cell += nCell(len, sp);
   }
   return out;
 }
@@ -218,7 +228,8 @@ function edgeBox(b: B, e: E, s0: number, s1: number, d0: number, d1: number, y0:
 /** cephe süsleri: saçak, dükkân tenteleri, cumba (lod ≤ 1), balkonlar (lod 0) */
 function facade(b: B, o: Bld, wall: number[], lod: number, seed: number) {
   const h = o.eave - o.base; if (h < 4.5) return;
-  const E = edges(o.p[0][0]); if (!E.length) return;
+  const E = edges(o.p[0][0], b.sp); if (!E.length) return;
+  if (FRESH) { freshFacade(b, o, wall, lod, seed, E, h); return; }
   const corn = mix(wall, WHITE, 0.45);
   // saçak / korniş
   for (const e of E) if (e.len > 2.2) edgeBox(b, e, -0.12, e.len + 0.12, 0, 0.34, o.eave - 0.3, o.eave, corn, lod === 0 ? 'fb' : 'f');
@@ -277,21 +288,89 @@ function facade(b: B, o: Bld, wall: number[], lod: number, seed: number) {
   }
 }
 
-function buildChunk(ci: number, lod: number) {
-  const { list } = decode(ci);
+/** yeni tarz cephe: kalın saçak, köşe taşları, tente, cumba, balkon, baca */
+function freshFacade(b: B, o: Bld, wall: number[], lod: number, seed: number, E: E[], h: number) {
+  const vs = b.vs, Y = (v: number) => o.base + v / vs, corn = mix(wall, WHITE, 0.55), wood = hex(['#8a4a28', '#6a3a24', '#a8602e'][Math.floor(hash(seed * 3) * 3)]), top = h * vs;
+  for (const e of E) if (e.len > 1.8) {
+    edgeBox(b, e, -0.34, e.len + 0.34, -0.1, 0.42, o.eave - 0.26, o.eave + 0.05, wood, 'fbt', mul(wood, 0.6)); // saçak tahtası
+    if (lod === 0) for (let s = 0.4; s < e.len - 0.2; s += 1.1) edgeBox(b, e, s, s + 0.16, 0, 0.34, o.eave - 0.48, o.eave - 0.24, wood, 'flrb');
+    if (top > 6 && e.len > 3) edgeBox(b, e, -0.1, e.len + 0.1, 0, 0.16, Y(3.32), Y(3.32) + 0.2, corn, 'ftb'); // kat silmesi
+  }
+  if (hash(seed * 11) < 0.55) for (const e of E) if (e.len > 4) for (const s of [0, e.len - 0.46]) { // köşe taşları
+    for (let y = o.base + 0.2, k = 0; y < o.eave - 0.8; y += 0.62, k++) { const w = k % 2 ? 0.46 : 0.7, s0 = s === 0 ? 0 : e.len - w; edgeBox(b, e, s0, s0 + w, 0, 0.09, y, y + 0.54, corn, lod === 0 ? 'fltrb' : 'f'); }
+  }
+  if (top > 3 && !o.noShop) for (const e of E) { // tenteler
+    if (e.len < 2.6 || hash(seed * 31 + e.run) > 0.72) continue; const n = nCell(e.len, b.sp), w = e.len / n;
+    for (let k = 0; k < n; k++) {
+      const hh = hash(seed * 7 + e.run + k * 1.3); if (hh < 0.42) continue; const c = AWN2[Math.floor(hh * 97) % AWN2.length], s0 = k * w + 0.12, s1 = (k + 1) * w - 0.12, y0 = Y(2.76), y1 = Y(2.2), d = 1.35, m = Math.round((s1 - s0) / 0.42), t = (s: number) => [s, 0];
+      face(b, at(e, s0, 0.02, y0), at(e, s1, 0.02, y0), at(e, s1, d, y1), at(e, s0, d, y1), [e.nx * 0.4, 1, e.nz * 0.4], c, 5, [t(0), t(m), t(m), t(0)]);
+      face(b, at(e, s0, 0.02, y0 - 0.03), at(e, s1, 0.02, y0 - 0.03), at(e, s1, d, y1 - 0.03), at(e, s0, d, y1 - 0.03), [-e.nx * 0.4, -1, -e.nz * 0.4], mul(c, 0.45), 4);
+      for (let q = 0; q < m; q++) { const a = s0 + (s1 - s0) * q / m, z = s0 + (s1 - s0) * (q + 1) / m, col = q % 2 ? WHITE : c, mid = (a + z) / 2; b.tri(at(e, a, d, y1 + 0.02), at(e, mid, d + 0.02, y1 - 0.42), at(e, z, d, y1 + 0.02), col, false, null, 4); b.tri(at(e, a, d, y1 + 0.02), at(e, z, d, y1 + 0.02), at(e, mid, d + 0.02, y1 - 0.42), mul(col, 0.6), false, null, 4); } // sarkan dilimler
+    }
+  }
+  let cum: [E, number, number] | null = null;
+  if (top > 6.2 && h < 26 && (o.front || hash(seed * 13) < 0.5)) { // cumba, altında payandalar
+    const e = E.reduce((a, c) => (o.front ? c.nx * o.front[0] + c.nz * o.front[1] > a.nx * o.front[0] + a.nz * o.front[1] : c.len > a.len) ? c : a), n = nCell(e.len, b.sp);
+    if (e.len >= 5) {
+      const w = e.len / n, k0 = Math.floor((n - 1) / 2 - (n > 3 ? 0.5 : 0)), kn = n > 3 ? 2 : 1, s0 = k0 * w + 0.05, s1 = (k0 + kn) * w - 0.05, d = 1.05, y0 = Y(3.36), y1 = o.eave - 0.32, cc = hash(seed * 5) < 0.6 ? hex(['#b5602c', '#2f8f7a', '#c8412e', '#2f6fb3', '#e0a030'][Math.floor(hash(seed * 19) * 5)]) : mul(wall, 1.08);
+      const uv = [[e.cell + k0, (y0 - o.base) * vs], [e.cell + k0 + kn, (y0 - o.base) * vs], [e.cell + k0 + kn, (y1 - o.base) * vs], [e.cell + k0, (y1 - o.base) * vs]];
+      face(b, at(e, s0, d, y0), at(e, s1, d, y0), at(e, s1, d, y1), at(e, s0, d, y1), [e.nx, 0, e.nz], cc, 6, uv);
+      edgeBox(b, e, s0, s1, 0, d, y0, y1, cc, 'lrbt', mul(cc, 0.5)); edgeBox(b, e, s0 - 0.16, s1 + 0.16, 0, d + 0.18, y1, y1 + 0.24, wood, 'ftblr'); edgeBox(b, e, s0 - 0.08, s1 + 0.08, 0, d + 0.1, y0 - 0.16, y0 + 0.06, wood, 'ftblr');
+      for (const s of [s0 + 0.2, (s0 + s1) / 2 - 0.09, s1 - 0.38]) { face(b, at(e, s, 0, y0 - 1.0), at(e, s, d * 0.92, y0 - 0.16), at(e, s, 0, y0 - 0.16), at(e, s, 0, y0 - 0.16), [-e.tx, 0, -e.tz], wood); face(b, at(e, s + 0.18, 0, y0 - 1.0), at(e, s + 0.18, d * 0.92, y0 - 0.16), at(e, s + 0.18, 0, y0 - 0.16), at(e, s + 0.18, 0, y0 - 0.16), [e.tx, 0, e.tz], wood); face(b, at(e, s, 0, y0 - 1.0), at(e, s + 0.18, 0, y0 - 1.0), at(e, s + 0.18, d * 0.92, y0 - 0.16), at(e, s, d * 0.92, y0 - 0.16), [e.nx, -0.5, e.nz], mul(wood, 1.15)); }
+      cum = [e, k0, k0 + kn];
+    }
+  }
+  if (o.hip && hash(seed * 43) < 0.75) { // baca
+    const [cx, cz, ang, L, W, rh] = o.hip, sx = (hash(seed * 47) - 0.5) * L * 0.5, sz = (hash(seed * 53) < 0.5 ? 1 : -1) * W * 0.22, x = cx + Math.cos(ang) * sx - Math.sin(ang) * sz, z = cz + Math.sin(ang) * sx + Math.cos(ang) * sz, ring = [x - 0.45, z - 0.45, x - 0.45, z + 0.45, x + 0.45, z + 0.45, x + 0.45, z - 0.45], cap2 = [x - 0.6, z - 0.6, x - 0.6, z + 0.6, x + 0.6, z + 0.6, x + 0.6, z - 0.6], y0 = o.eave + rh * 0.3, y1 = o.eave + rh + 0.9, bc = hex('#d8805a');
+    walls(b, ring, y0, y1, bc, false, false); walls(b, cap2, y1, y1 + 0.24, corn, false, false); cap(b, [cap2], y1 + 0.24, corn, 4);
+  }
+  if (lod > 0 || h < 7 || h > 34 || hash(seed * 17) > 0.6) return;
+  const slab = mix(wall, WHITE, 0.4), iron = hex('#2c2a44'), every = hash(seed * 29) < 0.5 ? 2 : 3, ph = Math.floor(hash(seed * 41) * every); let count = 0;
+  for (const e of E) { if (e.len < 4.5) continue; const n = nCell(e.len, b.sp), w = e.len / n;
+    for (let k = 0; k < n; k++) { if ((k + ph) % every || (cum && cum[0] === e && k >= cum[1] && k < cum[2])) continue; const c = (k + 0.5) * w;
+      for (let f = 1; 3.2 * f + 2.9 < top; f++) { if (count++ > 20) return; const y0 = Y(3.2 * f + 0.62), s0 = c - 1.15, s1 = c + 1.15, D = 0.95, t = 0.06, yt = y0 + 0.92;
+        edgeBox(b, e, s0 - 0.08, s1 + 0.08, 0, D + 0.08, y0 - 0.18, y0, slab, 'fbtlr', mul(slab, 0.6)); edgeBox(b, e, s0, s1, D - t, D, yt - 0.08, yt, iron, 'fktb');
+        for (let q = 0; q <= 7; q++) { const s = s0 + (s1 - s0) * q / 7; edgeBox(b, e, s - 0.025, s + 0.025, D - t, D, y0, yt, iron, 'fk'); } edgeBox(b, e, s0, s0 + t, 0, D, y0 + 0.4, yt, iron, 'lr'); edgeBox(b, e, s1 - t, s1, 0, D, y0 + 0.4, yt, iron, 'lr'); } } }
+}
+const AWN2 = ['#e0352b', '#1f9a5a', '#1f6fd6', '#ff9a1e', '#c83a78', '#ffc21a', '#1fa8a8'].map(hex);
+const WALL2 = ['#f6d58a', '#f2a65e', '#e8826a', '#f7e6c0', '#8fcfc0', '#8fbfe8', '#f0b8b0', '#ffd45e', '#d9785a', '#b8d88a', '#c9b0e8', '#fff0d2', '#e6a04a', '#6fb8b0', '#f4c69a', '#e86a5a'].map(hex);
+const FLAT2 = ['#c98558', '#b9704a', '#d79a66', '#a9684c', '#c07a5e'].map(hex);
+const ROOF2 = ['#e0622e', '#d9532c', '#ea7638', '#c84a2e', '#e58a48'].map(hex);
+
+function buildChunk(ci: number, lod: number) { return buildList(decode(ci).list, lod, null); }
+/** hazır ölçülü evleri yapı kaydına çevirir */
+function houseList(hs: House[]): Bld[] {
+  return hs.map((q) => { const c = Math.cos(q.ang), n = Math.sin(q.ang), a = q.L / 2, w = q.W / 2, P = (u: number, v: number) => [q.x + c * u - n * v, q.z + n * u + c * v], rh = q.rh ?? Math.min(q.L, q.W) * 0.36;
+    return { k: q.roof ?? 1, w: 0, r: 0, fl: 1, base: q.y, eave: q.y + q.h, rh, c: q.seed ?? Math.floor(Math.abs(q.x * 13.7 + q.z * 7.3)), hip: q.L >= q.W ? [q.x, q.z, q.ang, q.L, q.W, rh] : [q.x, q.z, q.ang + Math.PI / 2, q.W, q.L, rh], p: [[[...P(-a, -w), ...P(a, -w), ...P(a, w), ...P(-a, w)]]], inn: [], wood: q.wood, noShop: q.noShop, front: q.front ? [-n, c] : undefined }; });
+}
+/** lod 0 tam süslü, 1 yakın, 2 uzak kutu, 3 uzak ev (gerçek çatı, saçak, pencere; süssüz) */
+function buildList(list: Bld[], lod: number, spec: House[] | null) {
+  const SH: number[] = []; let ix = -1;
   const b = new B(); const seg: number[] = [];
   for (const o of list) {
-    if (blocked(o)) continue;
-    const seed = hash(o.c + o.base * 7.1);
-    { let mn = 1e9; for (const poly of o.p) { const r = poly[0]; for (let i = 0; i < r.length; i += 2) mn = Math.min(mn, groundAt(r[i], r[i + 1])); }
+    ix++; if (!spec && blocked(o)) continue;
+    const seed = hash(o.c + o.base * 7.1); b.wood = !!o.wood;
+    if (!spec) { let mn = 1e9; for (const poly of o.p) { const r = poly[0]; for (let i = 0; i < r.length; i += 2) mn = Math.min(mn, groundAt(r[i], r[i + 1])); }
       const nb = mn - 0.4, d = nb - o.base; o.base = nb; o.eave += d; }
     b.seed = seed; b.base = o.base;
-    const wc = ISTANBUL[Math.floor(hash(o.c * 1.37 + o.base * 0.71) * ISTANBUL.length) % ISTANBUL.length], rc = ROOFS[o.r % ROOFS.length], fc = FLATS[o.c % FLATS.length];
+    const wc = ISTANBUL[Math.floor(hash(o.c * 1.37 + o.base * 0.71) * ISTANBUL.length) % ISTANBUL.length], rc = ROOFS[o.r % ROOFS.length] || wc, fc = FRESH ? FLAT2[o.c % FLAT2.length] : FLATS[o.c % FLATS.length];
     const jit = 0.94 + 0.1 * hash(o.c * 3.3), wall = wc.map((v) => v * jit), roof = rc.map((v) => v * (0.95 + 0.1 * hash(o.c * 1.7)));
-    const tall = o.eave - o.base > 4;
+    const tall = o.eave - o.base > 4, i0 = b.pos.length, sh0 = SH.length;
+    if (FRESH) {
+      const h = o.eave - o.base, n = Math.max(1, Math.round(h / 3.2)); b.sp = 2.9 + Math.floor(seed * 997 + 0.5) / 997 * 0.8; b.vs = n === 1 ? 3.4 / h : (3.2 * n) / h;
+      const k = Math.floor(hash(o.c * 1.37 + o.base * 0.71) * 997); wall.splice(0, 3, ...WALL2[k % WALL2.length].map((v) => v * jit)); roof.splice(0, 3, ...ROOF2[(k >> 3) % ROOF2.length].map((v) => v * (0.9 + 0.2 * hash(o.c * 1.7))));
+      if (spec) { const q = spec[ix]; if (q.wall) wall.splice(0, 3, ...hex(q.wall).map((v) => v * jit)); if (q.roofC) roof.splice(0, 3, ...hex(q.roofC)); }
+      if (lod < 2) { const add = (a: number[], c: number[], e: number[]) => SH.push(...a, ...c, ...e), T = o.eave + (o.hip ? o.hip[5] * 0.6 : 0.3);
+        for (const poly of o.p) { const r = simplify(poly[0], 0.8); for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; add([r[i], o.base, r[i + 1]], [r[j], o.base, r[j + 1]], [r[j], T, r[j + 1]]); add([r[i], o.base, r[i + 1]], [r[j], T, r[j + 1]], [r[i], T, r[i + 1]]); } const t = triangulate([r]); if (t) for (const q of t.tris) add([t.all[q[0]].x, T, t.all[q[0]].y], [t.all[q[1]].x, T, t.all[q[1]].y], [t.all[q[2]].x, T, t.all[q[2]].y]); } }
+    }
+    const lean = () => { // hafif yamuk: yukarı doğru genişler ve bir yana yatar
+      if (!FRESH) return; const h = Math.max(3, o.eave - o.base), r = o.p[0][0]; let cx = 0, cz = 0, R = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i]; cz += r[i + 1]; } cx /= r.length / 2; cz /= r.length / 2; for (let i = 0; i < r.length; i += 2) R = Math.max(R, Math.hypot(r[i] - cx, r[i + 1] - cz));
+      const k = Math.min(0.07, 0.7 / Math.max(3, R)) * (0.5 + hash(seed * 61)), a = hash(seed * 67) * 6.283, l = 0.022 * h * hash(seed * 71), lx = Math.cos(a) * l, lz = Math.sin(a) * l;
+      const go = (P: number[], from: number) => { for (let i = from; i < P.length; i += 3) { const t = Math.max(0, (P[i + 1] - o.base) / h), g = k * t * t; P[i] += (P[i] - cx) * g + lx * t; P[i + 2] += (P[i + 2] - cz) * g + lz * t; } }; go(b.pos, i0); go(SH, sh0);
+    };
     if (lod === 2) {
-      for (const poly of o.p) { const r = simplify(poly[0], 2.5); walls(b, r, o.base, o.eave + (o.hip ? o.hip[5] * 0.45 : 0), wall, false, tall); cap(b, [r], o.eave + (o.hip ? o.hip[5] * 0.45 : 0), o.hip ? roof : fc); }
-      continue;
+      for (const poly of o.p) { const r = simplify(poly[0], 2.5); walls(b, r, o.base, o.eave + (o.hip ? o.hip[5] * 0.45 : 0), wall, false, tall); cap(b, [r], o.eave + (o.hip ? o.hip[5] * 0.45 : 0), o.hip ? roof : fc, FRESH && o.hip ? 7 : 3); }
+      lean(); continue;
     }
     for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall));
     const roofK = o.k;
@@ -307,20 +386,23 @@ function buildChunk(ci: number, lod: number) {
         if (o.eave - o.base > 6) for (const ring of poly.slice(0, 1)) walls(b, ring, o.eave, o.eave + 0.8, wall, false, false);
       }
     }
-    if (o.p.length && o.p[0].length) facade(b, o, wall, lod, seed);
+    if (lod === 3) { const wd = mix(wall, WHITE, 0.6); for (const e of edges(o.p[0][0], b.sp)) edgeBox(b, e, -0.3, e.len + 0.3, 0, 0.38, o.eave - 0.24, o.eave + 0.04, wd, 'fb', mul(wd, 0.6)); }
+    else if (o.p.length && o.p[0].length) facade(b, o, wall, lod, seed);
+    lean();
     // çarpışma: dış duvar parçaları
     if (o.eave - o.base > 2.2) for (const poly of o.p) for (const r of poly) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; seg.push(r[i], r[i + 1], r[j], r[j + 1]); }
   }
-  return { pos: new Float32Array(b.pos), nor: new Float32Array(b.nor), col: new Float32Array(b.col), fac: new Float32Array(b.fac), seg: new Float32Array(seg) };
+  return { pos: new Float32Array(b.pos), nor: new Float32Array(b.nor), col: new Float32Array(b.col), fac: new Float32Array(b.fac), seg: new Float32Array(seg), sh: new Float32Array(SH) };
 }
 
-self.onmessage = (e: MessageEvent<Req | Build>) => {
+self.onmessage = (e: MessageEvent<Req | Build | { type: 'houses'; list: House[]; lod: number }>) => {
   const m = e.data;
-  if (m.type === 'init') { BUF = new DataView(m.buf); INDEX = m.index; KEEP = m.keep;
+  if (m.type === 'houses') { FRESH = true; const r = buildList(houseList(m.list), m.lod, m.list); (self as unknown as Worker).postMessage(r, [r.pos.buffer, r.nor.buffer, r.col.buffer, r.fac.buffer, r.seg.buffer, r.sh.buffer]); return; }
+  if (m.type === 'init') { BUF = new DataView(m.buf); INDEX = m.index; KEEP = m.keep; FRESH = !!m.fresh;
     for (let k = 0; k < KEEP.trk.length / 3; k++) { const key = `${Math.floor(KEEP.trk[k * 3] / 20)},${Math.floor(KEEP.trk[k * 3 + 1] / 20)}`; (HASH.get(key) || HASH.set(key, []).get(key)!).push(k); } WALLS = m.palette.walls.map(hex); ROOFS = m.palette.roofs.map(hex); FLATS = m.palette.flats.map(hex); return; }
   if (m.type === 'build') {
     const r = buildChunk(m.chunk, m.lod);
-    (self as unknown as Worker).postMessage({ id: m.id, chunk: m.chunk, lod: m.lod, ...r }, [r.pos.buffer, r.nor.buffer, r.col.buffer, r.fac.buffer, r.seg.buffer]);
+    (self as unknown as Worker).postMessage({ id: m.id, chunk: m.chunk, lod: m.lod, ...r }, [r.pos.buffer, r.nor.buffer, r.col.buffer, r.fac.buffer, r.seg.buffer, r.sh.buffer]);
   }
 };
 export {};

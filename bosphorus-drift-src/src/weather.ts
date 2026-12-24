@@ -8,7 +8,7 @@ export class Weather {
   level = 0; target = 0; startAt = -1; flash = 0; private nextBolt = 8;
   private lines: THREE.LineSegments; private pos: Float32Array; private n: number;
   private base: { fog: THREE.Color; far: number; sun: number; hemi: number; sky: THREE.Color; gnd: THREE.Color };
-  private road: THREE.MeshLambertMaterial | null = null;
+  private roads: THREE.MeshLambertMaterial[] = [];
   onStart: (() => void) | null = null; onThunder: (() => void) | null = null;
   constructor(private scene: THREE.Scene, private sun: THREE.DirectionalLight, private hemi: THREE.HemisphereLight, private skyMats: THREE.ShaderMaterial[], mobile: boolean) {
     this.n = mobile ? 700 : 1500;
@@ -19,7 +19,7 @@ export class Weather {
     this.lines.frustumCulled = false; scene.add(this.lines);
     const fog = scene.fog as THREE.Fog;
     this.base = { fog: fog.color.clone(), far: fog.far, sun: sun.intensity, hemi: hemi.intensity, sky: hemi.color.clone(), gnd: hemi.groundColor.clone() };
-    scene.traverse((o) => { if (o.name === 'road') this.road = (o as THREE.Mesh).material as THREE.MeshLambertMaterial; });
+    scene.traverse((o) => { if (o.name === 'road') this.roads.push((o as THREE.Mesh).material as THREE.MeshLambertMaterial); });
   }
   private seed(i: number, c: THREE.Vector3, anyY = false) {
     const x = c.x + (Math.random() - 0.5) * 70, z = c.z + (Math.random() - 0.5) * 70, y = c.y + (anyY ? Math.random() * 40 - 10 : 30);
@@ -47,7 +47,7 @@ export class Weather {
     this.hemi.color.copy(this.base.sky).lerp(COOL, L * 0.6 * this.dim); this.hemi.groundColor.copy(this.base.gnd).lerp(COOLG, L * 0.6 * this.dim);
     for (const m of this.skyMats) if (m.uniforms.rain) m.uniforms.rain.value = L;
     facadeUniforms.uWet.value = L;
-    if (this.road) this.road.color.setRGB(1 - L * 0.28, 1 - L * 0.26, 1 - L * 0.2);
+    for (const r of this.roads) r.color.setRGB(1 - L * 0.28, 1 - L * 0.26, 1 - L * 0.2);
     const mat = this.lines.material as THREE.LineBasicMaterial; mat.opacity = L * 0.55; this.lines.visible = L > 0.02;
     if (L > 0.02) {
       const P = this.pos;

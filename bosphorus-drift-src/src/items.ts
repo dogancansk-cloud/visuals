@@ -4,6 +4,8 @@ import { Track, Textures, Geo, rr } from './track';
 import { Kart, type ItemKind } from './kart';
 import { toon } from './characters';
 import { Particles } from './fx';
+import { NEW, TX, paint } from './look';
+import { simitGeo, gullModel, objMat, catParts } from './models';
 
 interface Box { s: number; d: number; pos: THREE.Vector3; t: number }
 interface Simit { pos: THREE.Vector3; t: number }
@@ -53,10 +55,11 @@ export class Items {
       c.strokeStyle = '#ffffff'; c.lineWidth = 8; rr(c, 6, 6, w - 12, h - 12, 14); c.stroke();
       c.fillStyle = '#ffffff'; c.font = '900 84px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', w / 2, h / 2 + 6);
     });
-    this.boxMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), new THREE.MeshLambertMaterial({ map: boxTex, transparent: true, opacity: 0.92 }), this.boxes.length);
+    this.boxMesh = NEW ? new THREE.InstancedMesh(new THREE.BoxGeometry(1.12, 1.12, 1.12), new THREE.MeshLambertMaterial({ map: TX.crate, emissive: 0x3a2a18, emissiveMap: TX.crate }), this.boxes.length) : new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), new THREE.MeshLambertMaterial({ map: boxTex, transparent: true, opacity: 0.92 }), this.boxes.length);
     this.boxMesh.castShadow = true; scene.add(this.boxMesh);
     const sg = new THREE.TorusGeometry(0.34, 0.14, 10, 20);
-    this.simitMesh = new THREE.InstancedMesh(sg, new THREE.MeshToonMaterial({ color: 0xf0a955 }), this.simits.length);
+    this.simitMesh = NEW ? new THREE.InstancedMesh(simitGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x3a1c06 }), this.simits.length) : new THREE.InstancedMesh(sg, new THREE.MeshToonMaterial({ color: 0xf0a955 }), this.simits.length);
+    this.boxMesh.userData.live = this.simitMesh.userData.live = true;
     this.simitMesh.castShadow = true; scene.add(this.simitMesh);
     // pedler
     const padTex = tex.make(128, 128, (c, w, h) => {
@@ -73,7 +76,9 @@ export class Items {
         for (const v of [A, B, C, D]) v.y += 0.05;
         g.quad(A.toArray(), B.toArray(), C.toArray(), D.toArray(), [0, k / n], [0, (k + 1) / n], [1, (k + 1) / n], [1, k / n]);
       }
-      const me = new THREE.Mesh(g.build(), new THREE.MeshBasicMaterial({ map: padTex, transparent: true }));
+      const pm = NEW ? this.padMat() : new THREE.MeshBasicMaterial({ map: padTex, transparent: true });
+      if (NEW) { const u = g.uv; for (let q = 1; q < u.length; q += 2) u[q] *= 1.75; }
+      const me = new THREE.Mesh(g.build(), pm); me.receiveShadow = NEW;
       scene.add(me);
     }
     // martı geometrisi
@@ -88,9 +93,17 @@ export class Items {
       for (const [r, col] of [[128, 'rgba(47,111,179,0.55)'], [84, 'rgba(255,255,255,0.75)'], [54, 'rgba(126,192,240,0.8)'], [28, 'rgba(25,30,45,0.9)']] as const) { c.fillStyle = col; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); }
     });
     this.shieldMat = new THREE.MeshBasicMaterial({ map: eye, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+    if (NEW) { this.puddleMat.color.setHex(0xb8400e); this.shieldMat.side = THREE.FrontSide; this.shieldMat.onBeforeCompile = (sh) => { sh.uniforms.uT = this.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSN; varying vec3 vSV; varying vec3 vSP;').replace('#include <project_vertex>', '#include <project_vertex>\n vSN = normalize(normalMatrix * normal); vSV = normalize(-mvPosition.xyz); vSP = position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vSN; varying vec3 vSV; varying vec3 vSP;').replace('#include <map_fragment>', 'float fr = pow(1.0 - max(dot(normalize(vSN), normalize(vSV)), 0.0), 2.2); float a4 = atan(vSP.z, vSP.x) * 2.0; vec2 e = vec2(sin(a4) * 0.5, vSP.y / 1.75) * 1.6; float r = length(e + vec2(0.0, 0.0)) * step(0.0, cos(a4)); float ring = step(0.0, cos(a4)) * (1.0 - smoothstep(0.80, 0.86, r)); vec3 ey = r < 0.26 ? vec3(0.02, 0.03, 0.09) : r < 0.46 ? vec3(0.12, 0.55, 1.0) : r < 0.66 ? vec3(1.0) : vec3(0.02, 0.10, 0.60); vec3 sh0 = vec3(0.10, 0.45, 1.0) + vec3(0.4) * smoothstep(0.9, 1.0, sin(vSP.y * 3.0 - uT * 4.0)); diffuseColor.rgb = mix(sh0, ey, ring) + vec3(0.5, 0.8, 1.0) * fr * 1.2; diffuseColor.a *= clamp(0.22 + ring * 0.75 + fr * 1.5, 0.0, 1.6);'); }; }
     this.sync(0);
   }
 
+  private uT = { value: 0 }; private padM: THREE.MeshLambertMaterial | null = null;
+  /** turbo pedi: metal çerçeve, akan parlak oklar */
+  private padMat() {
+    if (this.padM) return this.padM; TX.pad.wrapS = TX.pad.wrapT = THREE.RepeatWrapping; const m = (this.padM = new THREE.MeshLambertMaterial({ map: TX.pad, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.onBeforeCompile = (sh) => { sh.uniforms.uT = this.uT; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <map_fragment>', 'vec2 pu = vMapUv; vec4 a0 = texture2D( map, pu ); if (abs(pu.x - 0.5) < 0.40) a0 = texture2D( map, vec2(pu.x, pu.y - uT * 1.1) ); diffuseColor *= a0; float gK = smoothstep(0.25, 0.7, a0.g * a0.b) * step(abs(pu.x - 0.5), 0.40);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.10, 0.75, 1.0) * gK * (0.9 + 0.5 * sin(uT * 9.0 - pu.y * 5.0));'); };
+    return m;
+  }
   reset() {
     for (const b of this.boxes) b.t = 0; for (const s of this.simits) s.t = 0;
     for (const g of this.gulls) this.scene.remove(g.obj); this.gulls = [];
@@ -131,7 +144,8 @@ export class Items {
 
   private throwProj(k: Kart, kind: 'simit' | 'nazar', karts: Kart[], spread: number) {
     let obj: THREE.Object3D;
-    if (kind === 'simit') { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.18, 8, 16), toon(0xf0a955)); m.castShadow = true; obj = m; }
+    if (kind === 'simit' && NEW) { const g = new THREE.Group(), m = new THREE.Mesh(simitGeo(), paint(new THREE.MeshLambertMaterial({ vertexColors: true }))); m.scale.setScalar(1.3); m.castShadow = true; g.add(m); obj = g; }
+    else if (kind === 'simit') { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.18, 8, 16), toon(0xf0a955)); m.castShadow = true; obj = m; }
     else { const g = new THREE.Group(); for (const [r, c, z] of [[0.8, 0x2f6fb3, 0], [0.55, 0xffffff, 0.04], [0.35, 0x7ec0f0, 0.08], [0.18, 0x191e2d, 0.12]] as const) { const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 20), toon(c)); d.rotation.x = Math.PI / 2; d.position.z = z; g.add(d); } obj = g; }
     const a = k.yaw + spread, sp = Math.max(k.speed + 16, 44);
     let target: Kart | null = null;
@@ -163,6 +177,10 @@ export class Items {
   }
   catModel(c: number) {
     const g = new THREE.Group(), legs: THREE.Object3D[] = [];
+    if (NEW) {
+      let P = CATS.get(c); if (!P) CATS.set(c, (P = catParts(c))); const k = new THREE.Group(); k.scale.setScalar(1.32); g.add(k); const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => { const m = new THREE.Mesh(geo, objMat()); m.position.set(x, y, z); m.castShadow = true; k.add(m); return m; };
+      add(P.body, 0, 0, 0); for (const [x, z] of [[0.26, 0.15], [0.26, -0.15], [-0.26, 0.15], [-0.26, -0.15]]) legs.push(add(P.leg, x, 0.16, z)); add(P.tail, -0.42, 0.5, 0); g.scale.setScalar(1.25); g.userData.legs = legs; return g;
+    }
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), toon(c)); body.scale.set(1.5, 0.8, 0.8); body.position.y = 0.55; g.add(body);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), toon(c)); head.position.set(0.62, 0.85, 0); g.add(head);
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 4), toon(c)); e.position.set(0.62, 1.15, sd * 0.15); g.add(e); }
@@ -173,7 +191,7 @@ export class Items {
 
   /** çevreden (simitçiler) piste düşen simit: toplanabilir */
   tossSimit(from: THREE.Vector3, to: THREE.Vector3) {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.17, 8, 16), toon(0xf0a955)); m.castShadow = true;
+    const m = NEW ? new THREE.Mesh(simitGeo(), this.simitMesh.material as THREE.Material) : new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.17, 8, 16), toon(0xf0a955)); if (NEW) m.scale.setScalar(1.25); m.castShadow = true;
     const t = 0.9, vel = new THREE.Vector3((to.x - from.x) / t, (to.y - from.y) / t + 0.5 * 25 * t, (to.z - from.z) / t);
     m.position.copy(from); this.scene.add(m);
     this.loose.push({ pos: from.clone(), vel, obj: m, life: 12, landed: false });
@@ -197,11 +215,13 @@ export class Items {
     let target: Kart | null = null;
     for (const o of karts) if (o !== k && !o.finished && o.place === k.place - 1) target = o;
     const g = new THREE.Group();
+    const wl = new THREE.Object3D(), wr = new THREE.Object3D();
+    if (NEW) { const G = gullModel(); g.add(new THREE.Mesh(G.body, objMat())); wr.add(new THREE.Mesh(G.wing, objMat())); const b = new THREE.Mesh(G.wing, mirrorMat()); b.scale.z = -1; wl.add(b); g.traverse((o) => { o.castShadow = true; }); }
+    else {
     g.add(new THREE.Mesh(this.gullGeo.body, toon(0xffffff)));
     g.add(new THREE.Mesh(this.gullGeo.beak, toon(0xf2b84b)));
-    const wl = new THREE.Object3D(), wr = new THREE.Object3D();
     const a = new THREE.Mesh(this.gullGeo.wing, toon(0xc9d0d8)); wr.add(a);
-    const b = new THREE.Mesh(this.gullGeo.wing, toon(0xc9d0d8)); b.rotation.y = Math.PI; wl.add(b);
+    const b = new THREE.Mesh(this.gullGeo.wing, toon(0xc9d0d8)); b.rotation.y = Math.PI; wl.add(b); }
     g.add(wl, wr); g.scale.setScalar(1.3); this.scene.add(g);
     const pos = k.pos.clone().add(new THREE.Vector3(Math.cos(k.yaw) * 2.5, 1.2, Math.sin(k.yaw) * 2.5));
     if (target) this.ev.onTarget?.(target, 'marti');
@@ -387,6 +407,7 @@ export class Items {
   }
 
   private sync(time: number) {
+    this.uT.value = time;
     const m4 = this.m4, q = this.q, sc = this.sc;
     this.boxes.forEach((b, k) => {
       const vis = b.t <= 0 ? 1 : b.t < 0.5 ? 1 - b.t / 0.5 : 0;
@@ -404,4 +425,6 @@ export class Items {
     this.simitMesh.instanceMatrix.needsUpdate = true;
   }
 }
+const CATS = new Map<number, ReturnType<typeof catParts>>();
+const mirrorMat = () => objMat();
 const WHITE = new THREE.Color(0xffffff), TEA = new THREE.Color(0xc8662d);

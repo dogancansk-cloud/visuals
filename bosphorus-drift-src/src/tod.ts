@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { Track } from './track';
 import type { Kart } from './kart';
 import { facadeUniforms } from './world/facade';
+import { NEW } from './look';
+import { woodLampGeo, lampMat } from './models';
 
 export type TodMode = 0 | 1 | 2; // 0 öğle · 1 gün batımı · 2 gece
 export const TOD_NAME = ['Öğle', 'Gün batımı', 'Gece'] as const;
@@ -30,7 +32,9 @@ vec3 todSea(vec3 c){ c = mix(c, c * vec3(0.95, 0.6, 0.62) + vec3(0.16, 0.05, 0.0
 interface Look { hemiSky: number; hemiGnd: number; hemi: number; sun: number; sunI: number; fog: number; fogK: number; el: number; az: number; bloom: number }
 const LOOKS: Look[] = [
   { hemiSky: 0, hemiGnd: 0, hemi: 1, sun: 0, sunI: 1, fog: 0, fogK: 1, el: 0, az: 0, bloom: 1 },
+  NEW ? { hemiSky: 0xd8a0d8, hemiGnd: 0x9a5a4a, hemi: 0.82, sun: 0xff8f4a, sunI: 0.98, fog: 0xffa878, fogK: 0.9, el: 0.30, az: 0.5, bloom: 1.35 } :
   { hemiSky: 0xffc9a8, hemiGnd: 0x8a6078, hemi: 0.8, sun: 0xff9550, sunI: 0.95, fog: 0xffb89a, fogK: 0.85, el: 0.27, az: 0.5, bloom: 1.35 },
+  NEW ? { hemiSky: 0x6f86e8, hemiGnd: 0x3a2f6a, hemi: 0.62, sun: 0x9ab8ff, sunI: 0.30, fog: 0x1c2560, fogK: 0.75, el: 0.85, az: 2.2, bloom: 1.9 } :
   { hemiSky: 0x7f97e0, hemiGnd: 0x2a3160, hemi: 0.5, sun: 0xa8c0ff, sunI: 0.3, fog: 0x1a2350, fogK: 0.7, el: 0.85, az: 2.2, bloom: 1.9 },
 ];
 
@@ -57,7 +61,7 @@ export class Tod {
       const a = Math.atan2(b.dir.z, b.dir.x) + L.az; this.sunDir.set(Math.cos(a) * Math.cos(L.el), Math.sin(L.el), Math.sin(a) * Math.cos(L.el));
     }
     this.ink.bloomStrength = b.bloom * L.bloom;
-    this.ink.mat.uniforms.vig.value = mode === 2 ? 0.34 : mode === 1 ? 0.27 : 0.22;
+    this.ink.mat.uniforms.vig.value = mode === 2 ? 0.34 : mode === 1 ? 0.27 : 0.22; if (this.ink.mat.uniforms.expo) this.ink.mat.uniforms.expo.value = mode === 2 ? 1.18 : 1;
     if (b.bg && (b.bg as THREE.Texture).isTexture) this.scene.background = mode === 0 ? b.bg : new THREE.Color(mode === 1 ? 0xff9a70 : 0x070b20);
   }
 }
@@ -90,13 +94,15 @@ export class Lamps {
         const pos = new Float32Array(spots.length * 3), col = new Float32Array(spots.length * 3), c = new THREE.Color();
         const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
         this.pools = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, fog: false, polygonOffset: true, polygonOffsetFactor: -4 }), spots.length);
+        const wl = NEW ? new THREE.InstancedMesh(woodLampGeo(), lampMat(), spots.length) : null, wg = NEW ? new THREE.InstancedMesh(new THREE.SphereGeometry(0.23, 9, 7), new THREE.MeshBasicMaterial({ color: 0xffdc96 }), spots.length) : null;
         spots.forEach((p, k) => {
           this.m.makeTranslation(p.x, p.y, p.z); pm.setMatrixAt(k, this.m); cm.setMatrixAt(k, this.m);
-          pos.set([p.x, p.y + 5.3, p.z], k * 3); c.setHex(p.c); col.set([c.r, c.g, c.b], k * 3);
+          if (wl && wg) { const a = Math.atan2(p.gz - p.z, p.gx - p.x); this.m.compose(this.v.set(p.x, p.y - 0.1, p.z), this.q.setFromEuler(this.e.set(0, -a, Math.sin(k * 4.3) * 0.05)), this.s.set(1, 1, 1)); wl.setMatrixAt(k, this.m); wg.setMatrixAt(k, this.m.makeTranslation(p.x + Math.cos(a) * 0.62, p.y + 4.5, p.z + Math.sin(a) * 0.62)); pos.set([p.x + Math.cos(a) * 0.62, p.y + 4.5, p.z + Math.sin(a) * 0.62], k * 3); } else pos.set([p.x, p.y + 5.3, p.z], k * 3);
+          c.setHex(p.c); col.set([c.r, c.g, c.b], k * 3);
           this.m.compose(this.v.set(p.gx, p.y + 0.07, p.gz), this.q.identity(), this.s.set(13, 1, 13)); this.pools!.setMatrixAt(k, this.m); this.pools!.setColorAt(k, c);
         });
         pm.frustumCulled = false; cm.frustumCulled = false; this.pools.frustumCulled = false; this.pools.renderOrder = 2;
-        scene.add(pm, cm, this.pools);
+        if (wl && wg) { wl.castShadow = true; wl.receiveShadow = true; wl.frustumCulled = wg.frustumCulled = false; scene.add(wl, wg, this.pools); } else scene.add(pm, cm, this.pools);
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         this.glow = new THREE.Points(g, new THREE.PointsMaterial({ map: tex, size: mobile ? 5 : 6, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
         this.glow.frustumCulled = false; scene.add(this.glow);
@@ -109,7 +115,7 @@ export class Lamps {
     this.kGlow = new THREE.Points(kg, new THREE.PointsMaterial({ map: tex, size: 1.5, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     this.kGlow.frustumCulled = false; scene.add(this.kGlow);
     const hg = new THREE.PlaneGeometry(1, 1); hg.rotateX(-Math.PI / 2);
-    this.kPool = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ map: glowTex('rgba(255,244,210,1)', 'rgba(255,230,170,0.4)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, fog: false, polygonOffset: true, polygonOffsetFactor: -5 }), 8);
+    this.kPool = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ map: glowTex('rgba(255,244,210,1)', 'rgba(255,230,170,0.4)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, fog: false, polygonOffset: true, polygonOffsetFactor: -5 }), 8); this.kPool.userData.live = true;
     this.kPool.frustumCulled = false; this.kPool.renderOrder = 2; scene.add(this.kPool);
     // oyuncunun çevresini aydınlatan tek gerçek ışık (gündüz şiddeti 0; malzemeler baştan bu ışıkla derlenir)
     this.head = new THREE.PointLight(0xffe2b0, 0, 46, 1.2); scene.add(this.head);
