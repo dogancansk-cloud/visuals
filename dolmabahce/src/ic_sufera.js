@@ -1,11 +1,11 @@
 // Süfera Salonu'nun içi. Tavan, pervaz, ayna, perde ve halı dokuları Sergey A.'nın 2026 karelerinden, kamera çözümüyle düzleme oturtularak alındı; ölçüler aynı çözümden.
 // Yerel eksen: x salonun eni (yarısı 9,13 m), z boyu (yarısı 12,1 m; +z denize bakan cumba). Giriş ucundaki duvar fotoğraflarda görünmüyor, karşı duvara benzetildi.
-import { MZ } from './kit.js?v=20261224b';
-import { KAT2 } from './ortak.js?v=20261224b';
-import { F, FI, K, PI, TAU, yuz, panel, cita, halka, kristalAyak } from './icort.js?v=20261224b';
+import { MZ } from './kit.js?v=20261224c';
+import { KAT2 } from './ortak.js?v=20261224c';
+import { F, FI, K, PI, TAU, yuz, panel, cita, halka, kristalAyak } from './icort.js?v=20261224c';
 const X = 9.13, Z = 12.1, XT = 5.37, ZT = 8.51, YB = 6.92, YT = 7.78, CX = 5.2, CZ = 17.1, KOV = 0.45, N = [0, -1];
 const DUV = [MZ.SIVA, 142, 128, 98], PIL = [MZ.YIV, 178, 160, 120], KAI = [MZ.SIVA, 150, 134, 102], MAV = [MZ.SIVA, 150, 156, 150], KREM = [MZ.SIVA, 206, 194, 164];
-export const SUFERA = { u: -117, v: 2 };
+const SUFERA = { u: -117, v: 2 };
 export function suferaIc(k0) {
   k0.at(SUFERA.u, SUFERA.v, 0, KAT2, (k) => {
     k.alan([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], 0, [MZ.PARKE, 112, 72, 44]); k.alan([[-CX, Z], [CX, Z], [CX, CZ], [-CX, CZ]], 0, [MZ.PARKE, 112, 72, 44]); tavan(k);

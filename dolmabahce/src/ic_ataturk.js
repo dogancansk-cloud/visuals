@@ -1,9 +1,9 @@
 // Atatürk'ün odası (Harem, 71 no.). Tavan, duvar kâğıdı, perde ve halı dokuları Sergey A.'nın 2026 karelerinden; eşyaların yeri aynı karelerden okundu.
 // Yerel eksen: x yatak duvarı boyunca (yarısı 4,15 m; +x pencereler), z derinlik (yarısı 3,2 m; −z yatak duvarı). Çerçevelerin içi boş bırakıldı: içlerindeki portreler kopyalanmadı.
-import { MZ } from './kit.js?v=20261224b';
-import { KAT2 } from './ortak.js?v=20261224b';
-import { F, FI, K, PI, TAU, yuz, panel, cita, halka } from './icort.js?v=20261224b';
-export const ODA71 = { u: 110, v: -30 };
+import { MZ } from './kit.js?v=20261224c';
+import { KAT2 } from './ortak.js?v=20261224c';
+import { F, FI, K, PI, TAU, yuz, panel, cita, halka } from './icort.js?v=20261224c';
+const ODA71 = { u: 110, v: -30 };
 const X = 4.15, Z = 3.2, YD = 4.75, YT = 5.43, KX = 0.2, M = [MZ.DUZ, 86, 40, 24], MK = [MZ.DUZ, 58, 26, 16], CEV = [MZ.DUZ, 142, 88, 46], KREM = [MZ.SIVA, 206, 190, 148], G = K.ALTIN, GK = K.ALTINK;
 export function ataturkIc(k0) {
   k0.at(ODA71.u, ODA71.v, 0, KAT2, (k) => {

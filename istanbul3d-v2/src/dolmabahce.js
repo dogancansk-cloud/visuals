@@ -1,10 +1,10 @@
 // Dolmabahçe Sarayı: ../../dolmabahce/ sayfasındaki modelin harita hâli. Aynı yapı kodu az ayrıntıyla (q = 1) çalışır; fotoğraf dokularının yerine ortalama renkleri konur.
 // Saray çerçevesi (u, v) → harita (x, z): x = 1809,6 + u·cos − v·sin, z = −1726,5 + u·sin + v·cos (−20,613°). Araziyi ve veriyi tools/dolmabahce2_patch.py hazırlar; D = data/yapi.json → dolma.
-import { Kit, SARAY, MZ } from '../../dolmabahce/src/kit.js?v=20261224b';
-import { YAPI, PEMBE } from '../../dolmabahce/src/veri.js?v=20261224b';
-import { R, Z0 } from '../../dolmabahce/src/ortak.js?v=20261224b';
-import { duvarlar, parmaklik } from '../../dolmabahce/src/rihtim.js?v=20261224b';
-import { kuguCesme } from '../../dolmabahce/src/bahce.js?v=20261224b';
+import { Kit, SARAY, MZ } from '../../dolmabahce/src/kit.js?v=20261224c';
+import { YAPI, PEMBE } from '../../dolmabahce/src/veri.js?v=20261224c';
+import { R, Z0 } from '../../dolmabahce/src/ortak.js?v=20261224c';
+import { duvarlar, parmaklik } from '../../dolmabahce/src/rihtim.js?v=20261224c';
+import { kuguCesme } from '../../dolmabahce/src/bahce.js?v=20261224c';
 const UP = 0.28, PI = Math.PI;      // harita arazisi 1,6 m'de; döşemeler onun üstünde kalsın
 // malzeme → çarpan (m) ya da sabit renk (s)
 const M = { [MZ.TAS]: { m: 1.13 }, [MZ.BOSAJ]: { m: 1.12 }, [MZ.SIVA]: { m: 1.12 }, [MZ.MERMER]: { m: 1.08 }, [MZ.KESME]: { m: 1.05 }, [MZ.DAMAR]: { m: 1.1 }, [MZ.CAM]: { s: [52, 60, 70] }, [MZ.PENC]: { s: [84, 78, 74] }, [MZ.YELPAZE]: { s: [92, 88, 84] }, [MZ.KAFESB]: { m: 0.62 }, [MZ.YILDIZ]: { m: 0.82 }, [MZ.BABA]: { m: 0.8 }, [MZ.YIV]: { m: 1.05 }, [MZ.DENTIL]: { m: 0.96 }, [MZ.CIM]: { s: [118, 146, 74] }, [MZ.CIT]: { s: [74, 104, 52] }, [MZ.CICEK]: { s: [176, 96, 84] }, [MZ.SU]: { s: [70, 128, 134] }, [MZ.ASFALT]: { m: 1.0 }, [MZ.ALTIN]: { s: [206, 172, 96] } };
@@ -14,7 +14,7 @@ const T = [MZ.TAS, 218, 210, 194], TB = [MZ.TAS, 224, 221, 212], DM = [MZ.DUZ, 2
 const vazo = (K) => (k) => { ku(k, 0.3, 0, 0.18, 0.3, K); ku(k, 0.2, 0.3, 0.5, 0.75, K); ku(k, 0.5, 0.75, 0.12, 1.75, K); };
 const SADE = {
   vazo: vazo([MZ.TAS, 176, 168, 152]), vazoB: vazo(TB), babav: (k) => k.at(0, 0, 0, 5.4, vazo(TB)), babak: (k) => { ku(k, 0.16, 5.4, 0.16, 6.1, TB); ku(k, 0.1, 6.1, 0.4, 6.42, [MZ.DUZ, 240, 236, 220]); ku(k, 0.4, 6.42, 0.06, 6.8, [MZ.DUZ, 240, 236, 220]); },
-  baba: (k) => { k.box(-0.62, 0.62, 0, 1.1, -0.62, 0.62, R.GRI); k.box(-0.46, 0.46, 1.1, 4.4, -0.46, 0.46, TB); k.box(-0.66, 0.66, 4.4, 4.75, -0.66, 0.66, TB, ''); ku(k, 0.66, 4.75, 0.3, 5.4, TB); },
+  baba: (k) => { k.box(-0.62, 0.62, -0.2, 1.1, -0.62, 0.62, R.GRI); k.box(-0.46, 0.46, 1.1, 4.4, -0.46, 0.46, TB); k.box(-0.66, 0.66, 4.4, 4.75, -0.66, 0.66, TB, ''); ku(k, 0.66, 4.75, 0.3, 5.4, TB); },
   panel: (k) => { for (const y of [0.1, 0.5]) k.box(-4, 4, y, y + 0.08, -0.04, 0.04, DM, 'bwe'); const N = 10, h = (s) => 1.5 + 1.1 * (2 * Math.abs(s / 4) - 1) ** 2; for (let i = 0; i < N; i++) { const a = -4 + (8 * i) / N, b = a + 8 / N; for (const z of [-1, 1]) k.quad([a, h(a) - 0.07, 0.03 * z], [b, h(b) - 0.07, 0.03 * z], [b, h(b) + 0.07, 0.03 * z], [a, h(a) + 0.07, 0.03 * z], DM, [0, 0, z]); k.box(a - 0.035, a + 0.035, 0.5, h(a), -0.03, 0.03, DM, 'tb'); } k.box(-0.06, 0.06, 0, 3.0, -0.06, 0.06, DM); },
   kapak: (k) => { for (const z of [-1, 1]) k.quad([-0.5, 0, 0.03 * z], [0.5, 0, 0.03 * z], [0.5, 3.96, 0.03 * z], [-0.5, 3.96, 0.03 * z], [MZ.DUZ, 172, 172, 166], [0, 0, z]); },
   tac: (k) => { const P = [[-0.5, 0], [0.5, 0], [0.42, 0.12], [0.16, 0.2], [0, 0.42], [-0.16, 0.2], [-0.42, 0.12]]; for (const z of [-1, 1]) for (let i = 1; i + 1 < P.length; i++) k.face([P[0], P[i], P[i + 1]].map((p) => [...p, 0.03 * z]), DM, [0, 0, z]); },

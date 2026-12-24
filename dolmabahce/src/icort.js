@@ -1,7 +1,7 @@
 // İç mekânların ortak parçaları: fotoğraf dokulu yüzey, eğri yüzey ızgarası, avize, şamdan ve tekrar eden küçük nesneler.
-import { Kit, MZ } from './kit.js?v=20261224b';
-import { IC as HC, HI } from './hucre.js?v=20261224b';
-import { volut, abakus } from './nesneler.js?v=20261224b';
+import { Kit, MZ } from './kit.js?v=20261224c';
+import { IC as HC, HI } from './hucre.js?v=20261224c';
+import { volut, abakus } from './nesneler.js?v=20261224c';
 export const PI = Math.PI, TAU = 2 * PI;
 const c8 = (v) => Math.max(0, Math.min(255, v));
 // fotoğraf dokusu olduğu gibi: köşe rengi dokunun ortalaması (k: parlaklık); FI: ışık veren hâli (gündüz penceresi)

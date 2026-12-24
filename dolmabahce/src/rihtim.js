@@ -1,9 +1,9 @@
 // Rıhtım, demir parmaklık (babalar ~9,3 m arayla, yerleri fotoğraflardan), beş deniz kapısı ve bahçe duvarları (çizgiler OpenStreetMap'ten).
-import { MZ, alan2 } from './kit.js?v=20261224b';
-import { R, Z0 } from './ortak.js?v=20261224b';
-import { yuzey } from './cephe.js?v=20261224b';
+import { MZ } from './kit.js?v=20261224c';
+import { R, Z0 } from './ortak.js?v=20261224c';
+import { yuzey } from './cephe.js?v=20261224c';
 const PI = Math.PI, VP = 54.1, QY = 1.42, T = [MZ.TAS, 222, 219, 210], B = R.BMTAS;
-export const KAPILAR = [[-163, 0.74], [-67, 0.74], [4, 1], [71, 0.74], [155.5, 0.74]];      // [u, ölçek]
+const KAPILAR = [[-163, 0.74], [-67, 0.74], [4, 1], [71, 0.74], [155.5, 0.74]];      // [u, ölçek]
 // deniz kapısı: iki taş ayak, demir kanatlar, üstte dökme demir kuşak ve taç
 export function denizKapisi(k, u, f) {
   k.at(u, VP - 1.6 * f, 0, QY + 0.1, (q) => {
@@ -41,4 +41,3 @@ export function duvarlar(k, D) {
   // doğu ucundaki parmaklık (Veliaht bahçesi)
   for (const [a, b] of [[[151.3, 31.6], [151.4, 53.6]], [[240.4, 34], [239.8, 53.6]]]) yuzey(k, a, b, (q, L) => { q.box(0, L, 1.2, 2.2, -0.2, 0.2, R.GRI); const n = Math.round(L / 7.4); for (let i = 0; i < n; i++) q.nesne('panel', ((i + 0.5) * L) / n, 0, 2.1, 0, 1, 0.8, L / n / 8); });
 }
-void alan2;

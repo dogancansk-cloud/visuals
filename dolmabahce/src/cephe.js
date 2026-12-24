@@ -1,6 +1,6 @@
 // Cephe parçaları. Her yüz kendi yerel çerçevesinde kurulur: s duvar boyunca, −v dışarı, y yukarı (yuzey() çerçeveyi açar).
-import { MZ } from './kit.js?v=20261224b';
-import { R, KAT1, KAT2, SACAK } from './ortak.js?v=20261224b';
+import { MZ } from './kit.js?v=20261224c';
+import { R, KAT1, KAT2 } from './ortak.js?v=20261224c';
 const PI = Math.PI;
 export const yuzey = (k, a, b, fn) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.at(a[0], a[1], (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / PI, 0, (q) => fn(q, L)); return L; };
 // pencere camı ve ahşap çerçevesi: uv = [tip·2 + x, y], x ve y 0..1. tip 0: 2×4 · 1: 2×6 · 2: 4×6 · 3: iki kanatlı uzun kapı-pencere · 4: ikiz kemerli dar · 5: panjurlu
@@ -47,7 +47,7 @@ export const parapetDuz = (k, P, kapali = 0, K = R.BEYAZ) => k.silme(P, [[-0.25,
 // iki katlı sütunlu revak (loca): duvarda c0..c1 arası açık; arkadaki duvar der kadar içeride. sut: sütun merkezleri, ic: arka duvardaki açıklık merkezleri
 export function loca(k, a, b, c0, c1, der, sut, ic, o = {}) {
   yuzey(k, a, b, (q, L) => {
-    const { alt = KAT1, U = TASUS, K = R.DAMAR, r1 = 0.33, r2 = 0.27, h = 3.7, tepe = R.ALINLIK, uvk, cik = 0.5, kapi = -1, kor = 1, alinY = 19.15, iw = 2.0 } = o, KD = R.TAS2, w = c1 - c0; void L;
+    const { alt = KAT1, U = TASUS, K = R.DAMAR, r1 = 0.33, r2 = 0.27, h = 3.7, tepe = R.ALINLIK, uvk, cik = 0.5, kapi = -1, kor = 1, alinY = 19.15, iw = 2.0 } = o, KD = R.TAS2, w = c1 - c0;
     for (const [y0, y1, top] of [[alt, 10.4, 10.3], [KAT2, 18.05, 17.9]]) {
       const O = ic.map((c, i) => ({ s: c - c0, w: iw, a: y0 + (y0 === alt ? (i === kapi ? 0 : 0.35) : 0.25), b: top - 1.9 - iw / 2 + 0.6, k: 'y', p: null, d: 0.3 })); q.duvar([c0, der], [c1, der], y0, y1, U.u, O); for (const x of O) { cam(q, x.s + c0, x.w, x.a, x.b, der + 0.3, y0 === alt && (x.s + c0 === ic[kapi] || kapi === -2) ? 3 : 2, 'y', U.pen, U.yel); q.at(0, der, 0, 0, (z) => { z.yay([0, 0], [1, 0], x.s + c0, x.b, x.w / 2, 0.24, 0.1, KD); }); }
       q.duvar([c0, 0], [c0, der], y0, y1, U.u); q.duvar([c1, der], [c1, 0], y0, y1, U.u); q.alan([[c0, 0], [c1, 0], [c1, der], [c0, der]], top, R.BEYAZ, [], -1); if (y0 !== alt) q.alan([[c0, -0.1], [c1, -0.1], [c1, der], [c0, der]], y0, R.MZEMIN);

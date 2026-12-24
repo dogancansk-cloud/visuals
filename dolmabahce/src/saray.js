@@ -1,7 +1,7 @@
 // Selamlık, Harem ve Veliaht Dairesi: taban çizgileri OpenStreetMap'ten, cephe düzeni ve kotlar Doğancan'ın fotoğraflarından. (Muayede Salonu: muayede.js)
-import { MZ } from './kit.js?v=20261224b';
-import { R, KAT1, KAT2, Z0 } from './ortak.js?v=20261224b';
-import { yuzey, yuz, silmeler, parapetDuz, loca, cam, TASUS, PEMBEUS } from './cephe.js?v=20261224b';
+import { MZ } from './kit.js?v=20261224c';
+import { R, KAT1, Z0 } from './ortak.js?v=20261224c';
+import { yuzey, yuz, silmeler, parapetDuz, loca, cam, TASUS, PEMBEUS } from './cephe.js?v=20261224c';
 const OLUK = [MZ.DUZ, 176, 176, 170], PI = Math.PI, S = (a, b) => (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (c) => (c - a[0]) * Math.sign(b[0] - a[0]) : (c) => (c - a[1]) * Math.sign(b[1] - a[1]));
 // kanat: V = [[u, v, kenar], ...] kapalı çokgen (kuzeyde batıdan doğuya). kenar = { t: 't' taş | 'p' pembe | '-' gizli, g: öbekler (mutlak u ya da v), o, loca, par: 0 korkuluksuz }
 export function kanat(k, V, o = {}) {
@@ -24,7 +24,6 @@ const baca = (k, u, v, h = 23.2, K = R.TAS) => k.baca(u, v, 19.3, h, 0.5, K);
 
 // ---- Selamlık (Mâbeyn-i Hümâyun) ----
 export function selamlik(k) {
-  const y5 = (c, a = 2.1) => ['n', c - 2 * a, c + 2 * a, 5];
   kanat(k, [
     [-139, -20.2, { t: 'p', g: [['o', 3]] }], [-129.6, -20.2, { t: 'p', g: [['o', 3]] }], [-129.6, -12, { t: 'p', g: [['o', 7]], o: { ara: 1 } }], [-109.5, -12, { t: 'p', g: [] }], [-109.5, -15.6, { t: 'p', g: [['o', 3]] }], [-101.9, -15.6, { t: 'p', g: [] }],
     [-101.9, -17.7, { t: 'p', g: [['n', -100.4, -98.6, 2], ['p', -97.2], ['k', -95.4], ['k', -92.2], ['k', -89], ['p', -87.6]] }], [-85, -17.7, { t: 'p', g: [] }], [-85, -15.3, { t: 'p', g: [['o', 2]] }], [-78.9, -15.3, { t: 'p', g: [] }], [-78.9, -12.4, { t: 'p', g: [['o', 8]], o: { ara: 1 } }], [-57.2, -12.4, { t: 'p', g: [['o', 2]] }], [-57.2, -18.6, { t: 'p', g: [['o', 4]] }], [-45.6, -18.6, { t: 'p', g: [] }], [-45.6, -14.5, { t: '-' }],
@@ -98,10 +97,9 @@ export function baglanti(k) {
     const O2 = us.map((s) => ({ s, w: 0.95, a: 12.75, b: 15.1, k: 'b', p: null, d: 0.24 })), O1 = alt.map((s) => ({ s, w: 1.75, a: 5.4, b: 7.7, k: 'y', p: null, d: 0.32 })); q.duvar([0, 0], [L, 0], 1.2, 4.6, R.SOKLE, alt.map((s) => ({ s, w: 1.3, a: 2.3, b: 3.7, k: 'd', p: R.KAFESB, n: [1, 1], d: 0.22, f: R.TAS2, fw: 0.12 }))); q.duvar([0, 0], [L, 0], 4.6, 12, R.BOSAJ, O1); q.duvar([0, 0], [L, 0], 12, 18.2, R.TAS, O2);
     for (const x of O2) { cam(q, x.s, x.w, x.a, x.b, 0.24, 0, 'b', R.PENC); q.box(x.s - 0.62, x.s + 0.62, 12.55, 12.75, -0.12, 0, R.TAS2, 's'); } us.forEach((s, i) => { if (i % 2 === 0) { q.yay([0, 0], [1, 0], s, 15.9, 0.85, 0.16, 0.1, R.TAS2); q.levha([0, 0], [L, 0], s - 0.6, s + 0.6, 15.85, 16.6, 0.02, R.PANO); } }); if (q.q > 1) for (let i = 0; i <= us.length; i++) { const s = i === 0 ? us[0] - 1.1 : i === us.length ? us[i - 1] + 1.1 : (us[i - 1] + us[i]) / 2; q.plastir([0, 0], [L, 0], s, 0.34, 12.2, 15.75, 0.12, R.TAS2, { bas: null }); }
     for (const x of O1) { cam(q, x.s, x.w, x.a, x.b, 0.32, 2, 'y', R.PENC, R.YELP); q.yay([0, 0], [1, 0], x.s, 7.7, 0.875, 0.24, 0.1, R.TAS2); q.yay([0, 0], [1, 0], x.s, 7.7, 1.35, 0.3, 0.16, R.TAS2); for (const d of [-1, 1]) q.plastir([0, 0], [L, 0], x.s + d * 1.35, 0.4, 5, 7.7, 0.14, R.TAS2, { bas: null }); }
-  }); const n = Math.hypot(b[0] - a[0], b[1] - a[1]); void n; k.silme([a, b], [[0, 4.42], [0.14, 4.5], [0.3, 4.62], [0.3, 4.8], [0.06, 4.9]], R.TAS2, 0); k.silme([a, b], [[0, 10.4], [0.12, 10.46], [0.06, 10.5, R.GIRLANT, 8.4], [0.06, 11.7], [0.3, 11.9], [0.34, 12.1], [0, 12.2]], R.TAS2, 0); k.silme([a, b], [[0, 16.9], [0.08, 16.95, R.SERIT, 4.6], [0.08, 17.55], [0.16, 17.6, R.DENTIL, 1], [0.16, 17.8], [0.6, 17.95], [0.62, 18.15], [-0.4, 18.3]], R.TAS2, 0);
+  }); k.silme([a, b], [[0, 4.42], [0.14, 4.5], [0.3, 4.62], [0.3, 4.8], [0.06, 4.9]], R.TAS2, 0); k.silme([a, b], [[0, 10.4], [0.12, 10.46], [0.06, 10.5, R.GIRLANT, 8.4], [0.06, 11.7], [0.3, 11.9], [0.34, 12.1], [0, 12.2]], R.TAS2, 0); k.silme([a, b], [[0, 16.9], [0.08, 16.95, R.SERIT, 4.6], [0.08, 17.55], [0.16, 17.6, R.DENTIL, 1], [0.16, 17.8], [0.6, 17.95], [0.62, 18.15], [-0.4, 18.3]], R.TAS2, 0);
     k.parapet([a, b], 18.2, { h: 2.1, kapali: 0, vazo: 0, ar: 4.4, kw: 0.7, Kl: R.YILDIZ, bw: 1.2 }); };
   bir([-27.7, 18.6], [-45.6, 18.6], [1.2, 3.4, 5.6, 7.8, 10, 12.2, 14.4, 16.6], [3.2, 8.9, 14.6]); bir([46.2, 18], [35.7, 18], [1.3, 3.3, 5.25, 7.2, 9.2], [2.9, 7.6]);
   for (const [a, b] of [[[-45.6, -14.5], [-38.2, -14.5]], [[-38.2, -11], [-19, -11]], [[27, -18], [46.2, -18]]]) { yuz(k, a, b, [['o', Math.round((b[0] - a[0]) / 3)]], PEMBEUS, { y1: 17.8 }); k.silme([a, b], [[0, 17.4], [0.1, 17.5], [0.5, 17.8], [0.5, 18], [-0.4, 18.1, R.CINKO]], R.BEYAZ, 0); }
   yuz(k, [-38.2, -14.5], [-38.2, -11], [], PEMBEUS, { y1: 17.8 }); k.alan([[-45.6, -14.5], [-38.2, -14.5], [-38.2, -11], [-19, -11], [-19, 18.6], [-45.6, 18.6]], 18.25, R.KURSUN2); k.alan([[27, -18], [46.2, -18], [46.2, 18], [27, 18]], 18.25, R.KURSUN2); cati(k, -45, -28.2, -13.6, 17.4, 2, 18.3); cati(k, 33.6, 46, -17, 16.8, 2, 18.3);
 }
-void MZ; void KAT2;
