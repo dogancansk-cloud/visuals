@@ -96,8 +96,8 @@ function leafMaterial() {
   const m = new THREE.MeshLambertMaterial({ map: leafAtlas(), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = windU;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTint; uniform float uWind;')
-      .replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor.xyz * 1.25, aTint);\n#endif')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTint; uniform float uWind; varying float vLeaf;')
+      .replace('#include <color_vertex>', 'vLeaf = aTint; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor.xyz * 1.25, aTint);\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
   { float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.53, hK = max(0.0, transformed.y - 2.4) * aTint;
@@ -105,7 +105,9 @@ function leafMaterial() {
     transformed.z += (cos(uWind * 1.1 + ph * 1.3) * 0.026 + sin(uWind * 2.7 + transformed.x * 1.9) * 0.012) * hK; }
 #endif`);
     // yaprak kartlarının arka yüzünde normal ters çevrilmez: gölgelenme tacın biçimini izler
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      // yan duran kart ağacın dışında ince bir çizgi gibi asılı görünüyordu: bakışa paralelleştikçe silinir
+      .replace('#include <common>', '#include <common>\nvarying float vLeaf;').replace('#include <alphatest_fragment>', 'if (vLeaf > 0.5) { vec3 fn = cross(dFdx(vViewPosition), dFdy(vViewPosition)); diffuseColor.a *= smoothstep(0.12, 0.45, abs(dot(fn, vViewPosition)) / max(1e-6, length(fn) * length(vViewPosition))); }\n#include <alphatest_fragment>');
   };
   return m;
 }

@@ -2,6 +2,7 @@
 // 1) Avrasya Tüneli, Avrupa: tünele giren yol silinir, gelenler yandaki koldan Kennedy Caddesi'ne katılır (kol iki şerit olur); tünelden çıkan yol Kennedy Caddesi'nden ayrılan bir kolla başlar.
 // 2) Avrasya Tüneli, Asya: tünelden çıkan yol yanındaki kolun devamı olur; başı iki şeritten üçe genişler.
 // 3) İmrahor Caddesi'nin tünele giden ucu yandaki sokağa, Sağmalcılar'da yarım kalan iki yol önündeki caddeye bağlanır.
+//    Rüstem Paşa Camii'nin altından geçen yaya sokağı caminin çevresinden dolaşır.
 // 4) Öbür tünel ağızları (Taksim, Dolmabahçe, Piyalepaşa, İmrahor): yalnız tünele giden ya da yalnız tünelden beslenen tek yönlü yollar ilk işe yarar kavşağa kadar silinir.
 // 5) Hiçbir yere bağlanmayan küçük parçalar silinir. Silinen yolların lambası, durağı, levhası da gider.
 // 6) Ucu başka bir yolun ucuna 2 m'den yakın kalıp birleşmeyen yollar birleştirilir (trafik orayı çıkmaz sanıyordu).
@@ -48,6 +49,9 @@ for (const k of Object.keys(R.names)) if (R.names[k] === 'Avrasya Tüneli') R.na
 { const i = find(null, [-3187.8, -3080.5]), k = find([-3200, -3076.4], [-3171.3, -3071]); if (i >= 0 && k >= 0) {
   const T = [-3190, -3071.3], Q = xy(W[k][5]); W[i][5].push(...T); W[k][5] = flat([...Q.filter((q) => q[0] < T[0] - 0.3), T]); add([6, 5.5, 2, 0, 0, flat([T, ...Q.filter((q) => q[0] > T[0] + 0.3)])], R.names[k]); log.push('İmrahor Caddesi yandaki sokağa bağlandı'); } }
 if (find(null, [-5713.7, -1678.7]) >= 0 && find([-5713.7, -1678.7]) < 0) { add([5, 6, 1, 1, 0, [-5713.7, -1678.7, -5724.6, -1679.2]]); log.push('Sağmalcılar\'da eksik 11 m eklendi'); }
+
+// ---- 3b: Rüstem Paşa Camii: yaya sokağı caminin dükkân katının içinden geçiyordu, kuzey köşesinin çevresinden dolaşır ----
+{ const i = find([-827.7, 608.6], [-873.1, 619.1]); if (i >= 0) { stripped.push([xy(W[i][5]).slice(3), 2.3]); W[i][5] = [-827.7, 608.6, -830.6, 612.2, -835.2, 614.6, -841.5, 615.1, -848, 613.6, -855, 611.2, -861.5, 609.5, -867.8, 608.7]; W[i].length = 6; log.push('Rüstem Paşa\'nın yanındaki sokak camiyi dolaşıyor'); } }
 
 // ---- 4: öbür tünel ağızları ----
 const key = (q) => `${Math.round(q[0] * 2)},${Math.round(q[1] * 2)}`; // oyundaki kavşak anahtarı

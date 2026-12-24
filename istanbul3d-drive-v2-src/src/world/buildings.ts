@@ -55,7 +55,7 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
     Object.assign(sh.uniforms, facadeUniforms);
     // katman, tohum ve cephe verisi üçgen başına sabit: 'flat' ile aktarılır (aradeğerleme gürültüsü pencereleri benekli yapıyordu)
     // duvar uzayı: x duvar boyunca, y yukarı, z dışarı. Bakış yönü köşeden aradeğerlenir, güneş yönü üçgen başına sabittir
-    sh.vertexShader = 'attribute vec4 wa;\nattribute vec4 wb;\nuniform vec3 uSunDirF;\nvarying vec2 vUv2;\nvarying vec3 vTV;\nflat out vec3 vTL;\nflat out vec2 vWf;\nflat out vec4 vWb;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'invariant gl_Position;\nattribute vec4 wa;\nattribute vec4 wb;\nuniform vec3 uSunDirF;\nvarying vec2 vUv2;\nvarying vec3 vTV;\nflat out vec3 vTL;\nflat out vec2 vWf;\nflat out vec4 vWb;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vUv2 = wa.xy; vWf = wa.zw; vWb = wb;
       { vec3 wN = normalize(normal), wT = vec3(wN.z, 0.0, -wN.x); float tl = length(wT); wT = tl > 1e-3 ? wT / tl : vec3(1.0, 0.0, 0.0);
         vec3 wV = cameraPosition - position;
@@ -83,7 +83,7 @@ export class Buildings {
   readonly mat = facadeMaterial();
   /** ön derinlik geçişi: önce yalnız derinlik çizilir, böylece başka binanın arkasında kalan cephelerin pahalı boyası hiç hesaplanmaz.
    *  Telefonda kapalı (oradaki ekran kartları görünmeyeni kendisi atlar) */
-  prepass = false; private depthMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+  prepass = false; private depthMat = (() => { const m = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }); m.onBeforeCompile = (sh) => { sh.vertexShader = 'invariant gl_Position;\n' + sh.vertexShader; }; return m; })(); // iki geçişin derinliği ekran kartında çok az farklı çıkabilir (yakın duvarda siyah kareler): ön geçiş bir tık geride durur
   private w: Worker;
   private slots = new Map<number, Slot>();
   private reqId = 0; private inflight = 0;

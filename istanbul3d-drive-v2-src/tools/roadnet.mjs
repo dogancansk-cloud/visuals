@@ -26,7 +26,6 @@ const CLASS = {
 const LINK = { one: [4.8, 1], two: [6, 2], r: 60, g: 0.10, s: 2 };
 const DRIVABLE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service']);
 /** yol sınıfına göre köşe yuvarlatma yarıçapı ve eğim sınırı (prep'teki yükseklik çözümü de kullanır) */
-export const ROADSPEC = { CLASS, LINK };
 
 const lenOf = (p) => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; };
 

@@ -65,7 +65,7 @@ const v2H = (x, z) => {
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, n = V2M.nx, a = V2T[j * n + i] / 10, b = V2T[j * n + i + 1] / 10, c = V2T[(j + 1) * n + i] / 10, d = V2T[(j + 1) * n + i + 1] / 10;
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); // haritadaki üçgenlemeyle aynı
 };
-// harita büyütme (tools/asia.mjs): Anadolu yakası ve Ortaköy–köprü yolları v2 haritasından eklenir; ızgara onlara göre büyür
+// eski haritanın ek parçaları: Anadolu yakası (bina, park, meydan, ağaç, cami) ve Haydarpaşa
 const asia = J(`${MAP}/wm17_asia.json`), hpasa = J(`${MAP}/wm13_haydarpasa.json`);
 // yol ağı: bütün harita OpenStreetMap'ten (tools/roadnet.mjs; eski drive_world yolları yalnız şerit/genişlik aktarımı için okunur)
 const oldPts = [...scene.buildings, ...bjk.buildings].map((b) => b.p?.[0]?.[0]).filter((e) => e && e.length >= 6).map((e) => [e[0], e[1]]);
