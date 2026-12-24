@@ -45,6 +45,7 @@ export function makeUI() {
           })
         : null,
     progress(p) {
+      p = Math.min(1, p); // a map with more loading steps than the count assumed must not read 102 %
       $('bar').style.width = Math.round(p * 100) + '%';
       $('pct').textContent = T('load', Math.round(p * 100));
     },
