@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#2f8fc0">
 <meta name="robots" content="noindex">
 <title>Janissary Defence</title>
-<meta name="description" content="Kule kur, yeniçerilerini yola diz, Basat Ağa'yı yönet. Derbent, Kapadokya ve Boğaz'ı Kara Çete'ye karşı tut.">
+<meta name="description" content="Kule kur, yeniçerilerini yola diz, Basat Ağa'yı yönet. Derbent'ten karlı dağlara, çölden gece İstanbul'una altı haritayı Kara Çete'ye karşı savun.">
 <meta property="og:title" content="Janissary Defence">
-<meta property="og:description" content="Kule kur, yeniçerilerini yola diz. Derbent, Kapadokya ve Boğaz'ı Tepegöz'e karşı tut.">
+<meta property="og:description" content="Kule kur, yeniçerilerini yola diz. Altı haritayı Tepegöz'e karşı savun.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dogancansk.com/visuals/janissary-defence/">
 <meta property="og:image" content="https://dogancansk.com/visuals/og/k/janissary-defence.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
@@ -52,6 +52,7 @@ svg{display:block}
 .ab span{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:400 calc(20px*var(--u))/1 Lilita,sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink)}
 .ab:active{transform:translateY(2px)}.ab.on{box-shadow:inset 0 0 0 4px #fff,0 0 0 4px var(--gold)}
 #wv{position:absolute;left:calc(10px + var(--sl));display:flex;align-items:center;gap:calc(6px*var(--u));transform:translateY(-50%)}
+#wv.r{left:auto;right:calc(10px + var(--sr));flex-direction:row-reverse}.chip.st{background:#ffe3a6;animation:pu .8s ease-in-out infinite alternate}
 #bWave{position:relative;width:calc(54px*var(--u));height:calc(54px*var(--u));border-radius:50%;border:3px solid var(--ink);background:conic-gradient(var(--red) var(--f,360deg),#7a5a4a 0);box-shadow:0 3px 0 rgba(43,23,16,.45);display:grid;place-items:center}
 #bWave::before{content:"";position:absolute;inset:calc(6px*var(--u));border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
 #bWave svg{position:relative;width:calc(28px*var(--u));height:calc(28px*var(--u))}
@@ -76,7 +77,7 @@ svg{display:block}
 #info b{color:var(--ink);font-weight:800}#info em{font-style:normal;font-weight:800;color:#1c7d35}#info em::before{content:"→ "}
 #info .go{color:#1c7d35;font-weight:800}#info .no{color:#b3231c;font-weight:800}
 .note{position:absolute;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;border:3px solid var(--ink);border-radius:calc(12px*var(--u));box-shadow:inset 0 0 0 2px rgba(243,194,60,.9),0 3px 0 rgba(43,23,16,.45);padding:calc(6px*var(--u)) calc(16px*var(--u));font-weight:800;font-size:calc(15px*var(--u));text-align:center;width:max-content;max-width:min(520px,60%)}
-#hint{bottom:calc(14px + var(--sb))}#hud.sel #hint{display:none}#tip{top:calc(54px*var(--u) + var(--st));background:var(--red)}
+#hint{bottom:calc(14px + var(--sb));max-width:min(520px,60%,calc(100% - 410px*var(--u)))}#hud.sel #hint{display:none}#tip{top:calc(54px*var(--u) + var(--st));background:var(--red)}
 #ban{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font:400 calc(46px*var(--u))/1 Lilita,Baloo,sans-serif;color:#ffd94f;-webkit-text-stroke:calc(9px*var(--u)) var(--ink);paint-order:stroke fill;opacity:0;white-space:nowrap}
 #ban.go{animation:ban 1.9s ease-out}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
@@ -107,6 +108,7 @@ svg{display:block}
 #cut::before{top:0;--d:-100%}#cut::after{bottom:0;--d:100%}
 @keyframes cb{0%,100%{transform:translateY(var(--d))}12%,86%{transform:none}}
 #cB{position:absolute;right:calc(7% + var(--sr));bottom:19%;text-align:right;animation:ct 3.5s ease both}
+#cut.sol #cB{right:auto;left:calc(7% + var(--sl));text-align:left}
 #cB b{display:block;font:400 calc(64px*var(--u))/1 Lilita,Baloo,sans-serif;color:#ffd94f;-webkit-text-stroke:calc(11px*var(--u)) var(--ink);paint-order:stroke fill;letter-spacing:.02em}
 #cB i{display:inline-block;margin-top:calc(6px*var(--u));font:800 calc(17px*var(--u))/1 Baloo,sans-serif;color:#fff;background:var(--red);border:3px solid var(--ink);border-radius:calc(9px*var(--u));padding:calc(8px*var(--u)) calc(14px*var(--u)) calc(5px*var(--u))}
 @keyframes ct{0%,20%{opacity:0;transform:translateX(60px) scale(1.25)}30%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateX(-30px)}}
@@ -136,7 +138,7 @@ svg{display:block}
 <div id="vg" hidden></div>
 <div id="cut" hidden><div id="cB"><b id="cT"></b><i id="cS"></i></div></div>
 <div id="hud" hidden>
- <div id="tl"><div class="chip" data-i="heart"><b id="hH">20</b></div><div class="chip" data-i="coin"><b id="hG">0</b></div><div class="chip" data-i="wave"><b id="hW">0</b></div></div>
+ <div id="tl"><div class="chip" data-i="heart"><b id="hH">20</b></div><div class="chip" data-i="coin"><b id="hG">0</b></div><div class="chip" data-i="wave"><b id="hW">0</b></div><div class="chip st" id="cSt" data-i="wind" hidden><b id="hS"></b></div></div>
  <div id="tr"><button class="sq" id="bSpeed">1×</button><button class="sq" id="bPause" data-i="pause"></button></div>
  <div id="wv"><button id="bWave" data-i="wave" aria-label="Dalga"></button><div id="wI"><div id="wH"></div><div id="wG"></div></div></div>
  <div id="ban"></div>
@@ -145,7 +147,7 @@ svg{display:block}
  <div id="toast"><canvas id="tI"></canvas><div><small data-t="newE"></small><b id="tN"></b><span id="tD"></span></div></div>
  <div id="menu"></div>
 </div>
-<div id="title" class="scr"><div id="tC"><div id="tBest" hidden><i style="font-style:normal" data-t="best"></i><span></span></div><button class="big" id="bPlay" data-t="play"></button></div><button class="sm" id="bLang"></button><div id="tS"><button class="sm" id="bS1"></button><button class="sm" id="bM1"></button></div><div id="ver">0.3</div></div>
+<div id="title" class="scr"><div id="tC"><div id="tBest" hidden><i style="font-style:normal" data-t="best"></i><span></span></div><button class="big" id="bPlay" data-t="play"></button></div><button class="sm" id="bLang"></button><div id="tS"><button class="sm" id="bS1"></button><button class="sm" id="bM1"></button></div><div id="ver">0.4</div></div>
 <div id="map" class="scr" hidden><div id="nds"></div><button class="sm" id="mBack" data-t="back"></button><div id="mT"><span data-t="map"></span></div><div id="mS"></div>
 <div id="lvc"><div><small id="lN"></small><h2 id="lT"></h2><p id="lD"></p></div><div id="lR"><div id="lS"></div><button class="big" id="lG" data-t="go"></button></div></div></div>
 <div id="pause" class="scr" hidden><div class="pan"><h2 data-t="paused"></h2><button class="big" id="bRes" data-t="resume"></button><div class="row"><button class="sm" id="bS2"></button><button class="sm" id="bM2"></button><button class="sm" id="bLang2"></button></div><div class="row"><button class="sm" id="bRe" data-t="restart"></button><button class="sm" id="bHome" data-t="map"></button></div></div></div>

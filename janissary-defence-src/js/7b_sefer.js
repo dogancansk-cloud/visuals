@@ -1,5 +1,5 @@
 // ---- sefer haritası ----
-const MP={derbent:[446,292],kapadokya:[672,382],bogaz:[306,136],karli:[1016,206],col:[1012,396],sokak:[150,256]};
+const MP={derbent:[446,292],kapadokya:[672,382],bogaz:[306,136],karli:[1016,206],col:[1012,382],sokak:[150,256]};
 const ALL=Q.get('hepsi')!=null,open_=k=>LV[k]&&(ALL||k===LORD[0]||(SV[LORD[LORD.indexOf(k)-1]]||0)>0);
 let MSEL='derbent',MB=null,MBk='';
 const smooth=(p,close)=>{const m=(a,b)=>`${(a[0]+b[0])/2} ${(a[1]+b[1])/2}`,n=p.length;let d=close?'M'+m(p[n-1],p[0]):`M${p[0][0]} ${p[0][1]}`;for(let i=close?0:1;i<(close?n:n-1);i++)d+=`Q${p[i][0]} ${p[i][1]} ${m(p[i],p[(i+1)%n])}`;return new Path2D(d+(close?'Z':`L${p[n-1][0]} ${p[n-1][1]}`))};
@@ -33,7 +33,7 @@ function mapBg(){const k=CV.width+'x'+CV.height;if(MBk===k)return MB;MBk=k;MB=mk
  g=c.createRadialGradient(640,320,420,640,320,980);g.addColorStop(0,'rgba(90,50,20,0)');g.addColorStop(1,'rgba(90,50,20,.42)');c.fillStyle=g;c.fillRect(X0,Y0,W,H);c.lineWidth=3;c.strokeStyle='#6b3d1e';c.strokeRect(X0+7,Y0+7,W-14,H-14);c.lineWidth=1.4;c.strokeStyle='#c0392f';c.strokeRect(X0+13,Y0+13,W-26,H-26);
  return MB}
 // bölümler arası rota (denizden, karadan)
-const RT={derbent:[[446,300],[520,372],[600,392],[672,394]],kapadokya:[[672,384],[610,300],[470,206],[360,150],[306,142]],bogaz:[[306,140],[420,58],[640,34],[860,58],[980,140],[1016,206]],karli:[[1016,212],[1064,280],[1052,350],[1012,396]],col:[[1012,402],[860,600],[560,622],[210,590],[8,430],[20,300],[150,262]]};
+const RT={derbent:[[446,300],[520,372],[600,392],[672,394]],kapadokya:[[672,384],[610,300],[470,206],[360,150],[306,142]],bogaz:[[306,140],[420,58],[640,34],[860,58],[980,140],[1016,206]],karli:[[1016,212],[1064,280],[1052,340],[1012,382]],col:[[1012,388],[860,600],[560,622],[210,590],[8,430],[20,300],[150,262]]};
 const ship=(c,x,y,f,tm)=>at(c,x,y+Math.sin(tm*1.6+x)*1.6,Math.sin(tm*1.2+x)*.04,c=>{c.scale(f,1);pth(c,'M-24 -4 L22 -5 Q20 7 10 9 L-14 9 Q-22 6 -24 -4Z','#a8703f',1.8);ln(c,[-20,1,20,0],'#f4ead2',1.6);for(const[a,h]of[[-10,30],[6,36]]){ln(c,[a,-4,a,-h-4],INK,2.4);pth(c,`M${a} ${-h} Q${a+13} ${-h*.65} ${a+1} -8 Q${a+5} ${-h*.5} ${a} ${-h}Z`,'#fffaf0',1.5)}pth(c,`M6 -40 L-6 ${-37+Math.sin(tm*6)} L6 -34Z`,'#d8262c',1);pth(c,'M-30 9 q5 3 10 0 q5 -3 10 0 q5 3 10 0 q5 -3 10 0 q5 3 10 0','',1.4,'rgba(255,255,255,.8)')},.95);
 function renderMap(tm){const c=CX;c.setTransform(1,0,0,1,0,0);c.drawImage(mapBg(),0,0);c.setTransform(V.s,0,0,V.s,V.ox*V.dpr,V.oy*V.dpr);
  for(const k of LORD.slice(0,-1)){const n=LORD[LORD.indexOf(k)+1],o=open_(n),d=RT[k].p||(RT[k].p=smooth(RT[k]));c.save();c.setLineDash(o?[15,11]:[2,12]);c.lineDashOffset=o?-tm*14:0;c.lineCap='round';c.lineWidth=o?8.500:4;c.strokeStyle=o?'#fff6df':'rgba(107,61,30,.45)';c.stroke(d);if(o){c.lineWidth=5;c.strokeStyle='#d8262c';c.stroke(d)}c.restore()}
