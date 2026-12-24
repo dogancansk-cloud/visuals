@@ -1,7 +1,7 @@
 // Yapı listesi. Tarih ya da metin değiştirmek için yalnız bu dosya değişir.
 // yil: ortaya çıktığı yıl; k (kaynak): 0 = Doğancan'ın fotoğrafları, 1 = plan, harita ve yayınlar, 2 = biçimi tahminî. bak: [u, v, uzaklık, yön°, yükseklik°, hedef y] (yön 180 = denizden, 0 = caddeden)
 // is: gece ışığı [r, g, b, şiddet], iz: [ışık tabanı y, sönüm yüksekliği, arka yüz payı, saçak y]
-import * as S from './saray.js?v=20261224a'; import { muayede } from './muayede.js?v=20261224a'; import * as KP from './kapi.js?v=20261224a'; import * as RH from './rihtim.js?v=20261224a'; import * as B from './bahce.js?v=20261224a'; import * as C from './cevreyapi.js?v=20261224a';
+import * as S from './saray.js?v=20261224b'; import { muayede } from './muayede.js?v=20261224b'; import * as KP from './kapi.js?v=20261224b'; import * as RH from './rihtim.js?v=20261224b'; import * as B from './bahce.js?v=20261224b'; import * as C from './cevreyapi.js?v=20261224b';
 export const BOLUM = [['Saray', 'The palace'], ['Kapılar ve rıhtım', 'Gates and quay'], ['Bahçeler ve köşkler', 'Gardens and pavilions'], ['Daireler', 'Service wings'], ['Çevre', 'Surroundings']];
 const ALTIN = { is: [1.0, 0.46, 0.12, 2.0], iz: [1.6, 15, 0.14, 19.2] }, SALON = { is: [1.0, 0.44, 0.11, 2.1], iz: [1.6, 23, 0.05, 34.3] }, SAMAN = { is: [1.0, 0.66, 0.34, 1.5], iz: [1.6, 15, 0.4, 19.2] }, BEYAZ = { is: [1.0, 0.84, 0.62, 1.15], iz: [1.6, 14, 1, 60] }, LOS = { is: [1.0, 0.62, 0.30, 0.42], iz: [1.6, 7, 0.7, 60] };
 // yüksek duvarlar: çizgiler OpenStreetMap; pembe sıva, Doğancan'ın fotoğraflarından

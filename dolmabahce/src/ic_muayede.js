@@ -1,8 +1,8 @@
 // Muayede Salonu'nun içi. Ölçüler Sergey A.'nın 2026 karelerinden kamera çözümüyle çıkarıldı (pencere aralığı cepheden: 8,25 m); kubbe, pandantif, tonoz, niş ve duvar dokuları aynı karelerden doğrultuldu.
 // Orta kare 26,2 m, dört kol 8,9 m derin; döşemeden kubbe tepesine yaklaşık 36 m.
-import { MZ } from './kit.js?v=20261224a';
-import { KAT1 } from './ortak.js?v=20261224a';
-import { F, FI, K, PI, TAU, yuz, iki, panel, cita, halka } from './icort.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
+import { KAT1 } from './ortak.js?v=20261224b';
+import { F, FI, K, PI, TAU, yuz, iki, panel, cita, halka } from './icort.js?v=20261224b';
 const A = 13.1, HS = 15.7, W = 12.6, ZN = 18.5, ZW = 22, C = [-8.25, 0, 8.25], YR = HS + A, BAL = 1.05;
 const SUT = [MZ.YIV, 232, 214, 174], KAIDE = [MZ.MERMER, 206, 186, 146], KREM = [MZ.SIVA, 206, 190, 154], PARKE = [MZ.PARKE, 98, 64, 38], GRI = [MZ.SIVA, 186, 178, 160], SOMAKI = [MZ.MERMER, 104, 72, 56];
 const tri = (x) => { const m = x - 2 * Math.floor(x / 2); return 1 - Math.abs(m - 1); };

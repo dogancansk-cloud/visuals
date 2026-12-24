@@ -1,5 +1,5 @@
 // Yürüyüş: zemin yükseklikleri ve engeller geometriden 0,5 m'lik ızgaraya işlenir. Duvardan geçilmez, basamak çıkılır.
-import { MZ } from './kit.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
 const ZEMIN = new Set([MZ.MZEMIN, MZ.KALDIRIM, MZ.ARNAVUT, MZ.CIM, MZ.CAKIL, MZ.MERMER, MZ.TOPRAK, MZ.PARKE, MZ.AHSAP, MZ.ASFALT, MZ.YER, MZ.ORGU, MZ.KUMAS]), G = 0.5, BOY = 1.64;
 export class Yurume {
   constructor(sinir) { const [u0, u1, v0, v1] = sinir; Object.assign(this, { u0, v0, nu: Math.ceil((u1 - u0) / G), nv: Math.ceil((v1 - v0) / G) }); const n = this.nu * this.nv; this.H = new Float32Array(n * 4).fill(-999); this.B = new Float32Array(n * 6).fill(NaN); }

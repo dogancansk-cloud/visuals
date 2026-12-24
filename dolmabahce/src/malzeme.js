@@ -1,6 +1,6 @@
 // Tek gölgelendirici, ~55 yüzey türü. Kabartma, friz, alınlık ve zemin dokuları fotoğraflardan (doku/dis.jpg, doku/ic.jpg); taş derzi, pencere, korkuluk, kurşun, su burada çizilir.
 // uGc: gece (0..1). uIs: yapının gece ışığı (renk + şiddet), uIz: [ışık tabanı y, sönüm yüksekliği, arka yüz payı, saçak y (üstü karanlık kalır)].
-import { DIS, IC, HN, HI } from './hucre.js?v=20261224a';
+import { DIS, IC, HN, HI } from './hucre.js?v=20261224b';
 const KOD = /* glsl */`
 uniform sampler2D uAt, uYer, uLm; uniform vec4 uH[46], uO[46]; uniform int uTk[8]; uniform float uT, uGc, uIc; uniform vec4 uKay, uIs, uIz;
 flat varying float vM; varying vec3 vC2; varying vec2 vU; varying vec3 vPs; varying vec3 vNd;
@@ -29,8 +29,8 @@ vec3 yuzey(vec3 b, vec2 u){
   else if(m==3){ float x=u.x/.78, a=cz(x,.03,f.x/.78), k=floor(x+.5); float y=(u.y+h21(vec2(k,3.))*1.6)/1.9, c=cz(y,.012,f.y/1.9); float v=h21(vec2(k,floor(y+.5))); b*=.88+.18*v+.18*(fb(u*.8)-.5); b*=1.-.34*a-.22*c; b+=.05*smoothstep(.04,.0,abs(fract(x)-.44))*clamp(1.-f.x*3.,0.,1.); gRg=.52; gMt=.25; }
   else if(m==4){ vec3 d=det(7,u/2.1); b*=mix(vec3(1.),d,.30); b*=.95+.09*fb(u*.5); gRg=.36; }
   else if(m==5){ vec3 d=det2(3,u/5.2); b*=d; gRg=.38; gHb=dot(d,vec3(.33))*.4; }
-  else if(m==6){ vec3 d=det2(2,u/vec2(4.4,5.0)); b*=d*(.9+.2*fb(u*.25)); gHb=dot(d,vec3(.33)); }
-  else if(m==7){ vec3 d=det2(4,u/2.4); b*=mix(vec3(1.),d,.85)*(.88+.24*fb(u*.3)); gHb=dot(d,vec3(.33)); gRg=.7; }
+  else if(m==6){ float rh=.62, r=floor(u.y/rh), w=.95+.55*h21(vec2(r,3.)), x=u.x/w+h21(vec2(r,8.))*5., k=h21(vec2(floor(x),r)), zx=clamp(1.3-f.x*2.,0.,1.), zy=clamp(1.3-f.y*2.6,0.,1.), z=min(zx,zy); float jx=1.-smoothstep(.006,.010+f.x*1.3,(.5-abs(fract(x)-.5))*w), jy=1.-smoothstep(.006,.010+f.y*1.3,(.5-abs(fract(u.y/rh)-.5))*rh), j=max(jx*zx,jy*zy); vec3 d=det(7,u/2.6); b*=mix(vec3(1.),d,.30)*(.95+.15*(k-.5)*z+.16*(fb(u*.45)-.5))*(1.-.42*j); gRg=.82; gHb=(1.-j)*z*.25; }
+  else if(m==7){ float rh=.118, r=floor(u.y/rh), w=.135+.07*h21(vec2(r,9.)), x=u.x/w+h21(vec2(r,5.))*7., k=h21(vec2(floor(x),r)), zx=clamp(1.3-f.x*9.,0.,1.), zy=clamp(1.3-f.y*11.,0.,1.), z=min(zx,zy); float jx=1.-smoothstep(.005,.010+f.x*1.2,(.5-abs(fract(x)-.5))*w), jy=1.-smoothstep(.005,.010+f.y*1.2,(.5-abs(fract(u.y/rh)-.5))*rh), j=max(jx*zx,jy*zy), c=1.-smoothstep(.09,.10+f.y,abs(fract(u.y/7.2)-.5)*7.2); b*=.92*(1.+.36*(k-.5)*z)*(1.-.5*j)*(1.+.22*(gn(u*48.)-.5)*z)*(.90+.20*fb(u*.22))*(1.+.16*c); gRg=.80; gHb=(1.-j)*(.6+.4*k)*z*.5; }
   else if(m==8){ vec3 d=det(6,u/4.2); b*=mix(1.,clamp(dot(d,vec3(.3,.5,.2)),.62,1.5),.8)*(.80+.38*fb(u*.09))*(.94+.12*gn(u*7.)); gRg=.96; }
   else if(m==9){ gMt=uIc>.5?.62:1.; gRg=uIc>.5?.38:.28; b*=.9+.2*gn(u*3.); }
   else if(m==10){ float x=u.x/.24, a=cz(x,.03,f.x/.24); b*=.88+.18*h21(vec2(floor(x+.5),1.))*clamp(1.-f.x*2.,0.,1.)+.10*gn(vec2(u.x*9.,u.y*.8)); b*=1.-.3*a; gRg=.62; }

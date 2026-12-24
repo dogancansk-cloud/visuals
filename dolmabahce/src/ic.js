@@ -1,10 +1,10 @@
 // İç mekân listesi: kur(kit), bak: açılış kamerası [x, y, z, hedef], y: döşeme, isik: [u, y, v, şiddet, renk], sinir: yürüyüş alanı
-import { KAT1, KAT2 } from './ortak.js?v=20261224a';
-import { muayedeIc } from './ic_muayede.js?v=20261224a';
-import { suferaIc } from './ic_sufera.js?v=20261224a';
-import { kristalIc } from './ic_kristal.js?v=20261224a';
-import { ataturkIc } from './ic_ataturk.js?v=20261224a';
-export { icNesne } from './icort.js?v=20261224a';
+import { KAT1, KAT2 } from './ortak.js?v=20261224b';
+import { muayedeIc } from './ic_muayede.js?v=20261224b';
+import { suferaIc } from './ic_sufera.js?v=20261224b';
+import { kristalIc } from './ic_kristal.js?v=20261224b';
+import { ataturkIc } from './ic_ataturk.js?v=20261224b';
+export { icNesne } from './icort.js?v=20261224b';
 const M = (x, y, z) => [4 + x, KAT1 + y, -0.5 + z], S = (x, y, z) => [-117 + x, KAT2 + y, 2 + z], R = (x, y, z) => [-94 + x, KAT1 + y, 2.2 + z], A = (x, y, z) => [110 + x, KAT2 + y, -30 + z];
 export const IC = {
   muayede: { kur: muayedeIc, y: KAT1, bak: [...M(-9.5, 1.7, -15.5), ...M(3.2, 11.2, 9)], sinir: [-19, 27, -23.5, 22.5], ort: 0.16, poz: 1.0, yari: [0xfff0dc, 0x7a5a3c, 0.62], isik: [[...M(0, 6.5, 0), 70, 0xffcf96], [...M(0, 21, 0), 95, 0xfff0dc], [...M(0, 6, 17), 26, 0xffd9a8], [...M(0, 6, -17), 26, 0xffd9a8], [...M(16, 6, 0), 30, 0xffc98c], [...M(-16, 6, 0), 30, 0xffc98c]] },

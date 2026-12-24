@@ -1,8 +1,8 @@
 // Saat Kulesi, Dolmabahçe (Bezmiâlem Valide Sultan) Camii ve sarayın müştemilatı. Taban çizgileri OpenStreetMap; kule ve cami biçimi Doğancan'ın fotoğraflarından.
-import { MZ, alan2 } from './kit.js?v=20261224a';
-import { R, Z0 } from './ortak.js?v=20261224a';
-import { yuzey, cam } from './cephe.js?v=20261224a';
-import { kes } from './kapi.js?v=20261224a';
+import { MZ, alan2 } from './kit.js?v=20261224b';
+import { R, Z0 } from './ortak.js?v=20261224b';
+import { yuzey, cam } from './cephe.js?v=20261224b';
+import { kes } from './kapi.js?v=20261224b';
 const PI = Math.PI, TAU = 2 * PI, S = [MZ.TAS, 224, 214, 194], S2 = [MZ.TAS, 236, 228, 210], BO = [MZ.BOSAJ, 216, 204, 182];
 // ---- Saat Kulesi: dört kat, 27 m ----
 export function saatKulesi(k) {

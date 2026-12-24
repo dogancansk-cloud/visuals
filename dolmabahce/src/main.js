@@ -1,17 +1,18 @@
 // Dolmabahçe Sarayı 3D: sahne, gündüz/gece, gezinme ve arayüz. Yapılar src/veri.js listesinden kurulur.
 import * as THREE from 'three';
 import { OrbitControls } from '../../istanbul3d-v2/lib/OrbitControls.js';
-import { Kit } from './kit.js?v=20261224a';
-import { malzemeKur } from './malzeme.js?v=20261224a';
-import { YAPI, STADYUM, BOLUM, ICMEKAN } from './veri.js?v=20261224a';
-import { zemin, FENER } from './bahce.js?v=20261224a';
-import { LAMBA } from './rihtim.js?v=20261224a';
-import { nesneGeo } from './nesneler.js?v=20261224a';
-import { araziKur, araziCiz, uzakCiz, yolCiz, meydanCiz, sehirKur, haritadan, gokKur, denizKur, yansimaCiz } from './cevre.js?v=20261224a';
-import { agacKur } from './agac.js?v=20261224a';
-import { agacYerleri } from './agaclar_yer.js?v=20261224a';
-import { Yurume, BOY } from './gez.js?v=20261224a';
-import { installNotes } from './notes.js?v=20261224a';
+import { Kit } from './kit.js?v=20261224b';
+import { malzemeKur } from './malzeme.js?v=20261224b';
+import { YAPI, STADYUM, BOLUM, ICMEKAN } from './veri.js?v=20261224b';
+import { zemin, FENER } from './bahce.js?v=20261224b';
+import { LAMBA } from './rihtim.js?v=20261224b';
+import { nesneGeo } from './nesneler.js?v=20261224b';
+import { araziKur, araziCiz, uzakCiz, yolCiz, meydanCiz, sehirKur, haritadan, gokKur, denizKur, yansimaCiz } from './cevre.js?v=20261224b';
+import { agacKur } from './agac.js?v=20261224b';
+import { agacYerleri } from './agaclar_yer.js?v=20261224b';
+import { Yurume, BOY } from './gez.js?v=20261224b';
+import { installNotes } from './notes.js?v=20261224b';
+const SV = '?v=20261224b';      // doku/ ve data/ sürümü: o dosyalar değişince artar
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), TEL = Q.has('tel') || innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
 let DIL = Q.get('dil') === 'en' || (!Q.has('dil') && !/^tr/i.test(navigator.language || 'tr')) ? 1 : 0; try { const k = localStorage.getItem('dolmabahce_dil'); if (k !== null && !Q.has('dil')) DIL = +k; } catch (e) { /* depolama kapalı */ }
 let GECE = Q.has('gece') ? 1 : 0;
@@ -46,7 +47,7 @@ function isikHaritasi() {
   const x = new THREE.CanvasTexture(c); x.flipY = false; x.colorSpace = THREE.NoColorSpace; return x;
 }
 async function kur() {
-  boya(6, DIL ? 'Loading textures…' : 'Dokular yükleniyor…'); const [at, yer, D, B, sb] = await Promise.all([dokuAl(TEL ? './doku/dis_s.jpg' : './doku/dis.jpg'), dokuAl('./doku/yer.jpg'), fetch('./data/arazi.json').then((r) => r.json()), fetch('./data/bahce.json').then((r) => r.json()), fetch('./data/sehir.bin').then((r) => r.arrayBuffer())]);
+  boya(6, DIL ? 'Loading textures…' : 'Dokular yükleniyor…'); const [at, yer, D, B, sb] = await Promise.all([dokuAl((TEL ? './doku/dis_s.jpg' : './doku/dis.jpg') + SV), dokuAl('./doku/yer.jpg' + SV), fetch('./data/arazi.json' + SV).then((r) => r.json()), fetch('./data/bahce.json' + SV).then((r) => r.json()), fetch('./data/sehir.bin' + SV).then((r) => r.arrayBuffer())]);
   MAL = malzemeKur(THREE, at, yer, TEL, 0, uGc); camMat = new THREE.MeshStandardMaterial({ color: 0xf6efe0, roughness: 0.35, emissive: 0xffbf72, emissiveIntensity: 0 }); const A = araziKur(D);
   boya(16, DIL ? 'Building the palace…' : 'Saray kuruluyor…'); await nefes(); let i = 0; for (const y of YAPI) { yapi[y.id] = y; if (!y.fn) continue; const k = new Kit(THREE, 2); y.fn(k, B); y.dolgu = k.dolgu; y.mesh = ekle(y.id, k, y); if (++i % 4 === 0) { boya(16 + (44 * i) / YAPI.length); await nefes(); } }
   { const k = new Kit(THREE, 2); zemin(k, B); meydanCiz(k); yolCiz(k, A); ekle('zemin', k, { tik: false }); const a = new Kit(THREE, 1); araziCiz(a, A); ekle('arazi', a, { tik: false, golge: false }); const u = new Kit(THREE, 1); uzakCiz(u, A); ekle('uzak', u, { tik: false, golge: false }).receiveShadow = false; } nesneKur(dis);
@@ -82,7 +83,7 @@ function kusa() { const f = V3([Math.sin(Y.a), 0, -Math.cos(Y.a)]), h = V3([Y.u,
 // iç mekânlar ilk girişte yüklenir (src/ic.js + doku/ic.jpg)
 const icKur = {}; let ICM = null, bekle = false;
 async function iceri(ad) {
-  if (bekle) return; if (!ICM) { bekle = true; ipucu(t('yuk')); try { const [m, at] = await Promise.all([import('./ic.js?v=20261224a'), dokuAl(TEL ? './doku/ic_s.jpg' : './doku/ic.jpg')]); ICM = { ...m, MAL: malzemeKur(THREE, at, MAL.ortak.uYer.value, TEL, 1, uGc) }; } catch (e) { console.error(e); ipucu(DIL ? 'Could not load' : 'Yüklenemedi'); bekle = false; return; } bekle = false; }
+  if (bekle) return; if (!ICM) { bekle = true; ipucu(t('yuk')); try { const [m, at] = await Promise.all([import('./ic.js?v=20261224b'), dokuAl((TEL ? './doku/ic_s.jpg' : './doku/ic.jpg') + SV)]); ICM = { ...m, MAL: malzemeKur(THREE, at, MAL.ortak.uYer.value, TEL, 1, uGc) }; } catch (e) { console.error(e); ipucu(DIL ? 'Could not load' : 'Yüklenemedi'); bekle = false; return; } bekle = false; }
   say_('ic-' + ad, 'içeri ' + ICMEKAN.find((m) => m[0] === ad)[1]); const I = ICM.IC[ad]; if (!icKur[ad]) { const k = new Kit(THREE, 2), g = new THREE.Group(); I.kur(k); const m = new THREE.Mesh(k.geometri(), ICM.MAL.ana); g.add(m, new THREE.HemisphereLight(...(I.yari || [0xfff2e0, 0x9a7a5c, 0.9]))); for (const [u, y, v, p, c] of I.isik) { const l = new THREE.PointLight(c, p, 0, 1.6); l.position.set(u, y, v); g.add(l); } ICM.icNesne(THREE, k, g, ICM.MAL, TEL); const yg = new Yurume(I.sinir); yg.ekle(m.geometry); for (const e of k.engel || []) yg.engel(...e); g.userData.yg = yg; icG.add(g); icKur[ad] = g; }
   if (kip !== 'ic') Y.don = { p: kamera.position.clone(), h: ctl.target.clone(), kip, u: Y.u, v: Y.v, y: Y.y, a: Y.a, g: Y.g }; for (const k in icKur) icKur[k].visible = k === ad; dis.visible = gok.visible = false; icG.visible = true; uc = null; const [x, y, z, hx, hy, hz] = I.bak; Object.assign(Y, { u: x, v: z, y: I.y, hy: I.y, a: Math.atan2(hx - x, -(hz - z)), e: Math.atan2(hy - y, Math.hypot(hx - x, hz - z)), g: icKur[ad].userData.yg }); icAd = ad; sahne.fog.density = 0; sahne.background = new THREE.Color(0x2a221a); sahne.environment = gok.userData.env[0]; sahne.environmentIntensity = I.ort ?? 0.35; renderer.toneMappingExposure = I.poz ?? 1; kipSec('ic'); kartKapa(); panel(false); ipucu(T.ip[DIL][TEL ? 0 : 1]);
 }
@@ -100,7 +101,7 @@ function etiketKur() { for (const y of LISTE) { if (!y.ad || (!y.mesh && !y.yer)
 // etiketle kamera arasında bir yapı duruyorsa etiket gizlenir (taban çizgisi × yaklaşık çatı yüksekliği)
 const EV = { kristal: 'selamlik', sufera: 'selamlik', ataturk: 'harem' };
 function ortuk(id, b) { const a = kamera.position, dx = b.x - a.x, dz = b.z - a.z; for (const y of YAPI) { if (!y.dolgu || !y.dolgu.length || y.id === id || y.id === EV[id]) continue; const h = y.mesh.geometry.boundingBox.max.y * 0.8; if (a.y > h && b.y > h) continue; for (const P of y.dolgu) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[i][0] - P[j][0], ez = P[i][1] - P[j][1], D = dx * ez - dz * ex; if (!D) continue; const px = P[j][0] - a.x, pz = P[j][1] - a.z, q = (px * ez - pz * ex) / D, r = (px * dz - pz * dx) / D; if (q > 0.01 && q < 0.995 && r >= 0 && r <= 1 && a.y + (b.y - a.y) * q < h) return true; } } return false; }
-function etiketle() { const w = innerWidth, h = innerHeight, v = new THREE.Vector3(), dolu = [], bar = $('#bar'), ust = bar.offsetTop + bar.offsetHeight + 34; const D = etiketler.map((L) => ({ L, d: L.p.distanceTo(kamera.position) })).sort((a, b) => a.d - b.d), enc = kip === 'yuru' ? 95 : 640; let n = 0; for (const { L, d } of D) { v.copy(L.p); if (kip === 'yuru') v.y = Math.min(v.y, kamera.position.y + 6); v.project(kamera); const x = ((v.x + 1) * w) / 2, y = ((1 - v.y) * h) / 2; let on = v.z < 1 && d < enc && d > 9 && x > (L.g || 60) / 2 + 4 && x < w - (L.g || 60) / 2 - 4 && y > ust && y < h - 20 && n < (TEL ? 8 : 20) && !ortuk(L.y.id, kip === 'yuru' ? { x: L.p.x, y: Math.min(L.p.y, kamera.position.y + 6), z: L.p.z } : L.p); if (on) for (const q of dolu) if (Math.abs(q[0] - x) < q[2] + L.g / 2 && Math.abs(q[1] - y) < 24) { on = false; break; } if (on) { n++; dolu.push([x, y, (L.g || 90) / 2 + 6]); L.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${(y - 8).toFixed(1)}px)`; } if (on !== L.on) { L.on = on; L.el.style.display = on ? 'block' : 'none'; } if (on && !L.g) L.g = L.el.offsetWidth; } }
+function etiketle() { const w = innerWidth, h = innerHeight, v = new THREE.Vector3(), dolu = [], bar = $('#bar'), ust = bar.offsetTop + bar.offsetHeight + 34; const D = etiketler.map((L) => ({ L, d: L.p.distanceTo(kamera.position) })).sort((a, b) => a.d - b.d), enc = kip === 'yuru' ? 95 : Math.min(640, 60 + 3.2 * kamera.position.distanceTo(ctl.target)); let n = 0; for (const { L, d } of D) { v.copy(L.p); if (kip === 'yuru') v.y = Math.min(v.y, kamera.position.y + 6); v.project(kamera); const x = ((v.x + 1) * w) / 2, y = ((1 - v.y) * h) / 2; let on = v.z < 1 && d < enc && d > 9 && x > (L.g || 60) / 2 + 4 && x < w - (L.g || 60) / 2 - 4 && y > ust && y < h - 20 && n < (TEL ? 8 : 20) && !ortuk(L.y.id, kip === 'yuru' ? { x: L.p.x, y: Math.min(L.p.y, kamera.position.y + 6), z: L.p.z } : L.p); if (on) for (const q of dolu) if (Math.abs(q[0] - x) < q[2] + L.g / 2 && Math.abs(q[1] - y) < 24) { on = false; break; } if (on) { n++; dolu.push([x, y, (L.g || 90) / 2 + 6]); L.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${(y - 8).toFixed(1)}px)`; } if (on !== L.on) { L.on = on; L.el.style.display = on ? 'block' : 'none'; } if (on && !L.g) L.g = L.el.offsetWidth; } }
 let kartY = null; const kartKapa = () => { $('.kart').hidden = true; kartY = null; };
 function kart(y, uçma) { if (y !== kartY) say_('yapi-' + y.id, y.ad[0]); kartY = y; const e = $('.kart'); e.hidden = false; panel(false); e.querySelector('h2').textContent = y.ad[DIL]; e.querySelector('.t').textContent = `${t('yap')}: ${y.id === 'saatKulesi' ? '1890–1895' : y.id === 'stadyum' ? '2013–2016' : tarih(y.yil)}`; e.querySelector('p').textContent = y.m[DIL]; e.querySelector('.kn').innerHTML = `<span class="nk" style="background:${RENK[y.k]}"></span>${T.k[DIL][y.k]}`; const z = e.querySelector('.dz'); z.innerHTML = ''; const d = (m, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; b.className = c || ''; b.onclick = f; z.append(b); }; if (y.ic) d(t('ic'), () => iceri(y.ic)); if (kip === 'kus') { if (!uçma) d(t('bak'), () => git(y.bak), y.ic ? 'ik' : ''); if (y.id !== 'stadyum') d(t('buradan'), () => { const [p, h] = konum([y.bak[0], y.bak[1], Math.min(30, y.bak[2] * 0.6), y.bak[3], 0]); yuru(p.x, p.z, Math.atan2(h.x - p.x, -(h.z - p.z))); }, 'ik'); } }
 const panel = (a) => { $('.pan').hidden = !a; $('#b-yer').setAttribute('aria-expanded', !!a); };

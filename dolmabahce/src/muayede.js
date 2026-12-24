@@ -1,7 +1,7 @@
 // Muayede Salonu: yedi gözlü iki katlı deniz cephesi, serbest çift sütunlar, arkada düz gri kütle, piramit kurşun çatı. Ölçüler Doğancan'ın fotoğraflarından çözüldü; kabartmalar aynı fotoğraflardan doğrultuldu.
-import { MZ } from './kit.js?v=20261224a';
-import { R, KAT1, Z0 } from './ortak.js?v=20261224a';
-import { yuzey, cam } from './cephe.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
+import { R, KAT1, Z0 } from './ortak.js?v=20261224b';
+import { yuzey, cam } from './cephe.js?v=20261224b';
 const PI = Math.PI, UE = 35.7, UW = -27.7, VF = 22.4, VB = 8, OR = 31.7;      // ön blok; OR: cephe ekseninin s'i (u = 4)
 const T = R.TAS2, W = [MZ.TAS, 208, 191, 161], W2 = [MZ.TAS, 215, 200, 172], BOS = [MZ.BOSAJ, 202, 185, 155], SER = [4.1, 12.4], PLA = [21.2, 30.2];
 // dış çizgi: serbest sütun çiftlerinde dg, plastır çiftlerinde dp kadar öne çıkar; iki yan yüz de içindedir

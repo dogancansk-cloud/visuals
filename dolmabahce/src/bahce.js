@@ -1,7 +1,7 @@
 // Bahçeler: çim, yol ve havuz çizgileri OpenStreetMap'ten (data/bahce.json); çeşmeler, çiçek tarhları, topiari ve fenerler Doğancan'ın ve Commons fotoğraflarına göre.
-import { MZ, alan2 } from './kit.js?v=20261224a';
-import { R, Z0 } from './ortak.js?v=20261224a';
-import { yuzey } from './cephe.js?v=20261224a';
+import { MZ, alan2 } from './kit.js?v=20261224b';
+import { R, Z0 } from './ortak.js?v=20261224b';
+import { yuzey } from './cephe.js?v=20261224b';
 const PI = Math.PI, TAU = 2 * PI;
 export const FENER = [];      // [u, y, v, tür] gece ışığı olan fenerler
 const fener = (k, u, v, y = Z0, a = 0) => { k.nesne('fener', u, v, y, a); k.nesne('fenerI', u, v, y, a); FENER.push([u, y + 3.45, v, 1]); };
@@ -12,7 +12,7 @@ const havuz = (k, P, o = {}) => { const { h = 0.42, w = 0.5, K = R.MERMER, su = 
 export function zemin(k, D) {
   // ana zemin: açık renk mıcırlı beton; rıhtım bandı ayrı
   const dis = [[-421, 46], [-418, 3], [-379, -47], [-361, -57], [-281, -69], [-264, -68.7], [-185, -69.5], [-146, -69.8], [-61.4, -66.5], [-54, -152], [30, -150], [181, -144.3], [334, -141], [334, 52.4], [-358, 52.4], [-402, 60]]; k.alan(dis, Z0, R.YOL);
-  k.alan([[-326, -19], [-313, -19], [-313, 24], [-322, 24], [-322, 52.3], [-358, 52.3], [-402, 59.6], [-420.6, 46], [-417.6, 3], [-378.7, -46.8], [-360.8, -56.6], [-330, -61.2], [-326, -61]], Z0 + 0.02, R.KALDIRIM); k.alan([[-304.5, -39], [-277, -39], [-277, 24], [-304.5, 24]], Z0 + 0.02, R.KALDIRIM);
+  k.alan([[-326, -19], [-313, -19], [-313, 24], [-322, 24], [-322, 52.3], [-358, 52.3], [-402, 59.6], [-420.6, 46], [-417.6, 3], [-378.7, -46.8], [-360.8, -56.6], [-330, -61.2], [-326, -61]], Z0 + 0.02, R.ARNAVUT); k.alan([[-304.5, -39], [-277, -39], [-277, 24], [-304.5, 24]], Z0 + 0.02, R.ARNAVUT);
   k.alan([[-54, -152], [30, -150], [181, -144.3], [178.7, -64.2], [155.9, -63.5], [147, -27], [104, -24], [90, -21], [46, -21], [-45, -18.7], [-60, -20], [-140, -21], [-140, -69], [-61.4, -66.5]], Z0 + 0.015, R.CAKILG);
   D.cim.forEach((P, i) => { let mu = 0, mv = 0; for (const p of P) { mu += p[0] / P.length; mv += p[1] / P.length; } if (mv < -100 && (mu < -55 || mu > 100)) return; if (mu < -270 && mv < -60) return; k.alan(P, Z0 + 0.07, i === 55 ? R.CIMK : R.CIM); k.silme(cevre(P), [[0.1, Z0 - 0.02], [0.1, Z0 + 0.1], [-0.04, Z0 + 0.1]], R.MERMERG, 1); });
   for (const [ad, P] of D.su) { void ad; }

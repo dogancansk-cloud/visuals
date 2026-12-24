@@ -1,10 +1,10 @@
 // Dolmabahçe Sarayı: ../../dolmabahce/ sayfasındaki modelin harita hâli. Aynı yapı kodu az ayrıntıyla (q = 1) çalışır; fotoğraf dokularının yerine ortalama renkleri konur.
 // Saray çerçevesi (u, v) → harita (x, z): x = 1809,6 + u·cos − v·sin, z = −1726,5 + u·sin + v·cos (−20,613°). Araziyi ve veriyi tools/dolmabahce2_patch.py hazırlar; D = data/yapi.json → dolma.
-import { Kit, SARAY, MZ } from '../../dolmabahce/src/kit.js?v=20261224a';
-import { YAPI, PEMBE } from '../../dolmabahce/src/veri.js?v=20261224a';
-import { R, Z0 } from '../../dolmabahce/src/ortak.js?v=20261224a';
-import { duvarlar, parmaklik } from '../../dolmabahce/src/rihtim.js?v=20261224a';
-import { kuguCesme } from '../../dolmabahce/src/bahce.js?v=20261224a';
+import { Kit, SARAY, MZ } from '../../dolmabahce/src/kit.js?v=20261224b';
+import { YAPI, PEMBE } from '../../dolmabahce/src/veri.js?v=20261224b';
+import { R, Z0 } from '../../dolmabahce/src/ortak.js?v=20261224b';
+import { duvarlar, parmaklik } from '../../dolmabahce/src/rihtim.js?v=20261224b';
+import { kuguCesme } from '../../dolmabahce/src/bahce.js?v=20261224b';
 const UP = 0.28, PI = Math.PI;      // harita arazisi 1,6 m'de; döşemeler onun üstünde kalsın
 // malzeme → çarpan (m) ya da sabit renk (s)
 const M = { [MZ.TAS]: { m: 1.13 }, [MZ.BOSAJ]: { m: 1.12 }, [MZ.SIVA]: { m: 1.12 }, [MZ.MERMER]: { m: 1.08 }, [MZ.KESME]: { m: 1.05 }, [MZ.DAMAR]: { m: 1.1 }, [MZ.CAM]: { s: [52, 60, 70] }, [MZ.PENC]: { s: [84, 78, 74] }, [MZ.YELPAZE]: { s: [92, 88, 84] }, [MZ.KAFESB]: { m: 0.62 }, [MZ.YILDIZ]: { m: 0.82 }, [MZ.BABA]: { m: 0.8 }, [MZ.YIV]: { m: 1.05 }, [MZ.DENTIL]: { m: 0.96 }, [MZ.CIM]: { s: [118, 146, 74] }, [MZ.CIT]: { s: [74, 104, 52] }, [MZ.CICEK]: { s: [176, 96, 84] }, [MZ.SU]: { s: [70, 128, 134] }, [MZ.ASFALT]: { m: 1.0 }, [MZ.ALTIN]: { s: [206, 172, 96] } };

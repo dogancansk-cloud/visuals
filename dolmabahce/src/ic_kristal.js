@@ -1,8 +1,8 @@
 // Kristal Merdiven'in içi. Friz, taç ve sütun dokuları Julian Lupyan'ın (CC0), parke ve tırabzan ayağı Allie Caulfield'in fotoğrafından; kol düzeni ve ölçüler Wikimedia Commons'taki karelerden okundu.
 // Yerel eksen: u uzun eksen (kuyu yarısı 10,7 m), v kısa eksen (6,4 m), y zemin kattan. Alt kol −u ucundan gelir, orta sahanlıktan dört kol iki uçtaki galeriye kıvrılır.
-import { MZ } from './kit.js?v=20261224a';
-import { KAT1 } from './ortak.js?v=20261224a';
-import { F, K, PI, TAU, yuz, panel, cita, halka } from './icort.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
+import { KAT1 } from './ortak.js?v=20261224b';
+import { F, K, PI, TAU, yuz, panel, cita, halka } from './icort.js?v=20261224b';
 export const KRISTAL = { u: -94, v: 2.2 };
 const B = 4.28, LU = 10.7, LV = 6.4, GU = 15.3, GV = 11, YG = 7.2, YM = 3.7, YC = 13.4, YF = 16, E0 = 0.45, U0 = 1.7, U1 = 8.7, NB = 20, EN = 2.1, AK = 7.45, N = [0, -1];
 const BEYAZ = [MZ.SIVA, 226, 218, 196], KREM = [MZ.SIVA, 206, 192, 160], TAVAN = [MZ.SIVA, 126, 104, 76], AHS = [MZ.AHSAP, 122, 76, 42], KOYU = [MZ.SIVA, 116, 98, 74], HALI = [MZ.KUMAS, 158, 28, 36], G = K.ALTIN;

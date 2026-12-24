@@ -1,6 +1,6 @@
 // Cephe parçaları. Her yüz kendi yerel çerçevesinde kurulur: s duvar boyunca, −v dışarı, y yukarı (yuzey() çerçeveyi açar).
-import { MZ } from './kit.js?v=20261224a';
-import { R, KAT1, KAT2, SACAK } from './ortak.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
+import { R, KAT1, KAT2, SACAK } from './ortak.js?v=20261224b';
 const PI = Math.PI;
 export const yuzey = (k, a, b, fn) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); k.at(a[0], a[1], (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / PI, 0, (q) => fn(q, L)); return L; };
 // pencere camı ve ahşap çerçevesi: uv = [tip·2 + x, y], x ve y 0..1. tip 0: 2×4 · 1: 2×6 · 2: 4×6 · 3: iki kanatlı uzun kapı-pencere · 4: ikiz kemerli dar · 5: panjurlu

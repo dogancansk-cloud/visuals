@@ -8,7 +8,7 @@ import { buildBeylerbeyi, buildFenerLisesi, buildPostane, buildDivanhane, buildI
 import { buildOsmanli, buildHurrem, MERKEZ } from './osmanli.js?v=20261224a';
 import { buildYildiz, buildMisir, buildAlman, buildSureyya, buildSepetciler, buildSultanahmetKamu, buildAdile, buildKempinski } from './kosk.js?v=20261224a';
 import { buildTopkapi } from './topkapi.js?v=20261224a';
-import { buildDolmabahce } from './dolmabahce.js?v=20261224b';
+import { buildDolmabahce } from './dolmabahce.js?v=20261224c';
 const at = (id, fn) => ({ ad: id, id, build: (T, D, g) => fn(T, D[id], g) });
 export const LISTE = [
   { ad: 'topkapi', x: 430, z: 1180, build: (T) => buildTopkapi(T) },      // ../../topkapi/ sayfasının modeli

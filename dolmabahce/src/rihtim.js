@@ -1,7 +1,7 @@
 // Rıhtım, demir parmaklık (babalar ~9,3 m arayla, yerleri fotoğraflardan), beş deniz kapısı ve bahçe duvarları (çizgiler OpenStreetMap'ten).
-import { MZ, alan2 } from './kit.js?v=20261224a';
-import { R, Z0 } from './ortak.js?v=20261224a';
-import { yuzey } from './cephe.js?v=20261224a';
+import { MZ, alan2 } from './kit.js?v=20261224b';
+import { R, Z0 } from './ortak.js?v=20261224b';
+import { yuzey } from './cephe.js?v=20261224b';
 const PI = Math.PI, VP = 54.1, QY = 1.42, T = [MZ.TAS, 222, 219, 210], B = R.BMTAS;
 export const KAPILAR = [[-163, 0.74], [-67, 0.74], [4, 1], [71, 0.74], [155.5, 0.74]];      // [u, ölçek]
 // deniz kapısı: iki taş ayak, demir kanatlar, üstte dökme demir kuşak ve taç

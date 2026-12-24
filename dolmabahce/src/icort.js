@@ -1,7 +1,7 @@
 // İç mekânların ortak parçaları: fotoğraf dokulu yüzey, eğri yüzey ızgarası, avize, şamdan ve tekrar eden küçük nesneler.
-import { Kit, MZ } from './kit.js?v=20261224a';
-import { IC as HC, HI } from './hucre.js?v=20261224a';
-import { kompozit, korint } from './nesneler.js?v=20261224a';
+import { Kit, MZ } from './kit.js?v=20261224b';
+import { IC as HC, HI } from './hucre.js?v=20261224b';
+import { volut, abakus } from './nesneler.js?v=20261224b';
 export const PI = Math.PI, TAU = 2 * PI;
 const c8 = (v) => Math.max(0, Math.min(255, v));
 // fotoğraf dokusu olduğu gibi: köşe rengi dokunun ortalaması (k: parlaklık); FI: ışık veren hâli (gündüz penceresi)
@@ -33,10 +33,20 @@ const sandalye = (k) => { const G = K.ALTIN, D = F('sukumas', 1.05), W = 0.29, p
   const E = []; for (let i = 0; i <= 8; i++) { const y = 0.45 + (0.52 * i) / 8; E.push([-w(Math.max(0.55, y)), y]); } for (let i = 1; i <= 8; i++) { const x = -0.25 + (0.5 * i) / 8; E.push([x, top(x) + (i % 2 ? 0.02 : 0)]); } for (let i = 8; i >= 0; i--) { const y = 0.45 + (0.52 * i) / 8; E.push([w(Math.max(0.55, y)), y]); } for (let i = 0; i + 1 < E.length; i++) k.cubuk([E[i][0], E[i][1], z0(E[i][1])], [E[i + 1][0], E[i + 1][1], z0(E[i + 1][1])], 0.034, G); k.cubuk([-0.19, 0.55, z0(0.55)], [0.19, 0.55, z0(0.55)], 0.026, G); k.torna(0, z0(1.06), [[0.02, 1.03], [0.09, 1.06], [0.07, 1.11], [0.01, 1.15]], G, 6); };
 // kristal tırabzan ayağı (fotoğraftaki kesit): burgulu gövde, ortada boğum
 const babakr = (k) => { const M = K.KRISTALS, P = [[0.1, 0.05], [0.095, 0.09], [0.05, 0.14], [0.055, 0.19], [0.04, 0.23], [0.068, 0.35], [0.08, 0.43], [0.045, 0.47], [0.09, 0.51], [0.09, 0.56], [0.05, 0.6], [0.078, 0.68], [0.058, 0.79], [0.042, 0.85], [0.05, 0.88], [0.09, 0.94]]; k.box(-0.13, 0.13, 0, 0.05, -0.13, 0.13, K.MAUNK, 'b'); k.torna(0, 0, P, M, 8, { sm: false }); k.box(-0.11, 0.11, 0.94, 0.98, -0.07, 0.07, K.MAUN, 't'); };
+// korint başlığı (yarıçap 1, boy 1): iki sıra akantus yaprağı, kenarları G; köşelerde kıvrımlar, üstte içbükey tabla
+const baslik = (Y, G, C, vr = 0.16) => (k) => {
+  k.torna(0, 0, [[0.86, 0], [0.87, 0.3], [0.93, 0.58], [1.1, 0.84]], C, 20); k.torna(0, 0, [[0.9, -0.03], [0.95, 0], [0.9, 0.03]], G, 20);
+  const yaprak = (a, r0, y0, h, w, o) => { const c = Math.cos(a), s = Math.sin(a), ro = 0.14 * h + 0.035, y1 = y0 + h - ro, r1 = r0 + o, T = 0.66, f = (t) => PI - ((t - T) / (1 - T)) * PI * 1.4, E = (t) => { if (t < T) { const q = t / T; return [r0 + (r1 - r0) * q * q, y0 + (y1 - y0) * q]; } return [r1 + ro + ro * Math.cos(f(t)), y1 + ro * Math.sin(f(t))]; }, W = (t) => w * (0.74 + 0.34 * Math.sin(PI * Math.min(1, t * 1.2))) * (t > T ? 1 - 0.6 * ((t - T) / (1 - T)) : 1) * (1 + 0.12 * Math.cos(t * 5 * TAU));
+    const P = (e0, e1, t0, t1, n) => (u, v) => { const t = t0 + (t1 - t0) * v, e = e0 + (e1 - e0) * u, p = E(t), r = p[0] + (n || 0) - 0.07 * e * e + 0.04 * Math.exp(-((e / 0.18) ** 2)), d = e * W(t); return [c * r - s * d, p[1], s * r + c * d]; }, ic = (t0, t1, m) => (p, u, v) => { const t = t0 + (t1 - t0) * v; if (t < T) return [c * m, 0.15 * m, s * m]; const g = f(t); return [-Math.cos(g) * c * m, -Math.sin(g) * m, -Math.cos(g) * s * m]; };
+    for (const [e0, e1, n, M] of [[-1, -0.66, 1, G], [-0.66, 0.66, 4, Y], [0.66, 1, 1, G]]) { yuz(k, n, 10, P(e0, e1, 0, 1), M, ic(0, 1, 1)); yuz(k, n, 5, P(e0, e1, 0.6, 1, 0.004), M, ic(0.6, 1, -1)); } };
+  for (let i = 0; i < 8; i++) yaprak((i * PI) / 4, 0.9, 0.0, 0.42, 0.33, 0.1); for (let i = 0; i < 8; i++) yaprak(((i + 0.5) * PI) / 4, 0.92, 0.16, 0.54, 0.3, 0.13);
+  for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2, c = Math.cos(a), s = Math.sin(a), Q = [[0.93, 0.44], [1.0, 0.62], [1.12, 0.76]], X = (p, d) => [c * p[0] - s * d, p[1], s * p[0] + c * d]; volut(k, a, 1.29, 0.76, vr, 0.09, G); for (let j = 0; j < 2; j++) iki(k, X(Q[j], -0.09), X(Q[j], 0.09), X(Q[j + 1], 0.09), X(Q[j + 1], -0.09), G, [c, -0.6, s]); for (const d of [-0.27, 0.27]) volut(k, (i * PI) / 2 + d, 1.05, 0.73, 0.1, 0.07, G); k.at(Math.cos((i * PI) / 2) * 1.02, Math.sin((i * PI) / 2) * 1.02, 0, 0, (q) => q.torna(0, 0, [[0.02, 0.83], [0.13, 0.89], [0.12, 0.97], [0.02, 1.02]], G, 8)); }
+  abakus(k, 1.15, 0.86, 0.915, G); abakus(k, 1.24, 0.915, 1, Y);
+};
 export const NES = {
   kandil: kandil([MZ.ISIK, 255, 236, 200]), kandilb: kandil([MZ.ISIK, 255, 246, 226]), kandilk: kandil([MZ.ISIK, 196, 38, 48], [MZ.DEMIR, 70, 64, 58]), kandils: kandil([MZ.KRISTAL, 214, 220, 230]),
   prizma: (k) => k.torna(0, 0, [[0.002, -0.24], [0.02, -0.2], [0.026, -0.05], [0.004, 0]], K.KRISTAL, 4, { sm: false }), prizmak: (k) => { k.torna(0, 0, [[0.002, -0.2], [0.045, -0.17], [0.03, -0.09], [0.012, -0.05]], [MZ.KRISTAL, 176, 44, 46], 6, { sm: false }); k.torna(0, 0, [[0.012, -0.05], [0.024, -0.025], [0.004, 0]], K.KRISTAL, 4, { sm: false }); },
-  baslikA: kompozit(K.ALTIN), baslikK: korint([MZ.ALTIN, 208, 168, 96]), palmetA: palmet(K.ALTIN), vazoA: (k) => k.torna(0, 0, [[0.09, 0], [0.09, 0.05], [0.04, 0.09], [0.11, 0.2], [0.12, 0.28], [0.05, 0.34], [0.07, 0.38], [0.012, 0.5]], K.ALTIN, 7), sandalye, babakr,
+  baslikA: baslik(K.ALTIN, [MZ.ALTIN, 236, 188, 100], K.ALTINK, 0.21), baslikK: baslik([MZ.SIVA, 216, 199, 152], [MZ.ALTIN, 220, 172, 82], [MZ.SIVA, 150, 126, 80]), palmetA: palmet(K.ALTIN), vazoA: (k) => k.torna(0, 0, [[0.09, 0], [0.09, 0.05], [0.04, 0.09], [0.11, 0.2], [0.12, 0.28], [0.05, 0.34], [0.07, 0.38], [0.012, 0.5]], K.ALTIN, 7), sandalye, babakr,
 };
 // yerden yükselen kristal ayaklı şamdan (Süfera ve merdiven); r: kırmızı cam takılı hâli
 export function kristalAyak(k, u, v, s = 1, r = 0) { const M = K.KRISTALS, P = (L) => L.map(([a, b]) => [a * s, b * s]), R = r ? [MZ.KRISTAL, 168, 40, 44] : M; k.box(u - 0.42 * s, u + 0.42 * s, 0, 0.1 * s, v - 0.42 * s, v + 0.42 * s, K.MAUNK, 'b'); k.torna(u, v, P([[0.4, 0.1], [0.36, 0.24], [0.2, 0.36], [0.24, 0.5], [0.12, 0.6], [0.18, 0.82], [0.22, 1.05], [0.09, 1.2], [0.15, 1.34], [0.08, 1.46], [0.1, 1.75], [0.18, 1.9], [0.07, 2.04]]), M, 12, { sm: false }); k.torna(u, v, P([[0.07, 2.04], [0.16, 2.14], [0.07, 2.28], [0.05, 2.7], [0.1, 2.8], [0.04, 2.95], [0.04, 3.3], [0.09, 3.4], [0.02, 3.75]]), R, 10, { sm: false }); const o = { prizma: r ? 'prizmak' : 'prizma', kol: r ? R : K.KRISTALS, lamba: r ? 'kandilk' : 'kandil' }; for (const [q, y, n] of [[0.74, 2.2, 14], [0.5, 2.68, 10], [0.27, 3.1, 6]]) halka(k, u, v, y * s, q * s, n, { ...o, s: 0.95 * s, sars: 0.9 * s, r0: 0.07 * s, ry: (y - 0.12) * s }); }

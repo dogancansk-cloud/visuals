@@ -1,7 +1,7 @@
 // Selamlık, Harem ve Veliaht Dairesi: taban çizgileri OpenStreetMap'ten, cephe düzeni ve kotlar Doğancan'ın fotoğraflarından. (Muayede Salonu: muayede.js)
-import { MZ } from './kit.js?v=20261224a';
-import { R, KAT1, KAT2, Z0 } from './ortak.js?v=20261224a';
-import { yuzey, yuz, silmeler, parapetDuz, loca, cam, TASUS, PEMBEUS } from './cephe.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
+import { R, KAT1, KAT2, Z0 } from './ortak.js?v=20261224b';
+import { yuzey, yuz, silmeler, parapetDuz, loca, cam, TASUS, PEMBEUS } from './cephe.js?v=20261224b';
 const OLUK = [MZ.DUZ, 176, 176, 170], PI = Math.PI, S = (a, b) => (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (c) => (c - a[0]) * Math.sign(b[0] - a[0]) : (c) => (c - a[1]) * Math.sign(b[1] - a[1]));
 // kanat: V = [[u, v, kenar], ...] kapalı çokgen (kuzeyde batıdan doğuya). kenar = { t: 't' taş | 'p' pembe | '-' gizli, g: öbekler (mutlak u ya da v), o, loca, par: 0 korkuluksuz }
 export function kanat(k, V, o = {}) {
