@@ -1,5 +1,5 @@
 // Yürüyüş: zemin yükseklikleri ve engeller geometriden 0,5 m'lik ızgaraya işlenir. Duvardan geçilmez, basamak çıkılır.
-import { MZ } from './kit.js?v=20261224a';
+import { MZ } from './kit.js?v=20261224b';
 const ZEMIN = new Set([MZ.HALI, MZ.DOSEME]), G = 0.5, BOY = 1.64;
 export class Yurume {
   constructor(sinir) { const [u0, u1, v0, v1] = sinir; Object.assign(this, { u0, v0, nu: Math.ceil((u1 - u0) / G), nv: Math.ceil((v1 - v0) / G) }); const n = this.nu * this.nv; this.H = new Float32Array(n * 4).fill(-999); this.B = new Float32Array(n * 6).fill(NaN); }
@@ -17,10 +17,14 @@ export class Yurume {
   zemin(u, v, y, ust = 0.62, alt = 0.8) { const i = Math.floor((u - this.u0) / G), j = Math.floor((v - this.v0) / G); if (i < 0 || j < 0 || i >= this.nu || j >= this.nv) return null; const o = (j * this.nu + i) * 4; let r = null; for (let k = 0; k < 4; k++) { const h = this.H[o + k]; if (h > -900 && h <= y + ust && h >= y - alt && (r === null || h > r)) r = h; } return r; }
   dolu(u, v, y) { const i = Math.floor((u - this.u0) / G), j = Math.floor((v - this.v0) / G); if (i < 0 || j < 0 || i >= this.nu || j >= this.nv) return true; const o = (j * this.nu + i) * 6; for (let k = 0; k < 6; k += 2) if (this.B[o + k] < y + 1.65 && this.B[o + k + 1] > y + 0.66) return true; return false; }
   gecer(u, v, y) { const h = this.zemin(u, v, y); if (h === null) return null; for (const [a, b] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]]) if (this.dolu(u + a, v + b, h)) return null; return h; }
-  // açık havadaki tohumlardan başlayıp yürünerek ulaşılan hücreler: yapıların içinde başlanmasın
-  yay(T) { const { nu, nv, u0, v0 } = this, R = (this.R = new Float32Array(nu * nv).fill(-999)), S = [], at = (i, j) => [u0 + (i + 0.5) * G, v0 + (j + 0.5) * G]; for (const [u, v, y] of T) { const i = Math.floor((u - u0) / G), j = Math.floor((v - v0) / G), h = this.zemin(u, v, y, 1.5, 3); if (h !== null) { R[j * nu + i] = h; S.push(i, j); } } while (S.length) { const j = S.pop(), i = S.pop(), h = R[j * nu + i]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= nu || q >= nv || R[q * nu + p] > -900) continue; const t = this.gecer(...at(p, q), h); if (t !== null) { R[q * nu + p] = t; S.push(p, q); } } } }
-  acik(u, v) { const i = Math.floor((u - this.u0) / G), j = Math.floor((v - this.v0) / G); return i < 0 || j < 0 || i >= this.nu || j >= this.nv ? -999 : this.R[j * this.nu + i]; }
-  yakin(u, v, y) { if (this.R) { for (let r = 0; r < 60; r += 0.5) for (let a = 0; a < 16; a++) { const p = u + Math.cos((a * Math.PI) / 8) * r, q = v + Math.sin((a * Math.PI) / 8) * r, h = this.acik(p, q); if (h > -900) return [p, q, h]; } } 
-    for (let r = 0; r < 14; r += 0.5) for (let a = 0; a < 12; a++) { const p = u + Math.cos((a * Math.PI) / 6) * r, q = v + Math.sin((a * Math.PI) / 6) * r; for (let dy = 0; dy < 9; dy += 1.5) for (const s of [1, -1]) { const h = this.zemin(p, q, y + dy * s, 1, 1); if (h !== null && this.gecer(p, q, h) !== null) return [p, q, h]; } } return [u, v, y]; }
+  // tohumlardan yürünerek ulaşılan hücreler (üst üste katlar ayrı tutulur: zemin, hünkâr mahfili, üst mahfil)
+  _kat(p, q) { return (q * this.nu + p) * 3; }
+  _var(o, h) { for (let k = 0; k < 3; k++) if (this.R[o + k] > -900 && Math.abs(this.R[o + k] - h) < 0.5) return true; return false; }
+  _ekle(o, h) { for (let k = 0; k < 3; k++) if (this.R[o + k] < -900) { this.R[o + k] = h; return; } }
+  yay(T) { const { nu, nv, u0, v0 } = this, S = []; this.R = new Float32Array(nu * nv * 3).fill(-999); const at = (i, j) => [u0 + (i + 0.5) * G, v0 + (j + 0.5) * G], koy = (i, j, h) => { const o = this._kat(i, j); if (this._var(o, h)) return; this._ekle(o, h); S.push([i, j, h]); }; for (const [u, v, y] of T) { const h = this.zemin(u, v, y, 1.5, 3); if (h !== null) koy(Math.floor((u - u0) / G), Math.floor((v - v0) / G), h); } while (S.length) { const [i, j, h] = S.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= nu || q >= nv) continue; const t = this.gecer(...at(p, q), h); if (t !== null) koy(p, q, t); } } }
+  // (u, v) hücresinde y yüksekliğine en yakın kat
+  acik(u, v, y = 0) { const i = Math.floor((u - this.u0) / G), j = Math.floor((v - this.v0) / G); if (i < 0 || j < 0 || i >= this.nu || j >= this.nv) return -999; const o = this._kat(i, j); let r = -999; for (let k = 0; k < 3; k++) { const h = this.R[o + k]; if (h > -900 && (r < -900 || Math.abs(h - y) < Math.abs(r - y))) r = h; } return r; }
+  // durulabilecek en yakın yer: önce istenen katta, bulunmazsa herhangi bir katta
+  yakin(u, v, y) { for (const pay of [0.8, 99]) for (let r = 0; r < 60; r += 0.5) for (let a = 0; a < (r ? 16 : 1); a++) { const p = u + Math.cos((a * Math.PI) / 8) * r, q = v + Math.sin((a * Math.PI) / 8) * r, h = this.acik(p, q, y); if (h > -900 && Math.abs(h - y) < pay) return [p, q, h]; } return [u, v, y]; }
 }
 export { BOY };

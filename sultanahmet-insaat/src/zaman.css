@@ -20,4 +20,6 @@
 body.kartli #asama{display:none}
 #alt .kart{position:relative;left:auto;right:auto;bottom:auto;width:400px;max-width:100%}
 #kaynak{bottom:calc(84px + env(safe-area-inset-bottom))}
-@media(max-width:700px){.pan{top:calc(100px + env(safe-area-inset-top));max-height:56%}#kaynak{top:calc(100px + env(safe-area-inset-top))}#asama,#alt .kart{width:100%;padding:10px 14px;font-size:14px;line-height:1.38}#asama h2{font-size:19px}#asama p{margin-top:5px}#zaman{gap:3px;padding:5px}#zaman button{font-size:12.5px;padding:0 1px}#zaman .ok{width:38px}}
+@media(max-width:700px){.pan{top:calc(100px + env(safe-area-inset-top));max-height:56%}#kaynak{top:calc(100px + env(safe-area-inset-top));bottom:auto}#asama,#alt .kart{width:100%;padding:10px 14px;font-size:14px;line-height:1.38}#asama h2{font-size:19px}#asama p{margin-top:5px}#zaman{gap:3px;padding:5px}#zaman button{font-size:12px;letter-spacing:-.2px;padding:0}#zaman .ok{width:36px;font-size:17px}}
+/* yatay telefon: kart dar ve kısa, sahneye yer kalsın */
+@media(max-height:500px) and (orientation:landscape){#asama,#alt .kart{width:310px;padding:9px 13px;font-size:13px;line-height:1.36}#asama h2,#alt .kart h2{font-size:17px}#asama .t,#alt .kart .t{font-size:12.5px}#asama p,#alt .kart p{margin-top:4px}#asama .kn,#alt .kart .kn{margin-top:5px;font-size:12px}#alt .kart .dz{margin-top:8px}#zaman button{min-height:38px}#alt{gap:6px;bottom:calc(6px + env(safe-area-inset-bottom))}#kaynak{bottom:calc(64px + env(safe-area-inset-bottom))}}
