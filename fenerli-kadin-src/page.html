@@ -800,6 +800,7 @@ $('langBtn').onclick=()=>{S.lang=S.lang==='tr'?'en':'tr';save();labels();
 (function(){
   const saved=load();if(saved&&saved.lang)S.lang=saved.lang;
   sizeFx();if(!reduce)requestAnimationFrame(tick);
+  if(document.fonts)for(const f of ['italic 400','400','600'])document.fonts.load(f+' 16px "Noto Serif"','ağşİé').catch(()=>{});
   showTitle();ready('bridge').then(()=>Promise.all(['castle','signs','whale'].map(p=>fetchPic(phFile(p))))).then(()=>SND.fetch(['tap','shutter','clap','rain','water','theme','dusk'])).then(preload).then(async()=>{for(const n of ['paper','rin','pour','drumsfar','birds','griddle','room','bridge','leaves','match','chime1','chime2','chime3','garden','lot','taiko','window','record','storm','puff','dawn','festival'])await SND.fetch([n])});
 })();
 </script>
