@@ -82,7 +82,7 @@ if (!SITE) {
 <meta property="og:description" content="${d}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${url}og.jpg">
+<meta property="og:image" content="https://dogancansk.com/visuals/og/k/karli-yol-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
