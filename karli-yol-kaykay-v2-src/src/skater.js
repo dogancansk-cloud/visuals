@@ -67,6 +67,7 @@ function layers(data, w, h, n, o) {
   const t = new THREE.DataArrayTexture(data, w, h, n);
   Object.assign(t, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, unpackAlignment: 1 }, o);
   t.needsUpdate = true;
+  t.onUpdate = () => (t.image.data = null); // it is on the graphics card now
   return t;
 }
 

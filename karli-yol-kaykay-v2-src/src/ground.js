@@ -5,6 +5,7 @@ import { COMMON, DRIFT, CA, SA } from './glsl.js';
 import { IS_IZ, M as MAP } from './maps.js';
 import { FLORA } from './flora.js';
 import { ROCK_SHADOW } from './rocks.js';
+import { COST } from './device.js';
 
 const REACH = 16.5,
   DS = 0.3,
@@ -243,7 +244,7 @@ export function makeGround(W, U, M, road) {
     let d = 0;
     const st = [];
     while (d < REACH) {
-      const q = d < 2.2 ? 0.275 : d < 5 ? 0.07 : d < 8.5 ? 0.125 : 0.25;
+      const q = d < 2.2 ? 0.275 : (d < 5 ? 0.07 : d < 8.5 ? 0.125 : 0.25) * (COST.grid > 1 ? 1.4 : 1);
       st.push(q);
       d += q;
     }
@@ -269,12 +270,13 @@ export function makeGround(W, U, M, road) {
       while (j < C.length - 2 && C[j + 1] < d) j++;
       return j + Math.min(1, Math.max(0, (d - C[j]) / (C[j + 1] - C[j])));
     };
-  const levels = [
-      [1.6, 12.8, 0.05, 1],
-      [12.8, 32, 0.1, 2],
-      [32, 64, 0.2, 4],
-      [64, 128, 0.4, 8],
-      [128, 256, 0.8, 8],
+  const SNAP = 0.8 * COST.grid, // the grid moves on in these steps, so that its points stay where they are on the road
+    levels = [
+      [1.6, 12.8, SNAP / 16, 1],
+      [12.8, 32, SNAP / 8, 2],
+      [32, 64, SNAP / 4, 4],
+      [64, 128, SNAP / 2, 8],
+      [128, 256, SNAP, 8],
     ],
     g = [],
     ix = [];
@@ -393,7 +395,7 @@ export function makeGround(W, U, M, road) {
     };
     // sc: camera position along the road
     const update = (sc, view) => {
-      uS0.value = Math.floor(sc / 0.8) * 0.8;
+      uS0.value = Math.floor(sc / SNAP) * SNAP;
       const r = (x) => (x - S.s0) / S.step;
       range(parts[0], r(uS0.value + END - 0.1), r(sc + view));
       range(parts[1], r(sc - 6), r(sc + view));

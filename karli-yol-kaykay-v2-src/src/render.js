@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { IGN, CODE } from './glsl.js';
 import { IS_IZ, M } from './maps.js';
+import { COST, PHONE } from './device.js';
 
 const VS = 'out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const GATHER =
@@ -57,7 +58,7 @@ void main() {
   float tau = 0.;
   if (t1 > t0) {
     float ha = mix(hc, he, t0), hb = mix(hc, he, t1), L = D * (t1 - t0), j = ign(gl_FragCoord.xy + uFr * 5.588), wa = exp(-ha / H), wb = exp(-hb / H), sum = 0.;
-    const int N = 8;
+    const int N = ${COST.fog};
     for (int i = 0; i < N; i++) {
       float u = (float(i) + j) / float(N), h = abs(hb - ha) > .02 ? -H * log(max(mix(wa, wb, u), 1e-5)) : ha, t = abs(hb - ha) > .02 ? mix(t0, t1, (h - ha) / (hb - ha)) : mix(t0, t1, u);
       vec3 p = uCam + v * (D * t); sum += gusts(p, h, smoothstep(180., 520., D * t)); }
@@ -74,6 +75,12 @@ ${'' /* first step also turns the stored frame back into light and tames single 
 vec3 dec(vec3 e) { vec3 x = pow(max(e, 0.), vec3(2.2)); return x / max(1. - max(x.r, max(x.g, x.b)) * .25, .02); }
 vec3 tap(vec2 o) { vec3 c = texture(tT, vUv + o * uPx).rgb; if (uFirst > .5) { c = min(dec(c), vec3(40.)); c /= 1. + max(c.r, max(c.g, c.b)) * .04; } return c; }
 void main() { oC = vec4((tap(vec2(-1., -1.)) + tap(vec2(1., -1.)) + tap(vec2(-1., 1.)) + tap(vec2(1., 1.))) * .25, 1.); } // 4 x 4 pixels into one`;
+const HALO = /* glsl */ `
+  vec3 bl = vec3(0.); vec2 gp = 1. / vec2(textureSize(tBl, 0)), gr = vec2(cos(ga), sin(ga));
+  for (int i = 0; i < 5; i++) { float lv = float(i) + .6, r = exp2(lv) * .55; vec2 o = gr * r * gp;
+    bl += (textureLod(tBl, vUv + o, lv).rgb + textureLod(tBl, vUv - o, lv).rgb + textureLod(tBl, vUv + vec2(-o.y, o.x), lv).rgb + textureLod(tBl, vUv - vec2(-o.y, o.x), lv).rgb) * (.035 + .0075 * float(i)); }`;
+// phones: the same sum, made once on the quarter-size picture instead of for every pixel of the screen
+const SOFT = 'precision highp float; in vec2 vUv; out vec4 oC; uniform sampler2D tBl; void main() { float ga = .6;' + HALO + ' oC = vec4(bl, 1.); }';
 const FINAL =
   /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
@@ -91,9 +98,7 @@ void main() {
   else { float j = ign(gl_FragCoord.xy + uFr * 5.588) - .5; c = vec3(0.); for (int i = 0; i < n; i++) c += texture(tT, vUv + v * ((float(i) + .5 + j) / float(n) - .5)).rgb; c /= float(n); }
   c = dec(c);
   // the glow of everything bright: the quarter-size picture and its ever smaller copies, each read a little spread out so no squares show
-  vec3 bl = vec3(0.); vec2 gp = 1. / vec2(textureSize(tBl, 0)); float ga = ign(gl_FragCoord.xy + uFr * 3.31) * 1.5708; vec2 gr = vec2(cos(ga), sin(ga));
-  for (int i = 0; i < 5; i++) { float lv = float(i) + .6, r = exp2(lv) * .55; vec2 o = gr * r * gp;
-    bl += (textureLod(tBl, vUv + o, lv).rgb + textureLod(tBl, vUv - o, lv).rgb + textureLod(tBl, vUv + vec2(-o.y, o.x), lv).rgb + textureLod(tBl, vUv - vec2(-o.y, o.x), lv).rgb) * (.035 + .0075 * float(i)); }
+${PHONE ? '  vec3 bl = texture(tBl, vUv).rgb;' : '  float ga = ign(gl_FragCoord.xy + uFr * 3.31) * 1.5708;' + HALO}
   c = mix(c, bl, uTone.z);
   // the skater stands in front of most of that glow; after a fall his board is a picture of its own, in front of him or behind
   vec2 s = gl_FragCoord.xy - uBox.xy; if (s.x > 0. && s.y > 0. && s.x < uBox.z && s.y < uBox.w) { vec4 k = texture(tS, s * uSkFit); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); }
@@ -155,6 +160,7 @@ export function makePipeline(gl, U) {
         uFr: val(0),
       })
     : null;
+  const sM = PHONE ? mat(SOFT, { tBl: val(null) }) : null;
   const dM = mat(DOWN, { tT: val(null), uPx: val(V2()), uFirst: val(1) });
   const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType, generateMipmaps: false };
   let W = 1,
@@ -164,6 +170,7 @@ export function makePipeline(gl, U) {
     fog,
     hist = [],
     glow = null,
+    soft = null,
     sk = [],
     fr = 0,
     reset = true;
@@ -256,6 +263,7 @@ export function makePipeline(gl, U) {
       H = h;
       for (const t of hist) t.dispose();
       glow?.dispose();
+      soft?.dispose();
       for (const t of sk) t.dispose();
       hist = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }));
       // the glow: a quarter-size copy whose smaller and smaller versions the card makes itself
@@ -265,6 +273,7 @@ export function makePipeline(gl, U) {
         generateMipmaps: true,
         minFilter: THREE.LinearMipmapLinearFilter,
       });
+      soft = sM ? new THREE.WebGLRenderTarget(glow.width, glow.height, { ...o, depthBuffer: false }) : null;
       // the skater, and his board when it has left him
       sk = [
         [0.64, 0.6],
@@ -337,6 +346,10 @@ export function makePipeline(gl, U) {
         dM.uniforms.tT.value = a.texture;
         dM.uniforms.uPx.value.set(1 / W, 1 / H);
         pass(dM, glow);
+        if (sM) {
+          sM.uniforms.tBl.value = glow.texture;
+          pass(sM, soft);
+        }
       }
       // the skater: only the rectangle he covers. When the board has gone its own way, body and board get a rectangle each
       const [b0, b1] = skater.parts.map((q) => frame(q.balls, cam, pm)),
@@ -358,7 +371,7 @@ export function makePipeline(gl, U) {
       }
       f.tT.value = a.texture;
       f.tD.value = world.depthTexture;
-      f.tBl.value = glow.texture;
+      f.tBl.value = (soft || glow).texture;
       f.uM.value.copy(g.uM.value);
       f.uOut.value.set(W, H);
       f.uShut.value = dt > 0 && !reset ? Math.min(1, shutter / dt) : 0;

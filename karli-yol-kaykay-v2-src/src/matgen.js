@@ -2,6 +2,7 @@
 // asphalt with real stone chips, wind-packed snow, ploughed clods and snow grain. All tile without a seam.
 // Result of each: RG normal, B height, A = brightness (asphalt) or openness to the sky (snow).
 import * as THREE from 'three';
+import { COST } from './device.js';
 
 const LIB = /* glsl */ `
 precision highp float; precision highp int; in vec2 vUv; out vec4 oC;
@@ -96,11 +97,11 @@ export function makeMaterials(gl) {
     a.dispose();
     return b.texture;
   };
-  const an = (x) => Math.min(x, gl.capabilities.getMaxAnisotropy()); // sharper filtering than this costs a lot and is not visible once frames are gathered
+  const an = (x) => Math.min(x, COST.aniso, gl.capabilities.getMaxAnisotropy()); // sharper filtering than this costs a lot and is not visible once frames are gathered
   // strength = height amplitude in metres * pixels per metre
   const out = {
-    asphalt: make(ASPHALT, 2048, (0.0035 * 2048) / 1.6, 1, [2, 1], an(8)),
-    crust: make(CRUST, 2048, (0.085 * 2048) / 6, 0, [4, 1.2], an(6)),
+    asphalt: make(ASPHALT, COST.stone, (0.0035 * COST.stone) / 1.6, 1, [2, 1], an(8)),
+    crust: make(CRUST, COST.crust, (0.085 * COST.crust) / 6, 0, [4, 1.2], an(6)),
     clods: make(CLODS, 1024, (0.11 * 1024) / 3, 0, [3, 1], an(4)),
     grain: make(GRAIN, 512, (0.0045 * 512) / 0.4, 0, [2, 1], an(4)),
     scrub: make(SCRUB, 1024, (0.25 * 1024) / 12, 1, [2, 1], an(4)),

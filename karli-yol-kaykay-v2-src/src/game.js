@@ -3,7 +3,8 @@ import { clamp, mix, smooth } from './util.js';
 import { M } from './maps.js';
 
 export const { LIMIT, START, FINISH, JOINS } = M,
-  FALL = 1.75; // seconds a fall costs
+  FALL = 1.75, // seconds a fall costs
+  PUSH = 9.5; // m/s: slower than this he pushes, faster he tucks
 export const sceneAt = (s) => {
   let k = 0;
   while (k < JOINS.length && s >= JOINS[k]) k++;
@@ -101,7 +102,7 @@ export function makeGame(W, on) {
     G.steer += clamp(turn - G.steer, -dt * 5.5, dt * 5.5);
     const up = run && K.u,
       braking = run && K.d,
-      pushing = up && !braking && G.v < 9.5;
+      pushing = up && !braking && G.v < PUSH;
     G.brake += ((braking && G.v > 0.4 ? 1 : 0) - G.brake) * Math.min(1, dt * 7);
     G.push += ((pushing ? 1 : 0) - G.push) * Math.min(1, dt * 6);
     G.tuck += ((up && !pushing && !braking ? 1 : 0) - G.tuck) * Math.min(1, dt * 4.5);

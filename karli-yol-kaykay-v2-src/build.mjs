@@ -19,7 +19,7 @@ const files = fs
     .readdirSync(AS, { recursive: true })
     .map((f) => String(f).replaceAll('\\', '/'))
     .filter((f) => !f.split('/').some((p) => p.startsWith('.')) && fs.statSync(`${AS}/${f}`).isFile()),
-  real = (f) => (f === 'sk.bin' ? 'sk.gz' : f); // sk.gz is published as sk.bin so no server unpacks it on the way
+  real = (f) => f.replace(/sk\.bin$/, 'sk.gz'); // sk.gz is published as sk.bin so no server unpacks it on the way
 const fill = (o) =>
   page
     .replaceAll('<!--BACK-->', o.back || '')
@@ -35,7 +35,7 @@ if (!SITE) {
       fill({ scripts: `<script>window.__dbgMode=+new URLSearchParams(location.search).get('dbg')</script><script src="out/game.js"></script>` }),
   );
   const A = {};
-  for (const f of files) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
+  for (const f of files) if (!f.startsWith('tel/')) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
   const inner = fill({ scripts: `<script>window.__A=${JSON.stringify(A)}</script>\n<script>${js}</script>` });
   fs.mkdirSync('out/parcali', { recursive: true });
   const parts = [{}, {}],
@@ -58,7 +58,7 @@ if (!SITE) {
   const F = {};
   for (const f of files) {
     const b = fs.readFileSync(`${AS}/${f}`),
-      out = real(f) === 'sk.gz' ? 'sk.bin' : f;
+      out = f.replace(/sk\.gz$/, 'sk.bin');
     if (path.resolve(AS, f) !== path.resolve(SITE, 'assets', out)) {
       fs.mkdirSync(path.dirname(`${SITE}/assets/${out}`), { recursive: true });
       fs.writeFileSync(`${SITE}/assets/${out}`, b);
@@ -68,7 +68,7 @@ if (!SITE) {
   fs.writeFileSync(SITE + '/game.js', js);
   const url = 'https://dogancansk.com/visuals/karli-yol-kaykay-v2/',
     d =
-      'Karlı dağ yollarında, bilgisayarda klavyeyle oynanan 3B kaykay oyunu. İki harita: Norveç Hemsedal ve alçak güneşli, yerden kar esen İzlanda Vatnaleið. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.',
+      'Karlı dağ yollarında 3B kaykay oyunu: bilgisayarda klavyeyle, telefonda dokunarak. İki harita: Norveç Hemsedal ve alçak güneşli, yerden kar esen İzlanda Vatnaleið. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.',
     t = 'Karlı Yol 2 · Snow Road 2';
   const head = `<!doctype html>
 <html lang="tr">
@@ -87,11 +87,17 @@ if (!SITE) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238fb4da'/%3E%3Cpath d='M0 24 11 8l7 9 4-5 10 12v1a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%23f4f8fc'/%3E%3Cpath d='M14 32l1.4-11h1.2L18 32z' fill='%23c4212d'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="simge-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Karlı Yol 2">
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>document.documentElement.dataset.h=new URLSearchParams(location.search).get("h")||""</script>
 `;
   const kv = (n) => `${n}?v=${ver(fs.readFileSync(`${SITE}/${n}`))}`,
-    poster = `<style>:root{--kapak:url(${kv('kapak-no.jpg')}) center/max(100vw,240vh) auto;--alt:linear-gradient(transparent 45%,rgba(22,34,46,.55))}html[data-h=iz]{--kapak:url(${kv('kapak-iz.jpg')}) center/max(100vw,240vh) auto}html[data-h=""] #load{visibility:hidden}#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),var(--alt),var(--kapak) #8fb4da}#load.out{background:var(--alt),var(--kapak)}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}#maps{background:linear-gradient(rgba(22,34,46,.50),rgba(22,34,46,.74)),url(${kv('kapak-iz.jpg')}) center/cover #7f9cba}.map .shot.iz{background-image:url(${kv('kapak-iz.jpg')})}.map .shot.no{background-image:url(${kv('kapak-no.jpg')})}</style>\n`;
+    poster = `<style>:root{--kapak:url(${kv('kapak-no.jpg')}) center/max(100vw,240vh) auto;--alt:linear-gradient(transparent 45%,rgba(22,34,46,.55))}html[data-h=iz]{--kapak:url(${kv('kapak-iz.jpg')}) center/max(100vw,240vh) auto}html[data-h=""] #load{visibility:hidden}#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),var(--alt),var(--kapak) #8fb4da}#load.out{background:var(--alt),var(--kapak)}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}#maps{background:linear-gradient(rgba(22,34,46,.50),rgba(22,34,46,.74)),url(${kv('kapak-iz.jpg')}) center/cover #7f9cba}.map .shot.iz{background-image:url(${kv('kapak-iz.jpg')})}.map .shot.no{background-image:url(${kv('kapak-no.jpg')})}@media(hover:none) and (pointer:coarse){:root{--kapak:url(${kv('kapak-no-tel.jpg')}) center/auto 100%}html[data-h=iz]{--kapak:url(${kv('kapak-iz-tel.jpg')}) center/auto 100%}#load{background-color:#16222e}#maps{background:linear-gradient(rgba(22,34,46,.50),rgba(22,34,46,.74)),url(${kv('kapak-iz-tel.jpg')}) center/cover #16222e}.map .shot.iz{background-image:url(${kv('kapak-iz-tel.jpg')})}.map .shot.no{background-image:url(${kv('kapak-no-tel.jpg')})}}</style>\n`; // (phones: Safari paints its bar in the colour of what lies behind the picture)
   const p2 = fill({
     back: '<a class="vback" href="../?b=oyunlar" data-t="back">← Projeler</a>',
     go: ' data-goatcounter-click="karli-yol-2-basla" data-goatcounter-title="Karlı Yol 2: Başla"',
@@ -104,5 +110,25 @@ if (!SITE) {
     .replace(/<meta name="claude:[^>]*>\n/g, '')
     .replace('<canvas id="c"', () => poster + '</head>\n<body>\n<canvas id="c"');
   fs.writeFileSync(SITE + '/index.html', head + p2 + '</body>\n</html>\n');
+  // opened from a phone's home screen: no address bar, lying on its side
+  fs.writeFileSync(
+    SITE + '/manifest.webmanifest',
+    JSON.stringify(
+      {
+        name: t,
+        short_name: 'Karlı Yol 2',
+        description: d,
+        start_url: './',
+        scope: './',
+        display: 'fullscreen',
+        orientation: 'landscape',
+        background_color: '#16222e',
+        theme_color: '#7f9cba',
+        icons: [192, 512].map((n) => ({ src: `simge-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
+      },
+      null,
+      2,
+    ) + '\n',
+  );
   console.log('site', SITE, 'MB', (Object.values(F).reduce((s, f) => s + f.size, 0) / 1e6).toFixed(1));
 }

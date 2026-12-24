@@ -1,8 +1,17 @@
 // Three ways to get the files: inlined as base64 (window.__A, the single-file page), listed with sizes and version tags (window.__F, the website), or plain ./assets while developing.
 import { M } from './maps.js';
-const inl = () => window.__A,
-  other = (n) => n.includes('/') && !n.startsWith(M.dir), // a file of the map that is not played
+import { PHONE } from './device.js';
+// phones: the same skater with fewer points, and pictures no finer than their screen can show (assets/tel/, half the download)
+const SMALL = PHONE ? ['sk.json', 'sk.gz', 'A_alb.jpg', 'A_nor.jpg', 'no/bitki.webp'] : [],
+  pick = (n) => (SMALL.includes(n) ? 'tel/' + n : n),
+  inl = () => window.__A,
   got = new Map();
+// not wanted: a file of the map that is not played, and of two sizes the other one
+function other(n) {
+  const small = n.startsWith('tel/'),
+    q = small ? n.slice(4) : n;
+  return (q.includes('/') && !q.startsWith(M.dir)) || small !== SMALL.includes(q);
+}
 const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp' })[n.split('.').pop()] || 'application/octet-stream';
 function b64(s) {
   const b = atob(s),
@@ -66,8 +75,9 @@ export async function preload(cb) {
   await Promise.all([1, 2, 3, 4, 5, 6].map(work));
   return true;
 }
-export async function buf(n) {
-  if (inl()) return b64(inl()[n]).buffer;
+export async function buf(name) {
+  if (inl()) return b64(inl()[name]).buffer; // the single-file page only has the large ones
+  const n = pick(name);
   if (got.has(n)) {
     const b = got.get(n);
     got.delete(n);

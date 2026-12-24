@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { bitmap, preload } from './assets.js';
-import { T } from './dil.js';
+import { T, num } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
 import { M, IS_IZ, CHOICE } from './maps.js';
-import { START, FINISH, JOINS, sceneAt, makeGame } from './game.js';
+import { START, FINISH, JOINS, PUSH, sceneAt, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
 import { makeMaterials } from './matgen.js';
 import { makeGround } from './ground.js';
@@ -19,11 +19,12 @@ import { noiseTexture } from './noise.js';
 import * as SH from './shaders.js';
 import { Sound, prepareSound } from './sound.js';
 import { makeUI } from './ui.js';
+import { COST, METER, touching, upright, covered, fullscreen } from './device.js';
+import { makeTouch } from './touch.js';
 
 const V3 = THREE.Vector3,
   DBG = window.__dbgMode | 0,
-  /* tests: 1 = frames on demand, 2 = the normal loop with a look inside */ SHUTTER = 1 / 180,
-  MAXPX = 3840 * 2400;
+  /* tests: 1 = frames on demand, 2 = the normal loop with a look inside */ SHUTTER = 1 / 180;
 const PAL = M.PAL;
 
 // ---------------------------------------------------------------- setup
@@ -62,7 +63,7 @@ async function load() {
   gl.toneMapping = THREE.NoToneMapping;
   THREE.ColorManagement.enabled = false;
   gl.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const aniso = Math.min(16, gl.capabilities.getMaxAnisotropy()),
+  const aniso = Math.min(COST.aniso, gl.capabilities.getMaxAnisotropy()),
     val = (x) => ({ value: x });
   U = {
     uCam: val(new V3()),
@@ -85,10 +86,10 @@ async function load() {
   };
   if (IS_IZ) {
     shade = {
-      rt: new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+      rt: new THREE.WebGLRenderTarget(COST.shadow, COST.shadow, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
       cam: new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, 0.2, 26),
     };
-    shade.rt.depthTexture = new THREE.DepthTexture(1024, 1024);
+    shade.rt.depthTexture = new THREE.DepthTexture(COST.shadow, COST.shadow);
     shade.rt.depthTexture.minFilter = shade.rt.depthTexture.magFilter = THREE.NearestFilter; // a depth picture cannot be read smoothed
     Object.assign(U, {
       uSunC: val(new V3(...M.sunC)),
@@ -185,37 +186,35 @@ async function load() {
 }
 
 async function roadArray(tick, aniso) {
-  // the filmed road, 82 m per layer
+  // the filmed road, 82 m per layer. Each picture goes straight to the graphics card: nothing of it stays behind in the page's memory
   const n = W.meta.tiles,
     [w, h] = M.tile,
     ext = M.roadFile || 'jpg',
-    one = ext === 'webp', // Iceland: a single channel (a quarter of the memory)
-    data = new Uint8Array(w * h * (one ? 1 : 4) * n),
-    c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const x = c.getContext('2d', { willReadFrequently: true });
+    g = gl.getContext(),
+    A = g.TEXTURE_2D_ARRAY,
+    [inner, format] = ext === 'webp' ? [g.R8, g.RED] : [g.RGBA8, g.RGBA], // Iceland: a single channel (a quarter of the memory)
+    id = g.createTexture(),
+    bind = () => gl.state.bindTexture(A, id);
+  bind();
+  g.texStorage3D(A, Math.log2(h) + 1, inner, w, h, n);
   for (let i = 0; i < n; i++) {
     const b = await bitmap(`${M.dir}yol${String(i).padStart(2, '0')}.${ext}`);
-    x.drawImage(b, 0, 0);
+    bind();
+    g.texSubImage3D(A, 0, 0, 0, i, w, h, 1, format, g.UNSIGNED_BYTE, b);
     b.close();
-    const px = x.getImageData(0, 0, w, h).data;
-    if (one) for (let k = 0, o = i * w * h; k < w * h; k++) data[o + k] = px[k * 4];
-    else data.set(px, i * w * h * 4);
     tick();
   }
-  const t = new THREE.DataArrayTexture(data, w, h, n);
-  if (one) {
-    t.format = THREE.RedFormat;
-    t.internalFormat = 'R8';
-    t.unpackAlignment = 1;
-  }
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.magFilter = THREE.LinearFilter;
-  t.anisotropy = aniso;
-  t.needsUpdate = true;
-  return t;
+  g.generateMipmap(A);
+  for (const [k, v] of [
+    [g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR],
+    [g.TEXTURE_MAG_FILTER, g.LINEAR],
+    [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
+    [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
+  ])
+    g.texParameteri(A, k, v);
+  const sharp = g.getExtension('EXT_texture_filter_anisotropic');
+  if (sharp) g.texParameterf(A, sharp.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+  return new THREE.ExternalTexture(id);
 }
 
 function driftShells(S) {
@@ -476,9 +475,10 @@ function frame(dt, rehearse = false) {
 // ---------------------------------------------------------------- screens and keys
 function resize(size = quality.now[0], detail = quality.now[1]) {
   // size: share of the screen's own pixels, detail: of the landscape within that
-  let w = Math.max(320, innerWidth) * (devicePixelRatio || 1),
-    h = Math.max(240, innerHeight) * (devicePixelRatio || 1);
-  const k = size * Math.min(1, Math.sqrt(MAXPX / (w * h)), gl.capabilities.maxTextureSize / Math.max(w, h));
+  const dpr = Math.min(COST.dpr, devicePixelRatio || 1);
+  let w = Math.max(320, innerWidth) * dpr,
+    h = Math.max(240, innerHeight) * dpr;
+  const k = size * Math.min(1, Math.sqrt(COST.px / (w * h)), gl.capabilities.maxTextureSize / Math.max(w, h));
   w = Math.round(w * k);
   h = Math.round(h * k);
   if (w !== pipe.width || h !== pipe.height) {
@@ -488,18 +488,28 @@ function resize(size = quality.now[0], detail = quality.now[1]) {
     quality.pause();
   } else if (detail !== pipe.scale) pipe.setScale(detail);
 }
+let settling = 0;
 function refit() {
   resize();
-  if (G.mode === 'pause') frame(0); // nothing else draws then
+  const still = () => G.mode === 'pause' && !covered(); // nothing else draws then
+  if (!still()) return;
+  frame(0);
+  clearTimeout(settling); // one picture alone is rough, it is gathered from several: as soon as the size stands still
+  settling = setTimeout(() => {
+    for (let i = 0; i < 12 && still(); i++) frame(0);
+  }, 150);
 }
-let paused = null,
-  goTimer = 0; // paused: the mode to return to
+let paused = null, // the mode to return to
+  goTimer = 0,
+  thumbs = null;
 function begin() {
   Sound.start();
+  if (fullscreen.can && store.get('tam') === '1') fullscreen.set(true); // chosen once, wanted again
   clearTimeout(goTimer);
   game.restart();
   ride.back(G);
   ride.motion.reset(G);
+  Object.assign(ran, { n: 0, ms: 0, slow: 0, worst: 0 });
   fx.clear();
   white = 0;
   view.d = 0.4;
@@ -512,6 +522,7 @@ function pause() {
   if (G.mode !== 'run' && G.mode !== 'count') return;
   paused = G.mode;
   G.mode = 'pause';
+  thumbs.release();
   ui.show('pause');
   Sound.quiet();
 }
@@ -522,6 +533,7 @@ function sound() {
 }
 function resume() {
   if (G.mode !== 'pause') return;
+  Sound.start(); // a call or another app may have silenced it
   G.mode = paused;
   quality.pause();
   quality.measure(9);
@@ -536,11 +548,23 @@ function finish(r) {
     rec = r.ok && (!old || r.t < old);
   if (rec) store.set('best.' + M.id, r.t);
   if (r.ok) Sound.win();
+  if (METER) ui.meter(smoothness());
   ui.end({ ...r, rec, best: rec ? r.t : old });
+}
+
+// frames of this ride: how many, how long they took together, how many took longer than 30 a second would allow, the longest
+const ran = { n: 0, ms: 0, slow: 0, worst: 0 };
+function smoothness() {
+  const q = quality.info,
+    hz = 1000 / q.refresh;
+  return `${T('fps', num((1000 * ran.n) / Math.max(1, ran.ms)))} · >34 ms: ${ran.slow} · max ${Math.round(ran.worst)} ms · ${pipe.width}×${pipe.height} (${q.level}${q.half ? '½' : ''}) · ${[30, 60, 90, 120].find((x) => Math.abs(x - hz) < x * 0.12) || Math.round(hz)} Hz`;
 }
 
 const keys = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
 function listen() {
+  thumbs = makeTouch(K);
+  addEventListener('pointerdown', (e) => e.pointerType === 'touch' && touching(true), true);
+  upright.addEventListener('change', () => (covered() ? pause() : refit()));
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || G.mode === 'load') return; // 'load' after the start: the card dropped the picture, only reloading helps
     const k = keys[e.code],
@@ -548,6 +572,7 @@ function listen() {
     if (enter && e.target.closest?.('a, button')) return; // the focused button answers by itself
     if (k) {
       K[k] = 1;
+      touching(false);
       e.preventDefault();
       if (G.mode === 'menu' && k === 'u' && !e.repeat) begin();
       return;
@@ -582,6 +607,7 @@ function listen() {
   ui.on('start', begin);
   ui.on('again', begin);
   ui.on('resume', resume);
+  ui.on('pause', pause);
   ui.on('mute', () => ui.mute(Sound.toggle()));
   addEventListener('resize', refit);
   canvas.addEventListener('webglcontextlost', (e) => {
@@ -608,12 +634,18 @@ function tick(now) {
     refit();
     quality.measure(9);
   }
-  if (G.mode === 'pause' || G.mode === 'load' || quality.measuring(raw)) {
+  if (G.mode === 'pause' || G.mode === 'load' || covered() || quality.measuring(raw)) {
     last = now;
     return;
   }
   quality.update(raw, G.mode !== 'run');
   if (quality.skip()) return;
+  if (G.mode === 'run' && raw < 1000) {
+    ran.n++;
+    ran.ms += raw;
+    if (raw > 34.5) ran.slow++;
+    ran.worst = Math.max(ran.worst, raw);
+  }
   last = now;
   const dt = clamp(raw / 1000, 0.001, 0.05);
   if (G.mode === 'count') {
@@ -650,6 +682,7 @@ function tick(now) {
       v: G.v * 3.6,
       s: (G.s - START) / (FINISH - START),
       joins: JOINS.map((j) => (j - START) / (FINISH - START)),
+      push: G.v < PUSH,
       snow: G.snow,
       deep: G.deep,
       gust: M.gustHud(G.s) ? G.gust : 0,
@@ -667,7 +700,6 @@ function tick(now) {
 
 (async () => {
   if (!CHOICE) return ui.choose(); // first the map
-  await ui.gate();
   let ok = false;
   try {
     await load();

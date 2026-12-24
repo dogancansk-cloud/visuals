@@ -2,8 +2,12 @@
 import { LANG, T, num, setLang } from './dil.js';
 import { M, MAPS, CHOICE } from './maps.js';
 import { store } from './util.js';
+import { flip, flipped, fullscreen, standalone, thumbed } from './device.js';
 const $ = (id) => document.getElementById(id),
   SCREENS = ['load', 'menu', 'pause', 'end', 'maps'];
+
+// Enter starts it at once; where thumbs do the work a ringed button would only look odd
+const ready = (id) => thumbed() || $(id).focus({ preventScroll: true });
 
 export function makeUI() {
   const handlers = {};
@@ -20,6 +24,9 @@ export function makeUI() {
     ['snd', 'mute'],
     ['maps1', 'maps'],
     ['maps2', 'maps'],
+    ['bp', 'pause'],
+    ['again2', 'again'],
+    ['maps3', 'maps'],
   ])
     $(id).addEventListener('click', (e) => {
       handlers[ev]?.();
@@ -30,21 +37,6 @@ export function makeUI() {
     on(ev, f) {
       handlers[ev] = f;
     },
-    // phones have no keyboard: say so before anything is downloaded
-    gate: () =>
-      matchMedia('(hover:none) and (pointer:coarse)').matches
-        ? new Promise((ok) => {
-            $('load').classList.add('gate');
-            $('any').addEventListener(
-              'click',
-              () => {
-                $('load').classList.remove('gate');
-                ok();
-              },
-              { once: true },
-            );
-          })
-        : null,
     progress(p) {
       p = Math.min(1, p); // a map with more loading steps than the count assumed must not read 102 %
       $('bar').style.width = Math.round(p * 100) + '%';
@@ -53,7 +45,6 @@ export function makeUI() {
     // kind: '' the browser or the graphics card cannot draw the game, 'net' a file did not arrive, 'lost' the card dropped the picture while playing
     fail(kind = '') {
       $('pct').textContent = T(kind ? 'fail_' + kind : 'fail');
-      $('load').classList.remove('gate');
       $('retry').hidden = !kind;
     },
     show(name) {
@@ -62,6 +53,7 @@ export function makeUI() {
       const load = $('load'),
         fade = name === 'menu' && !load.hidden;
       for (const s of SCREENS) $(s).hidden = s !== name;
+      document.documentElement.dataset.scr = name;
       load.classList.toggle('out', fade);
       if (fade) {
         load.hidden = false;
@@ -69,7 +61,7 @@ export function makeUI() {
       }
       $('hud').hidden = name === 'load' || name === 'menu' || name === 'maps';
       $('bl').hidden = name === 'end' || name === 'pause';
-      if (name === 'menu') $('go').focus({ preventScroll: true });
+      if (name === 'menu') ready('go');
     },
     // no map chosen yet: two cards, each with the best time ridden on it
     choose() {
@@ -116,6 +108,7 @@ export function makeUI() {
       $('time').classList.toggle('low', t < 12);
       put('spd', String(Math.round(h.v)));
       put('grip', T(k));
+      put('bu', T(h.push ? 'b_push' : 'b_tuck'));
       $('grip').className = k;
       put('where', T(h.scene) + (h.gust > 0.45 ? ' · ' + T('gust') : ''));
       $('fill').style.width = Math.min(100, Math.max(0, h.s * 100)).toFixed(1) + '%';
@@ -123,6 +116,9 @@ export function makeUI() {
         $(id).hidden = h.joins[i] === undefined;
         if (h.joins[i] !== undefined) $(id).style.left = h.joins[i] * 100 + '%';
       });
+    },
+    meter(text) {
+      $('olc').textContent = text;
     },
     end(r) {
       $('etitle').textContent = T(r.ok ? (r.rec ? 'rec' : 'done') : 'late');
@@ -134,7 +130,7 @@ export function makeUI() {
       endTimer = setTimeout(
         () => {
           ui.show('end');
-          $('again').focus({ preventScroll: true });
+          ready('again');
         },
         r.ok ? 1100 : 300,
       );
@@ -145,10 +141,33 @@ export function makeUI() {
     document.title = T('title') + (CHOICE ? ' · ' + T(M.id + '_name') : '');
     for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t.replace('@', M.id + '_'), M.LIMIT);
     for (const e of document.querySelectorAll('[data-best]')) e.textContent = e.dataset.best ? T('bestm', e.dataset.best) : T('nobest');
+    $('bp').ariaLabel = T('pause');
+    $('bu').textContent = T('b_push');
+    $('how1').textContent = T(flipped() ? 'how1r' : 'how1');
+    for (const id of ['side', 'side2']) $(id).textContent = T('side' + +flipped());
+    for (const id of ['full', 'full2']) {
+      $(id).textContent = T(fullscreen.on ? 'full1' : 'full');
+      $(id).hidden = standalone;
+    }
     ui.mute(!muted);
     ui.best(best);
   };
   paint();
+  // ---- only where it is played with the thumbs: which one steers, and the whole screen
+  for (const id of ['side', 'side2'])
+    $(id).addEventListener('click', () => {
+      flip();
+      paint();
+    });
+  const card = (yes) => $('inst').classList.toggle('on', yes);
+  for (const id of ['full', 'full2'])
+    $(id).addEventListener('click', () => {
+      if (!fullscreen.can) return card(true); // iPhone: how to put the game on the home screen
+      store.set('tam', fullscreen.on ? 0 : 1);
+      fullscreen.set(!fullscreen.on);
+    });
+  $('instok').addEventListener('click', () => card(false));
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, paint);
   for (const id of ['lang', 'lang2'])
     $(id).addEventListener('click', (e) => {
       setLang(LANG() === 'tr' ? 'en' : 'tr');

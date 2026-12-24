@@ -1,19 +1,32 @@
 // Keeps the picture as fine as the graphics card allows without missing the screen's rhythm.
 // First the landscape is drawn a little coarser per frame (the gathered picture still has every pixel of the screen). If that is not
 // enough, fast screens (90-120 Hz) go to an even half rate, and slow machines get a smaller picture that the browser enlarges.
-const LADDER = [
-    [0.5, 0.6],
-    [0.6, 0.6],
-    [0.75, 0.6],
-    [1, 0.5],
-    [1, 0.6],
-    [1, 0.7],
-    [1, 0.78],
-    [1, 0.88],
-    [1, 1],
-  ],
-  NATIVE = 3,
-  FIRST = 6; // [picture, landscape]
+// Phones start in the middle and stop where more would only warm the hand; if even the smallest picture stutters, they go to an even half rate (30 a second).
+import { PHONE } from './device.js';
+const LADDER = PHONE
+    ? [
+        [0.45, 0.6],
+        [0.55, 0.6],
+        [0.65, 0.6],
+        [0.75, 0.62],
+        [0.87, 0.65],
+        [1, 0.68],
+        [1, 0.8],
+      ]
+    : [
+        [0.5, 0.6],
+        [0.6, 0.6],
+        [0.75, 0.6],
+        [1, 0.5],
+        [1, 0.6],
+        [1, 0.7],
+        [1, 0.78],
+        [1, 0.88],
+        [1, 1],
+      ], // [picture, landscape]
+  NATIVE = 3, // fast screens go to half rate before the picture gets smaller than the screen
+  FIRST = PHONE ? 3 : 6,
+  DAY = 864e5;
 const cost = (l) => LADDER[l][0] ** 2 * (4.5 + 3.9 * LADDER[l][1] ** 2); // measured shape of the cost
 
 export function makeQuality(gl, apply, onRhythm) {
@@ -49,7 +62,7 @@ export function makeQuality(gl, apply, onRhythm) {
     ceiling = level;
     fails = trial > 0 ? fails + 1 : 1; // a finer step that did not hold counts; getting slower for another reason starts the count anew
     if (level > (refresh < 13 && !half ? NATIVE : 0)) set(level - 1);
-    else if (!half && refresh < 13) {
+    else if (!half && (refresh < 13 || PHONE)) {
       half = true;
       ceiling = LADDER.length;
       tries = fails = 0;
@@ -76,7 +89,7 @@ export function makeQuality(gl, apply, onRhythm) {
       hold = Math.max(hold, 20);
       if (r > 45 || Math.abs(r - refresh) < refresh * 0.15) return false; // a window in the background only gets a refresh per second
       refresh = Math.max(4, r);
-      half = false;
+      half = PHONE && r < 13; // sixty a second are plenty on a phone
       ceiling = LADDER.length;
       tries = fails = late.length = 0;
       onRhythm?.();
@@ -150,11 +163,11 @@ export function makeQuality(gl, apply, onRhythm) {
     },
     // what held last time on this screen: start there (it is on trial like any finer step)
     get state() {
-      return { level, half, hz: refresh ? Math.round(1000 / refresh) : 0 };
+      return { level, half, hz: refresh ? Math.round(1000 / refresh) : 0, at: Date.now() };
     },
     restore(s) {
       if (!refresh || !s || !(s.level >= 0 && s.level < LADDER.length) || Math.abs(s.hz - 1000 / refresh) > 6) return false;
-      half = !!s.half && refresh < 13;
+      half = refresh < 13 ? !!s.half || PHONE : !!s.half && PHONE && Date.now() - s.at < DAY; // a phone that was only hot gets the full rate again tomorrow
       if (!half && refresh < 13 && s.level < NATIVE) return false;
       ceiling = LADDER.length;
       tries = fails = 0;

@@ -1,6 +1,6 @@
 # Karlı Yol 2 (kaykay, iki harita)
 
-Bilgisayarda klavyeyle oynanan 3B kaykay oyununun ikinci sürümü. Yayın klasörü: `../karli-yol-kaykay-v2/` (elle düzenlenmez).
+Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ikinci sürümü. Yayın klasörü: `../karli-yol-kaykay-v2/` (elle düzenlenmez).
 İlk sürüm `../karli-yol-kaykay/` adresinde olduğu gibi duruyor.
 
 - `?h=no` → Norveç, Rv52 Hemsedal (ilk sürümün haritası, yeni çizim hattında)
@@ -15,7 +15,7 @@ npm run build        # ../karli-yol-kaykay-v2/ içindeki index.html ve game.js y
 node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 ```
 
-`game.js` ve bütün veriler adreste sürüm etiketiyle çağrılır (`?v=`). Yalnız seçilen haritanın dosyaları indirilir (`assets/no/…`, `assets/iz/…`; ortak dosyalar `assets/` altında).
+`game.js` ve bütün veriler adreste sürüm etiketiyle çağrılır (`?v=`). Yalnız seçilen haritanın dosyaları indirilir (`assets/no/…`, `assets/iz/…`; ortak dosyalar `assets/` altında). Telefonlar bazı dosyaların küçüğünü `assets/tel/` içinden alır.
 
 ## Dosyalar
 
@@ -28,6 +28,8 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; düşerken kamera savrulan gövdeyi izler |
 | `src/motion.js` | Gövdenin yön tuşuna cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma |
 | `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
+| `src/device.js` | Telefon mu bilgisayar mı (bir kez, indirme başlamadan karar verilir); telefonda resmin maliyeti (`COST`), yan çevirme, tam ekran, akıcılık ölçümü |
+| `src/touch.js` | Dokunmatik kontrol: bir başparmak kaydırarak yön verir, öbürü it/çömel ve fren düğmelerini tutar |
 | `src/dil.js` | Türkçe ve İngilizce metinler |
 | `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır |
 | `src/render.js` | Kare kurulumu: HDR, yerden esen karın ışıklı katmanı, karelerin toplanması, parıltı, ton eşleme |
@@ -40,8 +42,17 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/plants.js`, `src/flora.js` | Norveç'teki bitkiler |
 | `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş (35 duruş ve ara biçim, düşmeler için 12 biçim) |
 | `src/effects.js` | Kar taneleri, tekerlekten ve düşen gövdeden kalkan kar, düşmenin sonunu örten savrulan kar, tekerlek izleri |
-| `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
+| `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; telefonun ayrı basamakları var (en küçüğü de yetmezse saniyede 30 kare); tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
 | `src/sound.js` | Sesler (hepsi kodla üretilir); sekme gizlenince susar |
+
+## Telefon
+
+- `src/device.js` dokunmatik cihazı tanır: daha küçük resim (nokta başına en çok 2,2), daha hafif geçişler, seyrek zemin ağı, `assets/tel/` içindeki küçük dosyalar (aynı kaykaycı, %45 nokta; küçük dokular). Bilgisayardaki görüntü bundan etkilenmez.
+- Adrese `?tel=1` eklenince bilgisayarda da telefon sürümü çalışır, `?tel=0` tersini yapar. `?olc` sonuç kartına kare hızını yazar (sekme kapanana kadar açık kalır).
+- Yalnız yatay oynanır; dik tutulunca "Telefonu yan çevir" ekranı çıkar ve sürüş durur.
+- iPhone'da tarayıcı tam ekrana izin vermez: "Tam ekran" düğmesi ana ekrana eklemeyi anlatır (`manifest.webmanifest`, `simge-*.png`). Android ve iPad'de düğme doğrudan tam ekran yapar.
+- `kapak-*-tel.jpg` (1980×660) telefonun yükleme resmi: geniş ekranda da oyunun ilk karesiyle çakışır.
+- `assets/tel/sk.*` karakter değişince yeniden üretilir (`hafif.mjs`, Mac arşivindeki karakter araçlarında).
 
 Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `wind`, `windPush`), ortak fizik `src/game.js`.
 
