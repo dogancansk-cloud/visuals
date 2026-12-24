@@ -99,6 +99,7 @@ bake('sa-old','sayo-reach',171,(.80,.74,.72),[(-60,150,170,.60,W),(80,150,170,.6
 bake('dz-dawn','deniz-pocket',212,(.68,.72,.84),[(110,170,190,.26,W)],p=2.6)
 bake('dz-dawn-l','deniz-pocket',212,(.68,.72,.84),[(-110,170,190,.30,W)],p=2.6)
 bake('sa-dawn','sayo-lantern',196,(.82,.86,.98),[(-60,90,130,.30,W)],flip=True,p=2.6,f=.72,cool=.16)
+bake('sa-dawn-r','sayo-lantern',196,(.82,.86,.98),[(60,90,130,.30,W)],p=2.6,f=.72,cool=.16)
 bake('sa-dawn-d','sayo-down',196,(.84,.88,1.0),[(130,160,190,.24,W)],p=2.6,cool=.18)
 bake('sa-dawn-b','sayo-down',196,(.84,.88,1.0),[(-130,160,190,.24,W)],flip=True,p=2.6,cool=.18,bow=30)
 bake('sa-dawn-u','sayo-down',196,(.84,.88,1.0),[(-130,160,190,.24,W)],flip=True,p=2.6,cool=.18)
