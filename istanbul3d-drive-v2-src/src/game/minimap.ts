@@ -5,7 +5,7 @@ import type { Ground } from '../world/ground';
 const MPP = 4; // metre / piksel (arka plan)
 export class Minimap {
   private bg: HTMLCanvasElement; private ctx: CanvasRenderingContext2D; private x0: number; private z0: number;
-  constructor(private cv: HTMLCanvasElement, R: Roads, G: Ground) {
+  constructor(private cv: HTMLCanvasElement, R: Roads, G: Ground, ponds: { p: number[] }[] = []) {
     const [bx0, bz0, bx1, bz1] = G.bounds; this.x0 = bx0; this.z0 = bz0;
     const W = Math.ceil((bx1 - bx0) / MPP), H = Math.ceil((bz1 - bz0) / MPP);
     this.bg = document.createElement('canvas'); this.bg.width = W; this.bg.height = H;
@@ -14,6 +14,7 @@ export class Minimap {
     const img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer), COL = [0xff403c3a, 0xff5c4626, 0xff3a5c46]; // kara, su, yeşil (bayt sırası: saydamlık, mavi, yeşil, kırmızı)
     for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++) px[o++] = COL[G.kindAt(bx0 + i * MPP, bz0 + j * MPP)] ?? COL[0];
     g.putImageData(img, 0, 0);
+    g.fillStyle = '#26465c'; for (const { p } of ponds) { g.beginPath(); for (let k = 0; k < p.length; k += 2) g.lineTo((p[k] - bx0) / MPP, (p[k + 1] - bz0) / MPP); g.fill(); } // havuz ve göletler
     g.lineCap = g.lineJoin = 'round';
     for (const pass of [0, 1]) for (const w of R.ways) {
       if (w.code === 8) continue; const big = w.code <= 3;

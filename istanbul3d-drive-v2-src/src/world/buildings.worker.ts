@@ -18,7 +18,7 @@ let GH: Int16Array | null = null; let GG: GridInfo = { x0: 0, z0: 0, step: 10, n
 /** zemin yüksekliği (m): yokuştaki binalarda zemin kat çizgisini bulmak için */
 function gh(x: number, z: number) {
   if (!GH) return -1e9; const fx = Math.min(Math.max((x - GG.x0) / GG.step, 0), GG.nx - 1.001), fz = Math.min(Math.max((z - GG.z0) / GG.step, 0), GG.nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * GG.nx + i;
-  return ((GH[k] * (1 - u) + GH[k + 1] * u) * (1 - v) + (GH[k + GG.nx] * (1 - u) + GH[k + GG.nx + 1] * u) * v) / 100;
+  const n = GG.nx; return (u + v <= 1 ? GH[k] + (GH[k + 1] - GH[k]) * u + (GH[k + n] - GH[k]) * v : GH[k + n + 1] + (GH[k + n] - GH[k + n + 1]) * (1 - u) + (GH[k + 1] - GH[k + n + 1]) * (1 - v)) / 100; // ground.ts ile aynı üçgenler
 }
 const zoneOf = (x: number, z: number) => { for (const [n, zx, zz, r] of ZONES) if (Math.hypot(x - zx, z - zz) < r) return n; return ''; };
 const pipR = (r: Ring, x: number, z: number) => { let inside = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside; return inside; };
@@ -58,13 +58,29 @@ class B {
   }
 }
 const area = (r: Ring) => { let s = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; s += r[i] * r[j + 1] - r[j] * r[i + 1]; } return s / 2; };
-function walls(b: B, ring: Ring, y0: number, y1: number, col: number[], hole: boolean, windows: boolean) {
+/** pencere ızgarası (gölgelendiricideki ile aynı): kat yüksekliği ve göz genişliği */
+const floorH = (seed: number) => 3.2 * (0.95 + 0.1 * h1(seed * 17)), bayW = (seed: number, res: boolean) => (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29));
+interface Run { u0: number; u1: number; k: number; flat: boolean }
+/** yokuşta zemin kat: sokağın alçaldığı gözlerde zemin kat çizgisi k kat aşağı iner (altta kalan yer boş taş duvar değil, dükkân ya da pencere olur).
+ *  flat: zemin kat sokakla aynı hizada mı (değilse dükkân ve kapı çizilmez, yüksekte asılı dururdu). Aynı durumdaki komşu gözler birleşir */
+function groundRuns(ax: number, az: number, tx: number, tz: number, len: number, base: number, fh: number, bw0: number): Run[] {
+  const nb = Math.max(1, Math.floor(len / bw0 + 0.3)), bw = len / nb, out: Run[] = [];
+  for (let i = 0; i < nb; i++) { let g = -1e9; for (let q = 0; q <= 2; q++) { const s = (i + q / 2) * bw; g = Math.max(g, gh(ax + tx * s, az + tz * s)); }
+    const k = Math.max(0, Math.floor((base - g + 0.6) / fh)) /* en çok 60 cm toprağa gömülebilir */, flat = base - k * fh - g < 0.9, l = out[out.length - 1]; if (l && l.k === k && l.flat === flat) l.u1 = (i + 1) * bw; else out.push({ u0: i * bw, u1: (i + 1) * bw, k, flat }); }
+  return out;
+}
+/** stepped: yokuştaki bina (zemin kat çizgisi göz göz iner) */
+function walls(b: B, ring: Ring, y0: number, y1: number, col: number[], hole: boolean, windows: boolean, stepped = false) {
   let r = ring; const a = area(r);
   if ((!hole && a > 0) || (hole && a < 0)) { const rr: number[] = []; for (let i = r.length - 2; i >= 0; i -= 2) rr.push(r[i], r[i + 1]); r = rr; }
   for (let i = 0; i < r.length; i += 2) { // u her kenarda 0'dan başlar: pencere aralıkları kenara tam oturur
     const j = (i + 2) % r.length, len = Math.hypot(r[j] - r[i], r[j + 1] - r[i + 1]); if (len < 0.05) continue;
     const p0 = [r[i], y0, r[i + 1]], p1 = [r[j], y0, r[j + 1]], p2 = [r[j], y1, r[j + 1]], p3 = [r[i], y1, r[i + 1]];
     const v0 = y0 - b.base, v1 = y1 - b.base, kind = windows ? 1 : 2;
+    if (stepped && windows && !hole) { const fh = floorH(b.seed), tx = (r[j] - r[i]) / len, tz = (r[j + 1] - r[i + 1]) / len, wh = b.wh, st = b.st;
+      for (const q of groundRuns(r[i], r[i + 1], tx, tz, len, b.base, fh, bayW(b.seed, (st & 8) !== 0))) { const d = q.k * fh, A = [r[i] + tx * q.u0, r[i + 1] + tz * q.u0], C = [r[i] + tx * q.u1, r[i + 1] + tz * q.u1], P0 = [A[0], y0, A[1]], P2 = [C[0], y1, C[1]]; b.wh = wh + d; b.st = q.flat ? st : (st & ~4) | 64;
+        b.tri(P0, [C[0], y0, C[1]], P2, col, false, [[q.u0, v0 + d], [q.u1, v0 + d], [q.u1, v1 + d]], kind, len); b.tri(P0, P2, [A[0], y1, A[1]], col, false, [[q.u0, v0 + d], [q.u1, v1 + d], [q.u0, v1 + d]], kind, len); }
+      b.wh = wh; b.st = st; continue; }
     b.tri(p0, p1, p2, col, false, [[0, v0], [len, v0], [len, v1]], kind, len);
     b.tri(p0, p2, p3, col, false, [[0, v0], [len, v1], [0, v1]], kind, len);
   }
@@ -268,20 +284,21 @@ function edgeBox(b: B, e: E, s0: number, s1: number, d0: number, d1: number, y0:
 }
 
 /** cephe süsleri: saçak, dükkân tenteleri, cumba (lod ≤ 1), balkonlar (lod 0). Aralıklar gölgelendiricideki pencere ızgarasıyla aynı. */
-function facade(b: B, o: Bld, wall: number[], lod: number, st: number, wood = false) {
+function facade(b: B, o: Bld, wall: number[], lod: number, st: number, wood = false, stepped = false) {
   const h = o.eave - o.base; if (h < 4.5) return;
   const E = edges(o.p[0][0]); if (!E.length) return;
   const seed = b.seed, res = (st & 8) !== 0;
-  const fh = 3.2 * (0.95 + 0.1 * h1(seed * 17)), bw0 = (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29));
+  const fh = floorH(seed), bw0 = bayW(seed, res), whole = (e: E): Run[] => [{ u0: 0, u1: e.len, k: 0, flat: true }], ground = new Map<E, Run[]>(); if (stepped) for (const e of E) ground.set(e, groundRuns(e.ax, e.az, e.tx, e.tz, e.len, o.base, fh, bw0));
   const bays = (e: E) => { const nb = Math.max(1, Math.floor(e.len / bw0 + 0.3)); return { nb, bw: e.len / nb }; };
   const corn = mix(wall, WHITE, 0.4);
   // su basmanı: binanın dibinde dışarı taşan taş kuşak (dükkânlarda alçak; konut kapısının önü açık kalır)
   { const pc = mul(mix(wall, hex('#8f8a80'), 0.55), 0.82), ph = (st & 4) && h >= 6 ? 0.12 : 0.5, shopB = (st & 4) !== 0 && h >= 6;
     for (const e of E) {
       if (e.len < 1.2) continue; const { nb, bw } = bays(e), runs: number[][] = [];
-      if (!shopB && h >= 6 && e.len > 4 && bw >= 1.6) { const c = (Math.floor(nb * h1(seed * 3.1)) + 0.5) * bw; runs.push([0, c - 0.82], [c + 0.82, e.len]); } else runs.push([0, e.len]);
-      for (const [s0, s1] of runs) if (s1 - s0 > 0.3) { // ön yüz duvar dokusuyla (yokuşta derine iner), üstü ince pah
-        const y0 = o.base - 6, y1 = o.base + ph; face(b, at(e, s0, 0.06, y0), at(e, s1, 0.06, y0), at(e, s1, 0.06, y1), at(e, s0, 0.06, y1), [e.nx, 0, e.nz], pc, 2, [[s0, 4], [s1, 4], [s1, 10 + ph], [s0, 10 + ph]], e.len);
+      const door = !shopB && h >= 6 && e.len > 4 && bw >= 1.6 ? (Math.floor(nb * h1(seed * 3.1)) + 0.5) * bw : -1;
+      for (const q of ground.get(e) || whole(e)) { const yb = o.base - q.k * fh; if (q.flat && door > q.u0 && door < q.u1) runs.push([q.u0, door - 0.82, yb, 6], [door + 0.82, q.u1, yb, 6]); else runs.push([q.u0, q.u1, yb, q.flat ? 6 : 0.14]); } // yüksek kaidede yalnız ince silme: altındaki bodrum pencereleri görünsün
+      for (const [s0, s1, yb, dep] of runs) if (s1 - s0 > 0.3) { // ön yüz duvar dokusuyla (yokuşta derine iner), üstü ince pah
+        const y0 = yb - dep, y1 = yb + ph; face(b, at(e, s0, 0.06, y0), at(e, s1, 0.06, y0), at(e, s1, 0.06, y1), at(e, s0, 0.06, y1), [e.nx, 0, e.nz], pc, 2, [[s0, 10 - dep], [s1, 10 - dep], [s1, 10 + ph], [s0, 10 + ph]], e.len);
         edgeBox(b, e, s0, s1, 0, 0.06, y1 - 0.02, y1, mul(pc, 1.25), 't'); if (lod === 0) edgeBox(b, e, s0, s1, 0, 0.06, y0, y1, pc, 'lr'); }
     } }
   // saçak / korniş
@@ -292,7 +309,8 @@ function facade(b: B, o: Bld, wall: number[], lod: number, st: number, wood = fa
     for (let bi = 0; bi < nb; bi++) {
       const hh = hs(seed * 7.3 + e.run + bi * 1.3); if (hh > 0.45) continue;
       const c = AWNING[Math.floor(hh * 197) % AWNING.length], s0 = bi * bw + 0.05 * bw, s1 = (bi + 1) * bw - 0.05 * bw;
-      const y0 = o.base + 0.74 * fh, y1 = y0 - 0.45, d = 1.1;
+      const run = ground.get(e)?.find((q) => (bi + 0.5) * bw < q.u1); if (run && !run.flat) continue;
+      const y0 = o.base - (run ? run.k * fh : 0) + 0.74 * fh, y1 = y0 - 0.45, d = 1.1;
       face(b, at(e, s0, 0, y0), at(e, s1, 0, y0), at(e, s1, d, y1), at(e, s0, d, y1), [e.nx * 0.4, 1, e.nz * 0.4], c);
       face(b, at(e, s0, 0, y0 - 0.02), at(e, s1, 0, y0 - 0.02), at(e, s1, d, y1 - 0.02), at(e, s0, d, y1 - 0.02), [-e.nx * 0.4, -1, -e.nz * 0.4], mul(c, 0.6));
       edgeBox(b, e, s0, s1, d - 0.02, d, y1 - 0.25, y1, mul(c, 0.85), 'f');
@@ -340,7 +358,7 @@ function buildChunk(ci: number, lod: number) {
   const { list } = decode(ci);
   const b = new B(); const seg: number[] = [], segH: number[] = [];
   for (const o of list) {
-    const ext = o.p[0]?.[0]; if (!ext || ext.length < 6 || o.fl & 128) continue; // 128: gizli (köprünün içinde kalan yapı, tools/bridgefix.mjs)
+    const ext = o.p[0]?.[0]; if (!ext || ext.length < 6 || o.fl & 128) continue; // 128: gizli (köprünün, simge yapının ya da havuzun yerinde duran bina)
     let lx = 0, lz = 0; for (let i = 0; i < ext.length; i += 2) { lx += ext[i]; lz += ext[i + 1]; } lx /= ext.length / 2; lz /= ext.length / 2;
     const bi = Math.floor(hs(lx * 0.731 + lz * 1.137) * 90000) + 1, h = o.eave - o.base, g = (o.fl & 8) !== 0;
     // ---- eski haritanın bina tarzı kuralları ----
@@ -379,7 +397,7 @@ function buildChunk(ci: number, lod: number) {
     const fc = jitter(FLATC[o.r % FLATC.length], bi + 3, 0.6);
     // gölgelendiriciye giden tarz: cumba her zaman geometri; balkon yakında (lod 0) geometri, uzakta koyu bant
     const full = (stZ >= 0 ? stZ : st) & (noShop ? ~4 : ~0), shaderSt = lod === 0 ? full & ~3 : full & ~2;
-    // yokuş: zemin kat çizgisi binanın en yüksek zemin noktasına oturur; aşağıda kalan kısım taş kaide olur (dükkânlar toprağa gömülmez)
+    // yokuş: zemin kat çizgisi binanın en yüksek zemin noktasına oturur (dükkânlar toprağa gömülmez); sokak alçaldıkça kat kat iner (groundRuns)
     let gmax = -1e9; for (let i = 0; i < ext.length; i += 2) gmax = Math.max(gmax, gh(ext[i], ext[i + 1]));
     let shift = GH ? Math.max(0, Math.min(gmax - o.base, h - 3.4, 6)) : 0; if (shift < 0.3) shift = 0;
     const of: Bld = shift ? { ...o, base: o.base + shift } : o, hf = h - shift;
@@ -390,7 +408,7 @@ function buildChunk(ci: number, lod: number) {
       for (const poly of o.p) { const rr = simplify(poly[0], 2.5); walls(b, rr, o.base, top, wall, false, tall); cap(b, [rr], top, kind >= 1 && kind <= 3 && o.hip ? roof : fc, kind >= 1 && kind <= 3 && o.hip ? 0 : 3); }
       continue;
     }
-    for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall));
+    for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall, shift > 0));
     if (o.hip && (kind === 1 || kind === 2 || kind === 3)) {
       fittedRoof(b, o.p, o.hip, kind, o.eave, roof, mul(roof, 0.8), wall); overhang(b, o.p, o.hip, kind, o.eave, roof, wall, h < 5 ? 0.28 : 0.45, lod === 0);
       { // bacalar: çatı yüzeyine oturur
@@ -418,7 +436,7 @@ function buildChunk(ci: number, lod: number) {
         if (hs(bi * 27.1) < 0.4) { const p = spot(5); if (p) { const c = Math.cos(ang + 1), s2 = Math.sin(ang + 1); box3(b, p[0], p[1], y, y + 1.1, 0.04, 0.04, ang, DARK); face(b, [p[0] - c * 0.4, y + 0.8, p[1] - s2 * 0.4], [p[0] + c * 0.4, y + 0.8, p[1] + s2 * 0.4], [p[0] + c * 0.4 - s2 * 0.3, y + 1.5, p[1] + s2 * 0.4 + c * 0.3], [p[0] - c * 0.4 - s2 * 0.3, y + 1.5, p[1] - s2 * 0.4 + c * 0.3], [-s2, 0.5, c], hex('#e4e4e2')); } }
       }
     }
-    facade(b, of, wall, lod, full, wood);
+    facade(b, of, wall, lod, full, wood, shift > 0);
     // çarpışma: dış duvar parçaları
     if (h > 2.2) for (const poly of o.p) for (const rg of poly) for (let i = 0; i < rg.length; i += 2) { const j = (i + 2) % rg.length; seg.push(rg[i], rg[i + 1], rg[j], rg[j + 1]); segH.push(Math.max(o.eave, gh(rg[i], rg[i + 1]) + 2.5, gh(rg[j], rg[j + 1]) + 2.5)); } // üst sınır: yokuşta yukarıdaki sokaktan da duvar sayılsın diye zeminden en az 2,5 m
   }

@@ -64,7 +64,7 @@ vec3 facade(vec3 tint){
   }
   // ---- pencereler: ~3,2 m katlar, ~3 m gözler, her duvar kenarına ortalanmış ----
   float seed = floor(vWf.y * 10.0 + 0.5) / 10.0, u = vUv2.x, v = vUv2.y, wh = vWb.x, el = vWb.y, st = vWb.w;
-  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = mod(floor(st / 8.0), 2.0) >= 1.0, wood = mod(floor(st / 16.0), 2.0) >= 1.0, tower = st >= 32.0;
+  bool bal = mod(st, 2.0) >= 1.0, shop = mod(floor(st / 4.0), 2.0) >= 1.0, res = mod(floor(st / 8.0), 2.0) >= 1.0, wood = mod(floor(st / 16.0), 2.0) >= 1.0, tower = mod(floor(st / 32.0), 2.0) >= 1.0, noDoor = st >= 64.0; // noDoor: yokuşta zemin katı sokaktan yüksekte kalan göz
   float fh = 3.2 * (0.95 + 0.1 * h1(seed * 17.0));
   float bw0 = (res ? 2.8 : 3.0) * (0.9 + 0.2 * h1(seed * 29.0));
   float nb = max(1.0, floor(el / bw0 + 0.3)), bw = el / nb;
@@ -90,7 +90,13 @@ vec3 facade(vec3 tint){
 #endif
   vec3 avg = col * (1.0 - 0.5 * wfrac - (bal ? 0.12 : 0.0));
   col *= 0.84 + 0.16 * smoothstep(0.0, 2.0, v);                          // dipte hafif gölge
-  if (v < 0.0) return col * (0.74 + 0.07 * step(0.5, fract(v / 0.9)) * nearF);  // yokuşta zemin kat çizgisinin altı: taş kaide
+  if (v < 0.0) {                                                         // yokuşta zemin kat çizgisinin altı: taş kaide; yüksekse bodrum pencereleri
+    col *= 0.74 + 0.07 * step(0.5, fract(v / 0.9)) * nearF;
+    if (noDoor && bw > 1.6) { float dx = (bx - 0.5) * bw, bar = 1.0 - smoothstep(0.012, 0.012 + pe, abs(fract(dx / 0.16 + 0.5) - 0.5) * 0.16);
+      col = mix(col, col * 1.35, rectm(dx, v, -0.62, 0.62, -0.92, -0.22, pe));
+      col = mix(col, mix(vec3(0.035, 0.04, 0.05), vec3(0.09, 0.085, 0.08), bar * nearF), rectm(dx, v, -0.5, 0.5, -0.8, -0.34, pe)); }
+    return col;
+  }
   if (wood) col *= 1.0 - 0.13 * mix(0.45, step(fract(v / 0.17), 0.14), nearF);    // ahşap ev: yatay kaplama tahtaları
   if (wh < 4.0 || bw < 1.6) return col;
   if (fade >= 1.0 && !tower) { float Ff; vec3 rff = glassRefl(vd, 0.12, Ff); gEmis += vec3(1.0, 0.6, 0.27) * 0.42 * wfrac * uNight + rff * wfrac * 0.8; return avg; } // uzakta yalnız ortalama
@@ -276,7 +282,7 @@ vec3 facade(vec3 tint){
       c = mix(c, sc, sg); gEmis += sc * 0.55 * sg * uNight;
     } else {                                                             // konut girişi: taş kaide, kapı ya da parmaklıklı pencere
       c *= 0.92; c = mix(c, c * 0.72, boxm(gy, -1.0, 0.5, pe)); c = mix(c, c * 1.18, boxm(gy, 0.5, 0.56, pe));
-      bool door = el > 4.0 && bi == floor(nb * h1(seed * 3.1));
+      bool door = !noDoor && el > 4.0 && bi == floor(nb * h1(seed * 3.1));
       if (door) {
         float dx = gx - bw * 0.5, k3 = h1(seed * 7.7);
         vec3 dc = k3 < 0.3 ? vec3(0.20, 0.11, 0.06) : k3 < 0.55 ? vec3(0.07, 0.16, 0.12) : k3 < 0.8 ? vec3(0.10, 0.13, 0.18) : vec3(0.05, 0.05, 0.055);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
+import { daylit } from './night';
 
 const paint = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.deleteAttribute('normal'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 
@@ -64,7 +65,8 @@ export class Leaves {
   readonly mesh: THREE.InstancedMesh; private L: { x: number; y: number; z: number; g: number; vx: number; vz: number; ph: number; sp: number; life: number; k: number }[] = [];
   /** yakında ağaç var mı (yoksa yaprak dökülmez) */
   hasTree: ((x: number, z: number) => boolean) | null = null;
-  constructor(private G: Ground, count: number) {
+  /** top: yerin (ya da üstünde olunan güvertenin) yüksekliği */
+  constructor(private top: (x: number, z: number) => number, count: number) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.07, 0, 0, 0, 0, 0.045, 0.07, 0, 0, -0.07, 0, 0, 0.07, 0, 0, 0, 0, -0.045], 3));
     this.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count); this.mesh.count = 0; this.mesh.frustumCulled = false;
     const C = ['#b9862c', '#a55f24', '#c9a23a', '#8a4a20', '#7d8a34', '#d0b050'].map((h) => new THREE.Color(h));
@@ -79,19 +81,19 @@ export class Leaves {
       if (l.life <= 0 || Math.abs(l.x - car.x) > 60 || Math.abs(l.z - car.z) > 60) { // yeni yaprak: çoğu ilerideki bir ağacın altında, havada
         const a = Math.random() * 6.28, r = 6 + Math.random() * 40, x = car.x + car.fwd[0] * 18 + Math.cos(a) * r, z = car.z + car.fwd[1] * 18 + Math.sin(a) * r;
         if (this.hasTree && !this.hasTree(x, z)) { l.life = 0.3 + Math.random(); l.y = -99; continue; }
-        l.x = x; l.z = z; l.g = this.G.H(x, z) + 0.03; l.y = l.g + 2.5 + Math.random() * 5; l.life = 9 + Math.random() * 9; l.vx = l.vz = 0; l.k = 0;
+        l.x = x; l.z = z; l.g = this.top(x, z) + 0.03; l.y = l.g + 2.5 + Math.random() * 5; l.life = 9 + Math.random() * 9; l.vx = l.vz = 0; l.k = 0;
       }
       if (l.y < -50) continue;
       const air = l.y > l.g + 0.02;
       if (air) { // süzülerek iner: sağa sola salınır, döner
         l.y = Math.max(l.g, l.y - (0.55 + 0.25 * Math.sin(t * 2 + l.ph)) * dt); l.x += (wx * w + Math.sin(t * 1.6 + l.ph) * 0.5) * dt; l.z += (wz * w + Math.cos(t * 1.3 + l.ph) * 0.5) * dt;
         this.e.set(t * l.sp * 0.5 + l.ph, t * l.sp * 0.3, Math.sin(t * 2 + l.ph) * 0.9);
-        if (l.y <= l.g + 0.02) l.g = this.G.H(l.x, l.z) + 0.03;
+        if (l.y <= l.g + 0.02) l.g = this.top(l.x, l.z) + 0.03;
       } else { // yerde: rüzgârın esintisiyle ve geçen arabanın ardından sürüklenir
         const dx = l.x - car.x, dz = l.z - car.z, d2 = dx * dx + dz * dz;
         if (d2 < 16 && car.speed > 6) { const k = (car.speed / 25) * (1 - d2 / 16); l.vx += (car.fwd[0] * 5 + dx * 0.8) * k * dt * 6; l.vz += (car.fwd[1] * 5 + dz * 0.8) * k * dt * 6; l.k = 1; }
         const push = Math.max(0, gust - 0.55) * wind * 6; l.vx += wx * push * dt; l.vz += wz * push * dt; l.vx *= 1 - Math.min(1, dt * 2.2); l.vz *= 1 - Math.min(1, dt * 2.2);
-        const v = Math.hypot(l.vx, l.vz); if (v > 0.05) { l.x += l.vx * dt; l.z += l.vz * dt; l.g = this.G.H(l.x, l.z) + 0.03; l.ph += v * dt * 4; }
+        const v = Math.hypot(l.vx, l.vz); if (v > 0.05) { l.x += l.vx * dt; l.z += l.vz * dt; l.g = this.top(l.x, l.z) + 0.03; l.ph += v * dt * 4; }
         l.y = l.g + (v > 0.6 ? Math.abs(Math.sin(l.ph * 2)) * 0.12 * Math.min(1, v) : 0);
         this.e.set(v > 0.6 ? l.ph * 2 : 0.05, l.ph, 0);
       }
@@ -111,7 +113,7 @@ export class Splashes {
   constructor(private top: (x: number, z: number) => number, count: number) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.uT = new THREE.InstancedBufferAttribute(new Float32Array(count), 1); this.uT.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', this.uT);
-    const m = new THREE.MeshBasicMaterial({ color: 0xc8d4e0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const m = daylit(new THREE.MeshBasicMaterial({ color: 0xc8d4e0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 0.2);
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT; varying float vT; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT; vQ = position.xz * 2.0; transformed.xz *= 0.08 + aT * 0.34;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying vec2 vQ;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n { float r = length(vQ); gl_FragColor.a = (smoothstep(0.55, 0.8, r) * (1.0 - smoothstep(0.85, 1.0, r)) + (1.0 - smoothstep(0.0, 0.3, r)) * (1.0 - vT) * 0.8) * (1.0 - vT) * 0.5; }');

@@ -10,10 +10,15 @@ function col(g: THREE.BufferGeometry, hex: string) {
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.clearGroups(); return g;
 }
 const box = (w: number, h: number, l: number, x: number, y: number, z: number, hex: string) => col(new THREE.BoxGeometry(w, h, l).translate(x, y, z), hex);
-const pole = (r: number, h: number, x: number, z: number, hex: string, y0 = 0) => col(new THREE.CylinderGeometry(r, r, h, 6).translate(x, y0 + h / 2, z), hex);
+/** yerden çıkan direk, ayak: yarım metre toprağın içine uzanır ki yokuşta alt ucu havada kalmasın */
+const DIP = 0.5, pole = (r: number, h: number, x: number, z: number, hex: string) => col(new THREE.CylinderGeometry(r, r, h + DIP, 6).translate(x, (h - DIP) / 2, z), hex);
 /** +z'ye bakan ince disk (levha yüzü) */
 const disc = (r: number, seg: number, y: number, z: number, hex: string, rot = 0) => col(new THREE.CylinderGeometry(r, r, 0.03, seg).rotateY(rot).rotateX(Math.PI / 2).translate(0, y, z), hex);
 const M = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts)!;
+/** levha yazısı: harfler ince dikdörtgenlerden (en 0,55, boy 1 birim; [x0, y0, x1, y1]) */
+const GLYPH: Record<string, number[][]> = { D: [[0, 0, 0.14, 1], [0.14, 0, 0.42, 0.14], [0.14, 0.86, 0.42, 1], [0.41, 0.1, 0.55, 0.9]], U: [[0, 0.06, 0.14, 1], [0.41, 0.06, 0.55, 1], [0.06, 0, 0.49, 0.14]], R: [[0, 0, 0.14, 1], [0.14, 0.86, 0.46, 1], [0.14, 0.44, 0.46, 0.58], [0.41, 0.54, 0.55, 0.92], [0.38, 0, 0.55, 0.46]],
+  5: [[0, 0.86, 0.55, 1], [0, 0.5, 0.14, 0.88], [0.1, 0.5, 0.48, 0.64], [0.41, 0.08, 0.55, 0.56], [0, 0, 0.48, 0.14]], 0: [[0, 0.06, 0.14, 0.94], [0.41, 0.06, 0.55, 0.94], [0.06, 0, 0.49, 0.14], [0.06, 0.86, 0.49, 1]] };
+const glyphs = (text: string, y: number, h: number, z: number, hex: string) => [...text].flatMap((ch, i) => GLYPH[ch].map(([x0, y0, x1, y1]) => col(new THREE.PlaneGeometry((x1 - x0) * h, (y1 - y0) * h).translate(((x0 + x1) / 2 + (i - (text.length - 1) / 2) * 0.72 - 0.275) * h, y + ((y0 + y1) / 2 - 0.5) * h, z), hex)));
 const ball = (r: number, x: number, y: number, z: number, hex: string, sy = 1) => col(new THREE.IcosahedronGeometry(r, 0).scale(1, sy, 1).translate(x, y, z), hex);
 /** çizgili tente: n şerit, iki renk */
 const awning = (w: number, d: number, y: number, a: string, b: string, n = 6) => Array.from({ length: n }, (_, i) => box(w / n, 0.05, d, -w / 2 + (i + 0.5) * (w / n), y, 0.1, i % 2 ? a : b));
@@ -38,7 +43,7 @@ function cartGeom(v: number) {
     for (let i = 0; i < 5; i++) p.push(col(new THREE.CylinderGeometry(0.035, 0.03, 0.2, 6).rotateZ(Math.PI / 2).translate(-0.2, 1.14 + (i % 2) * 0.07, -0.2 + i * 0.1), '#f0c330')); }
   else if (v === 2) { p.push(pole(0.02, 0.95, -0.3, -0.25, '#4a4d52'), pole(0.02, 0.95, 0.3, -0.25, '#4a4d52'), pole(0.02, 0.95, -0.3, 0.25, '#4a4d52'), pole(0.02, 0.95, 0.3, 0.25, '#4a4d52'), col(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 14).translate(0, 0.98, 0), '#b8bcc0'));
     for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 0.12 + (i % 3) * 0.12; p.push(ball(0.05, Math.cos(a) * r, 1.04, Math.sin(a) * r, '#1b1d22', 0.6)); } for (let i = 0; i < 3; i++) p.push(ball(0.045, Math.cos(i * 2.1) * 0.38, 1.05, Math.sin(i * 2.1) * 0.38, '#f0c330')); }
-  else { p.push(box(1.5, 0.95, 0.62, 0, 0.48, 0, '#8a5a33'), box(1.6, 0.05, 0.72, 0, 0.98, 0, '#5a4632'), col(new THREE.CylinderGeometry(0.15, 0.17, 0.36, 10).translate(-0.4, 1.18, 0), '#c9a24a'), col(new THREE.CylinderGeometry(0.08, 0.1, 0.16, 8).translate(-0.4, 1.44, 0), '#e8e2d2'), ...awning(1.9, 1.3, 2.2, '#b3261e', '#f2efe6', 5), pole(0.03, 2.2, -0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, 0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, -0.9, 0.7, '#4a4d52'), pole(0.03, 2.2, 0.9, 0.7, '#4a4d52'));
+  else { p.push(box(1.5, 1.35, 0.62, 0, 0.28, 0, '#8a5a33'), box(1.6, 0.05, 0.72, 0, 0.98, 0, '#5a4632'), col(new THREE.CylinderGeometry(0.15, 0.17, 0.36, 10).translate(-0.4, 1.18, 0), '#c9a24a'), col(new THREE.CylinderGeometry(0.08, 0.1, 0.16, 8).translate(-0.4, 1.44, 0), '#e8e2d2'), ...awning(1.9, 1.3, 2.2, '#b3261e', '#f2efe6', 5), pole(0.03, 2.2, -0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, 0.9, -0.5, '#4a4d52'), pole(0.03, 2.2, -0.9, 0.7, '#4a4d52'), pole(0.03, 2.2, 0.9, 0.7, '#4a4d52'));
     for (let i = 0; i < 5; i++) p.push(col(new THREE.CylinderGeometry(0.028, 0.02, 0.08, 6).translate(0.05 + i * 0.13, 1.05, 0.12), '#9c2a1c')); for (const x of [-0.6, 0.6]) p.push(col(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8).translate(x, 0.21, 1.05), '#6a4c2a')); }
   return M(p);
 }
@@ -49,19 +54,21 @@ const WAIT = [[[-1.2, 0.15, 0.3, 0], [-0.1, -0.42, 0, 1]], [[0.9, 0.2, -0.2, 0],
 // hepsi +z yönüne (yola) bakar, taban y = 0
 const GEOM = {
   bin: () => M([pole(0.035, 1.0, 0, 0, '#3b3d40'), box(0.36, 0.5, 0.28, 0, 0.82, 0.12, '#4d6b58'), box(0.38, 0.05, 0.3, 0, 1.09, 0.12, '#33473b'), box(0.2, 0.06, 0.01, 0, 0.98, 0.265, '#1d2a22')]),
-  shelter: () => M([box(4.3, 0.1, 1.7, 0, 2.55, 0, '#3a3f45'), box(4.3, 0.22, 0.12, 0, 2.42, 0.8, '#c8302a'), box(4.0, 1.75, 0.05, 0, 1.45, -0.78, '#a9c7d2'), box(0.05, 1.75, 1.3, -2.0, 1.45, -0.1, '#a9c7d2'),
+  shelter: () => M([box(4.3, 0.1, 1.7, 0, 2.55, 0, '#3a3f45'), box(4.3, 0.22, 0.12, 0, 2.42, 0.8, '#c8302a'), ...[0.56, 2.34].flatMap((y) => [box(4.06, 0.05, 0.05, 0, y, -0.78, '#3a3f45'), box(0.05, 0.05, 1.36, -2.05, y, -0.1, '#3a3f45')]), ...[-0.68, 0.68].map((x) => box(0.035, 1.76, 0.04, x, 1.45, -0.78, '#3a3f45')),
     pole(0.05, 2.5, -2.05, -0.78, '#3a3f45'), pole(0.05, 2.5, 2.05, -0.78, '#3a3f45'), pole(0.05, 2.5, -2.05, 0.6, '#3a3f45'), pole(0.05, 2.5, 2.05, 0.6, '#3a3f45'),
-    box(2.6, 0.07, 0.42, -0.4, 0.5, -0.5, '#8a5a33'), box(0.06, 0.5, 0.36, -1.5, 0.25, -0.5, '#3a3f45'), box(0.06, 0.5, 0.36, 0.7, 0.25, -0.5, '#3a3f45'),
+    box(2.6, 0.07, 0.42, -0.4, 0.5, -0.5, '#8a5a33'), box(0.06, 0.9, 0.36, -1.5, 0.05, -0.5, '#3a3f45'), box(0.06, 0.9, 0.36, 0.7, 0.05, -0.5, '#3a3f45'),
     pole(0.04, 2.9, 2.6, 0.5, '#8d9399'), box(0.5, 0.5, 0.05, 2.6, 2.65, 0.5, '#1d5fb4'), box(0.24, 0.3, 0.06, 2.6, 2.65, 0.5, '#f3f1ea'), box(0.5, 0.22, 0.05, 2.6, 2.24, 0.5, '#f3f1ea')]),
-  bench: () => M([box(1.8, 0.07, 0.5, 0, 0.46, 0, '#8a5a33'), box(1.8, 0.42, 0.06, 0, 0.78, -0.24, '#8a5a33'), box(0.07, 0.46, 0.5, -0.8, 0.23, 0, '#2f3134'), box(0.07, 0.46, 0.5, 0.8, 0.23, 0, '#2f3134'), box(0.07, 0.5, 0.07, -0.8, 0.72, -0.24, '#2f3134'), box(0.07, 0.5, 0.07, 0.8, 0.72, -0.24, '#2f3134')]),
-  planter: () => M([box(0.9, 0.5, 0.9, 0, 0.25, 0, '#b8b2a6'), box(0.96, 0.07, 0.96, 0, 0.5, 0, '#a39c8e'), col(new THREE.IcosahedronGeometry(0.46, 1).scale(1, 0.75, 1).translate(0, 0.82, 0), '#4d7d3a'),
+  /** durağın camları (saydam malzemeyle çizilir) */
+  glass: () => M([box(4.0, 1.73, 0.02, 0, 1.45, -0.78, '#ffffff'), box(0.02, 1.73, 1.3, -2.05, 1.45, -0.1, '#ffffff')]),
+  bench: () => M([box(1.8, 0.07, 0.5, 0, 0.46, 0, '#8a5a33'), box(1.8, 0.42, 0.06, 0, 0.78, -0.24, '#8a5a33'), box(0.07, 0.86, 0.5, -0.8, 0.03, 0, '#2f3134'), box(0.07, 0.86, 0.5, 0.8, 0.03, 0, '#2f3134'), box(0.07, 0.5, 0.07, -0.8, 0.72, -0.24, '#2f3134'), box(0.07, 0.5, 0.07, 0.8, 0.72, -0.24, '#2f3134')]),
+  planter: () => M([box(0.9, 0.8, 0.9, 0, 0.1, 0, '#b8b2a6'), box(0.96, 0.07, 0.96, 0, 0.5, 0, '#a39c8e'), col(new THREE.IcosahedronGeometry(0.46, 1).scale(1, 0.75, 1).translate(0, 0.82, 0), '#4d7d3a'),
     ...[[0.2, 1.1, 0.15, '#e2476b'], [-0.22, 1.05, -0.1, '#f0c330'], [0.05, 1.14, -0.25, '#f2f0ea'], [-0.1, 1.08, 0.28, '#e2476b'], [0.3, 0.98, -0.2, '#f0c330'], [-0.3, 0.96, 0.18, '#f2f0ea']].map(([x, y, z, c]) => col(new THREE.IcosahedronGeometry(0.09, 0).translate(x as number, y as number, z as number), c as string))]),
   board: () => M([pole(0.05, 0.9, -0.45, 0, '#3a3f45'), pole(0.05, 0.9, 0.45, 0, '#3a3f45'), box(1.36, 1.96, 0.16, 0, 1.88, 0, '#2f3134')]),
-  kiosk: () => M([box(2.6, 2.3, 2.0, 0, 1.15, 0, '#ffffff'), box(2.9, 0.14, 2.5, 0, 2.38, 0.15, '#c8302a'), box(2.0, 0.9, 0.05, 0, 1.55, 1.0, '#1c2530'), box(2.3, 0.08, 0.5, 0, 1.05, 1.2, '#d9d5c8'), box(2.4, 0.38, 0.06, 0, 2.12, 1.02, '#f1c21b'),
-    box(0.5, 0.9, 0.4, -1.75, 0.45, 0.7, '#c8302a'), box(0.5, 0.5, 0.4, 1.75, 0.25, 0.6, '#2f6f9f')]),
+  kiosk: () => M([box(2.6, 2.8, 2.0, 0, 0.9, 0, '#ffffff'), box(2.9, 0.14, 2.5, 0, 2.38, 0.15, '#c8302a'), box(2.0, 0.9, 0.05, 0, 1.55, 1.0, '#1c2530'), box(2.3, 0.08, 0.5, 0, 1.05, 1.2, '#d9d5c8'), box(2.4, 0.38, 0.06, 0, 2.12, 1.02, '#f1c21b'),
+    box(0.5, 1.3, 0.4, -1.75, 0.25, 0.7, '#c8302a'), box(0.5, 0.9, 0.4, 1.75, 0.05, 0.6, '#2f6f9f')]),
   // levhalar: dur, hız sınırı, tek yön, yaya geçidi
-  sign0: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.34, 8, 2.25, 0.03, '#c8201c', Math.PI / 8), box(0.4, 0.1, 0.02, 0, 2.25, 0.055, '#f6f4ee')]),
-  sign1: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.33, 16, 2.25, 0.03, '#c8201c'), disc(0.25, 16, 2.25, 0.045, '#f6f4ee'), box(0.09, 0.2, 0.02, -0.08, 2.25, 0.065, '#15171a'), box(0.13, 0.2, 0.02, 0.07, 2.25, 0.065, '#15171a'), box(0.05, 0.1, 0.022, 0.07, 2.25, 0.066, '#f6f4ee')]),
+  sign0: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.36, 8, 2.25, 0.03, '#f6f4ee', Math.PI / 8), disc(0.335, 8, 2.25, 0.04, '#c8201c', Math.PI / 8), ...glyphs('DUR', 2.25, 0.2, 0.072, '#f6f4ee')]),
+  sign1: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.33, 16, 2.25, 0.03, '#c8201c'), disc(0.25, 16, 2.25, 0.045, '#f6f4ee'), ...glyphs('50', 2.25, 0.23, 0.076, '#15171a')]),
   sign2: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), disc(0.32, 16, 2.25, 0.03, '#1d5fb4'), box(0.08, 0.3, 0.02, 0, 2.2, 0.055, '#f6f4ee'), col(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 2.4, 0.055), '#f6f4ee')]),
   sign3: () => M([pole(0.03, 2.5, 0, 0, '#8d9399'), box(0.6, 0.6, 0.03, 0, 2.2, 0.03, '#1d5fb4'), col(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 3).rotateX(Math.PI / 2).translate(0, 2.17, 0.05), '#f6f4ee'), box(0.06, 0.2, 0.022, 0, 2.15, 0.062, '#15171a'), col(new THREE.IcosahedronGeometry(0.045, 0).translate(0, 2.3, 0.06), '#15171a')]),
 };
@@ -107,7 +114,7 @@ export class Furniture {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const add = (name: string, g: THREE.BufferGeometry, cap: number, shadow: boolean, m: THREE.Material = mat) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; this.group.add(im); this.mesh[name] = im; };
     const big = radius > 240 ? 1 : 0.6;
-    add('0', GEOM.bin(), Math.round(520 * big), false); add('1', GEOM.shelter(), Math.round(60 * big), true); add('2', GEOM.bench(), Math.round(140 * big), false); add('3', GEOM.planter(), Math.round(320 * big), false);
+    add('0', GEOM.bin(), Math.round(520 * big), false); add('1', GEOM.shelter(), Math.round(60 * big), true); add('1c', GEOM.glass(), Math.round(60 * big), false, new THREE.MeshLambertMaterial({ color: '#8fb4c4', transparent: true, opacity: 0.3, depthWrite: false })); add('2', GEOM.bench(), Math.round(140 * big), false); add('3', GEOM.planter(), Math.round(320 * big), false);
     add('4', GEOM.board(), Math.round(48 * big), true); add('5', GEOM.kiosk(), 12, true);
     for (let v = 0; v < 4; v++) add('6' + v, (GEOM as Record<string, () => THREE.BufferGeometry>)['sign' + v](), Math.round(110 * big), false);
     this.adMat = new THREE.MeshLambertMaterial({ map: adTexture(), emissive: 0xffffff, emissiveIntensity: 0 }); this.adMat.emissiveMap = this.adMat.map;
@@ -121,10 +128,10 @@ export class Furniture {
     const c0 = Math.floor((px - R) / 200), c1 = Math.floor((px + R) / 200), d0 = Math.floor((pz - R) / 200), d1 = Math.floor((pz + R) / 200), it = this.items;
     for (let a = c0; a <= c1; a++) for (let b = d0; b <= d1; b++) { const l = this.cells.get(a * 4096 + b); if (!l) continue;
       for (const i of l) { const type = it[i]; if (type !== 7 && type !== 8 && type !== 1 && type !== 2) continue; const x = it[i + 1] / 10, z = it[i + 2] / 10; if (Math.abs(x - px) > R || Math.abs(z - pz) > R || this.down.has(i)) continue;
-        const yaw = it[i + 3] / 100, v = it[i + 4], cy = Math.cos(yaw), sy = Math.sin(yaw), y = this.heightAt(x, z), add = (lx: number, lz: number, w: number, k: number, o: Partial<Spot>) => out.push({ x: x + cy * lx + sy * lz, y, z: z - sy * lx + cy * lz, yaw: yaw + w, pose: 'stand', key: i * 8 + k + 1000, ...o });
+        const yaw = it[i + 3] / 100, v = it[i + 4], cy = Math.cos(yaw), sy = Math.sin(yaw), y0 = this.heightAt(x, z), add = (lx: number, lz: number, w: number, k: number, o: Partial<Spot>) => { const X = x + cy * lx + sy * lz, Z = z - sy * lx + cy * lz; out.push({ x: X, y: o.seat ? y0 : this.heightAt(X, Z), z: Z, yaw: yaw + w, pose: 'stand', key: i * 8 + k + 1000, ...o }); }; // ayaktaki kendi bastığı yere, oturan oturağın yüksekliğine göre
         if (type === 7 || type === 8) { const [lx, lz] = VEND[type][v & 3]; add(lx, lz, 0, 0, { pose: 'vendor' }); }
-        else if (type === 1) WAIT[v % 3].forEach(([lx, lz, w, s], k) => add(lx, lz, w, k, s ? { pose: 'sit', seat: 0.55 } : {}));
-        else { const h = Math.abs(Math.sin(i * 7.13)) % 1; if (h < 0.34) add(h < 0.17 ? -0.42 : 0.4, 0, 0, 0, { pose: 'sit', seat: 0.54, open: true }); if (h < 0.15) add(0.42, 0, 0, 1, { pose: 'sit', seat: 0.54, open: true }); } } }
+        else if (type === 1) WAIT[v % 3].forEach(([lx, lz, w, s], k) => add(lx, lz, w, k, s ? { pose: 'sit', seat: 0.535 } : {}));
+        else { const h = Math.abs(Math.sin(i * 7.13)) % 1; if (h < 0.34) add(h < 0.17 ? -0.42 : 0.4, 0, 0, 0, { pose: 'sit', seat: 0.495, open: true }); if (h < 0.15) add(0.42, 0, 0, 1, { pose: 'sit', seat: 0.495, open: true }); } } }
   }
   /** gece: reklam panoları ışıklı */
   night(n: number) { this.adMat.emissiveIntensity = n * 0.75; }
@@ -152,12 +159,12 @@ export class Furniture {
         const x = this.items[i + 1] / 10, z = this.items[i + 2] / 10, d = Math.hypot(x - px, z - pz); if (d > R) continue;
         const type = this.items[i], yaw = this.items[i + 3] / 100, v = this.items[i + 4];
         if (d > R * 0.6 && (type === 0 || type === 3 || type === 2)) continue; // küçük parçalar yalnız yakında
-        const y = this.heightAt(x, z) + (type === 6 || type === 4 || type === 0 ? 0.1 : 0.12); fall = this.down.get(i);
+        const y = this.heightAt(x, z); fall = this.down.get(i);
         if (type === 6) put('6' + v, x, y, z, yaw);
         else if (type === 4) { put('4', x, y, z, yaw); put('a' + v, x, y, z, yaw); }
         else if (type === 5) put('5', x, y, z, yaw, KIOSK[v % 2]);
         else if (type === 7 || type === 8) put(String(type) + (v & 3), x, y, z, yaw);
-        else if (type === 1) put('1', x, y, z, yaw);
+        else if (type === 1) { put('1', x, y, z, yaw); put('1c', x, y, z, yaw); }
         else put(String(type), x, y, z, yaw);
       }
     }

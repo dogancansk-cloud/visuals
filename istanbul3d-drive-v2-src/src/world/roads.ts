@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bend, refine } from './bend';
 import { Packer } from './pack';
 import { packed } from './packed';
+import { faceShadow } from './shade';
 import { roadPatch, type Ground } from './ground';
 import type { WallSet } from '../game/car';
 
@@ -14,6 +15,8 @@ export interface Node { id: number; x: number; z: number; ways: { w: number; end
 
 /** park şeridinin genişliği */
 export const PARKW = 2.1;
+/** güvertenin yanında sayılan pay (deckAt) */
+const SIDE = 2, unit = (v: number) => Math.max(0, Math.min(1, v));
 export const DRIVE = new Set([1, 2, 3, 4, 5, 6, 7, 9]); // servis yolları (8) haritada var ama trafik yok
 
 export class Roads {
@@ -138,24 +141,36 @@ export class Roads {
   /** köprü parçaları, 20 m'lik hücrelerde: [yol, parça, …] (aynı yolun parçaları art arda) */
   private decks = new Map<number, number[]>();
   private indexDecks() {
-    for (const w of this.ways) if (w.bridge) for (let k = 0, m = w.width / 2 + 1.2; k < w.pts.length / 2 - 1; k++) {
+    for (const w of this.ways) if (w.bridge) for (let k = 0, m = w.width / 2 + SIDE; k < w.pts.length / 2 - 1; k++) {
       const ax = w.pts[2 * k], az = w.pts[2 * k + 1], bx = w.pts[2 * k + 2], bz = w.pts[2 * k + 3];
       for (let i = Math.floor((Math.min(ax, bx) - m) / 20); i <= Math.floor((Math.max(ax, bx) + m) / 20); i++) for (let j = Math.floor((Math.min(az, bz) - m) / 20); j <= Math.floor((Math.max(az, bz) + m) / 20); j++) { const c = i * 100003 + j; let l = this.decks.get(c); if (!l) this.decks.set(c, (l = [])); l.push(w.i, k); }
     }
   }
   /** (x, z)'de, yRef yüksekliğindeki tekerleğin basacağı güverte: üst üste gelen kolların en yükseği. 0,75 m'den yukarıdakine çıkılamaz (köprünün altından geçen araba yukarı sıçramasın); basacak başka yer yoksa altı dolu yol sayılır (içinden geçilemez).
-   *  Nokta yolun ucundan ilerideyse o yol yalnız başka güverte yoksa sayılır (iki yolun ek yerindeki boşluk için). Yoksa null */
+   *  Güvertenin yanındaki 2 m ve ucundan sonraki 2,5 m, aşağıdaki yüzeye (yandaki kol ya da zemin) inen rampadır: yandan ayrılan ya da katılan araba basamaktan düşmez. Ucun ötesinde aşağısı boşsa güverte düz sürer (iki yolun ek yerindeki aralık). Yoksa null */
   deckAt(x: number, z: number, yRef: number): number | null {
     const l = this.decks.get(Math.floor(x / 20) * 100003 + Math.floor(z / 20)); if (!l) return null;
-    let y: number | null = null, tip: number | null = null, high: number | null = null, id = -1, d = 0, h = 0, solid = false, past = false;
-    const take = () => { if (id < 0 || h > 1e8) return; if (h > yRef + 0.75) { if (solid) high = high === null ? h : Math.min(high, h); } else if (past) tip = tip === null ? h : Math.max(tip, h); else y = y === null ? h : Math.max(y, h); };
+    let y = null as number | null, high = null as number | null, m = 0, id = -1, d = 0, h = 0, hw = 0, over = 0, solid = false; const E = this.edgeQ;
+    const take = () => {
+      if (id < 0 || h > 1e8) return; if (over > 0.3 || d > hw) { if (m < 24) { E[m++] = h; E[m++] = Math.sqrt(Math.max(0, d * d - over * over)) - hw; E[m++] = over > 0.3 ? over : 0; } return; } // kenar payında ya da ucun ötesinde: ikinci adımda
+      if (h <= yRef + 0.75) y = y === null ? h : Math.max(y, h); else if (solid) high = high === null ? h : Math.min(high, h);
+    };
     for (let q = 0; q < l.length; q += 2) {
-      const w = this.ways[l[q]], k = l[q + 1]; if (w.i !== id) { take(); id = w.i; d = w.width / 2 + 1.2; h = 1e9; solid = past = false; }
+      const w = this.ways[l[q]], k = l[q + 1]; if (w.i !== id) { take(); id = w.i; hw = w.width / 2; d = hw + SIDE; h = 1e9; solid = w.solid; over = 0; }
       const ax = w.pts[2 * k], az = w.pts[2 * k + 1], bx = w.pts[2 * k + 2] - ax, bz = w.pts[2 * k + 3] - az, L = Math.sqrt(bx * bx + bz * bz) || 1e-3, s = ((x - ax) * bx + (z - az) * bz) / L, t = Math.max(0, Math.min(1, s / L)), e = Math.sqrt((x - ax - bx * t) ** 2 + (z - az - bz * t) ** 2);
-      if (e < d) { d = e; h = this.yAt(w, k) * (1 - t) + this.yAt(w, k + 1) * t; solid = w.solid && e < w.width / 2; past = (k === 0 && s < -0.3) || (k === w.pts.length / 2 - 2 && s > L + 0.3); }
+      if (e < d) { d = e; h = this.yAt(w, k) * (1 - t) + this.yAt(w, k + 1) * t; over = k === 0 && s < 0 ? -s : k === w.pts.length / 2 - 2 && s > L ? s - L : 0; }
     }
-    take(); return y ?? tip ?? high;
+    take(); if (!m) return y ?? high;
+    const g = y ?? this.G.H(x, z); let out = y;
+    for (let q = 0; q < m; q += 3) {
+      const h = E[q], e = E[q + 1], o = E[q + 2], up = h - g; if (y !== null && (o || up < 0)) continue; let f = 1;
+      if (e > 0) { if (up < 0) f = 1 - unit(e / 1.2); else { const deck = 1 - unit((e - 0.8) / 1.2), land = up < 0.75 ? 1 - unit(e / 0.8) : 0; f = land + (deck - land) * unit(((yRef - g) / up - 0.3) / 0.4); } } // güvertedeki araba korkuluk hizasına (0,8 m) kadar güvertede kalır; aşağıdan gelen son 0,8 m'de çıkar
+      if (o) { const far = unit((Math.abs(up) - 1.2) / 0.4); if (o > 2.5 + 4 * far) continue; f *= 1 - (o / 2.5) * (1 - far); }
+      const v = g + up * f; if (f > 0 && v <= yRef + 0.75) out = out === null ? v : Math.max(out, v);
+    }
+    return out ?? high;
   }
+  private edgeQ = new Float64Array(24);
   /** (x, z)'yi gören yollar: f her yol için (yol, merkez çizgisine uzaklık, yükseklik) ve "yolun ucunun ötesinde mi" ile çağrılır; true dönerse arama biter */
   private around(x: number, z: number, maxD: number, f: (w: Way, d: number, y: number, end: boolean) => boolean | void): boolean {
     const C = this.CELL, R = maxD + this.half, m2 = maxD * maxD, i1 = Math.floor((x + R) / C), j0 = Math.floor((z - R) / C), j1 = Math.floor((z + R) / C);
@@ -221,7 +236,7 @@ export class Roads {
       // köprü: güverte, korkuluk ve asfalt geometri olarak (zemindeki yollar zemin dokusuna boyanır: roadpaint.ts)
       if (w.bridge) {
         strip(w, 0, w.width + 1.6, 0.02, deckC, 'deck');
-        this.bridgeSides(w, bucket, railC);
+        this.bridgeSides(w, bucket, railC, asph);
         strip(w, 0, w.width, 0.06, asph, 'road');
       }
       if (w.code > 6 && w.code !== 9) continue;
@@ -241,7 +256,7 @@ export class Roads {
       const m = new THREE.Mesh(packed(a.take()), mat); m.renderOrder = order; m.receiveShadow = true; m.castShadow = shadow; m.matrixAutoUpdate = false; return m;
     };
     const markM = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
-    const deckM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const deckM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); deckM.onBeforeCompile = faceShadow; deckM.customProgramCacheKey = () => 'deck-v1';
     roadPatch(this.asphalt, false); roadPatch(markM, true);
     for (const [k, b] of buckets) {
       const [i, j] = k.split(',').map(Number); const grp = new THREE.Group(); grp.name = `roads_${k}`;
@@ -255,23 +270,24 @@ export class Roads {
   private drop(w: Way, x: number, z: number, nx: number, nz: number, y: number) {
     return this.around(x, z, 14, (o, d, h, end) => o !== w && !end && d < o.width / 2 + 0.2 && Math.abs(h - y) < 1.2) ? null : y - this.G.H(x + nx * 1.2, z + nz * 1.2);
   }
-  private bridgeSides(w: Way, bucket: (x: number, z: number) => { deck: Packer }, c: THREE.Color) {
+  private bridgeSides(w: Way, bucket: (x: number, z: number) => { deck: Packer; road: Packer }, c: THREE.Color, asph: THREE.Color) {
     const n = w.pts.length / 2, P = w.pts, hw = w.width / 2 + 0.8;
     for (const s of [-1, 1]) {
       // kenar 2,5 m'lik parçalarla: rail 1 korkuluk, 0 açık (zemin güverteyle bir ya da başka yol katılıyor), 2 alçak beton bordür
-      const Q: { arr: Packer; A: number[]; B: number[]; nx: number; nz: number; rail: number; join: boolean; deep: boolean }[] = [];
+      const Q: { arr: Packer; road: Packer; A: number[]; B: number[]; a: number[]; b: number[]; nx: number; nz: number; rail: number; join: boolean; deep: boolean }[] = [];
       for (let k = 0; k < n - 1; k++) {
-        const dx = P[2 * k + 2] - P[2 * k], dz = P[2 * k + 3] - P[2 * k + 1], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * s, nz = (dx / l) * s, ya = this.yAt(w, k), yb = this.yAt(w, k + 1), arr = bucket(P[2 * k], P[2 * k + 1]).deck, m = Math.max(1, Math.round(l / 2.5));
-        const N = w.nv, at = (u: number) => { const h = s * hw; return [P[2 * k] + dx * u + (N[2 * k] + (N[2 * k + 2] - N[2 * k]) * u) * h, ya + (yb - ya) * u, P[2 * k + 1] + dz * u + (N[2 * k + 1] + (N[2 * k + 3] - N[2 * k + 1]) * u) * h]; }; // güvertenin kenarıyla aynı çizgi: köşelerde boşluk kalmaz
+        const dx = P[2 * k + 2] - P[2 * k], dz = P[2 * k + 3] - P[2 * k + 1], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * s, nz = (dx / l) * s, ya = this.yAt(w, k), yb = this.yAt(w, k + 1), { deck: arr, road } = bucket(P[2 * k], P[2 * k + 1]), m = Math.max(1, Math.round(l / 2.5));
+        const N = w.nv, at = (u: number, out = hw) => { const h = s * out; return [P[2 * k] + dx * u + (N[2 * k] + (N[2 * k + 2] - N[2 * k]) * u) * h, ya + (yb - ya) * u, P[2 * k + 1] + dz * u + (N[2 * k + 1] + (N[2 * k + 3] - N[2 * k + 1]) * u) * h]; }; // güvertenin kenarıyla aynı çizgi: köşelerde boşluk kalmaz
         for (let q = 0; q < m; q++) {
           const A = at(q / m), B = at((q + 1) / m), mx = (A[0] + B[0]) / 2 + nx, mz = (A[2] + B[2]) / 2 + nz, low = this.noMark(mx, mz) || this.noMark(mx + nx, mz + nz); // ortada tramvay varsa (Galata Köprüsü) o yanda yüksek korkuluk yerine alçak bordür olur
           const D = low ? [] : [0.1, 0.5, 0.9].map((u) => { const e = at((q + u) / m); return this.drop(w, e[0], e[2], nx, nz, e[1]); }), join = D.includes(null), h = D as number[];
-          Q.push({ arr, A, B, nx, nz, rail: low ? 2 : join || Math.min(...h) < 0.7 ? 0 : 1, join, deep: !low && !join && Math.max(...h) > 1.6 });
+          Q.push({ arr, road, A, B, a: at(q / m, hw - 0.85), b: at((q + 1) / m, hw - 0.85), nx, nz, rail: low ? 2 : join || Math.min(...h) < 0.7 ? 0 : 1, join, deep: !low && !join && Math.max(...h) > 1.6 });
         }
       }
       // tek tük kalan kısa korkuluk parçaları ve kısa boşluklar temizlenir
       for (const want of [1, 0]) for (let i = 0; i < Q.length;) { let j = i; while (j < Q.length && Q[j].rail === Q[i].rail) j++; if (Q[i].rail === want && j - i < 5 && i > 0 && j < Q.length && Q.slice(i, j).every((q) => (want ? !q.deep : !q.join))) for (let q = i; q < j; q++) Q[q].rail = 1 - want; i = j; }
-      for (const { arr, A, B, nx, nz, rail } of Q) {
+      for (const { arr, road, A, B, a, b, nx, nz, rail, join } of Q) {
+        if (join && !rail) { const up = (p: number[]) => [p[0], p[1] + 0.055, p[2]], [l0, r0, l1, r1] = s > 0 ? [a, A, b, B] : [A, a, B, b]; road.quad(up(r0), up(r1), up(l1), up(l0), asph.r, asph.g, asph.b); } // başka yolun katıldığı yerde banket de asfalttır (arada açık renk şerit kalmaz)
         const quad = (a: number[], b: number[], e: number[], f: number[], r: number, g: number, bl: number) => arr.quad(b, f, e, a, r, g, bl);
         // kenar 1 m aşağı iner; dolgu yolda ve köprünün yere yaklaştığı rampada zemine kadar iner (altı boş görünmez, altına girilmez). Altından yol geçen yer açık kalır
         const foot = (p: number[]) => {

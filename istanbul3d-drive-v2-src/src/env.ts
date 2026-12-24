@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { facadeUniforms } from './world/buildings';
 import { lampUniform } from './world/props';
-import { nightU } from './world/night';
+import { nightU, daylit, dimUnlit } from './world/night';
 
 export type Weather = 'acik' | 'bulutlu' | 'yagmur' | 'sis';
 export const WEATHER_TR: Record<Weather, string> = { acik: 'Açık', bulutlu: 'Bulutlu', yagmur: 'Yağmur', sis: 'Sis' };
@@ -100,14 +100,15 @@ export class Env {
     this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); this.stars.frustumCulled = false; scene.add(this.stars);
     // yağmur
     this.rainN = phone ? 700 : 2200; this.rainPos = new Float32Array(this.rainN * 6);
-    for (let i = 0; i < this.rainN; i++) this.respawnDrop(i, new THREE.Vector3(), true);
+    for (let i = 0; i < this.rainN; i++) this.respawnDrop(i, new THREE.Vector3());
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(this.rainPos, 3));
-    { const m = new THREE.LineBasicMaterial({ color: 0xaab4c0, transparent: true, opacity: 0.4, fog: false }); // uzaktaki damlalar söner: ufukta perde gibi yığılmasın
+    { const m = daylit(new THREE.LineBasicMaterial({ color: 0xaab4c0, transparent: true, opacity: 0.4, fog: false }), 0.3); // uzaktaki damlalar söner: ufukta perde gibi yığılmasın
       m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDst;').replace('#include <project_vertex>', '#include <project_vertex>\n vDst = -mvPosition.z;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDst;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a *= clamp(1.15 - vDst / 26.0, 0.06, 1.0);'); };
       this.rain = new THREE.LineSegments(rg, m); }; this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
   }
-  private respawnDrop(i: number, c: THREE.Vector3, any: boolean) {
-    const x = c.x + (Math.random() - 0.5) * 70, z = c.z + (Math.random() - 0.5) * 70, y = c.y + (any ? Math.random() * 40 - 10 : 30);
+  /** damla, kameranın çevresindeki 80 × 45 × 80 m'lik kutunun içinde rastgele bir yere konur */
+  private respawnDrop(i: number, c: THREE.Vector3) {
+    const x = c.x + (Math.random() - 0.5) * 80, z = c.z + (Math.random() - 0.5) * 80, y = c.y + Math.random() * 45 - 15;
     const p = this.rainPos; p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x + 0.08; p[i * 6 + 4] = y - 0.9; p[i * 6 + 5] = z + 0.05;
   }
   setWeather(w: Weather, manual = true) { this.weather = w; if (manual) this.holdT = 480; }
@@ -206,19 +207,21 @@ export class Env {
     }
     this.sun.position.copy(sf).addScaledVector(lightDir, 340); this.sun.target.position.copy(sf);
     this.sky.position.copy(cam); this.stars.position.copy(cam);
-    facadeUniforms.uNight.value = THREE.MathUtils.smoothstep(N + (this.weather === 'yagmur' || this.weather === 'sis' ? 0.15 : 0), 0.25, 0.8);
+    facadeUniforms.uNight.value = THREE.MathUtils.smoothstep(N + 0.15 * Math.max(this.rainAmt, (this.fogAmt - 0.3) / 0.7, 0), 0.25, 0.8); // yağmurda ve siste ışıklar biraz erken yanar
     facadeUniforms.uWet.value = this.wet;
     facadeUniforms.uSkyZ.value.copy(zen); facadeUniforms.uSkyH.value.copy(hor); facadeUniforms.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity / 4.7); facadeUniforms.uSunA.value = sunAmt * (1 - 0.8 * this.sunOcc); facadeUniforms.uSunDirF.value.copy(lightDir);
-    lampUniform.uNight.value = nightU.value = facadeUniforms.uNight.value;
+    lampUniform.uNight.value = nightU.value = facadeUniforms.uNight.value; dimUnlit(N);
     this.envT -= dt; this.refreshEnv();
     // yağmur damlaları
     this.rain.visible = this.rainAmt > 0.05;
     if (this.rain.visible) {
-      const p = this.rainPos, fall = dt * 26; const active = Math.floor(this.rainN * this.rainAmt);
+      const p = this.rainPos, fall = dt * 26, active = Math.floor(this.rainN * this.rainAmt), box = [cam.x, cam.y + 7.5, cam.z];
       for (let i = 0; i < this.rainN; i++) {
         if (i >= active) { p[i * 6 + 1] = p[i * 6 + 4] = -999; continue; }
         p[i * 6 + 1] -= fall; p[i * 6 + 4] -= fall; p[i * 6] += dt * 1.5; p[i * 6 + 3] += dt * 1.5;
-        if (p[i * 6 + 1] < cam.y - 15 || Math.abs(p[i * 6] - cam.x) > 40 || Math.abs(p[i * 6 + 2] - cam.z) > 40) this.respawnDrop(i, cam, p[i * 6 + 1] < -900);
+        if (p[i * 6 + 1] < -900) { this.respawnDrop(i, cam); continue; }
+        // kutudan çıkan damla karşı yüzden girer: araba ne hızla giderse gitsin yağmur eşit dağılır (hepsi yukarıda yeniden doğunca hızda seyreliyor, ışınlanınca perde gibi iniyordu)
+        for (let o = 0; o < 3; o++) { const s = o === 1 ? 45 : 80, d = s * Math.round((p[i * 6 + o] - box[o]) / s); if (d) { p[i * 6 + o] -= d; p[i * 6 + 3 + o] -= d; } }
       }
       this.rain.geometry.attributes.position.needsUpdate = true;
     }

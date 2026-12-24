@@ -46,7 +46,7 @@ const BYZ_HIRAMI = [-2777, -493]; // Hirami Ahmet Paşa (Prodromos) — aynı ad
 const GOTH = /^Arap Camii$/;
 /** kurulan minareler (gece ışıkları için): [x, z, şerefe yüksekliği, tepe, şerefe yarıçapı] */
 export const MINARETS = [];
-export function buildWorship({ mosques, churches, oldB, v2B, LMSRC, sampleF, R, inGrid, isWater, log }) {
+export function buildWorship({ mosques, churches, oldB, v2B, LMSRC, sampleF, R, inGrid, isWater, log, model = 600 /* bundan çok üçgeni olan eski yapı gerçek model sayılır */ }) {
   const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   // ---- eski binalar (taban alanı kaynağı) ----
   const OC = 40, OH = new Map();
@@ -171,7 +171,7 @@ export function buildWorship({ mosques, churches, oldB, v2B, LMSRC, sampleF, R, 
     const src = footprint(S.x, S.z); if (!src) { st.yok.push(S.n || '?'); continue; }
     if (usedSrc.has(src) || rings.some((r) => pip(r, S.x, S.z))) { st.cift.push(S.n || '?'); continue; }
     const M = prepPart(src, S.mins || []); if (!M) { st.yok.push(S.n || '?'); continue; }
-    if (M.inside > 600) { st.model.push(`${S.n || '?'} (${M.inside})`); continue; }
+    if (M.inside > model) { st.model.push(`${S.n || '?'} (${M.inside})`); continue; }
     if (M.through) st.yol.push(S.n || '?');
     const { ring, holes, A, inside, mine, clipped, ring0 } = M, [pcx, pcz, inR] = M.P0, [bx0, bz0, bx1, bz1] = M.bb; if (ring.length < 6 || A < 40 || inR < 2) { st.dar.push(`${S.n || '?'} (${A.toFixed(0)} m², ${inR.toFixed(1)})`); continue; }
     // aynı eski binanın öbür parçaları: ek yapı olarak aynı taşla kurulur (yoksa eski kutu hâliyle yeni gövdenin içine girerdi)

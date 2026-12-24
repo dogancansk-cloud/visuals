@@ -88,9 +88,11 @@ export class Signals {
     if (ph === 0) return t < aG ? 'g' : t < aY ? 'y' : 'r';
     return t >= aR && t < bG ? 'g' : t >= bG && t < bY ? 'y' : 'r';
   }
+  /** kavşağın yüzeyi: zemin ya da (kavşak köprüdeyse) güverte. y0: kavşağın yüksekliği */
+  private surf(x: number, z: number, y0: number) { const g = this.G.H(x, z), d = this.R.deckAt(x, z, y0 + 0.4); return d !== null && d > g - 0.5 ? d + 0.03 : g; }
   private rebuild(px: number, pz: number) {
     this.shown = []; let p = 0, st = 0;
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), E = new THREE.Euler();
     for (const s of this.list) {
       if (Math.hypot(s.node.x - px, s.node.z - pz) > 420) continue;
       for (const a of s.ap) {
@@ -99,22 +101,22 @@ export class Signals {
         // tek yönlü ve kavşaktan çıkan yolda ışık yok
         if ((w.oneway && a.end === 0) || a.inner) continue;
         const rx = a.dz, rz = -a.dx; // gelen araca göre sağ taraf
-        const yaw = Math.atan2(a.dx, a.dz), at = this.poleAt(s, a); q.setFromAxisAngle(up, yaw);
+        const yaw = Math.atan2(a.dx, a.dz), at = this.poleAt(s, a), y0 = this.R.yAt(w, a.end === 0 ? 0 : w.cum.length - 1); q.setFromAxisAngle(up, yaw);
         if (at) {
-          const [x, z] = at, y = this.G.H(x, z); P.set(x, y, z); M.compose(P, q, S);
+          const [x, z] = at, y = this.surf(x, z, y0); P.set(x, y, z); M.compose(P, q, S);
           this.poles.setMatrixAt(p, M); this.heads.setMatrixAt(p, M);
           for (let j = 0; j < 3; j++) { P.set(x + a.dx * 0.14, y + 3.95 - j * 0.33, z + a.dz * 0.14); M.compose(P, q, S); this.lamps.setMatrixAt(p * 3 + j, M); }
           this.shown.push({ s, a, i: p, x, y, z, on: '' }); p++;
         }
-        // durma çizgisi + yaya geçidi
-        const cx = s.node.x + a.dx * s.stop, cz = s.node.z + a.dz * s.stop;
-        const lineW = w.oneway ? w.width : a.hw; const lc = w.oneway ? 0 : a.hw / 2; // iki yönlüde yalnız gelen şerit
-        const lx = cx + rx * lc, lz = cz + rz * lc;
-        q.setFromAxisAngle(up, yaw); P.set(lx, this.G.H(lx, lz) + 0.08, lz); S.set(lineW - 0.3, 1, 0.4); M.compose(P, q, S); if (st < 4000) this.stripes.setMatrixAt(st++, M);
-        for (let k = -a.hw + 0.5; k < a.hw - 0.3 && st < 4000; k += 1.0) {
-          const zx = s.node.x + a.dx * (s.stop - 2.2) + rx * k, zz = s.node.z + a.dz * (s.stop - 2.2) + rz * k;
-          P.set(zx, this.G.H(zx, zz) + 0.08, zz); S.set(0.5, 1, 2.6); M.compose(P, q, S); this.stripes.setMatrixAt(st++, M);
-        }
+        // durma çizgisi + yaya geçidi: yokuşa ve yan eğime yatar (düz durunca bir ucu asfalta gömülüyor, öbürü havada kalıyordu)
+        const lay = (x: number, z: number, wid: number, len: number) => {
+          if (st >= 4000) return; const H = (u: number, v: number) => this.surf(x + a.dx * u + rx * v, z + a.dz * u + rz * v, y0), f = H(len / 2, 0), b = H(-len / 2, 0), r = H(0, wid / 2), l = H(0, -wid / 2);
+          q.setFromEuler(E.set(-Math.atan2(f - b, len), yaw, Math.atan2(r - l, wid), 'YXZ')); P.set(x, Math.max((f + b + r + l) / 4, H(0, 0)) + 0.065, z); S.set(wid, 1, len); M.compose(P, q, S); this.stripes.setMatrixAt(st++, M);
+        };
+        const cx = s.node.x + a.dx * s.stop, cz = s.node.z + a.dz * s.stop, zx = s.node.x + a.dx * (s.stop - 2.2), zz = s.node.z + a.dz * (s.stop - 2.2);
+        const lineW = (w.oneway ? w.width : a.hw) - 0.3, lc = w.oneway ? 0 : a.hw / 2, n = Math.ceil(lineW / 3.5); // iki yönlüde yalnız gelen şerit
+        for (let k = 0; k < n; k++) { const o = lc + ((k + 0.5) / n - 0.5) * lineW; lay(cx + rx * o, cz + rz * o, lineW / n, 0.4); }
+        for (let k = -a.hw + 0.5; k < a.hw - 0.3; k += 1.0) lay(zx + rx * k, zz + rz * k, 0.5, 2.6);
         S.set(1, 1, 1);
       }
     }

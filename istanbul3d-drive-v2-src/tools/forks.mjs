@@ -1,7 +1,7 @@
 // Çatallar: bir yolun ikiye ayrıldığı ya da iki yolun birleştiği yerde uçları yana kaydırır (roads.json, yolun 10. alanı [baş, son]); oyun yolu src/world/bend.ts ile büker.
 // Haritada bölünmüş yolun iki yönü ve kollar tek noktada buluşur: gidiş ve geliş son 20-30 m'de üst üste biniyor, şeritler çaprazlaşıyor, araçlar orada kilitleniyordu.
 // Bina, su, tramvay rayı, başka yol ve dik yamaç varsa kayma azaltılır ya da yapılmaz. Köprü, dolgu ve daraltılmış yollar bükülmez.
-// Sıra: tramnet, bridgefix, roadsteps, forks, lastfix (yeniden çalıştırmak zararsızdır).
+// Veri araçlarının sırası README.md'de (yeniden çalıştırmak zararsızdır).
 import fs from 'node:fs';
 import { bend, reach, refine } from '../src/world/bend.ts';
 const D = process.env.VERI || new URL('../../istanbul3d-drive-v2/data/', import.meta.url).pathname, C = 20;

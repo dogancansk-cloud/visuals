@@ -8,7 +8,8 @@ const WALK = 2.3; // kaldırım genişliği (m)
 const SCR = new Map<number, HTMLCanvasElement>();
 const scratch = (n: number) => { let c = SCR.get(n); if (!c) { c = document.createElement('canvas'); c.width = c.height = n; SCR.set(n, c); } return c; };
 
-export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
+/** lots: yol gibi asfalt boyanacak alanlar (benzinlik), her biri [x, z, x, z, …] çokgeni */
+export function makeRoadPainter(R: Roads, maxAniso: number, lots: number[][] = []): MaskPainter {
   // karo başına yol listesi için kaba ızgara
   const CELL = 160, grid = new Map<number, number[]>();
   const key = (i: number, j: number) => i * 100003 + j;
@@ -59,6 +60,7 @@ export function makeRoadPainter(R: Roads, maxAniso: number): MaskPainter {
     const PAD = 8, a = scratch(res + 2 * PAD), ca = a.getContext('2d')!;
     ca.clearRect(0, 0, a.width, a.height); ca.lineCap = ca.lineJoin = 'round'; ca.strokeStyle = ca.fillStyle = '#ff0000';
     for (const w of list) if (w.code !== 7) stroke(ca, w, 0, sx, x0 - PAD / sx, z0 - PAD / sx, false);
+    for (const L of lots) if (Math.abs(L[0] - x0 - size / 2) < size / 2 + 60 && Math.abs(L[1] - z0 - size / 2) < size / 2 + 60) { ca.beginPath(); for (let k = 0; k < L.length; k += 2) ca.lineTo((L[k] - x0) * sx + PAD, (L[k + 1] - z0) * sx + PAD); ca.closePath(); ca.fill(); }
     c.shadowColor = '#ff0000'; c.shadowBlur = res >= 512 ? 2.4 : 0.9; c.shadowOffsetX = res * 3; c.drawImage(a, -PAD - res * 3, -PAD);
     c.shadowColor = 'rgba(0,0,0,0)'; c.shadowBlur = 0; c.shadowOffsetX = 0;
     const t = new THREE.CanvasTexture(cv);

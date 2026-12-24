@@ -12,12 +12,12 @@ function noiseNormal(size: number) {
 }
 
 export class Sea {
-  readonly mesh: THREE.Mesh; private mat: THREE.ShaderMaterial;
+  readonly mesh: THREE.Mesh; private mat: THREE.ShaderMaterial; /** havuz ve göletlerin durgun suyu (ponds.ts): aynı gökyüzü yansıması, küçük dalga, açık renk */ readonly still: THREE.ShaderMaterial;
   private deep = new THREE.Color(); private tmp = new THREE.Color();
   constructor(phone: boolean) {
     const tex = noiseNormal(phone ? 128 : 256); tex.anisotropy = phone ? 2 : 8;
     this.mat = new THREE.ShaderMaterial({
-      fog: true, transparent: true, defines: { FINE: phone ? 0 : 1 },
+      fog: true, transparent: true, defines: { FINE: phone ? 0 : 1, WK: '1.0', CLEAR: '0.93' },
       uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: tex }, uTime: { value: 0 }, uChop: { value: 1 }, uBody: { value: this.deep }, uScat: { value: new THREE.Color() },
         uZen: skyU.uZen, uHor: skyU.uHor, uSunCol: skyU.uSunCol, uSunDir: skyU.uSunDir, uSunAmt: skyU.uSunAmt, uGlow: skyU.uGlow, uMoonDir: skyU.uMoonDir, uNight: skyU.uNight },
       vertexShader: `#include <common>
@@ -34,7 +34,7 @@ export class Sea {
         void main(){
           vec3 toCam = cameraPosition - vW; float dist = length(toCam); vec3 V = toCam / dist;
           // üç ölçekte dalga: uzun salınım, orta dalga, ince çırpıntı (uzakta incelikler söner)
-          vec2 p = vW.xz;
+          vec2 p = vW.xz * WK;
           vec2 w = (texture2D(tN, p * 0.0125 + uTime * vec2(0.011, 0.006)).xy - 0.5) * 1.5
                  + (texture2D(tN, p * 0.047 + uTime * vec2(-0.021, 0.017)).xy - 0.5) * 1.0;
           #if FINE
@@ -55,12 +55,14 @@ export class Sea {
           // suyun kendi rengi: dik bakışta derin lacivert-yeşil, dalga sırtlarında açılır
           vec3 body = uBody + uScat * (pow(nv, 1.5) * 0.55 + max(w.x + w.y, 0.0) * 0.35);
           vec3 c = mix(body, sky, F) + glint;
-          gl_FragColor = vec4(c, mix(0.93, 1.0, F));
+          gl_FragColor = vec4(c, mix(CLEAR, 1.0, F));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
         }`,
     });
+    const m = this.mat, own = { uChop: { value: 0.1 }, uBody: { value: new THREE.Color() }, uScat: { value: new THREE.Color() } };
+    this.still = new THREE.ShaderMaterial({ fog: true, transparent: true, defines: { FINE: 0, WK: '7.0', CLEAR: '1.0' }, uniforms: { ...m.uniforms, ...own }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI / 2), this.mat);
     this.mesh.position.y = 0; this.mesh.receiveShadow = false; this.mesh.renderOrder = 1; this.mesh.name = 'sea';
   }
@@ -71,5 +73,6 @@ export class Sea {
     u.uTime.value = t; u.uChop.value = 0.55 + env.rainAmt * 0.45;
     this.deep.setRGB(0.006, 0.03, 0.047).lerp(this.tmp.setRGB(0.03, 0.036, 0.04), Math.max(ov * 0.6, env.fogAmt * 0.6)).multiplyScalar(day);
     (u.uScat.value as THREE.Color).setRGB(0.012, 0.085, 0.095).lerp(this.tmp.setRGB(0.04, 0.05, 0.052), Math.max(ov * 0.6, env.fogAmt * 0.6)).multiplyScalar(day);
+    const p = this.still.uniforms; p.uChop.value = 0.1 + env.rainAmt * 0.3; (p.uBody.value as THREE.Color).setRGB(0.03, 0.085, 0.092).multiplyScalar(day); (p.uScat.value as THREE.Color).setRGB(0.03, 0.09, 0.088).multiplyScalar(day);
   }
 }

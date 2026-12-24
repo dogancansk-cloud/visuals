@@ -1,7 +1,7 @@
 // İstanbul 3D Sürüş v2 — giriş noktası: yükleme, sahne, döngü, arayüz.
 import * as THREE from 'three';
 import './style.css';
-import { Ground, GroundView, groundUniforms, groundFx } from './world/ground';
+import { Ground, GroundView, groundUniforms, groundFx, KIND_PLAZA } from './world/ground';
 import { makeRoadPainter } from './world/roadpaint';
 import { Roads } from './world/roads';
 import { Buildings, loadFacadeTextures } from './world/buildings';
@@ -29,7 +29,7 @@ import { SkidFx, Spray } from './game/fx';
 import { RearView } from './game/herocar';
 import { Explore, type LM } from './game/explore';
 import { CarFerry, type Terminal } from './game/carferry';
-import { CityLife, type CityData } from './world/citylife';
+import { CityLife, fuelLots, type CityData } from './world/citylife';
 import { TramLine, bedIndex, type TramData } from './world/tramline';
 import { TramFleet } from './game/trams';
 import { galataLower } from './world/galata';
@@ -39,6 +39,7 @@ import { Ferries } from './world/ferries';
 import { SeaTraffic } from './world/seatraffic';
 import { Furniture } from './world/furniture';
 import { Shore, type ShoreData, QW } from './world/shore';
+import { Ponds, type PondData } from './world/ponds';
 import { Gulls, simitCarts, anglers, teaGardens, Pigeons, type Spread } from './world/life';
 import { BirdFlocks, Leaves, Splashes, Airliner, flagPoles } from './world/alive';
 import { LandmarkTiles } from './world/lm';
@@ -57,7 +58,7 @@ const QUAL: Record<QName, { pr: number; shadows: boolean; near: number; far: num
   orta: { park: 90, mask: 1024, detail: 160, pr: 1.5, shadows: true, near: 450, far: 1300, groundNear: 700, fog: 1300, trees: 1400, lamps: 220, cars: 42, peds: 90, lights: true },
   yuksek: { park: 150, mask: 1024, detail: 280, pr: 2, shadows: true, near: 650, far: 1900, groundNear: 950, fog: 1900, trees: 2600, lamps: 360, cars: 70, peds: 150, lights: true },
 };
-/** sayfa yeniden açılınca kalınan yer (kalite değişince, görüntü kesilince): x,z,yön,yükseklik,saat. Bir kez kullanılır */
+/** sayfa yeniden açılınca kalınan yer (kalite değişince, görüntü kesilince): x,z,yön,yükseklik,saat,hava. Bir kez kullanılır */
 const resume = (() => { try { const v = sessionStorage.getItem('drv2_yer'); sessionStorage.removeItem('drv2_yer'); return v || ''; } catch { return ''; } })();
 const qStored = (() => { try { return localStorage.getItem('drv2_q'); } catch { return null; } })();
 const qAuto = !QS.get('q') && (!qStored || qStored === 'oto');
@@ -78,7 +79,7 @@ async function get<T>(name: string, kind: 'json' | 'bin', label = ''): Promise<T
 
 async function main() {
   const figs = loadFigures('data/people/figures.bin'); // araçların içindeki insanlar
-  let treeBuf: ArrayBuffer; const [meta, groundBuf, roadsData, bldBuf, treeBuf0, shoreData, furnData, cityData, nightData, tramData] = await Promise.all([
+  let treeBuf: ArrayBuffer; const [meta, groundBuf, roadsData, bldBuf, treeBuf0, shoreData, furnData, cityData, nightData, tramData, pondData] = await Promise.all([
     get<{ grid: { x0: number; z0: number; step: number; nx: number; nz: number }; look: { oldZ: number; sa: number[]; gk: number[] }; chunk: number; chunks: number[][]; spawns: { id: string; x: number; z: number; yaw: number; road: string }[]; landmarks: LM[] }>('meta.json', 'json', 'Bilgiler'),
     get<ArrayBuffer>('ground.bin', 'bin', 'Zemin'),
     get<{ ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }>('roads.json', 'json', 'Yollar'),
@@ -89,6 +90,7 @@ async function main() {
     get<CityData>('citylife.json', 'json').catch(() => ({ stations: [], fuel: [] }) as unknown as CityData),
     get<NightData>('nightlights.json', 'json').catch(() => ({ minarets: [], mahya: [], bridge: [] }) as unknown as NightData),
     get<TramData>('trams.json', 'json', 'Tramvay'),
+    get<PondData>('ponds.json', 'json').catch(() => ({ ponds: [] })),
   ]);
   treeBuf = treeBuf0; ltext.textContent = 'Şehir kuruluyor…';
   await Promise.all([figs, wait(30)]);
@@ -117,7 +119,7 @@ async function main() {
   const groundView = new GroundView(G); scene.add(groundView.group);
   const onTram = bedIndex(tramData); // ray yatağı ve peronlar: çizgi, ağaç, lamba, mobilya konmaz
   const roads = new Roads(roadsData, G, (x, z) => onTram(x, z, 0.15)); scene.add(roads.group);
-  groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy())); groundView.res = [Q.mask, 192];
+  groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy()), fuelLots(cityData.fuel)); groundView.res = [Q.mask, 192];
   const blds = new Buildings(bldBuf, meta.chunks, meta.look, meta.chunk, { grid: meta.grid, gh: groundBuf.slice(0, meta.grid.nx * meta.grid.nz * 2) }, (meta as unknown as { zones?: (string | number)[][] }).zones); scene.add(blds.group); blds.prepass = !PHONE;
   // köprü lambaları (yalnız ışık noktası): 35 m'de bir, iki yanda
   const bridgeLights: number[] = [];
@@ -126,6 +128,7 @@ async function main() {
   roads.lamps = roads.lamps.filter((q) => !onTram(q[0], q[1], 0.9)); { const it = furnData.items, o: number[] = []; for (let i = 0; i < it.length; i += 5) if (!onTram(it[i + 1] / 10, it[i + 2] / 10, 0.8)) for (let q = 0; q < 5; q++) o.push(it[i + q]); furnData.items = o; }
   const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights, FX || (PHONE && qName !== 'dusuk')); scene.add(props.group);
   const sea = new Sea(PHONE); scene.add(sea.mesh);
+  const ponds = new Ponds(pondData, G, sea.still); scene.add(ponds.group);
   const cfTerms = (meta as unknown as { carferry?: Terminal[] }).carferry || []; // arabalı vapur iskeleleri
   const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy()), cfTerms.map((q) => ({ x: q.x, z: q.z }))); scene.add(shore.group);
   const ferries = new Ferries(G, shoreData.piers, roads.ways.filter((w) => w.bridge).map((w) => w.pts), CarFerry.blocked(cfTerms)); scene.add(ferries.group);
@@ -141,14 +144,14 @@ async function main() {
   const input = new Input($('wheel'), $('steerzone'), $('gas'), $('brake'), $('hb'), $('horn'));
   const audio = new Audio();
   const car = new Car(G, roads, walls, Q.lights); scene.add(car.obj, car.groundFx);
-  car.extraGround = (x, z) => shore.topAt(x, z);
+  car.extraGround = (x, z) => shore.topAt(x, z); car.paved = (x, z) => G.kindAt(x, z) === KIND_PLAZA || shore.topAt(x, z) > -1e8 || city.paved(x, z);
   const signals = new Signals(roads, G, scene);
   const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park, HI, fleetRemote('data/people/figures.bin')); traffic.cam = camera;
   const texReady = loadFacadeTextures(MAP, renderer, PHONE);
   // insanlar: iskeletli gerçekçi modeller. Yürüyenler trafikte, yerinde duranlar (satıcı, oltacı, oturan) spots'ta
   const seatN = PHONE ? 22 : qName === 'dusuk' ? 26 : HI ? 80 : 50, crowd = new Crowd({ phone: PHONE, low: !PHONE && qName === 'dusuk', hi: HI, base: 'data/people/', basis: MAP + 'basis/', after: texReady, rows: Q.peds + seatN + 8 }, renderer), spots = new Spots(crowd, seatN, HI ? 170 : PHONE ? 90 : 130); scene.add(crowd.group);
   traffic.folk = crowd; spots.sources.push((x, z, r, out) => furniture.people(x, z, r, out)); const crowdFar = HI ? 230 : PHONE ? 130 : 180;
-  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G); car.dash.setNav($<HTMLCanvasElement>('minimap'));
+  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G, pondData.ponds); car.dash.setNav($<HTMLCanvasElement>('minimap'));
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
   const carFerry = new CarFerry(cfTerms, ferries, (x, z) => Math.max(G.H(x, z), shore.topAt(x, z))); scene.add(carFerry.group);
   carFerry.onToast = toast; carFerry.onHorn = () => audio.ferryHorn(0.9);
@@ -208,7 +211,7 @@ async function main() {
   const spreads: Spread[] = []; // simit arabaları, çay bahçeleri
   { const spots: number[][] = [], flagSpots: number[][] = [];
     for (const p of shoreData.piers) { const x = p.x + p.ox * (QW - 5) - p.oz * 15, z = p.z + p.oz * (QW - 5) + p.ox * 15; spots.push([x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.ox, -p.oz)]); }
-    for (const L of meta.landmarks as { x: number; z: number }[]) { const n = roads.nearest(L.x, L.z, 170, (w) => w.code >= 3 && w.code <= 7 && !w.bridge); if (!n) continue; const s = (L.x - n.px) * -n.dz + (L.z - n.pz) * n.dx > 0 ? 1 : -1, off = roads.halfAt(n.w, n.k, n.t) + 1.9, x = n.px - n.dz * s * off, z = n.pz + n.dx * s * off; spots.push([x, G.H(x, z) + 0.1, z, Math.atan2(n.dz * s, -n.dx * s)]); { const fx = x + n.dx * 4.5, fz = z + n.dz * 4.5; flagSpots.push([fx, G.H(fx, fz), fz, 0.9]); } }
+    for (const L of meta.landmarks as { x: number; z: number }[]) { const n = roads.nearest(L.x, L.z, 170, (w) => w.code >= 3 && w.code <= 7 && !w.bridge); if (!n) continue; const s = (L.x - n.px) * -n.dz + (L.z - n.pz) * n.dx > 0 ? 1 : -1, off = roads.halfAt(n.w, n.k, n.t) + 1.9, x = n.px - n.dz * s * off, z = n.pz + n.dx * s * off; spots.push([x, G.H(x, z), z, Math.atan2(n.dz * s, -n.dx * s)]); { const fx = x + n.dx * 4.5, fz = z + n.dz * 4.5; flagSpots.push([fx, G.H(fx, fz), fz, 0.9]); } }
     spreads.push(simitCarts(spots)); scene.add(flagPoles(flagSpots, windU));
     // çay bahçeleri (iskelelerin öbür yanında) ve Galata Köprüsü'nde oltacılar
     spreads.push(teaGardens(shoreData.piers.map((p) => { const x = p.x + p.ox * (QW - 6.5) + p.oz * 19, z = p.z + p.oz * (QW - 6.5) - p.ox * 19; return [x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.oz, p.ox)]; })));
@@ -217,7 +220,7 @@ async function main() {
   const pigeons2 = new Pigeons(G, roads, true); scene.add(pigeons2.mesh); pigeons2.onFlush = () => audio.flutter(0.8);
   // yaşayan dünya: sokak üstünden geçen kuş sürüleri, dökülen yapraklar, yağmur sıçraması, gökte uçak
   const flocks = new BirdFlocks(G, Q.cars > 50 ? 60 : Q.cars > 30 ? 42 : 24); scene.add(flocks.mesh); flocks.onLaunch = (d, crow) => { if (d < 90) { if (crow) audio.caw(1 - d / 110); else audio.flutter(0.5); } };
-  const leaves = new Leaves(G, Q.cars > 50 ? 150 : Q.cars > 30 ? 90 : 50); scene.add(leaves.mesh);
+  const leaves = new Leaves(floorAt, Q.cars > 50 ? 150 : Q.cars > 30 ? 90 : 50); scene.add(leaves.mesh);
   { const cells = new Set<number>(), T = props.trees, n = props.nTrees; for (let i = 0; i < n; i++) cells.add(Math.floor(T[i * 4] / 16) * 100003 + Math.floor(T[i * 4 + 1] / 16)); leaves.hasTree = (x, z) => cells.has(Math.floor(x / 16) * 100003 + Math.floor(z / 16)); }
   const splashes = new Splashes(floorAt, PHONE ? 60 : 160); scene.add(splashes.mesh);
   const airliner = new Airliner(); scene.add(airliner.group);
@@ -271,7 +274,7 @@ async function main() {
   const qLabels: Record<string, string> = { oto: 'Oto', dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek' };
   $('b-q').textContent = qAuto ? 'Oto' : qLabels[qName];
   /** sayfayı yeniden açar; oyun aynı yerden sürer */
-  const restart = () => { if (!carFerry.active) try { sessionStorage.setItem('drv2_yer', [car.x, car.z, car.yaw, car.y, env.hour].map((v) => v.toFixed(2)).join(',')); } catch { /* */ } location.reload(); };
+  const restart = () => { if (!carFerry.active) try { sessionStorage.setItem('drv2_yer', [...[car.x, car.z, car.yaw, car.y, env.hour].map((v) => v.toFixed(2)), env.weather].join(',')); } catch { /* */ } location.reload(); };
   $('b-q').onclick = () => {
     const order = ['oto', 'dusuk', 'orta', 'yuksek']; const cur = qAuto ? 'oto' : qName; const nx = order[(order.indexOf(cur) + 1) % order.length];
     try { localStorage.setItem('drv2_q', nx); } catch { /* */ }
@@ -288,7 +291,7 @@ async function main() {
   };
   if (hour0 >= 0) env.hour = hour0 % 24;
   timeIcon();
-  if (QS.get('weather') && weathers.includes(QS.get('weather') as Weather)) { env.setWeather(QS.get('weather') as Weather); env.rainAmt = env.weather === 'yagmur' ? 1 : 0; $('b-weather').textContent = wIcon[env.weather]; }
+  { const w = (resume.split(',')[5] || QS.get('weather')) as Weather; if (weathers.includes(w)) { env.setWeather(w); env.rainAmt = w === 'yagmur' ? 1 : 0; $('b-weather').textContent = wIcon[w]; } }
 
   // sisin ötesinde kalan parça zaten seçilmez: hiç çizilmez (açık havada 1-2 km, siste 260 m)
   const box = new THREE.Box3(), farAway = (o: THREE.Object3D, x: number, z: number, r: number) => { o.visible = Math.hypot(x - camera.position.x, z - camera.position.z) - r < env.fog.far; };
@@ -309,7 +312,7 @@ async function main() {
       ltext.textContent = 'Binalar kuruluyor…'; lbar.style.width = `${(7 + Math.min(1, i / 20)) / 8 * 100}%`;
       await wait(60);
     }
-    walls.rebuild([...blds.colliders.values(), ...monuments.segs, tramLine.segs, roads.rails]); wallsDirty = false;
+    walls.rebuild([...blds.colliders.values(), ...monuments.segs, tramLine.segs, roads.rails, ponds.segs]); wallsDirty = false;
     car.place(spawn.x, spawn.z, spawn.yaw, spawn.y);
   };
   await warm(); await Promise.race([Promise.all([texReady, prepare()]), wait(8000)]);
@@ -381,8 +384,8 @@ async function main() {
   const kmh = $('kmh'), gearEl = $('gear'), clockEl = $('clock'), streetEl = $('street'), ferryBtn = $('b-ferry');
   const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false, horn: false };
   const frame = (now: number) => {
-    if (stopped) return;
-    if (notes.open) { lastNow = 0; requestAnimationFrame(frame); return; }
+    if (stopped) return; requestAnimationFrame(frame); // sıradaki kare önce istenir: bu karede bir hata çıksa bile oyun donup kalmaz
+    if (notes.open) { lastNow = 0; return; }
     // kare süresi: ekranın yenileme zamanından alınır ve hafifçe süzülür (ölçüm titremesi görüntüye yansımasın); gerçek takılmada ham değer kullanılır
     const dtRaw = Math.min(0.1, lastNow ? Math.max(0.001, (now - lastNow) / 1000) : 1 / 60); lastNow = now;
     if (Math.abs(dtRaw - dtS) > dtS * 0.6) dtS = dtRaw; else dtS += (dtRaw - dtS) * 0.12;
@@ -396,7 +399,7 @@ async function main() {
     else { while (acc >= FIX && n < 12) { car.step(FIX, input.c, obstacles, propHits); acc -= FIX; n++; } // yavaş cihazda da araba gerçek hızında gitsin
       if (n === 12) acc = 0; car.interp(Math.min(1, acc / FIX)); }
     car.wet = env.wet; car.rain = env.rainAmt; skid.amb = spray.amb = 1 - 0.86 * env.night;
-    if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs, tramLine.segs, roads.rails]); wallsDirty = false; }
+    if (wallsDirty) { walls.rebuild([...blds.colliders.values(), ...monuments.segs, tramLine.segs, roads.rails, ponds.segs]); wallsDirty = false; }
     signals.update(dt, car);
     trams.update(dt, car.x, car.z, PHONE ? Math.min(Q.far, 800) : Q.far); city.update(dt, car); traffic.blockers = trams.carPos; { // saate göre yoğunluk: sabah ve akşam kalabalık, gece yarısı tenha
       const h = env.hour, bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(h - c) / w), day = THREE.MathUtils.smoothstep(h, 5.5, 8) * (1 - THREE.MathUtils.smoothstep(h, 20.5, 24));
@@ -434,7 +437,7 @@ async function main() {
       if (dm >= 100 && !car.broken) { car.broken = true; brokenT = 3.2; toast('Araba hurdaya döndü!\nOnarılıp yola konuyor…', 3000); }
       if (car.broken) { brokenT -= dt; if (brokenT <= 0) { car.broken = false; car.repair(); car.resetToRoad(); toast('Araba onarıldı', 1400); } }
     }
-    explore.update(dt, car);
+    explore.update(dt, car, riding);
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
     lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); tramLine.update(car.x, car.z, Q.far, renderer); for (const q of spreads) q.update(car.x, car.z); cullFar(); }
@@ -465,7 +468,6 @@ async function main() {
       else if (post && post.level > 1 && ftAvg > 30 && pr <= PR_MIN) { if (++slowN >= 3) { post.level--; slowN = 0; } } // en düşük çözünürlükte de yavaşsa kamera efektleri sırayla kapanır
       else if (ftAvg < 18.2 && raiseT > 8 && pr < Math.min(prCeil, devicePixelRatio, Q.pr)) { pr = Math.min(prCeil, devicePixelRatio, Q.pr, pr + 0.15); renderer.setPixelRatio(pr); raiseT = 0; }
     }
-    requestAnimationFrame(frame);
   };
   (window as unknown as Record<string, unknown>).__drv2 = { crowd, spots, flocks, leaves, splashes, airliner, pigeons2, nightLights, carFerry, city, tramLine, seaTraffic, furniture, props, skid, trams, gulls, pigeons, monuments, shore, groundView, explore, ferries, car, env, crashFx, audio, input, events, walls, roads, G, traffic, signals, blds, camera, renderer, scene, post, setCam: (m: number) => (camMode = m), get ft() { return ftAvg; }, get pr() { return pr; } };
   requestAnimationFrame(frame);

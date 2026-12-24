@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tint, unflip, boatMaterial, type Ferries } from '../world/ferries';
 import { QW } from '../world/shore';
+import { daylit } from '../world/night';
 import type { Car } from './car';
 import { still, type Still } from './fleet';
 
@@ -29,7 +30,7 @@ function foamMaterial() {
   c.globalCompositeOperation = 'destination-out'; const h = c.createLinearGradient(0, 256, 0, 0); h.addColorStop(0, 'rgba(0,0,0,0.15)'); h.addColorStop(1, 'rgba(0,0,0,0.75)'); c.fillStyle = h; c.beginPath(); c.moveTo(29, 256); c.lineTo(35, 256); c.lineTo(50, 0); c.lineTo(14, 0); c.fill();
   let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.3})`; const y = rnd() * 256; c.fillRect(rnd() * 64, y, 1 + rnd() * 3, 2 + rnd() * 9); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  return daylit(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
 }
 /** çift başlı arabalı vapur: iki ucu aynı, ortada köprü üstü ve kaptan köşkü; su hattı y = 0, güverte y = DY */
 function ferryGeom(): THREE.BufferGeometry {

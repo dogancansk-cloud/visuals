@@ -109,10 +109,11 @@ ${NOISE}`)
   vec3 soil = diffuseColor.rgb * (0.88 + 0.14 * vn(vWP.xz * 0.35) + 0.07 * vn(vWP.xz * 2.1));
   float tuft = smoothstep(0.5, 0.68, vn(vWP.xz * 0.045) * 0.75 + vn(vWP.xz * 0.21) * 0.35);
   soil = mix(soil, vec3(0.2, 0.25, 0.09) * (0.75 + 0.5 * vn(vWP.xz * 1.6)), tuft * 0.7);
-  soil *= mix(1.0, 0.9 + 0.2 * hsh(floor(vWP.xz * 7.0)), near);
+  float fine = near > 0.01 ? vn(vWP.xz * 14.0) * 0.6 + vn(vWP.xz * vec2(47.0, 33.0)) * 0.4 : 0.5; // ot ve toprağın yakın dokusu: yumuşak gürültü (kare kare görünmesin)
+  soil *= mix(1.0, 0.82 + 0.36 * fine, near);
   // park: iki tonlu çim, yakında ot dokusu
   vec3 grass = mix(vec3(0.078, 0.128, 0.046), vec3(0.15, 0.198, 0.076), vn(vWP.xz * 0.07) * 0.6 + vn(vWP.xz * 0.6) * 0.4);
-  grass *= mix(1.0, 0.84 + 0.32 * hsh(floor(vWP.xz * 11.0)), near);
+  grass *= mix(1.0, 0.55 + 0.9 * fine, near);
   // meydan: taş plakalar
   vec2 sl = vWP.xz / 1.4, sg = abs(fract(sl) - 0.5);
   vec3 slab = vec3(0.34, 0.31, 0.27) * (0.9 + 0.16 * hsh(floor(sl))) * mix(1.0, 0.82 + 0.18 * (1.0 - smoothstep(0.455, 0.49, max(sg.x, sg.y))), 1.0 - smoothstep(0.05, 0.3, px));
@@ -191,7 +192,7 @@ ${REFLECT}  #endif
 function tileMaterial(mask: THREE.Texture | null) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: mask || blank });
   if (groundFx.on) m.defines = { GROUND_FX: 1 };
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v6' + (groundFx.on ? 'fx' : '');
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'ground-v7' + (groundFx.on ? 'fx' : '');
   return m;
 }
 
@@ -219,7 +220,6 @@ export class GroundView {
       col.push(c.r, c.g, c.b); kw.push(k === KIND_PARK ? 1 : 0, k === KIND_PLAZA ? 1 : 0, k === KIND_WATER ? 1 : 0);
     }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
-    const nTop = idx.length;
     // etek
     const ring: number[] = [];
     for (let i = 0; i < n; i++) ring.push(i);
@@ -233,8 +233,9 @@ export class GroundView {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('kw', new THREE.Float32BufferAttribute(kw, 3));
-    // normaller yalnız üst yüzeyden: etek katılınca kenardaki normaller birbirini götürüp sıfıra iniyor, ışık hesabı bozuk (NaN) nokta veriyordu
-    geo.setIndex(idx.slice(0, nTop)); geo.computeVertexNormals(); { const N = geo.attributes.normal; ring.forEach((r, k) => N.setXYZ(base + k, N.getX(r), N.getY(r), N.getZ(r))); }
+    // normaller yükseklik haritasından: komşu karoların ortak kenarında aynı çıkar (karo karo hesaplanınca ek yerinde ışık çizgisi kalıyordu); etek de üst kenarın normalini kullanır
+    { const N = new Float32Array(pos.length); let o = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++, o += 3) { const x = x0 + i * st, z = z0 + j * st, a = G.H(x - st, z) - G.H(x + st, z), b = G.H(x, z - st) - G.H(x, z + st), l = 1 / Math.hypot(a, 2 * st, b); N[o] = a * l; N[o + 1] = 2 * st * l; N[o + 2] = b * l; }
+      for (const r of ring) { N[o++] = N[r * 3]; N[o++] = N[r * 3 + 1]; N[o++] = N[r * 3 + 2]; } geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); }
     geo.setIndex(idx); geo.computeBoundingSphere();
     const mask = this.painter ? this.painter(x0, z0, TILE, res) : null;
     const m = new THREE.Mesh(geo, tileMaterial(mask)); m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `ground_${ti}_${tj}_${lod}`;

@@ -1,4 +1,4 @@
-// Ana yollardaki zemin basamakları. tools/prep.mjs yeniden çalışırsa sırayla: tramnet.mjs, bridgefix.mjs, roadsteps.mjs, lastfix.mjs (yeniden çalıştırmak zararsızdır).
+// Ana yollardaki zemin basamakları. Veri araçlarının sırası README.md'de (yeniden çalıştırmak zararsızdır).
 // Zemin 10 m'lik bir ağdır: yamaçta yan yana ama farklı yükseklikte giden iki şerit (15 Temmuz Köprüsü'nün iki ucu, kavşak kolları) aynı ağ noktalarını
 // paylaşınca yol 5-10 m'de 2-3 m inip çıkıyor, araba havalanıyordu. Böyle yerlerde yol, zeminden bağımsız düz bir yükseklikle ("dolgu yol": yolun 9. alanı 1) döşenir;
 // zemin yolun altında kalacak kadar indirilir. Çizimi ve sürüşü köprü güvertesi gibidir (src/world/roads.ts).
@@ -13,14 +13,25 @@ const line = (w) => { // 5 m'lik noktalar (roads.ts'in zemin yollarını böldü
   const p = w[5], o = [[p[0], p[1]]]; for (let k = 2; k < p.length; k += 2) { const dx = p[k] - p[k - 2], dz = p[k + 1] - p[k - 1], m = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 5)); for (let q = 1; q <= m; q++) o.push([p[k - 2] + (dx * q) / m, p[k - 1] + (dz * q) / m]); }
   const cum = [0]; for (let k = 1; k < o.length; k++) cum.push(cum[k - 1] + Math.hypot(o[k][0] - o[k - 1][0], o[k][1] - o[k - 1][1])); return { P: o, cum, len: cum[cum.length - 1] };
 };
-/** 90 km/sa ile geçerken dikey ivmenin yer çekimine oranı, 1 m aralıklarla */
-const bumps = (w) => { const L = line(w), Y = []; let k = 0; for (let s = 0; s <= L.len; s++) { while (k < L.cum.length - 2 && L.cum[k + 1] < s) k++; const t = (s - L.cum[k]) / (L.cum[k + 1] - L.cum[k] || 1), a = L.P[k], b = L.P[k + 1]; Y.push(H(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); } return Y.map((y, q) => (q < 5 || q > Y.length - 6 ? 0 : (Math.abs(Y[q - 5] - 2 * y + Y[q + 5]) / 25) * (625 / 9.81))); };
+/** 90 km/sa ile geçerken dikey ivmenin yer çekimine oranı, 1 m aralıklarla; orta çizgide ve iki kenar şeridinde (en kötüsü) */
+const bumps = (w) => { const L = line(w), Y = [[], [], []], hw = w[1] / 2 - 0.6; let k = 0; for (let s = 0; s <= L.len; s++) { while (k < L.cum.length - 2 && L.cum[k + 1] < s) k++; const t = (s - L.cum[k]) / (L.cum[k + 1] - L.cum[k] || 1), a = L.P[k], b = L.P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; [0, -hw, hw].forEach((o, q) => Y[q].push(H(x - ((b[1] - a[1]) / l) * o, z + ((b[0] - a[0]) / l) * o))); }
+  return Y[0].map((_, q) => (q < 5 || q > Y[0].length - 6 ? 0 : Math.max(...Y.map((y) => (Math.abs(y[q - 5] - 2 * y[q] + y[q + 5]) / 25) * (625 / 9.81))))); };
 const rails = JSON.parse(fs.readFileSync(D + 'trams.json')).tracks, LIM = { 1: 1.8, 5: 3.2 }, fill = []; // tür → dayanılan en büyük sarsıntı; fill: dolgu yollar
+
+/** iki güverte (köprü ya da dolgu) arasında kalan, toplamı 80 m'den kısa zemin parçaları: yol orada bir an yamaca oturup burkuluyordu (15 Temmuz Köprüsü'nün girişi). Döner: tümü dolgu olacak yolların numaraları */
+function links() {
+  const N = new Map(), out = new Set(), len = (w) => { const p = w[5]; let s = 0; for (let k = 2; k < p.length; k += 2) s += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]); return s; };
+  R.ways.forEach((w, i) => { if (w[0] > 5) return; const p = w[5], n = p.length; for (const e of [0, 1]) { const a = e ? n - 2 : 0, x = p[a], z = p[a + 1]; let k = a, dx = 0, dz = 0; while (Math.hypot(dx, dz) < 8 && k + (e ? -2 : 2) >= 0 && k + (e ? -2 : 2) < n) { k += e ? -2 : 2; dx = p[k] - x; dz = p[k + 1] - z; } const l = Math.hypot(dx, dz) || 1, c = key(x, z); let L = N.get(c); if (!L) N.set(c, (L = [])); L.push({ w, i, e, d: [dx / l, dz / l] }); } });
+  const on = (q) => { const L = N.get(key(...(q.e ? q.w[5].slice(0, 2) : q.w[5].slice(-2)))) || [], me = L.find((o) => o.i === q.i && o.e === 1 - q.e); let b = null, m = -0.85; for (const o of L) if (o !== me && o.i !== q.i) { const c = o.d[0] * me.d[0] + o.d[1] * me.d[1]; if (c < m) { m = c; b = o; } } return b; }; // yolun öbür ucundan düz devam eden yol
+  for (const L of N.values()) for (const a of L) { if (a.w[4] !== 1) continue; let q = null, m = -0.85; for (const o of L) if (o !== a) { const c = o.d[0] * a.d[0] + o.d[1] * a.d[1]; if (c < m) { m = c; q = o; } } const chain = []; let s = 0; while (q && q.w[4] !== 1 && !q.w[7] && (s += len(q.w)) < 80 && chain.length < 8) { chain.push(q.i); q = on(q); } if (chain.length && q && q.w[4] === 1) for (const i of chain) out.add(i); }
+  return out;
+}
 
 /** 1) sarsıntılı parçaları bulur, yolu orada böler: ilk parça yolun kendi numarasında kalır, öbürleri sona eklenir. grow: zeminle tutmayan dolgu uçları; dolgu oradan komşu yola doğru 60 m uzatılır. Döner: yeni dolgu yol sayısı */
 function split(grow) {
-  const parts = new Map(); let count = 0;
+  const parts = new Map(), link = links(); let count = 0;
   R.ways.forEach((w, i) => {
+    if (link.has(i)) { parts.set(i, [{ a: 0, b: 1e9, worst: 0 }]); return; }
     if (w[4] === 1 || w[0] > 5 || w[7]) return; const B = bumps(w), lim = LIM[w[0]] || 1e9, len = B.length - 1, p = w[5], seg = [], out = [], put = (a, b, worst) => { if (a < 45) a = 0; if (len - b < 45) b = 1e9; const l = out[out.length - 1]; if (l && a - l.b < 45) { l.b = Math.max(l.b, b); l.worst = Math.max(l.worst, worst); } else out.push({ a, b, worst }); };
     if (Math.max(0, ...B) >= lim) B.forEach((b, s) => { if (b < 0.45) return; const l = seg[seg.length - 1]; if (l && s - l[1] < 70) l[1] = s; else seg.push([s, s]); });
     if (grow.has(key(p[0], p[1]))) put(0, 60, 0);
@@ -83,9 +94,10 @@ function lower() {
     for (const [on, k] of [[g0, 0], [g1, n - 2]]) if (on) joint(w, k, f); else if (yard.has(key(p[k], p[k + 1]))) add(p[k], p[k + 1], y[k / 2], 0.02);
     for (let k = 0; k + 3 < n; k += 2) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], l = Math.hypot(dx, dz) || 1, m = Math.max(1, Math.round(l / 1.7));
       for (let q = 0; q < m; q++) { const u = q / m, d = Math.min(g0 ? s + l * u : 99, g1 ? len - s - l * u : 99);
-        for (let o = -hw; o <= hw + 0.01; o += hw / 4) { const x = p[k] + dx * u - (dz / l) * o, z = p[k + 1] + dz * u + (dx / l) * o, Y = y[k / 2] + (y[k / 2 + 1] - y[k / 2]) * u - 0.12 + (d < 14 ? (1 - d / 14) * (0.35 + 0.16 * Math.abs(o)) : 0); if (all || H(x, z, h0) > Y - 0.6) add(x, z, Y); } } s += l; }
+        for (let o = -hw; o <= hw + 0.01; o += hw / 4) { const x = p[k] + dx * u - (dz / l) * o, z = p[k + 1] + dz * u + (dx / l) * o, Y = y[k / 2] + (y[k / 2 + 1] - y[k / 2]) * u - 0.12 + (d < 9 ? (1 - d / 9) * (0.15 + 0.1 * Math.abs(o)) : 0); if (all || H(x, z, h0) > Y - 0.6) add(x, z, Y); } } s += l; }
   };
   for (const f of fill) cover(f.w, 1, f, true);
+  for (const w of R.ways) if (w[8] && w[6] && !fill.some((f) => f.w === w)) { cover(w, 1, null, true); const p = w[5]; for (let k = 0; k < p.length; k += 2) spots.push([p[k], p[k + 1], 40]); } // önceki çalıştırmada yapılmış dolgu yollar
   // dolgudan yana ayrılan (ya da ona katılan) zemin yolu: ayrıldığı yerde zemin dolguyla aynı yükseklikte kalır
   for (const w of R.ways) if (w[4] !== 1 && w[0] <= 6) { const p = w[5]; for (const f of fill) { const a = f.w[5]; let near = false; for (let k = 0; k < p.length && !near; k += 2) if (Math.abs(p[k] - a[0]) < f.len + 60 && Math.abs(p[k + 1] - a[1]) < f.len + 60) near = true; if (!near) continue;
     for (const [x, z] of line(w).P) { const q = foot(x, z, f.w), e = q[0] - f.w[1] / 2; if (e > 0.2 && e < 4.5 && Math.abs(H(x, z, h0) - q[1]) < 1.4) add(x, z, q[1] - 0.14, 0.06); } } }
@@ -95,7 +107,7 @@ function lower() {
   for (const t of rails) for (let i = 0; i < t.y.length; i++) if (!(t.f[i] & 2)) { const x = t.p[2 * i] / 100, z = t.p[2 * i + 1] / 100; if (spots.some((q) => Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[2])) add(x, z, H(x, z, h0), 0.02); }
   const err = (q) => { let v = q.y; for (const [k, w] of q.t) v -= h[k] * w; return v; };
   for (let it = 0; it < 3000; it++) { let most = 0; for (const q of Q) { const e = err(q); let l = q.l + (e - q.soft * q.l) / q.m; if (!q.soft) l = Math.min(0, l); const d = l - q.l; if (Math.abs(d) < 1e-5) continue; q.l = l; most = Math.max(most, Math.abs(d)); for (const [k, w] of q.t) h[k] += d * w * give[k]; } if (most < 0.0005) break; }
-  const bad = Q.filter((q) => q.end && Math.abs(err(q)) > 0.15), over = Math.max(0, ...Q.filter((q) => !q.soft).map((q) => -err(q))); note = `yolu aşan zemin en çok ${(over - 0.12).toFixed(2)} m, tutmayan uç: ${bad.map((q) => `${q.end.id} ${err(q).toFixed(2)} m`).join(' · ') || 'yok'}`;
+  const bad = Q.filter((q) => q.end && Math.abs(err(q)) > 0.15), over = Q.reduce((m, q) => (q.soft ? m : Math.max(m, -err(q))), 0); note = `yolu aşan zemin en çok ${(over - 0.12).toFixed(2)} m, tutmayan uç: ${bad.map((q) => `${q.end.id} ${err(q).toFixed(2)} m`).join(' · ') || 'yok'}`;
   return new Set(bad.map((q) => q.at));
 }
 

@@ -3,14 +3,15 @@
 // Burada arabaya yakın karolar yüklenir; çarpışma kenarları (lmc_*.bin) 500 m'lik parçalarla gelir.
 import * as THREE from 'three';
 import { nightU } from './night';
+import { faceShadow } from './shade';
 import type { WallSet } from '../game/car';
 import { getBin, getJson } from '../net';
 
 /** gece: yapı alttan projektörle aydınlatılmış gibi kendi renginde ışır (duvarlar çok, çatılar az); k = güç */
 function floodlit(k: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }); /* iki yüzlü: yolun açtığı yerde yapının içi boşluk gibi görünmesin */
-  mat.onBeforeCompile = (sh) => { sh.uniforms.uNight = nightU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float up = abs(dot(normal, viewMatrix[1].xyz)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.68, 0.36) * (${k.toFixed(2)} * (1.0 - 0.6 * up)) * uNight; }`); };
-  mat.customProgramCacheKey = () => 'lmflood' + k.toFixed(2);
+  mat.onBeforeCompile = (sh) => { faceShadow(sh); sh.uniforms.uNight = nightU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float up = abs(dot(normal, viewMatrix[1].xyz)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.68, 0.36) * (${k.toFixed(2)} * (1.0 - 0.6 * up)) * uNight; }`); };
+  mat.customProgramCacheKey = () => 'lmflood2' + k.toFixed(2);
   return mat;
 }
 
@@ -18,16 +19,17 @@ function floodlit(k: number) {
 function masonry() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uNight = nightU;
+    faceShadow(sh); sh.uniforms.uNight = nightU;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMw = (modelMatrix * vec4(position, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform float uNight; varying vec3 vMw;
 float mh(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float mn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mh(i), mh(i + vec2(1.0, 0.0)), f.x), mix(mh(i + vec2(0.0, 1.0)), mh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 wn = normalize(cross(dFdx(vMw), dFdy(vMw))); float px = max(length(fwidth(vMw)), 1e-4), nearK = 1.0 - smoothstep(0.10, 0.34, px), midK = 1.0 - smoothstep(0.35, 1.3, px);
+{ vec3 wn = (vec4(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), 0.0) * viewMatrix).xyz; float px = max(length(fwidth(vMw)), 1e-4), // yön kameraya göre konumdan: dünya konumu binlerce metre olduğundan farkları gürültülü çıkıyor, taş örgüsü karıncalanıyordu
+    nearK = 1.0 - smoothstep(0.10, 0.34, px), midK = 1.0 - smoothstep(0.35, 1.3, px);
   if (abs(wn.y) < 0.6) {
-    vec2 t = normalize(vec2(-wn.z, wn.x)); if (abs(t.x) > abs(t.y) ? t.x < 0.0 : t.y < 0.0) t = -t; float s = dot(vMw.xz, t), y = vMw.y;
+    float an = floor(atan(wn.x, -wn.z) / 0.0349066 + 0.5) * 0.0349066; vec2 t = vec2(cos(an), sin(an)); if (abs(t.x) > abs(t.y) ? t.x < 0.0 : t.y < 0.0) t = -t; float s = dot(vMw.xz, t), y = vMw.y; // duvarın yönü 2°'ye yuvarlanır: komşu noktalarda birebir aynı olsun
     float per = 2.7, band = fract(y / per) * per, isB = step(per - 0.62, band) * step(0.6, vColor.r); // tuğla kuşak (koyu işaretli duvarlarda yok: Topkapı)
     float rowH = isB > 0.5 ? 0.124 : 0.416, row = floor(y / rowH), w = isB > 0.5 ? 0.42 : 0.74, off = fract(row * 0.5) * w + mh(vec2(row, 3.0)) * 0.12; vec2 cell = vec2(floor((s + off) / w), row);
     float r = mh(cell); vec3 st = mix(vec3(0.80, 0.74, 0.62), vec3(0.62, 0.57, 0.49), r); if (r > 0.93 && vColor.r > 0.6) st = vec3(0.60, 0.40, 0.31); // yer yer tuğla yama
@@ -41,7 +43,7 @@ float mn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { float up = abs(dot(normal, viewMatrix[1].xyz)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.68, 0.36) * (0.26 * (1.0 - 0.6 * up)) * uNight; }`);
   };
-  mat.customProgramCacheKey = () => 'lmmason1';
+  mat.customProgramCacheKey = () => 'lmmason3';
   return mat;
 }
 

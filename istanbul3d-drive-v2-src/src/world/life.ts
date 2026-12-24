@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Ground } from './ground';
 import type { Roads } from './roads';
+import { daylit } from './night';
 import { figures } from '../game/spots';
 
 // ---------- martılar ----------
@@ -17,7 +18,7 @@ export class Gulls {
     const col = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.deleteAttribute('normal'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
     const wing = (s: number) => { const g = new THREE.BufferGeometry(), x0 = 0.05 * s, x1 = 0.36 * s, x2 = 0.68 * s; g.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, 0.12, x1, 0, 0.1, x1, 0, -0.1, x0, 0, 0.12, x1, 0, -0.1, x0, 0, -0.1, x1, 0, 0.1, x2, 0, -0.02, x1, 0, -0.1], 3)); const W = [0.86, 0.88, 0.9], T = [0.2, 0.21, 0.23]; g.setAttribute('color', new THREE.Float32BufferAttribute([...W, ...W, ...W, ...W, ...W, ...W, ...W, ...T, ...W], 3)); return g; };
     const geo = mergeGeometries([col(new THREE.SphereGeometry(1, 6, 5).scale(0.07, 0.065, 0.24), '#f4f4f0'), col(new THREE.ConeGeometry(0.02, 0.07, 4).rotateX(Math.PI / 2).translate(0, 0, 0.27), '#e0a020'), wing(1), wing(-1)])!;
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = daylit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = this.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float fl = sin(uTime * 6.5 + instanceMatrix[3][0] * 0.31 + instanceMatrix[3][2] * 0.17);\n transformed.y += abs(position.x) * (0.25 + fl * 0.55) - 0.1 * step(0.3, abs(position.x)) * (abs(position.x) - 0.3) * (1.0 + fl);\n#endif'); };
     this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.count = 0;
     const nf = Math.max(2, Math.round(count / 6)); for (let f = 0; f < nf; f++) this.flocks.push({ x: 1e9, z: 0, tx: 0, tz: 0, sea: false });
@@ -123,7 +124,7 @@ export class Pigeons {
   constructor(private G: Ground, private R: Roads, private walk = false) {
     const wing = (s: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0.03 * s, 0.02, 0.07, 0.3 * s, 0.02, 0.02, 0.03 * s, 0.02, -0.08], 3)); return paintG(g, '#6f7782'); };
     const geo = mergeGeometries([paintG(new THREE.SphereGeometry(1, 6, 5).scale(0.06, 0.065, 0.13).translate(0, 0.07, 0), '#8a919c'), paintG(new THREE.SphereGeometry(0.04, 5, 4).translate(0, 0.14, 0.11), '#5d6b78'), wing(1), wing(-1)].map((g) => { g.deleteAttribute('normal'); return g; }))!;
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = daylit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = this.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed.y += abs(position.x) * sin(uTime * 22.0 + instanceMatrix[3][0] * 3.1) * 0.9;\n#endif'); };
     this.mesh = new THREE.InstancedMesh(geo, mat, this.N); this.mesh.count = 0; this.mesh.frustumCulled = false;
     for (let i = 0; i < this.N; i++) this.b.push({ ox: 0, oz: 0, a: 0, va: 0, vx: 0, vz: 0 });
@@ -139,8 +140,9 @@ export class Pigeons {
       }
       if (this.state === 'none') return;
     }
-    if (this.state === 'ground' && car.speed > 1.5 && Math.hypot(this.fx - car.x, this.fz - car.z) < 11) {
-      this.state = 'fly'; this.t = 0; this.onFlush?.(); const away = Math.atan2(this.fz - car.z, this.fx - car.x);
+    const dark = night > 0.65; // hava kararınca tünemeye giderler
+    if (this.state === 'ground' && (dark || (car.speed > 1.5 && Math.hypot(this.fx - car.x, this.fz - car.z) < 11))) {
+      this.state = 'fly'; this.t = 0; if (!dark) this.onFlush?.(); const away = Math.atan2(this.fz - car.z, this.fx - car.x);
       for (const b of this.b) { const a = away + (Math.random() - 0.5) * 1.6, v = 6 + Math.random() * 3; b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; }
     }
     if (this.state === 'fly' && this.t > 7) { this.state = 'none'; this.cool = 5; this.mesh.count = 0; return; }

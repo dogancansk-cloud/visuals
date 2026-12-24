@@ -13,13 +13,21 @@ function colored(g: THREE.BufferGeometry, c: string) {
 // sonbahar ağaç renkleri (eski harita)
 const AUTUMN = ['#7d9a3c', '#6c8c36', '#8aa53e', '#5d8733', '#9aa33e', '#b9a23a', '#c98e30', '#b5672c', '#86a046', '#6f9440', '#a8b04a', '#c7742b'].map((c) => new THREE.Color(c)); // çoğu yeşil, arada sararmış/kızarmış
 export const lampUniform = { uNight: { value: 0 } };
-/** yumuşak ışık lekesi dokusu (lamba ve far altındaki aydınlık) */
-export function glowTexture(warm = true) {
+/** yumuşak ışık lekesi dokusu. halo: lamba başının parıltısı (ortası parlak nokta, çevresi çabuk söner); değilse yere düşen aydınlık. Kenarı belli olmaz */
+export function glowTexture(warm = true, halo = false) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!;
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); const col = warm ? '255,190,110' : '255,245,220';
-  gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(0.45, `rgba(${col},0.45)`); gr.addColorStop(1, `rgba(${col},0)`);
+  for (let i = 0; i <= 16; i++) { const r = i / 16; gr.addColorStop(r, `rgba(${col},${(halo ? 0.75 * (1 - r) ** 2 + 0.25 * Math.exp(-((r / 0.14) ** 2)) : 1 - r * r * (3 - 2 * r)).toFixed(3)})`); }
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+/** yere düşen ışık lekesinin (yarıçapı r) duruşu: zeminin eğimine yatar ve hiçbir yerinde zeminin altına girmeyecek kadar kalkar (düz durunca yokuşta yarısı yolun içinde kalıp bıçak gibi kesiliyordu) */
+export function lieFlat(H: (x: number, z: number) => number, x: number, z: number, r: number, M: THREE.Matrix4, lift = 0.08) {
+  const e = r * 0.6, gx = (H(x + e, z) - H(x - e, z)) / (2 * e), gz = (H(x, z + e) - H(x, z - e)) / (2 * e); let y = H(x, z);
+  for (let i = 0; i < 12; i++) { const a = i * 0.5236, q = i % 2 ? r * 0.85 : r * 0.5, dx = Math.cos(a) * q, dz = Math.sin(a) * q; y = Math.max(y, H(x + dx, z + dz) - gx * dx - gz * dz); }
+  const n = LV.set(-gx, 1, -gz).normalize(); return M.compose(LP.set(x, y + lift, z), LQ.setFromUnitVectors(LU, n), LS);
+}
+const LU = new THREE.Vector3(0, 1, 0), LV = new THREE.Vector3(), LP = new THREE.Vector3(), LS = new THREE.Vector3(1, 1, 1), LQ = new THREE.Quaternion();
 
 /** yapraklı ağaç: birkaç pürüzlü küreden taç (yumuşak gölgeli, altı koyu), dallı gövde. detail 1 = yakın, 0 = uzak */
 function leafyTree(detail: 0 | 1): THREE.BufferGeometry {
@@ -139,7 +147,7 @@ export class Props {
     // şehir ışıkları: haritadaki bütün sokak lambaları (ve köprü lambaları) uzaktan da ışık noktası olarak görünür
     { const cp: number[] = []; for (const L of lamps) { const a = L[2] ?? 0; cp.push(L[0] + Math.cos(a) * 1.3, G.H(L[0], L[1]) + 6.85, L[1] - Math.sin(a) * 1.3); } cp.push(...extraLights);
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
-      this.cityMat = lightAdd(new THREE.PointsMaterial({ map: glowTexture(), size: 4.2, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      this.cityMat = lightAdd(new THREE.PointsMaterial({ color: new THREE.Color(2, 2, 2), map: glowTexture(true, true), size: 4.2, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       const pts = new THREE.Points(cg, this.cityMat); pts.frustumCulled = false; pts.renderOrder = 5; pts.visible = false; this.group.add(pts); this.cityPts = pts; }
     for (const m of [this.treeMesh, this.treeNear, this.pineMesh, this.lampMesh, this.bulbMesh]) { m.count = 0; m.castShadow = m !== this.bulbMesh; m.frustumCulled = false; this.group.add(m); }
   }
@@ -178,14 +186,15 @@ export class Props {
     let a = 0, b = 0, an = 0; const T = this.trees, nr2 = 150 * 150;
     const r2 = rTree * rTree;
     // en yakın ağaçlar ayrıntılı modele: önce uzaklığa göre eşik bul
-    const nd: number[] = []; for (let i = 0; i < this.nTrees; i++) { if (T[i * 4 + 3] % 3 === 2) continue; const dx = T[i * 4] - px, dz = T[i * 4 + 1] - pz, d = dx * dx + dz * dz; if (d < nr2) nd.push(d); }
+    const nd: number[] = [], pd: number[] = []; for (let i = 0; i < this.nTrees; i++) { const dx = T[i * 4] - px, dz = T[i * 4 + 1] - pz, d = dx * dx + dz * dz; if (d > r2) continue; if (T[i * 4 + 3] % 3 === 2) pd.push(d); else if (d < nr2) nd.push(d); }
     nd.sort((u, v) => u - v); const nearLim = nd.length > this.nearCap ? nd[this.nearCap - 1] : nr2;
+    const pCap = this.pineMesh.instanceMatrix.count; pd.sort((u, v) => u - v); const pineLim = pd.length > pCap ? pd[pCap - 1] : r2; // selvi mezarlıkta sınırı aşabilir: en yakınlar çizilir
     for (let i = 0; i < this.nTrees; i++) {
       const x = T[i * 4], z = T[i * 4 + 1], dx = x - px, dz = z - pz; if (dx * dx + dz * dz > r2) continue;
       const sc = Math.max(0.6, Math.min(1.6, T[i * 4 + 2] || 1)); const pine = T[i * 4 + 3] % 3 === 2;
       q.setFromAxisAngle(up, (i * 2.399) % 6.283); s.setScalar(sc); p.set(x, this.G.H(x, z) - 0.2, z); M.compose(p, q, s);
       const col = AUTUMN[(i * 7 + (i >> 3)) % AUTUMN.length];
-      if (pine) { if (b < this.pineMesh.instanceMatrix.count) this.pineMesh.setMatrixAt(b++, M); }
+      if (pine) { if (b < pCap && dx * dx + dz * dz <= pineLim) this.pineMesh.setMatrixAt(b++, M); }
       else if (dx * dx + dz * dz <= nearLim && an < this.nearCap) { this.treeNear.setColorAt(an, col); this.treeNear.setMatrixAt(an++, M); }
       else if (a < this.treeMesh.instanceMatrix.count) { this.treeMesh.setColorAt(a, col); this.treeMesh.setMatrixAt(a++, M); }
     }
@@ -198,7 +207,7 @@ export class Props {
       if (this.lampDown.has(li)) { this.lampMesh.setMatrixAt(c, this.lampMatrix(li, M)); M.makeScale(0, 0, 0); this.bulbMesh.setMatrixAt(c, M); this.poolMesh.setMatrixAt(c, M); c++; continue; }
       q.setFromAxisAngle(up, L[2] ?? 0); s.setScalar(1); p.set(L[0], this.G.H(L[0], L[1]) - 0.1, L[1]); M.compose(p, q, s);
       this.lampMesh.setMatrixAt(c, M); this.bulbMesh.setMatrixAt(c, M);
-      const gx = L[0] + Math.cos(L[2] ?? 0) * 1.6, gz = L[1] - Math.sin(L[2] ?? 0) * 1.6; p.set(gx, this.G.H(gx, gz) + 0.25, gz); M.compose(p, q, s); this.poolMesh.setMatrixAt(c, M);
+      this.poolMesh.setMatrixAt(c, lieFlat((a, b) => this.G.H(a, b), L[0] + Math.cos(L[2] ?? 0) * 1.6, L[1] - Math.sin(L[2] ?? 0) * 1.6, 8, M));
       c++;
     }
     this.lampMesh.count = this.bulbMesh.count = this.poolMesh.count = c; this.poolMesh.instanceMatrix.needsUpdate = true;

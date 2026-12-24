@@ -18,6 +18,8 @@ const STYLE = {
   'Nuruosmaniye Camii': { halves: 0, tone: [232, 228, 216], horseshoe: 1 },
   'Fatih Camii': { halves: 4 },
   'Küçük Ayasofya Camii': { halves: 0, byz: 1, tone: [228, 214, 192] },
+  // Üsküdar (ölçüler tools/uskudar.mjs'te)
+  'Mihrimah Sultan Camii (Üsküdar)': { halves: 3, outer: 6.4 }, 'Yeni Valide Camii': { halves: 0 }, 'Şemsi Paşa Camii': { halves: 0 }, 'Selimiye Camii': { halves: 0, tone: [232, 228, 216] }, 'Çinili Camii': { halves: 0 },
 };
 const sh = (c, k) => c.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
 // kemer biçimleri: yarı açıklık 1 için (x, y) noktaları
@@ -102,14 +104,15 @@ export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, cus
       const dw = r * 0.62, dh = Math.min(3.6, ya - y0 - 0.3); quad(W(-dw, 0.36, y0), W(dw, 0.36, y0), W(dw, 0.36, y0 + dh), W(-dw, 0.36, y0 + dh), DOOR); quad(W(-0.04, 0.38, y0), W(0.04, 0.38, y0), W(0.04, 0.38, y0 + dh), W(-0.04, 0.38, y0 + dh), sh(DOOR, 0.6)); }
 
     // ---- orta küp, ağırlık kuleleri, kasnak, ana kubbe ----
-    const cubeFaces = [[1, 0], [-1, 0], [0, 1], [0, -1]], hasHalf = (a, b) => g.halves >= 4 || (g.halves >= 2 && b === 0);
+    const cubeFaces = [[1, 0], [-1, 0], [0, 1], [0, -1]], hasHalf = (a, b) => g.halves >= 4 || (g.halves === 3 ? a !== -1 /* giriş yönü dışında üç yarım kubbe */ : g.halves >= 2 && b === 0);
     for (const [a, b] of cubeFaces) { // yüz: dış normal (a, b)
       const u0 = a ? a * core : -core * (b || 1), v0 = a ? -core * a : b * core, u1 = a ? a * core : core * (b || 1), v1 = a ? core * a : b * core;
       const W = facade(u0, v0, u1, v1, a, b, yW - 0.2, yW - 1.0, yK, []);
       if (!hasHalf(a, b) && !g.byz) { // büyük kemer alınlığı: açık renk kemer kuşağı, içinde sıra sıra pencereler
         const L = 2 * core, r = core * 0.86, yS = yW + Math.max(0.6, (yK - yW) * 0.08), k = Math.min(1, (yK - yS - 0.9) / (r * 1.34)), A = POINTED.map(([x, y]) => [L / 2 + x * r, yS + y * r * k]), A2 = POINTED.map(([x, y]) => [L / 2 + x * (r - 0.55), yS + y * (r - 0.55) * k]);
         for (let q = 0; q + 1 < A.length; q++) { quad(W(A[q][0], 0.12, A[q][1]), W(A[q + 1][0], 0.12, A[q + 1][1]), W(A2[q + 1][0], 0.12, A2[q + 1][1]), W(A2[q][0], 0.12, A2[q][1]), frame); tri(W(L / 2, 0.06, yS), W(A2[q][0], 0.06, A2[q][1]), W(A2[q + 1][0], 0.06, A2[q + 1][1]), sh(stone, 0.93)); }
-        const top = yS + (r - 0.55) * 1.34 * k; for (const [fy, n] of [[0.1, 5], [0.42, 3], [0.7, 1]]) { const y = yS + (top - yS) * fy, wd = (r - 0.55) * 2 * Math.sqrt(Math.max(0.05, 1 - (fy + 0.16) ** 2)) * 0.82, hh = Math.min(2.2, (top - yS) * 0.2); if (hh < 0.8) continue; for (let q = 0; q < n; q++) { const t = L / 2 + (n === 1 ? 0 : (q / (n - 1) - 0.5) * wd); win(W, t, y, Math.min(1.1, wd / n * 0.5), hh, 1, stone); } } } }
+        const top = yS + (r - 0.55) * 1.34 * k, half = (y) => { for (let q = 0; q + 1 < A2.length; q++) if (A2[q][1] <= y && A2[q + 1][1] > y) return Math.abs(A2[q][0] + ((A2[q + 1][0] - A2[q][0]) * (y - A2[q][1])) / (A2[q + 1][1] - A2[q][1]) - L / 2); return 0; }; // kemerin o yükseklikteki yarı açıklığı
+        for (const [fy, n0] of [[0.1, 5], [0.42, 3], [0.7, 1]]) { const y = yS + (top - yS) * fy, hh = Math.min(2.2, (top - yS) * 0.2), w = Math.min(1.1, ((r - 0.55) * 1.5) / n0 * 0.5), room = half(y + hh + w * 0.9) - w / 2 - 0.35; if (hh < 0.8 || room < 0) continue; const n = Math.max(1, Math.min(n0, 1 + 2 * Math.floor(room / (w + 0.5)))); for (let q = 0; q < n; q++) win(W, L / 2 + (n === 1 ? 0 : (q / (n - 1) - 0.5) * 2 * Math.min(room, ((n - 1) / 2) * w * 2.4)), y, w, hh, 1, stone); } } }
     roof(-core, core, -core, core, yK, sh(LEAD, 0.94));
     if (!g.byz) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const [x, z] = XZ(a * core, b * core), rt = Math.max(1.3, Math.min(2.4, R0 * 0.2)); tube(x, z, yW - 0.3, rt, yK + 1.4, rt, 8, sh(stone, 0.99), Math.PI / 8, 0.16); tube(x, z, yK + 1.4, rt * 1.1, yK + 1.55, rt * 1.1, 8, sh(LEAD, 0.85), Math.PI / 8, 0.05); shell(x, z, yK + 1.55, rt, rt * 0.9, 8, 3, LEAD, Math.PI / 8); alem(x, z, yK + 1.5 + rt * 0.9, 0.6); }
     { const [cx, cz] = XZ(0, 0), n = R0 > 9 ? 24 : 20, ph = Math.PI / n, dh = g.byz ? 3.6 : Math.max(2.4, g.drumH + 0.6), rd = R0 * 1.05;
@@ -139,6 +142,10 @@ export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, cus
     const nbP = Math.max(3, Math.round((2 * hw) / 5.4) | 1);
     if (!g.horseshoe) { arcade(-hd - pdep, hw, -hd - pdep, -hw, 1, 0, pdep, yCB, yC, pS, pT, nbP, Math.min(2.6, pdep * 0.42), true);
       facade(-hd - pdep, -hw, -hd, -hw, 0, -1, yCB, yC, yC + pT + 0.3, [[1.5, 1.1, Math.min(2.2, pS - 2), 1]], null, 9); facade(-hd, hw, -hd - pdep, hw, 0, 1, yCB, yC, yC + pT + 0.3, [[1.5, 1.1, Math.min(2.2, pS - 2), 1]], null, 9); } // revakın iki ucu kapalı
+    if (g.outer) { // ikinci revak: sütunlar üstünde öne inen geniş kurşun saçak (Mihrimah Sultan, Üsküdar)
+      const u1 = -hd - pdep - g.outer, vo = hw + 3.2, yA = yC + pT + 0.35, yF = yC + pS - 0.5, nb = nbP + 2, marble = sh(frame, 1.02); for (let i = 0; i <= nb; i++) { const [x, z] = XZ(u1 + 0.5, -vo + 0.5 + ((2 * vo - 1) * i) / nb); tube(x, z, yCB, 0.36, yF - 0.35, 0.3, 8, marble, 0, 0.14); tube(x, z, yF - 0.35, 0.3, yF, 0.5, 8, sh(marble, 0.86), 0, 0.1); }
+      quad(P(u1 - 0.7, -vo, yF + 0.1), P(u1 - 0.7, vo, yF + 0.1), P(-hd - pdep, vo, yA), P(-hd - pdep, -vo, yA), sh(LEAD, 1.02)); quad(P(u1 - 0.7, -vo, yF - 0.25), P(u1 - 0.7, vo, yF - 0.25), P(u1 - 0.7, vo, yF + 0.1), P(u1 - 0.7, -vo, yF + 0.1), sh(stone, 0.92)); quad(P(u1 - 0.7, -vo, yF - 0.25), P(u1 - 0.7, vo, yF - 0.25), P(-hd - pdep, vo, yF - 0.25), P(-hd - pdep, -vo, yF - 0.25), sh(stone, 0.62));
+      for (const sg of [-1, 1]) { quad(P(u1 - 0.7, sg * vo, yF - 0.25), P(-hd - pdep, sg * vo, yF - 0.25), P(-hd - pdep, sg * vo, yA), P(u1 - 0.7, sg * vo, yF + 0.1), sh(stone, 0.95)); quad(P(-hd - pdep, sg * hw, yA), P(-hd - pdep, sg * vo, yA), P(-hd - pdep, sg * vo, yF - 0.25), P(-hd - pdep, sg * hw, yF - 0.25), sh(stone, 0.95)); } }
     if (court && !g.horseshoe) { const cS = Math.min(4.4, pS - 0.6), cT = cS + 2.5, dep = Math.min(5, court * 0.14 + 1.2), uF = -hd - court, wallTop = yC + cT + 0.9, cell = [[1.4, 0.95, 1.5, 0]];
       const gateW = 4.6, gateTop = yC + Math.min(4.4, cS + 0.6), at = (tc) => [tc - gateW / 2, tc + gateW / 2, gateTop];
       // dış duvarlar: karşı cephe ve iki yan (ortalarında kapı)
@@ -167,7 +174,7 @@ export function buildGrand({ grand, taksim, palaceDome, LMSRC, sampleF, log, cus
       const gm = sampleF(x, z); minaret(x, z, gm - 1.8, Math.max(gm, y0 - 0.5), g.byz ? Math.max(mh, g.coreH * 1.9) : mh, rm, sh(stone, 0.99)); }
 
     // ---- eski parçaları çıkarmak ve içindeki sıradan binaları ayıklamak için bölgeler ----
-    const uMin = -hd - (g.horseshoe ? hw * 1.1 : court ? court : pdep) - 2.5, vMax = Math.max(hw, cw, g0.courtW / 2) + 2.5, u0lim = -hd - Math.max(g0.court, court, pdep) - 2.5;
+    const uMin = -hd - (g.horseshoe ? hw * 1.1 : court ? court : pdep) - 2.5, vMax = Math.max(hw, cw, g0.courtW / 2) + 2.5, u0lim = -hd - Math.max(g0.court, g0.clear || 0, court, pdep) - 2.5;
     const ring = [XZ(Math.min(uMin, u0lim), -vMax), XZ(hd + 2.5, -vMax), XZ(hd + 2.5, vMax), XZ(Math.min(uMin, u0lim), vMax)].flat();
     const zone = { ring, pts: g.min.map(([mx, mz]) => [mx, mz, 5]), extra: [], c: XZ((Math.min(uMin, u0lim) + hd) / 2, 0), rad: Math.hypot((hd - Math.min(uMin, u0lim)) / 2 + 3, vMax + 3) + (g.wings ? 30 : 8) };
     if (g.wings && wingV > hw) zone.extra.push([XZ(-hd - 3, -wingV - 5), XZ(-hd + 18, -wingV - 5), XZ(-hd + 18, wingV + 5), XZ(-hd - 3, wingV + 5)].flat());

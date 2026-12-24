@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KIND_WATER, type Ground } from './ground';
-import { nightU } from './night';
+import { nightU, daylit } from './night';
 
 /** aynalanmış (ölçek -1) geometride üçgen yönünü düzeltir: yüzeyler dışa bakar, ışığı doğru alır */
 export function unflip(g: THREE.BufferGeometry) {
@@ -39,7 +39,7 @@ export function boatMaterial() {
  * (eskiden tersti: iz teknenin hemen arkasında değil, uzağında parlıyordu) */
 export function wakeMaterial() {
   const wcv = document.createElement('canvas'); wcv.width = 32; wcv.height = 128; const wc = wcv.getContext('2d')!; const gr = wc.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); wc.fillStyle = gr; wc.beginPath(); wc.moveTo(10, 128); wc.lineTo(22, 128); wc.lineTo(32, 0); wc.lineTo(0, 0); wc.fill();
-  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(wcv), transparent: true, depthWrite: false });
+  return daylit(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(wcv), transparent: true, depthWrite: false }));
 }
 
 export class Ferries {

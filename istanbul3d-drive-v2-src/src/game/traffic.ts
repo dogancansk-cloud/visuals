@@ -249,6 +249,8 @@ export class Traffic {
     a.lane = on ? Math.max(lat, nw.oneway ? -99 : Math.min(a.laneB, 0.9)) : a.laneB; this.planFor(a); return true;
   }
   // ---------- duraklar ve yol kenarına yanaşma (otobüs, dolmuş, taksi, çöp kamyonu) ----------
+  /** çevrede doğacak yer bulunamadıysa bir sonraki denemenin zamanı (araç, yaya) */
+  private carAt = 0; private pedAt = 0;
   private stopList: number[][] = []; private stopsByWay: Map<number, Stop[]> | null = null; private allStops: Stop[] = []; private nearStops: Stop[] = []; private nearAt = [1e9, 1e9];
   /** otobüs durakları: [x, z] çiftleri (sokak mobilyasından) */
   setStops(list: number[][]) { this.stopList = list; this.stopsByWay = null; this.allStops = []; }
@@ -552,8 +554,9 @@ export class Traffic {
     let dy = yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += clamp(dy * Math.min(1, dt * 7), -(0.6 + a.v * 0.5) * dt, (0.6 + a.v * 0.5) * dt);
     a.ob.vx = mvx / Math.max(dt, 1e-3); a.ob.vz = mvz / Math.max(dt, 1e-3); a.ob.w = 0;
     a.x = nx; a.z = nz;
-    // eğim: yokuşta öne, yamaçta yana (yoksa bir ucu havada kalıyordu); köprüde güvertenin eğimi
-    if (a.way.ys) { a.y = p.y + 0.05; a.pitch = Math.atan(p.up); a.roll = 0; } else { const hf = this.G.H(p.x + p.dx * 1.5, p.z + p.dz * 1.5), hb = this.G.H(p.x - p.dx * 1.5, p.z - p.dz * 1.5); a.y = (hf + hb) / 2; a.pitch = Math.atan2(hf - hb, 3); const hr = this.G.H(p.x - p.dz * 0.8, p.z + p.dx * 0.8), hl = this.G.H(p.x + p.dz * 0.8, p.z - p.dx * 0.8); a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * Math.min(1, dt * 8); a.y = Math.max(a.y, (hr + hl) / 2 - 0.05); }
+    // yükseklik ve eğim: yokuşta öne, yamaçta yana yatar (yoksa bir ucu havada kalıyordu). Oyuncuyla aynı yüzeye basar; yolların ek yerindeki basamağı bir anda değil birkaç karede çıkar
+    { const floor = (x: number, z: number) => { const h = this.height(x, z, a.y); if (a.way.ys) return h; const g = this.G.H(x, z); return h > g + 1.2 ? g : h; }, hf = floor(p.x + p.dx * 1.5, p.z + p.dz * 1.5), hb = floor(p.x - p.dx * 1.5, p.z - p.dz * 1.5), hr = floor(p.x - p.dz * 0.8, p.z + p.dx * 0.8), hl = floor(p.x + p.dz * 0.8, p.z - p.dx * 0.8);
+      const e = Math.max((hf + hb) / 2, (hr + hl) / 2 - 0.05) - a.y, m = (1 + a.v * 0.45) * dt, k = Math.min(1, dt * 12); a.y += Math.abs(e) > 1.5 ? e : clamp(e, -m, m); a.pitch += (Math.atan2(hf - hb, 3) - a.pitch) * k; a.roll += (Math.atan2(hr - hl, 1.6) - a.roll) * Math.min(1, dt * 8); }
     if (a.down > 0 && !a.thrown) a.down = Math.max(0, a.down - dt * 1.5); // devrilmiş motosiklet doğrulur
     a.ob.x = a.x; a.ob.y = a.y; a.ob.z = a.z; a.ob.yaw = a.yaw;
     return true;
@@ -656,7 +659,7 @@ export class Traffic {
   }
   removeFixed(a: Agent) { a.alive = false; }
   /** olay yerinde duran kişi. gest: 0 yok, 1 tartışıyor (kollar), 2 telefonla çekiyor, 3 el sallıyor (işçi). Kaldırmak için removeStander */
-addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number; role?: Role } = {}): object | null {
+  addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: string; gest?: number; variant?: number; role?: Role } = {}): object | null {
     const F = this.folk; if (!F || !F.ready) return null; let p: Ped | null = null, bd = 50; for (const q of this.peds) { if (q.fixed) continue; if (!q.alive) { p = q; break; } if (q.st !== 0 || q.lead) continue; const d = Math.hypot(q.x - this.px, q.z - this.pz); if (d > bd) { bd = d; p = q; } }
     if (!p) { if (this.peds.length >= this.nPed) return null; p = {} as Ped; this.peds.push(p); }
     const n = this.R.nearest(x, z, 60, walkable), w = n ? n.w : this.R.ways.find(walkable)!;
@@ -718,12 +721,12 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     // nüfus: saate göre yoğunluk; uzaklaşan araç başka yerde yeniden doğar
     const want = Math.max(2, Math.round(this.nCar * this.dens.car)); let pool = 0, alive = 0;
     for (const a of this.cars) if (a.pool) { pool++; if (a.alive) alive++; }
-    while (pool < this.nCar && alive < want) { const a = this.spawnCar(null, px, pz, fx, fz, true); if (!a) break; a.pool = true; this.cars.push(a); pool++; alive++; }
+    while (pool < this.nCar && alive < want && this.t >= this.carAt) { const a = this.spawnCar(null, px, pz, fx, fz, true); if (!a) { this.carAt = this.t + 0.3; break; } a.pool = true; this.cars.push(a); pool++; alive++; }
     for (const a of this.cars) {
       if (!a.pool) continue; const d = Math.hypot(a.x - px, a.z - pz);
       if (a.alive && d <= 520 && !(alive > want && d > 300 && ((a.x - px) * fx + (a.z - pz) * fz) / d < 0.3)) continue;
       if (a.alive) alive--; a.alive = false;
-      if (alive < want) { const r = this.spawnCar(a, px, pz, fx, fz, false); if (r) { a.pool = true; alive++; } }
+      if (alive < want && this.t >= this.carAt) { const r = this.spawnCar(a, px, pz, fx, fz, false); if (r) { a.pool = true; alive++; } else this.carAt = this.t + 0.3; }
     }
     for (const a of this.cars) if (a.alive && a.role === 2 && !a.free && a.life < 1e8) { a.life -= dt; if (a.life < 0 && Math.hypot(a.x - px, a.z - pz) > 140) a.alive = false; } // bozulup kalan araç bir süre sonra (oyuncu uzaktayken) kaldırılır
     // sirenli araç ve çöp kamyonu: arada bir, en çok birer tane
@@ -994,9 +997,9 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
     const want = Math.max(2, Math.round(this.nPed * this.dens.ped)), full = F.loaded >= Math.min(6, F.avs.length); let alive = 0; for (const p of this.peds) if (p.alive) alive++;
     // modeller geldikçe çoğalır: ilk saniyelerde herkes aynı iki kişi olmasın
     const lim = full ? want : Math.min(want, F.loaded * 5), group = (p: Ped) => { if (p.st === 0 && !p.lead) { const r = Math.random(), n = r < 0.3 ? 1 : r < 0.38 ? 2 : 0; if (n && alive + n <= lim + 1) { const b = this.peds.filter((q) => q.alive).length; this.mates(p, n); alive += this.peds.filter((q) => q.alive).length - b; } } };
-    for (let g = 0; this.peds.length < this.nPed && alive < lim && g < 40; g++) { const p = this.spawnPed(null, px, pz, this.t < 12 ? 12 : this.filled ? 80 : 32); if (!p) break; this.peds.push(p); alive++; group(p); }
+    for (let g = 0; this.peds.length < this.nPed && alive < lim && g < 40 && this.t >= this.pedAt; g++) { const p = this.spawnPed(null, px, pz, this.t < 12 ? 12 : this.filled ? 80 : 32); if (!p) { this.pedAt = this.t + 0.25; break; } this.peds.push(p); alive++; group(p); }
     for (const p of this.peds) if (p.alive && !p.fixed && Math.hypot(p.x - px, p.z - pz) > 215) { p.alive = false; alive--; if (p.ref && p.ref.plan && p.ref.plan.ped === p) this.dropPlan(p.ref); }
-    for (const p of this.peds) if (!p.alive && !p.fixed && alive < lim) { const r = this.spawnPed(p, px, pz, this.filled ? 80 : 32); if (r) { alive++; group(r); } }
+    for (const p of this.peds) if (!p.alive && !p.fixed && alive < lim && this.t >= this.pedAt) { const r = this.spawnPed(p, px, pz, this.filled ? 80 : 32); if (r) { alive++; group(r); } else this.pedAt = this.t + 0.25; }
     if (!this.filled && alive >= want - 2) this.filled = true;
     this.near2 = this.peds.filter((p) => p.alive && Math.abs(p.x - px) < 95 && Math.abs(p.z - pz) < 95);
     for (const p of this.peds) {
@@ -1086,7 +1089,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
         for (let i = 0, n = Math.max(1, Math.round(w.len / 35)); i < n; i++) { if (h(w.i, i, 3) > 0.16 * Math.min(1, w.len / 35)) continue; const side = h(w.i, i, 5) < 0.5 ? -1 : 1, p = this.pose(w, Math.min(w.len - 6, 12 + i * 35), 1, side * (w.width / 2 + 2.1)), d = Math.hypot(p.x - px, p.z - pz); if (d < R) list.push([p.x, p.z, Math.atan2(p.dx, p.dz) - side * (1.2 + h(w.i, i, 9)), Math.floor(h(w.i, i, 11) * COL.length), d]); }
       }
       list.sort((a, b) => a[4] - b[4]); this.cats = list.slice(0, 14); const c = new THREE.Color();
-      this.cats.forEach(([x, z, yaw, ci], k) => { this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); this.P.set(x, this.G.H(x, z) + 0.1, z); this.tmpM.compose(this.P, this.q, this.ONE); this.catMesh!.setMatrixAt(k, this.tmpM); this.catMesh!.setColorAt(k, c.set(COL[ci])); });
+      this.cats.forEach(([x, z, yaw, ci], k) => { this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); this.P.set(x, this.G.H(x, z), z); this.tmpM.compose(this.P, this.q, this.ONE); this.catMesh!.setMatrixAt(k, this.tmpM); this.catMesh!.setColorAt(k, c.set(COL[ci])); });
       this.catMesh.count = this.cats.length; this.catMesh.instanceMatrix.needsUpdate = true; if (this.catMesh.instanceColor) this.catMesh.instanceColor.needsUpdate = true;
     }
     this.meowT -= 1 / 60; if (this.meowT < 0 && sp < 4 && this.cats.some((q) => Math.hypot(q[0] - px, q[1] - pz) < 9)) { this.meowT = 7 + Math.random() * 8; this.onMeow?.(); }
@@ -1126,7 +1129,7 @@ addStander(x: number, z: number, yaw: number, o: { shirt?: string; pants?: strin
       list.sort((a, b) => a[4] - b[4]); const old = new Map(this.parkedL.map((p) => [p.key, p])); this.parkedL = []; this.parkBlock = [];
       for (const [x, z, yaw, ci, , key] of list.slice(0, this.nPark)) {
         const o = old.get(key), m = o ? o.m : pickParked(ci), hl = m.len / 2, r2 = (ci * 137.31) % 1, mv = this.parkMoved.get(key), col = o ? o.col : new THREE.Color(pickColor(m, (ci * 57.17) % 1));
-        const p: Parked = { key, m, lod: o ? o.lod : 0, col, dent: o ? o.dent : mv ? mv.dent : new Float32Array(8), x, z, yaw: o || mv ? yaw : yaw + (r2 - 0.5) * 0.05, y: 0, pitch: 0, bank: 0, roll: o ? o.roll : m.kind === 5 ? -0.17 : 0, id: r2, mt: new THREE.Matrix4(), jolt: 0, vx: 0, vz: 0, w: 0, act: false, alarm: o ? o.alarm : 0, moved: this.parkMoved.has(key), ob: null as unknown as Obstacle };
+        const p: Parked = { key, m, lod: o ? o.lod : 0, col, dent: o ? o.dent : mv ? mv.dent : new Float32Array(8), x, z, yaw: mv ? yaw : yaw + (r2 - 0.5) * 0.05, y: 0, pitch: 0, bank: 0, roll: o ? o.roll : m.kind === 5 ? -0.17 : 0, id: r2, mt: new THREE.Matrix4(), jolt: 0, vx: 0, vz: 0, w: 0, act: false, alarm: o ? o.alarm : 0, moved: this.parkMoved.has(key), ob: null as unknown as Obstacle };
         this.parkSit(p); p.ob = { x, y: p.y, z, r: m.hw, vx: 0, vz: 0, hl, hw: m.hw, yaw: p.yaw, mass: m.mass, w: 0, impulse: (jx, jz, cx, cz, power) => this.hitParked(p, jx, jz, cx, cz, power) };
         this.parkMatrix(p); this.parkedL.push(p); if (p.moved) this.parkBlock.push(p);
       }

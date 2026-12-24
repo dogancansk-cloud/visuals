@@ -205,6 +205,8 @@ export class Car {
   extraGround: ((x: number, z: number) => number) | null = null;
   /** tramvay köprüsünün tabliyesi (tramline.ts) */
   tramDeck: ((x: number, z: number, ref: number) => number | null) | null = null;
+  /** yol dışında ama taş ya da asfalt zemin (meydan, rıhtım, benzinlik): toz kalkmaz, tekerlek gömülmez */
+  paved: ((x: number, z: number) => boolean) | null = null;
   groundY(x: number, z: number, ref: number) {
     let g = this.G.H(x, z); if (this.extraGround && g < 4) g = Math.max(g, this.extraGround(x, z)); const d = this.R.deckAt(x, z, ref), t = this.tramDeck?.(x, z, ref) ?? null; if (t !== null && t > g) g = t;
     return d !== null && d > g - 0.5 ? d + 0.05 : g;
@@ -334,7 +336,7 @@ export class Car {
     // yol üstünde miyiz? (saniyede ~20 kez bakılır)
     this.offT -= dt; if (this.offT <= 0) {
       this.offT = 0.05; const n = this.R.nearest(this.x, this.z, 16, undefined, this.y);
-      const on = !!n && n.d < this.R.halfAt(n.w, n.k, n.t) + 2.6; this.offroad += ((on ? 0 : 1) - this.offroad) * 0.25;
+      const on = (!!n && n.d < this.R.halfAt(n.w, n.k, n.t) + 2.6) || !!this.paved?.(this.x, this.z); this.offroad += ((on ? 0 : 1) - this.offroad) * 0.25;
     }
     // lastik sesi ve iz için: kayma oranı (0-1) ve lastiğin yana kayma hızı (m/sn)
     const slideT = onGround && sp > 4 ? Math.min(1, Math.max(0, (Math.max(Math.abs(alF), Math.abs(alR)) - 0.135) / 0.15)) : 0;

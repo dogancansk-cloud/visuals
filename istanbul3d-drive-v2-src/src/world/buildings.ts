@@ -69,7 +69,9 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
 #ifdef FACADE_HQ
         { vec2 dH = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           if (abs(det) > 1e-12) normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }
-#endif`);
+#endif`)
+        // güneş duvarı sıyırıp geçiyorken (ya da duvar arkadayken) sıvadaki her pürüz tek tek parlayıp duvarı karıncalandırıyordu: o açıda güneş yumuşakça kısılır
+        .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef FACADE_HQ\n\t\tdirectLight.color *= smoothstep(-0.05, 0.22, vTL.z);\n#endif'));
   };
   return m;
 }

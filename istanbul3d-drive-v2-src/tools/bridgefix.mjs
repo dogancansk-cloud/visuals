@@ -1,4 +1,4 @@
-// Köprü düzeltmeleri. tools/prep.mjs yeniden çalışırsa sırayla: tramnet.mjs, bridgefix.mjs, roadsteps.mjs, lastfix.mjs (yeniden çalıştırmak zararsızdır)
+// Köprü düzeltmeleri. Veri araçlarının sırası README.md'de (yeniden çalıştırmak zararsızdır)
 import fs from 'node:fs';
 const D = process.env.VERI || new URL('../../istanbul3d-drive-v2/data/', import.meta.url).pathname; // VERI: denemek için başka klasör
 const meta = JSON.parse(fs.readFileSync(D + 'meta.json')), R = JSON.parse(fs.readFileSync(D + 'roads.json'));

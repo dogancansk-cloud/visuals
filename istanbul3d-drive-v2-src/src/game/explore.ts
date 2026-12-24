@@ -55,9 +55,10 @@ export class Explore {
   get percent() { return this.total ? (this.done / this.total) * 100 : 0; }
   private chip() { this.ui.chip.textContent = `🧭 ${this.found.size}/${this.lms.length} · %${this.percent.toFixed(1).replace('.', ',')} sokak · ${this.km.toFixed(1).replace('.', ',')} km`; }
   private save() { try { localStorage.setItem('drv2_explore', JSON.stringify({ v: 3, lm: [...this.found], wk: [...this.ways].map((i) => this.keys[i]), km: Math.round(this.km * 100) / 100 })); } catch { /* dolu ya da kapalı */ } }
-  update(dt: number, car: { x: number; z: number; y: number; speed: number }) {
+  /** riding: araba vapurda (denizde gidilen yol sayılmaz) */
+  update(dt: number, car: { x: number; z: number; y: number; speed: number }, riding = false) {
     // yol sayacı
-    if (!Number.isNaN(this.lastX)) { const d = Math.hypot(car.x - this.lastX, car.z - this.lastZ); if (d < 20) this.km += d / 1000; }
+    if (!riding && !Number.isNaN(this.lastX)) { const d = Math.hypot(car.x - this.lastX, car.z - this.lastZ); if (d < 20) this.km += d / 1000; }
     this.lastX = car.x; this.lastZ = car.z;
     // gezilen sokak: üstünde olduğumuz yol
     const n = this.R.nearest(car.x, car.z, 7, (w) => w.code !== 8, car.y);

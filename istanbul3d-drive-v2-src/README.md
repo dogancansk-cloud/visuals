@@ -3,12 +3,15 @@
 Temiz yeniden yazım. `npm run build` → `../istanbul3d-drive-v2/` (yayınlanan sayfa). Eski oyun (`../istanbul3d-drive/`) dokunulmadan yayında kalır.
 
 - `npm run prep` — veriyi bir kez hazırlar: `../istanbul3d/data` (binalar, arazi) + `../istanbul3d-drive/data/drive_world.json` (yollar) → `../istanbul3d-drive-v2/data/`
-- **Her `prep`'ten sonra sırayla bir kez** (2-5 zararsızca yeniden çalıştırılabilir ve `VERI=klasör/` ile başka bir klasörde denenebilir):
+- **Her `prep`'ten sonra sırayla bir kez** (2-8 zararsızca yeniden çalıştırılabilir ve `VERI=klasör/` ile başka bir klasörde denenebilir):
   1. `node tools/tramnet.mjs` — tramvay hatları (OpenStreetMap ray verisi `tools/data/osm_trams.json` → `data/trams.json`; ray altındaki zemini ve üç köprü ucunu da düzeltir)
   2. `node tools/bridgefix.mjs` — köprü ve rampa yükseklikleri (uçurumlar, yan yana kollar, yumuşak kavis)
-  3. `node tools/roadsteps.mjs` — ana yollardaki zemin basamakları
+  3. `node tools/roadsteps.mjs` — otoyol ve kavşak kollarındaki zemin basamakları ("dolgu yol")
   4. `node tools/forks.mjs` — çatallar: ayrılan ve birleşen yolların uçları yana kayar, şeritler yan yana gelir (değerler `roads.json`'da yolun 10. alanı, bükme `src/world/bend.ts`)
-  5. `node tools/lastfix.mjs` — yolun içinde duran lamba/ağaç/eşya, güverteyi delen ve altı açık kalan binalar
+  5. `node tools/ponds.mjs` — parklardaki havuz ve göletler: haritadaki çukurları doldurur, gerçek kenar çizgilerini `ponds.json`'a yazar (çizim `src/world/ponds.ts`)
+  6. `node tools/groundfit.mjs` — caddelerdeki sert tümsek ve çukurlar (yalnız o yerlerin zemini en az oynatılarak düzleştirilir)
+  7. `node tools/lastfix.mjs` — yolun içinde duran lamba/ağaç/eşya, güverteyi delen ve altı açık kalan binalar, enine göre çok uzun kalmış küçük yapılar
+  8. `node tools/lmextra.mjs` — simge yapılarda kalanlar: Beşiktaş'ın camileri, Süleymaniye türbeleri; Üsküdar'ın beş büyük camisi ve Selimiye Kışlası (`tools/uskudar.mjs`); Mısır Çarşısı, Kapalıçarşı ve III. Ahmed Çeşmesi'nin cepheleri; tabanı havada kalan duvarlar, havada duran ve eski haritadan artan parçalar, simge yapının içinde kalan sıradan binalar (`LISTE=1` ayrıntıları yazar)
 - `npm run dev` — yerel geliştirme sunucusu
 - `npm run build` — yayın dosyaları
 
