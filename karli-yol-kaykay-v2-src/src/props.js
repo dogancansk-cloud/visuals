@@ -205,9 +205,8 @@ const snowStake = () => merge([tube(0.024, 0.024, 1.18, -0.1, ORANGE, 8), tube(0
 const hFrame = () => {
   const g = [box(4.6, 0.16, 0.16, 0, 8.3, 0, DARKWOOD)];
   for (const x of [-1.75, 1.75]) g.push(tube(0.15, 0.11, 9.6, -0.6, DARKWOOD, 9).translate(x, 0, 0));
-  // cross braces and the three insulators
-  g.push(box(4.1, 0.09, 0.07, 0, 0, 0, DARKWOOD).rotateZ(0.52).translate(0, 6.3, 0.1), box(4.1, 0.09, 0.07, 0, 0, 0, DARKWOOD).rotateZ(-0.52).translate(0, 6.3, -0.1));
-  for (const x of [-2.15, 0, 2.15]) g.push(tube(0.05, 0.06, 0.34, 8.38, [0.42, 0.33, 0.3, 0], 8).translate(x, 0, 0));
+  // the three insulators hang under the crossarm (the frames in the video have no cross braces)
+  for (const x of [-2.15, 0, 2.15]) g.push(tube(0.05, 0.06, 0.5, 7.72, [0.42, 0.33, 0.3, 0], 8).translate(x, 0, 0));
   return merge(g);
 };
 const signPost = (kind) => {
@@ -265,24 +264,27 @@ function buildIz(W, S, U, at, put, group) {
         b = S.at(top[i + 1][0], top[i + 1][1], h, V3());
       wire.push(a.x, a.y, a.z, b.x, b.y, b.z);
     }
-  // the power line: frames where the map has them (one stands too close to the road there), three cables hanging between
+  // the power line: frames where the map and the video have them, three cables hanging between.
+  // In the video the frames are about 13.8 m to the crossarm and 4 m between the poles: the model (8.3 m, 3.5 m) is stretched to that.
   const T = (X.towers || []).map((t) => {
     const d = Math.abs(t.d) < 11 ? (t.d < 0 ? -11.5 : 11.5) : t.d;
     return Math.abs(d) < 168 && t.s > S.s0 + 6 && t.s < s1 ? S.at(t.s, d, 0, V3()) : V3(t.x, t.y, t.z);
   });
   const frames = [],
     q4 = new THREE.Quaternion(),
-    one = V3(1, 1, 1);
+    FW = 1.17,
+    FH = 1.6,
+    one = V3(FW, FH, FW);
   T.forEach((p, i) => {
     const a = T[Math.max(0, i - 1)],
       b = T[Math.min(T.length - 1, i + 1)];
-    p.yaw = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2; // the crossarm stands square to the line
+    p.yaw = Math.atan2(b.x - a.x, b.z - a.z); // the crossarm (the model's x axis) stands square to the line
     frames.push(new THREE.Matrix4().compose(p, q4.setFromEuler(new THREE.Euler(0, p.yaw, 0)), one));
   });
   put(hFrame(), frames);
   for (let i = 0; i < T.length - 1; i++)
     for (const o of [-2.15, 0, 2.15]) {
-      const end = (p) => V3(p.x + o * Math.cos(p.yaw), p.y + 8.72, p.z - o * Math.sin(p.yaw)),
+      const end = (p) => V3(p.x + o * FW * Math.cos(p.yaw), p.y + 7.72 * FH, p.z - o * FW * Math.sin(p.yaw)),
         a = end(T[i]),
         b = end(T[i + 1]),
         sag = a.distanceTo(b) * 0.022;
