@@ -15,7 +15,9 @@ Yayındaki sayfa: `dolmabahce/` (derleme adımı yok, düz ES modülleri; three.
 - `ic.js` iç mekân listesi (kamera, ışık, sınır) · `icort.js` ortak iç parçalar · `ic_muayede.js`, `ic_kristal.js`, `ic_sufera.js`, `ic_ataturk.js`. İç mekân kodu ve `doku/ic.jpg` ilk girişte yüklenir.
 - `cevre.js` arazi, cadde, şehir, gökyüzü, deniz ve saray yansıması · `agac.js`, `agaclar_yer.js` ağaçlar · `malzeme.js` tek gölgelendirici (gündüz, gece ışıldakları, iç mekân) · `hucre.js` doku hücreleri (araç yazar) · `gez.js` yürüyüş ızgarası; `dolgu` kapalı yapıların içini yürüyüşe kapatır · `main.js` arayüz.
 - `veri.js` yapı listesi: `yil` yapım yılı, `k` kaynak türü, `bak` kamera, `is`/`iz` gece ışığı, `m` kart metni. Metin ya da tarih yalnız burada değişir.
-- Bir dosya değişince `?v=` sürümü bütün sayfada (ve haritadaki `istanbul3d-v2/src/dolmabahce.js` içinde) birlikte artırılır.
+- Bir dosya değişince `?v=` sürümü bütün sayfada (ve haritadaki `istanbul3d-v2/src/dolmabahce.js` içinde) birlikte artırılır. `doku/` ya da `data/` değişince `main.js` başındaki `SV` de artar.
+- Etiketler: kamerayla etiket arasında bir yapı varsa etiket gizlenir (`main.js` → `ortuk`; yapının taban çizgisi `k.dolgu`'dan, yüksekliği model kutusundan). Yakın bakışta uzaktaki etiketler de gizlenir.
+- Döşemeler `malzeme.js` içinde çizilir: meydan ve Hazine Kapısı önü granit küp taş (Doğancan'ın saat kulesi fotoğrafları), rıhtım büyük levha taş. İki döşemenin taş boyu yaklaşıktır.
 
 **Araçlar (`tools`)**
 - `arazi.py` arazi, yakın şehir ve bahçe çizgileri.
