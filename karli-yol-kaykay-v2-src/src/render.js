@@ -1,0 +1,333 @@
+// How a frame is made:
+//   world  -> a smaller buffer, shifted by a fraction of a pixel each frame
+//   gather -> those shifted frames are collected into one full-resolution picture (temporal upsampling), which also removes every jagged edge
+//   skater -> drawn at full resolution on his own, 4x smoothed, only the part of the screen he covers
+//   final  -> motion blur, skater on top, light grading, to the screen; snow flakes and spray last
+import * as THREE from 'three';
+import { IGN, CODE } from './glsl.js';
+import { IS_IZ, M } from './maps.js';
+
+const VS = 'out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
+const GATHER =
+  /* glsl */ `
+precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
+uniform sampler2D tC, tH, tD; uniform mat4 uM; uniform vec2 uIn, uOut, uJ; uniform float uReset;` +
+  CODE +
+  /* glsl */ `
+vec3 ycc(vec3 c) { return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
+vec3 rgb(vec3 c) { float t = c.x - c.z; return vec3(t + c.y, c.x + c.z, t - c.y); }
+vec4 cubic(vec2 uv) { // Catmull-Rom in five reads
+  vec2 p = uv * uOut, t1 = floor(p - .5) + .5, f = p - t1, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2;
+  vec2 a = (t1 - 1.) / uOut, b = (t1 + w2 / w12) / uOut, c = (t1 + 2.) / uOut;
+  vec4 r = texture(tH, vec2(b.x, a.y)) * w12.x * w0.y + texture(tH, vec2(a.x, b.y)) * w0.x * w12.y + texture(tH, b) * w12.x * w12.y + texture(tH, vec2(c.x, b.y)) * w3.x * w12.y + texture(tH, vec2(b.x, c.y)) * w12.x * w3.y;
+  return r / (w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y); }
+void main() {
+  vec2 P = vUv * uIn; ivec2 c0 = ivec2(floor(P + uJ)), hi = ivec2(uIn) - 1; float r = uIn.y / uOut.y, k = 1.9 / (r * r);
+  vec3 sum = vec3(0.), m1 = vec3(0.), m2 = vec3(0.), lo = vec3(9.), up = vec3(-9.); float ws = 0., best = 0., z = 1.;
+  for (int i = 0; i < 5; i++) { // the nearest drawn pixel and its four neighbours
+    int x = i == 1 ? -1 : i == 2 ? 1 : 0, y = i == 3 ? -1 : i == 4 ? 1 : 0; ivec2 q = clamp(c0 + ivec2(x, y), ivec2(0), hi); vec3 c = ycc(enc(texelFetch(tC, q, 0).rgb)); vec2 d = vec2(c0 + ivec2(x, y)) + .5 - uJ - P; float w = exp(-dot(d, d) * k) + 1e-4;
+    sum += c * w; ws += w; best = max(best, w); m1 += c; m2 += c * c; lo = min(lo, c); up = max(up, c); z = min(z, texelFetch(tD, q, 0).r); }
+  vec3 cur = sum / ws; vec4 h = uM * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec2 pu = h.xy / h.w * .5 + .5; float vel = length((vUv - pu) * uOut);
+  bool ok = uReset < .5 && h.w > 0. && all(greaterThan(pu, vec2(0.))) && all(lessThan(pu, vec2(1.)));
+  if (!ok) { oC = vec4(max(rgb(cur), 0.), best); return; }
+  vec4 H = cubic(pu); vec3 hy = ycc(max(H.rgb, 0.)); m1 /= 5.; vec3 sd = sqrt(max(m2 / 5. - m1 * m1, 0.)); float g = mix(1.9, 1.25, clamp(vel / 24., 0., 1.));
+  vec3 a = max(m1 - sd * g - .002, lo - .004), b = min(m1 + sd * g + .002, up + .004), ce = (a + b) * .5, ex = (b - a) * .5 + 1e-5, v = hy - ce, u = abs(v / ex); float mu = max(u.x, max(u.y, u.z)); if (mu > 1.) hy = ce + v / mu;
+  float cap = mix(18., 3.5, clamp(vel / 40., 0., 1.)), n = min(H.a / (1. + .25 * clamp(mu - 1., 0., 4.)) + best, cap);
+  oC = vec4(max(rgb(mix(hy, cur, clamp(best / n, 0., 1.))), 0.), n);
+}`;
+// Blowing snow as a layer of lit air that hugs the ground (Iceland). Runs on the freshly drawn landscape, before the frames are gathered.
+const FOG =
+  /* glsl */ `
+precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
+uniform sampler2D tC, tD, uNoise; uniform mat4 uIVP; uniform vec3 uCam, uSun, uSunC, uSkyC; uniform vec4 uPlane, uFog; uniform vec2 uWind; uniform float uTime, uFr, uSunK;` +
+  IGN +
+  /* glsl */ `
+float gusts(vec3 p, float h, float far) {
+  vec2 q = vec2(dot(p.xz, uWind), dot(p.xz, vec2(-uWind.y, uWind.x))); float t = uTime;
+  float g = texture(uNoise, vec2(q.x * .0035 - t * .040, q.y * .010)).a, s = texture(uNoise, vec2(q.x * .012 - t * .15, q.y * .085 + h * .22)).g, f = texture(uNoise, vec2(q.x * .047 - t * .52, q.y * .36 + h * .8)).b;
+  return mix(smoothstep(.30, .68, g) * (.22 + 1.55 * smoothstep(.36, .80, s * .64 + f * .36)), .42, far);
+}
+float slab(float h0, float h1, float H) { return abs(h1 - h0) < 1e-3 ? exp(-h0 / H) : H * (exp(-min(h0, h1) / H) - exp(-max(h0, h1) / H)) / abs(h1 - h0); }
+void main() {
+  vec4 c = texture(tC, vUv); float z = texture(tD, vUv).r; vec4 q = uIVP * vec4(vec3(vUv, z) * 2. - 1., 1.); vec3 v = q.xyz / q.w - uCam; float D = length(v); v /= D; if (z >= 1.) D = 5000.;
+  float hc = max(dot(uPlane.xyz, uCam) + uPlane.w, .05), he = (dot(uPlane.xyz, uCam + v * D) + uPlane.w) * (1. - c.a * smoothstep(420., 110., D));  // near ground follows the road's plane exactly; far land is wherever it is   // heights above the ground: camera, and where the ray ends (0 on the ground itself)
+  he = max(he, 0.); float H = uFog.y, top = H * 9., t0 = 0., t1 = 1.;
+  if (he > hc) t1 = min(1., (top - hc) / (he - hc)); else if (hc > top) t0 = min(1., (hc - top) / max(hc - he, 1e-4));
+  float tau = 0.;
+  if (t1 > t0) {
+    float ha = mix(hc, he, t0), hb = mix(hc, he, t1), L = D * (t1 - t0), j = ign(gl_FragCoord.xy + uFr * 5.588), wa = exp(-ha / H), wb = exp(-hb / H), sum = 0.;
+    const int N = 8;
+    for (int i = 0; i < N; i++) {
+      float u = (float(i) + j) / float(N), h = abs(hb - ha) > .02 ? -H * log(max(mix(wa, wb, u), 1e-5)) : ha, t = abs(hb - ha) > .02 ? mix(t0, t1, (h - ha) / (hb - ha)) : mix(t0, t1, u);
+      vec3 p = uCam + v * (D * t); sum += gusts(p, h, smoothstep(180., 520., D * t)); }
+    float dense = sum / float(N) * (abs(hb - ha) > .02 ? H * L / abs(hb - ha) * abs(wb - wa) : wa * L);
+    tau = uFog.x * (dense + uFog.z * .42 * L * slab(ha, hb, H * 6.));
+  }
+  float T = exp(-tau), mu = dot(v, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5);   // forward-scattering snow crystals (g = .72)
+  vec3 glow = uSunC * (uSunK * ph * .030) + uSkyC * 1.3;
+  oC = vec4(c.rgb * T + glow * (1. - T), c.a);
+}`;
+const DOWN = /* glsl */ `
+precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC; uniform sampler2D tT; uniform vec2 uPx; uniform float uFirst;
+${'' /* first step also turns the stored frame back into light and tames single glowing pixels */}
+vec3 dec(vec3 e) { vec3 x = pow(max(e, 0.), vec3(2.2)); return x / max(1. - max(x.r, max(x.g, x.b)) * .25, .02); }
+vec3 tap(vec2 o) { vec3 c = texture(tT, vUv + o * uPx).rgb; if (uFirst > .5) { c = min(dec(c), vec3(40.)); c /= 1. + max(c.r, max(c.g, c.b)) * .04; } return c; }
+void main() { oC = vec4((tap(vec2(-1., -1.)) + tap(vec2(1., -1.)) + tap(vec2(-1., 1.)) + tap(vec2(1., 1.))) * .25, 1.); } // 4 x 4 pixels into one`;
+const FINAL =
+  /* glsl */ `
+precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
+uniform sampler2D tT, tD, tS, tBl; uniform mat4 uM; uniform vec2 uOut, uSkFit; uniform vec4 uBox, uTone, uGhost; uniform vec3 uGrade; uniform float uShut, uFr, uSharp;
+${IGN}` +
+  CODE +
+  /* glsl */ `
+float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main() {
+  float z = texture(tD, vUv).r; vec4 q = uM * vec4(vec3(vUv, z) * 2. - 1., 1.); vec2 v = q.w > 0. ? (vUv - (q.xy / q.w * .5 + .5)) * uShut : vec2(0.); float l = length(v * uOut); float cap = uOut.y * .085; if (l > cap) { v *= cap / l; l = cap; }
+  vec3 c; int n = int(clamp(l * .40, 0., 16.));
+  if (n < 2) { // still enough to be sharp: restore the crispness the collecting took away
+    vec2 e = 1. / uOut; c = texture(tT, vUv).rgb; vec3 a = texture(tT, vUv + vec2(e.x, 0.)).rgb, b = texture(tT, vUv - vec2(e.x, 0.)).rgb, d = texture(tT, vUv + vec2(0., e.y)).rgb, f = texture(tT, vUv - vec2(0., e.y)).rgb;
+    vec3 mn = min(c, min(min(a, b), min(d, f))), mx = max(c, max(max(a, b), max(d, f))); c = clamp(c + (c * 4. - a - b - d - f) * uSharp * (1. - l * .25 * step(1., l)), mn, mx); }
+  else { float j = ign(gl_FragCoord.xy + uFr * 5.588) - .5; c = vec3(0.); for (int i = 0; i < n; i++) c += texture(tT, vUv + v * ((float(i) + .5 + j) / float(n) - .5)).rgb; c /= float(n); }
+  c = dec(c);
+  // the glow of everything bright: the quarter-size picture and its ever smaller copies, each read a little spread out so no squares show
+  vec3 bl = vec3(0.); vec2 gp = 1. / vec2(textureSize(tBl, 0)); float ga = ign(gl_FragCoord.xy + uFr * 3.31) * 1.5708; vec2 gr = vec2(cos(ga), sin(ga));
+  for (int i = 0; i < 5; i++) { float lv = float(i) + .6, r = exp2(lv) * .55; vec2 o = gr * r * gp;
+    bl += (textureLod(tBl, vUv + o, lv).rgb + textureLod(tBl, vUv - o, lv).rgb + textureLod(tBl, vUv + vec2(-o.y, o.x), lv).rgb + textureLod(tBl, vUv - vec2(-o.y, o.x), lv).rgb) * (.035 + .0075 * float(i)); }
+  c = mix(c, bl, uTone.z);
+  vec2 s = gl_FragCoord.xy - uBox.xy; if (s.x > 0. && s.y > 0. && s.x < uBox.z && s.y < uBox.w) { vec4 k = texture(tS, s * uSkFit); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); } // the skater stands in front of most of that glow
+
+  if (uGhost.z > 0.) { vec2 g = (vUv - uGhost.xy) * vec2(uOut.x / uOut.y, 1.); float r = length(g); c += vec3(.10, .95, .50) * uGhost.z * (smoothstep(.0105, .0085, r) * .55 + .45 * exp(-r * r * 9000.)); } // the lens's own reflection of the sun
+  c *= uTone.x; vec3 over = max(c - uTone.y, 0.) / (1. - uTone.y); c = min(c, vec3(uTone.y)) + (1. - uTone.y) * (1. - exp(-over));   // exposure, and a soft shoulder instead of clipping
+  c = pow(c, vec3(1. / 2.2));
+  vec2 w = vUv - .5; c *= 1. - dot(w, w) * uGrade.z; float L = dot(c, vec3(.3, .59, .11)); c = mix(vec3(L), c, uGrade.x); c = mix(c, c * c * (3. - 2. * c), uGrade.y);
+  c += (h1(gl_FragCoord.xy + fract(uFr * .137) * 91.) - .5) * .014; oC = vec4(c, 1.);
+}`;
+
+export function makePipeline(gl, U) {
+  const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)),
+    quad = new THREE.Mesh(tri),
+    qs = new THREE.Scene(),
+    qc = new THREE.Camera();
+  quad.frustumCulled = false;
+  qs.add(quad);
+  const V2 = () => new THREE.Vector2(),
+    val = (value) => ({ value }),
+    mat = (fs, u) =>
+      new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+  const gM = mat(GATHER, { tC: val(null), tH: val(null), tD: val(null), uM: val(new THREE.Matrix4()), uIn: val(V2()), uOut: val(V2()), uJ: val(V2()), uReset: val(1) });
+  const fM = mat(FINAL, {
+    tT: val(null),
+    tD: val(null),
+    tS: val(null),
+    tBl: val(null),
+    uM: val(new THREE.Matrix4()),
+    uOut: val(V2()),
+    uSkFit: val(V2()),
+    uBox: val(new THREE.Vector4()),
+    uTone: val(new THREE.Vector4(M.exposure, M.knee, M.bloom, 0)),
+    uGhost: val(new THREE.Vector4()),
+    uGrade: val(new THREE.Vector3(...M.grade)),
+    uShut: val(0.5),
+    uFr: val(0),
+    uSharp: val(0.22),
+  });
+  // Iceland only: the lit layer of blowing snow. density per metre, thickness in metres, share of the thin haze above it
+  const fogM = IS_IZ
+    ? mat(FOG, {
+        tC: val(null),
+        tD: val(null),
+        uNoise: U.uNoise,
+        uIVP: val(new THREE.Matrix4()),
+        uCam: U.uCam,
+        uSun: U.uSun,
+        uSunC: U.uSunC,
+        uSkyC: U.uSkyC,
+        uSunK: U.uSunK,
+        uPlane: val(new THREE.Vector4(0, 1, 0, 0)),
+        uFog: val(new THREE.Vector4(0.11, 0.22, 0.03, 0)),
+        uWind: val(new THREE.Vector2(1, 0)),
+        uTime: U.uTime,
+        uFr: val(0),
+      })
+    : null;
+  const dM = mat(DOWN, { tT: val(null), uPx: val(V2()), uFirst: val(1) });
+  const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType, generateMipmaps: false };
+  let W = 1,
+    H = 1,
+    r = 1,
+    world,
+    fog,
+    hist = [],
+    glow = null,
+    sk,
+    fr = 0,
+    reset = true;
+  const VP = new THREE.Matrix4(),
+    iVP = new THREE.Matrix4(),
+    prev = new THREE.Matrix4(),
+    p4 = new THREE.Vector4();
+  const halton = (i, b) => {
+    let f = 1,
+      x = 0;
+    while (i > 0) {
+      f /= b;
+      x += f * (i % b);
+      i = Math.floor(i / b);
+    }
+    return x;
+  };
+  const pass = (m, rt) => {
+    quad.material = m;
+    gl.setRenderTarget(rt);
+    if (rt) gl.clear(true, false, false); // every pixel is written anyway: saying so spares the card from fetching the old picture first
+    gl.render(qs, qc);
+  };
+  const P = {
+    get scale() {
+      return r;
+    },
+    get width() {
+      return W;
+    },
+    get height() {
+      return H;
+    },
+    get inner() {
+      return [world.width, world.height];
+    },
+    final: fM,
+    gather: gM,
+    fog: fogM,
+    off: { fog: false, glow: false }, // for measuring what each step costs
+    resize(w, h, s) {
+      W = w;
+      H = h;
+      for (const t of hist) t.dispose();
+      glow?.dispose();
+      sk?.dispose();
+      hist = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false }));
+      // the glow: a quarter-size copy whose smaller and smaller versions the card makes itself
+      glow = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), { ...o, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      sk = new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * 0.64)), Math.ceil(H * 0.6), { ...o, samples: 4 });
+      reset = true;
+      P.setScale(s ?? r);
+    },
+    setScale(s) {
+      r = s;
+      world?.dispose();
+      fog?.dispose();
+      const w = Math.max(16, Math.round(W * r)),
+        h = Math.max(16, Math.round(H * r));
+      world = new THREE.WebGLRenderTarget(w, h, o);
+      world.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
+      fog = fogM ? new THREE.WebGLRenderTarget(w, h, { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }) : null;
+    },
+    cut() {
+      reset = true;
+    },
+    // balls: where the skater is (x, y, z, radius); shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null
+    render({ cam, dt, shutter, worldScene, skaterScene, overlay, balls, sunAt }) {
+      cam.updateMatrixWorld();
+      VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      iVP.copy(VP).invert();
+      if (reset) prev.copy(VP);
+      fr++;
+      const iw = world.width,
+        ih = world.height,
+        n = Math.max(8, Math.min(32, Math.round(8 / (r * r)))),
+        i = (fr % n) + 1,
+        jx = halton(i, 2) - 0.5,
+        jy = halton(i, 3) - 0.5,
+        pm = cam.projectionMatrix.elements,
+        e8 = pm[8],
+        e9 = pm[9];
+      pm[8] = e8 - (2 * jx) / iw;
+      pm[9] = e9 - (2 * jy) / ih;
+      gl.setRenderTarget(world);
+      gl.setClearColor(0, 0);
+      gl.clear();
+      gl.render(worldScene, cam);
+      const foggy = fogM && !P.off.fog;
+      if (foggy) {
+        const u = fogM.uniforms;
+        u.uIVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); // with this frame's shift
+        u.tC.value = world.texture;
+        u.tD.value = world.depthTexture;
+        u.uFr.value = fr % 1024;
+        pass(fogM, fog);
+      }
+      pm[8] = e8;
+      pm[9] = e9;
+      const g = gM.uniforms,
+        f = fM.uniforms,
+        a = hist[fr & 1],
+        b = hist[1 - (fr & 1)];
+      g.tC.value = (foggy ? fog : world).texture;
+      g.tD.value = world.depthTexture;
+      g.tH.value = b.texture;
+      g.uM.value.multiplyMatrices(prev, iVP);
+      g.uIn.value.set(iw, ih);
+      g.uOut.value.set(W, H);
+      g.uJ.value.set(jx, jy);
+      g.uReset.value = reset ? 1 : 0;
+      pass(gM, a);
+      if (!P.off.glow) {
+        dM.uniforms.tT.value = a.texture;
+        dM.uniforms.uPx.value.set(1 / W, 1 / H);
+        pass(dM, glow);
+      }
+      // the skater: only the rectangle he covers
+      let x0 = 9,
+        y0 = 9,
+        x1 = -9,
+        y1 = -9;
+      for (const b of balls) {
+        p4.set(b.x, b.y, b.z, 1).applyMatrix4(VP);
+        const w = Math.max(p4.w, 0.2),
+          rx = (b.w * pm[0]) / w,
+          ry = (b.w * pm[5]) / w;
+        x0 = Math.min(x0, p4.x / w - rx);
+        x1 = Math.max(x1, p4.x / w + rx);
+        y0 = Math.min(y0, p4.y / w - ry);
+        y1 = Math.max(y1, p4.y / w + ry);
+      }
+      const X = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * W) - 8),
+        Y = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * H) - 8),
+        w = Math.min(W, Math.ceil((x1 * 0.5 + 0.5) * W) + 8) - X,
+        h = Math.min(H, Math.ceil((y1 * 0.5 + 0.5) * H) + 8) - Y;
+      if (w > 0 && h > 0) {
+        // larger than his buffer (only when he tumbles): drawn a little coarser instead of cut off
+        const q = Math.min(1, sk.width / w, sk.height / h),
+          vw = Math.min(sk.width, Math.ceil(w * q)),
+          vh = Math.min(sk.height, Math.ceil(h * q));
+        cam.setViewOffset(W * q, H * q, X * q, H * q - Y * q - vh, vw, vh);
+        sk.viewport.set(0, 0, vw, vh);
+        sk.scissor.set(0, 0, vw, vh);
+        sk.scissorTest = true;
+        gl.setRenderTarget(sk);
+        gl.setClearColor(0, 0);
+        gl.clear();
+        gl.render(skaterScene, cam);
+        cam.clearViewOffset();
+        f.uBox.value.set(X, Y, w, h);
+        f.uSkFit.value.set(q / sk.width, q / sk.height);
+      } else f.uBox.value.set(0, 0, 0, 0);
+      f.tT.value = a.texture;
+      f.tD.value = world.depthTexture;
+      f.tS.value = sk.texture;
+      f.tBl.value = glow.texture;
+      f.uM.value.copy(g.uM.value);
+      f.uOut.value.set(W, H);
+      f.uShut.value = dt > 0 && !reset ? Math.min(1, shutter / dt) : 0;
+      f.uFr.value = fr % 1024;
+      // the lens throws a small green image of the sun to the opposite side of the picture
+      if (sunAt) f.uGhost.value.set(1 - sunAt.x, 1 - sunAt.y, sunAt.z, 0);
+      else f.uGhost.value.z = 0;
+      pass(fM, null);
+      if (overlay) gl.render(overlay, cam);
+      prev.copy(VP);
+      reset = false;
+    },
+  };
+  return P;
+}

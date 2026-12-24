@@ -1,0 +1,126 @@
+// Shared shader code.
+// Norway: colours are display-referred (sRGB values sampled from the three videos), so the filmed photos can be used as they are; only the very last step turns them into light.
+// Iceland (IZ): everything is light from the start - scene-linear values in the units of the filmed sky (flat open snow in the sun is about 0.5, the sun's disc far above 1).
+import { IS_IZ } from './maps.js';
+export const CA = IS_IZ ? '.891' : '.98723', // the wind's direction against the road: cos, sin
+  SA = IS_IZ ? '.454' : '.15932';
+export const COMMON =
+  (IS_IZ ? '\n#define IZ 1\n' : '\n') +
+  /* glsl */ `
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+uniform vec3 uCam; uniform float uTime; uniform sampler2D uNoise, uPano;
+uniform vec3 uSkyTop, uSkyMid, uSkyLow, uCloud, uLit, uShade, uNearSnow, uSun;
+uniform vec4 uAtm;    // x haze per metre, y squall, z blowing snow, w cloud in front of the peaks
+uniform vec4 uCl;     // x cloud top (elevation), y softness, z mottling, w height where the light starts
+uniform float uShear; uniform vec3 uWarp; // z warp: start, factor, width (factor 0 = none)
+const float PI = 3.14159265;
+float gSun = 1.;      // how much of the sun this point sees; every shader sets it before it asks for light
+float sat(float x) { return clamp(x, 0., 1.); }
+vec4 N2(vec2 p) { return texture(uNoise, p); }
+float fbm(vec2 p) { return N2(p).a; }
+vec3 lin(vec3 c) { return pow(max(c, 0.), vec3(2.2)); }
+vec3 dis(vec3 c) { return pow(max(c, 0.), vec3(1. / 2.2)); }
+
+// The haze every surface fades into comes from a small panorama of the sky, redrawn each frame (sky.js).
+// Rows are packed towards the horizon: elevation = sign(w) w^2 90 deg.
+vec2 panoUV(vec3 d) {
+  float el = asin(clamp(d.y, -1., 1.)), w = sign(el) * sqrt(abs(el) / (PI * .5));
+  return vec2(atan(d.x, -d.z) / (2. * PI) + .5, w * .5 + .5);
+}
+// world bend: the road's long slope, and the compressed distance of the long-lens third video
+vec3 warpP(vec3 p) {
+  p.y += uShear * p.z;
+  if (uWarp.y > 0.) { float x = (-p.z - uWarp.x) / uWarp.z, sp = x > 30. ? x : log(1. + exp(x)); p.z += (1. - 1. / uWarp.y) * sp * uWarp.z; }
+  return p;
+}
+#ifdef IZ
+uniform vec3 uSunC, uSkyC; uniform float uSunK; // sunlight and skylight on snow; uSunK: how much sun the place around the camera gets
+// light in, light out. The haze is the sky's own light, and it glows towards the sun.
+vec3 atmos(vec3 c, vec3 wp, float real) {
+  vec3 v = wp - uCam; float D = length(v); v /= D; vec3 hz = textureLod(uPano, panoUV(vec3(v.x, max(v.y, .012), v.z)), 0.).rgb;
+  float T = exp(-real * uAtm.x), mu = max(dot(v, uSun), 0.);
+  return c * T + hz * (1. + .9 * pow(mu, 8.)) * (1. - T);
+}
+// Light on snow with normal n: the blue sky from above, and the low sun, which only reaches what leans towards it.
+vec3 domeLight(vec3 n, float ao) {
+  float up = n.y * .5 + .5;
+  return uSkyC * (mix(.5, 1., up) * mix(.55, 1., ao)) + uSunC * (max(dot(n, uSun), 0.) * gSun * mix(.7, 1., ao));
+}
+vec3 FIN(vec3 c, vec3 wp, float real) { return atmos(c, wp, real); }   // a lit colour -> what the frame stores
+vec3 OUT(vec3 c) { return c; }
+#else
+vec3 atmos(vec3 c, vec3 wp, float real) {
+  vec3 v = wp - uCam; float D = length(v); vec4 hz = textureLod(uPano, panoUV(v / D), 0.);
+  c = mix(c, mix(uSkyLow, hz.rgb, .5), 1. - exp(-real * uAtm.x));
+  float sq = 1. - exp(-min(max(D - 3., 0.), 280.) * uAtm.y * .05 * (.7 + .6 * hz.a));
+  return mix(c, uSkyLow * 1.02, sat(sq));
+}
+// Light on a surface with normal n, relative to flat open snow (= 1). Overcast dome, a brighter side where the sun hides, and snow bounce from below.
+vec3 domeLight(vec3 n, float ao) {
+  float up = n.y * .5 + .5, key = max(dot(n, uSun), 0.) / max(uSun.y, .2);
+  float e = mix(.42, 1., up) * .66 + key * .34;
+  vec3 tint = mix(vec3(.86, .94, 1.08), vec3(1.), sat(e)); // shade is bluer
+  return tint * e * mix(vec3(.45, .52, .64), vec3(1.), ao);
+}
+vec3 FIN(vec3 c, vec3 wp, float real) { return lin(atmos(dis(c), wp, real)); }
+vec3 OUT(vec3 c) { return lin(c); }   // a display colour -> what the frame stores
+#endif
+`;
+export const SKY = IS_IZ
+  ? /* glsl */ `
+// the filmed sky: a sharp window ahead (smooth part x detail), a coarse dome around it, and the sun's own disc, which the camera could only clip
+uniform sampler2D tSkyD, tSkyLo, tDome; uniform vec4 uSkyWin; // half width, lowest and highest elevation of the window (radians); brightness of the disc
+vec3 skyCol(vec3 d) {
+  float az = atan(d.x, -d.z), el = asin(clamp(d.y, -1., 1.));
+  vec3 c = texture(tDome, vec2(az / (2. * PI) + .5, clamp((1.0647 - el) / 1.1170, .004, .996))).rgb;
+  vec2 u = vec2(az / (2. * uSkyWin.x) + .5, (uSkyWin.z - el) / (uSkyWin.z - uSkyWin.y));
+  float w = smoothstep(0., .05, u.x) * smoothstep(1., .95, u.x) * smoothstep(0., .10, u.y) * step(u.y, 1.);
+  if (w > 0.) { vec2 q = clamp(u, vec2(.001), vec2(.999)); c = mix(c, texture(tSkyLo, q).rgb * lin(texture(tSkyD, q).rgb) * 3., w); }
+#ifndef PANO
+  float mu = dot(d, uSun), th = acos(clamp(mu, -1., 1.));
+  c += vec3(1., .86, .58) * uSkyWin.w * (smoothstep(.0058, .0042, th) + .020 * exp(-th * 55.) + .0035 * exp(-th * 14.));
+#endif
+  return c;
+}
+`
+  : /* glsl */ `
+vec3 skyCol(vec3 d) {
+  float el = asin(clamp(d.y, -1., 1.)), az = atan(d.x, -d.z); vec2 q = vec2(az * .55, el * 1.25);
+  vec2 wv = vec2(uTime * .0006, 0.);
+  float n = fbm(q * .55 + wv), n2 = fbm(q * 1.7 + vec2(.3 + uTime * .001, .2)), n3 = fbm(q * 5.1 + vec2(uTime * .0016, .61) + (n2 - .5) * .35);
+  vec3 up = mix(uSkyMid, uSkyTop, smoothstep(.05, .42, el + (n - .5) * .25));
+  float top = uCl.x + (n - .5) * .17 + (n2 - .5) * .085 + (n3 - .5) * .030;
+  float c = smoothstep(top + uCl.y, top - uCl.y * 1.4, el);
+  // cloud body: brighter where it bulges towards the light, greyer in the folds
+  vec3 cl = mix(uCloud, uSkyLow, smoothstep(.10, .0, el + (n2 - .5) * .06));
+  float fold = (n2 - .5) * .9 + (n3 - .5) * .45; cl *= 1. + fold * .15;
+  vec3 r = mix(up, cl, c); r *= 1. + uCl.z * ((n - .5) * .9 + (n2 - .5) * .42 + (n3 - .5) * .16);
+  return r;
+}
+`;
+// Wind-driven snow: long thin streaks that cross the road
+export const DRIFT = /* glsl */ `
+float drift(vec2 sd, float h) {
+  const float ca = ${CA}, sa = ${SA}; vec2 w = vec2(sd.y * ca + sd.x * sa, sd.x * ca - sd.y * sa); float t = uTime;
+  vec4 n = N2(vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13))); float g = smoothstep(.42, .72, n.a); w.y += (n.g - .5) * 4.2 + (n.b - .5) * 1.6; // gusts, and the streaks snake along
+#ifdef IZ
+  // thinner and many more: the snow runs over the tar in ribbons a hand wide
+  float s1 = N2(vec2(w.x * .017 - t * .21, w.y * .17 + h * .9)).g, s2 = N2(vec2(w.x * .041 - t * .46, w.y * .52 + .37 + h * 1.7)).b;
+  float s3 = N2(vec2(w.x * .09 - t * .95, w.y * 1.6 + .11 + h * 2.9)).g, s4 = N2(vec2(w.x * .19 - t * 1.9, w.y * 3.7 + .5)).r;
+  float s = smoothstep(.47, .80, s1 * .44 + s2 * .30 + s3 * .20 + s4 * .14); return s * (.30 + .95 * g);
+#else
+  float s1 = N2(vec2(w.x * .011 - t * .135, w.y * .105 + h * .9)).g, s2 = N2(vec2(w.x * .027 - t * .30, w.y * .31 + .37 + h * 1.7)).b;
+  float s3 = N2(vec2(w.x * .06 - t * .62, w.y * .83 + .11 + h * 2.9)).g;
+  float s = smoothstep(.50, .88, s1 * .56 + s2 * .34 + s3 * .16); return s * (.25 + .95 * g);
+#endif
+}
+`;
+// interleaved gradient noise: the best cheap dither when frames are accumulated
+export const IGN = /* glsl */ `
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+`;
+// The frames in between are kept in a gentler scale than light itself, so one very bright pixel cannot outweigh its neighbours: enc on the way in, dec on the way out.
+export const CODE = /* glsl */ `
+vec3 enc(vec3 c) { c = max(c, 0.); return pow(c / (1. + max(c.r, max(c.g, c.b)) * .25), vec3(1. / 2.2)); }
+vec3 dec(vec3 e) { vec3 x = pow(max(e, 0.), vec3(2.2)); return x / max(1. - max(x.r, max(x.g, x.b)) * .25, .02); }
+`;

@@ -1,0 +1,97 @@
+// The two maps. One page load plays one map: ?h=no (Norway, Rv52 Hemsedal) or ?h=iz (Iceland, road 56 Vatnaleið). Without it the page shows the map choice.
+import { Vector3 as V3 } from 'three';
+const rgb = (r, g, b) => new V3(r / 255, g / 255, b / 255);
+
+const NO = {
+  id: 'no',
+  dir: 'no/',
+  LIMIT: 70,
+  START: 14,
+  FINISH: 1056,
+  JOINS: [466.6, 846.3],
+  menu: [118, 0.9],
+  tile: [1024, 2048],
+  view: [560, 560, 640],
+  exposure: 1,
+  bloom: 0.035,
+  knee: 0.86,
+  grade: [1.07, 0.16, 0.2], // colour, contrast, dark corners
+  // light and weather of the three parts; colours sampled from the videos
+  PAL: [
+    { top: rgb(150, 189, 228), mid: rgb(141, 181, 220), low: rgb(182, 204, 228), cloud: rgb(184, 206, 230), lit: rgb(214, 226, 240), shade: rgb(172, 191, 214), near: rgb(168, 191, 219), sun: new V3(0.45, 0.72, 0.28), cl: [0.165, 0.035, 0.05, 170], fog: 1 / 11000, drift: 0.16, hide: 1, flakes: 160, wind: 3 },
+    { top: rgb(163, 185, 214), mid: rgb(172, 193, 220), low: rgb(182, 201, 225), cloud: rgb(178, 198, 224), lit: rgb(217, 230, 244), shade: rgb(168, 187, 213), near: rgb(160, 181, 208), sun: new V3(-0.25, 0.8, 0.3), cl: [0.9, 0.3, 0.15, 150], fog: 1 / 13000, drift: 0.42, hide: 0, flakes: 420, wind: 6 },
+    { top: rgb(127, 153, 178), mid: rgb(130, 157, 182), low: rgb(134, 161, 186), cloud: rgb(130, 157, 182), lit: rgb(168, 190, 211), shade: rgb(144, 169, 194), near: rgb(138, 164, 190), sun: new V3(-0.15, 0.85, 0.35), cl: [0.9, 0.3, 0.05, 190], fog: 1 / 11000, drift: 1.0, hide: 0, flakes: 1500, wind: 12 },
+  ],
+  ASP: [
+    [0.315, 0.372, 0.437],
+    [0.33, 0.388, 0.452],
+    [0.325, 0.4, 0.462],
+  ],
+  photos: ['photo_1680_500.jpg', 'photo_1685_1180.jpg', 'photo_1692_250.jpg'],
+  photoLimit: [1851, 1330, 1538],
+  // houses of each part: metres along the road, metres right of it, yard raised by, turn, width, depth, wall height, lights on
+  HOUSES: [
+    [
+      [190, 52, -0.5, 0.5, 11, 6, 2.7, 1],
+      [206, 60, -0.5, 0.5, 7, 5, 2.4, 0],
+      [430, -50, 1.1, -0.2, 14, 5, 2.3, 0],
+      [560, -26, 0, 0.15, 11, 6, 2.6, 1],
+      [585, -36, 0, 0.1, 8, 5, 2.4, 0],
+      [640, 24, 0, -0.2, 10, 6, 2.6, 0],
+    ],
+    [[720, -120, 0, 0.4, 9, 6, 2.5, 0]],
+    [],
+  ],
+  // snow tongues - x: distance along the road, y: half length, z: side (-1 left, 1 right), w: reach in metres
+  tongues: [
+    [150, 9, 1, 1.9], [214, 10, -1, 2.3], [286, 9, 1, 2.2], [352, 11, -1, 2.7], [418, 10, 1, 2.4], [520, 12, -1, 3.0], [572, 11, 1, 2.6], [628, 12, -1, 2.6], [684, 12, 1, 3.0],
+    [738, 11, -1, 3.1], [790, 12, 1, 2.8], [874, 12, -1, 3.3], [909, 11, 1, 2.7], [944, 12, -1, 2.9], [978, 11, 1, 3.2], [1010, 11, -1, 3.0], [1038, 9, 1, 2.4], [1085, 12, -1, 2.6],
+  ],
+  WARP: [null, null, { u0: 260, c: 2.9, w: 45 }],
+  // side wind 0..1 by place; the gusts themselves come and go in time
+  wind: (s, sm) => {
+    const w3 = sm(800, 880, s);
+    return w3 + sm(480, 540, s) * (1 - w3) * 0.32;
+  },
+  windPush: [0.35, 1.9], // metres a second sideways on asphalt, on snow
+  gustHud: (s) => s > 800,
+  snowy: (s, sm) => 0.35 + 0.6 * sm(500, 1000, s),
+};
+
+const IZ = {
+  id: 'iz',
+  dir: 'iz/',
+  LIMIT: 135,
+  START: 14,
+  FINISH: 1886,
+  JOINS: [],
+  menu: [64, 0.9],
+  tile: [512, 512],
+  view: [900],
+  exposure: 0.74,
+  bloom: 0.085,
+  knee: 0.6,
+  grade: [1.06, 0.1, 0.16],
+  // the colours only serve what is drawn over the finished picture (powder, flakes) and the sound; the light itself comes from the filmed sky
+  PAL: [{ top: rgb(96, 142, 196), mid: rgb(150, 178, 206), low: rgb(214, 208, 190), cloud: rgb(205, 200, 186), lit: rgb(226, 220, 204), shade: rgb(120, 150, 190), near: rgb(188, 196, 206), sun: new V3(0.159, 0.082, -0.984), cl: [0.2, 0.05, 0.05, 170], fog: 1 / 42000, drift: 1.0, hide: 0, flakes: 260, wind: 11 }],
+  ASP: [[0.36, 0.37, 0.39]],
+  sunC: [4.5, 3.75, 1.9], // sunlight on snow that faces it squarely; scene units (flat open snow in the sun is about 0.5)
+  skyC: [0.115, 0.215, 0.36], // skylight on flat snow
+  photos: [],
+  HOUSES: [[]],
+  tongues: [
+    [70, 12, -1, 2.2], [128, 10, -1, 1.8], [205, 14, -1, 2.6], [262, 9, 1, 1.4], [318, 13, -1, 2.4], [396, 12, -1, 2.9], [455, 10, -1, 2.0], [540, 14, -1, 2.7], [612, 11, 1, 1.6], [668, 13, -1, 2.5],
+    [745, 12, -1, 2.2], [828, 14, -1, 3.0], [905, 11, -1, 2.3], [990, 13, -1, 2.6], [1064, 10, 1, 1.7], [1120, 14, -1, 2.8], [1210, 12, -1, 2.4], [1290, 13, -1, 2.9], [1372, 11, -1, 2.2],
+    [1450, 14, -1, 3.1], [1528, 12, 1, 1.9], [1590, 14, -1, 3.2], [1668, 13, -1, 3.0], [1740, 14, 1, 2.3], [1790, 13, -1, 3.3], [1850, 12, -1, 2.8],
+  ],
+  WARP: [null],
+  wind: (s, sm) => 0.55 + 0.25 * sm(250, 420, s) - 0.3 * sm(1180, 1300, s) + 0.5 * sm(1480, 1640, s),
+  windPush: [0.5, 2.1],
+  gustHud: () => true,
+  snowy: () => 0.25,
+};
+
+export const MAPS = { no: NO, iz: IZ };
+export const CHOICE = new URLSearchParams(location.search).get('h'); // null: nothing chosen yet
+export const M = MAPS[CHOICE] || NO;
+export const IS_IZ = M.id === 'iz';

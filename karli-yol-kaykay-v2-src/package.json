@@ -1,0 +1,7 @@
+{
+  "name": "karli-yol-kaykay-v2",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs site ../karli-yol-kaykay-v2" },
+  "dependencies": { "esbuild": "^0.28.2", "three": "^0.188.0" }
+}

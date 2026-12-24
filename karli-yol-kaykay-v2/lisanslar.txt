@@ -1,0 +1,87 @@
+KARLI YOL 2 · SNOW ROAD 2
+Kullanılan kaynaklar ve lisansları / Sources and licences
+
+İnsan modeli (iskelet, yüz, eller): Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------
+
+NORVEÇ HARİTASI / NORWAY MAP (Rv52, Hemsedal)
+
+Arazi yüksekliği: © Kartverket, Creative Commons Atıf 4.0 (CC BY 4.0)
+https://www.kartverket.no · https://creativecommons.org/licenses/by/4.0/deed.tr
+Yükseklik verisi oyun için basitleştirildi. / The height data was simplified for the game.
+
+İZLANDA HARİTASI / ICELAND MAP (56 Vatnaleið, Snæfellsnes)
+
+Arazi yüksekliği: Mapzen / Tilezen arazi karoları (Terrarium), https://github.com/tilezen/joerd
+Kaynak veri / source data: ArcticDEM. DEM(s) were created from DigitalGlobe, Inc., imagery and funded
+under National Science Foundation awards 1043681, 1559691, and 1542736.
+Polar Geospatial Center, https://www.pgc.umn.edu/data/arcticdem/
+Yükseklik verisi oyun için basitleştirildi; göllerdeki hatalı değerler ayıklandı.
+The height data was simplified for the game; faulty values over lakes were removed.
+
+Yol, elektrik hattı ve hava istasyonunun yeri: © OpenStreetMap katkıcıları, ODbL 1.0
+Road, power line and the weather station's position: © OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+
+Gökyüzü, ışık, yol yüzeyi: oyunun sahibinin kendi çektiği videodan (27 Ocak 2024).
+Sky, light and road surface: from the owner's own video (27 January 2024).
+
+İKİ HARİTA İÇİN / BOTH MAPS
+
+Yol çizgisi: © OpenStreetMap katkıcıları, ODbL 1.0
+https://www.openstreetmap.org/copyright
+
+Yazı tipleri: Barlow, Barlow Condensed (Jeremy Tribby), SIL Open Font License 1.1
+
+------------------------------------------------------------
+
+three.js
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+------------------------------------------------------------
+
+Yol, dağlar ve renkler: Doğancan Işık'ın Rv52 Hemsedal videoları.

@@ -1,0 +1,59 @@
+<title>Karlı Yol 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Karlı dağ yollarında geçen, klavyeyle oynanan üç boyutlu kaykay oyununun ikinci sürümü. İki harita: Norveç Hemsedal (bulutlu, tipi) ve İzlanda Vatnaleið (alçak güneş, yerden esen kar). Oyuncu kırmızı montlu kaykaycıyı süre dolmadan bitişe ulaştırır; asfalt tutar, kar kaydırır. Gerçekçi kış manzaralı longboard süre yarışı.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4f8fc;--deep:#16222e;--red:#c4212d;--ice:#cfe0f0;--h:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#8fa9c2;color:var(--ink);font:500 16px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen,#hud{position:fixed;inset:0;padding:max(24px,env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px))}
+#hud{pointer-events:none;text-shadow:0 1px 10px rgba(22,34,46,.55)}
+h1,h2{font:700 clamp(52px,8.4vw,124px)/.9 var(--h);margin:0;letter-spacing:-.005em;text-wrap:balance}
+h2{font-size:clamp(38px,4.6vw,60px)}
+button{font:600 21px/1 var(--h);min-height:48px;padding:0 26px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
+button:hover{background:#a81823}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.quiet{background:rgba(22,34,46,.62);font-size:17px;min-height:44px;padding:0 16px}button.quiet:hover{background:rgba(22,34,46,.85)}
+#load{background:linear-gradient(#8fb4da,#b8d0e8 58%,#a9c0da);display:grid;align-content:end;gap:18px;color:var(--deep)}
+#load.out{pointer-events:none;animation:out .65s ease-in-out forwards}#load.out>*{visibility:hidden}@keyframes out{to{opacity:0}}
+.track{height:6px;background:rgba(22,34,46,.18);max-width:420px;border-radius:3px;overflow:hidden}#bar{height:100%;width:0;background:var(--red)}
+#menu{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%)}
+#menu p{max-width:33ch;font-size:18px;margin:18px 0 26px}
+.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0;max-width:460px;font-size:16px;align-items:center}
+.keys dt{font:600 17px/1 var(--h);display:flex;gap:5px}.keys dd{margin:0}
+kbd{font:inherit;min-width:30px;height:30px;display:inline-grid;place-items:center;padding:0 8px;border-radius:4px;background:rgba(244,248,252,.92);color:var(--deep)}
+#ph{display:none}#ph p{margin:0 0 16px;max-width:30ch;font-size:18px}.gate #ph{display:block}.gate .track,.gate #pct{display:none}.vback{display:inline-block;margin:0 0 14px;color:inherit;font-size:15px;text-underline-offset:3px}.vback:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card{position:absolute;left:max(4vw,16px);bottom:max(7vh,28px);width:min(430px,calc(100vw - 32px));background:rgba(22,34,46,.86);padding:26px 28px 28px;border-radius:6px}
+#ebig{font:700 clamp(58px,7vw,92px)/1 var(--h);margin:6px 0 14px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr auto;gap:7px 20px;margin:0 0 22px}.stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#time{font:700 clamp(54px,6.4vw,92px)/.86 var(--h);font-variant-numeric:tabular-nums}#time.low{color:#ffd9d9}#time.low+span{color:#ffd9d9}
+.tl{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}.tl span{font-size:15px}
+.br{position:absolute;right:max(4vw,16px);bottom:max(26px,env(safe-area-inset-bottom,0px));text-align:right}#spd{font:700 clamp(46px,5.2vw,76px)/.9 var(--h);font-variant-numeric:tabular-nums}.br small{font:600 20px var(--h);margin-left:6px}
+.bl{position:absolute;left:max(4vw,16px);bottom:max(28px,env(safe-area-inset-bottom,0px));font:600 24px/1.15 var(--h)}#grip.ice{color:#fff;background:rgba(60,116,176,.80)}#grip.deep{background:var(--red)}#grip{display:inline-block;padding:5px 11px 6px;border-radius:4px;background:rgba(22,34,46,.58);text-shadow:none}
+.top{position:absolute;right:max(4vw,16px);top:max(30px,env(safe-area-inset-top,0px));width:min(38vw,440px)}.line{position:relative;height:5px;background:rgba(244,248,252,.40);border-radius:3px}#fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--red);border-radius:3px}.line i{position:absolute;top:-4px;width:2px;height:13px;background:var(--ink)}#where{display:block;margin-top:9px;text-align:right;font:600 19px var(--h)}
+#count{position:absolute;left:0;right:0;top:20vh;text-align:center;font:700 clamp(90px,15vw,200px)/1 var(--h)}
+.pop{animation:p .5s ease-out}@keyframes p{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+#toast{position:fixed;left:50%;top:max(28px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(22,34,46,.78);padding:9px 16px 10px;border-radius:4px;font:600 20px/1.1 var(--h);opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
+#menu .credit{font-size:13px;line-height:1.45;opacity:.9;margin:20px 0 0;max-width:64ch}
+@media(max-width:640px){.top{width:46vw}#menu p{font-size:16px}.keys{font-size:15px}}
+@media(max-height:620px){h1{font-size:56px}#menu p{margin:8px 0 12px}.keys{gap:5px 14px;font-size:14px}}
+#maps{display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;gap:10px;background:linear-gradient(rgba(22,34,46,.55),rgba(22,34,46,.72)),linear-gradient(#5f84ad,#c9c4b4 62%,#8ea4ba)}
+#maps>:first-child{margin-top:auto}#maps>:last-child{margin-bottom:auto}#maps h1{font-size:clamp(44px,6.4vw,92px)}#maps .pick{font:600 24px/1.2 var(--h);margin:4px 0 10px}
+.mapgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,26px);max-width:1180px}
+.map{display:grid;gap:4px;padding:0 0 16px;border-radius:6px;overflow:hidden;background:rgba(22,34,46,.86);color:var(--ink);text-decoration:none;outline-offset:4px;transition:transform .15s}.map:hover{transform:translateY(-3px)}.map:focus-visible{outline:3px solid #fff}
+.map .shot{aspect-ratio:16/8;background:#7f9cba center/cover}.map .shot.iz{background-image:linear-gradient(#5d8fca,#e9dcae 58%,#9fb1c4)}.map .shot.no{background-image:linear-gradient(#8fb4da,#b8d0e8 58%,#a9c0da)}
+.map b{font:700 clamp(26px,2.6vw,38px)/1 var(--h);margin:14px 18px 0}.map i{font-style:normal;font-size:15px;margin:0 18px;opacity:.92}.map em{font-style:normal;font:600 17px var(--h);margin:6px 18px 0;color:var(--ice)}
+@media(max-width:640px){.mapgrid{grid-template-columns:1fr}.map .shot{aspect-ratio:16/6}}
+</style>
+<canvas id="c" aria-label="Karlı Yol 2 kaykay oyunu"></canvas>
+<div id="hud" hidden><div class="tl"><div id="time">70,0</div><span data-t="tleft"></span></div><div class="top"><div class="line"><div id="fill"></div><i id="j1"></i><i id="j2"></i></div><span id="where"></span></div><div id="count" aria-live="polite"></div><div class="bl" id="bl"><span id="grip"></span></div><div class="br"><span id="spd">0</span><small data-t="kmh"></small></div></div>
+<section id="load" class="screen"><!--BACK--><h1 data-t="title">Karlı Yol 2</h1><div class="track"><div id="bar"></div></div><div id="pct"></div><div id="ph"><p data-t="phone"></p><button id="any" class="quiet" data-t="any"></button></div></section>
+<section id="menu" class="screen" hidden><div><!--BACK--><h1 data-t="@name">Karlı Yol 2</h1><p data-t="@lead"></p><div class="row"><button id="go" data-t="play"<!--GO-->></button><button id="maps1" class="quiet" data-t="maps"></button><button id="lang" class="quiet" data-t="lang"></button><span id="best"></span></div></div>
+<div><dl class="keys"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd data-t="k1"></dd><dt><kbd>↑</kbd></dt><dd data-t="k2"></dd><dt><kbd>↓</kbd></dt><dd data-t="k3"></dd><dt><kbd>R</kbd><kbd>P</kbd><kbd>M</kbd></dt><dd data-t="k4"></dd></dl><p class="credit"><span data-t="@credit"></span><!--LIC--></p></div></section>
+<section id="pause" class="screen" hidden><div class="card"><h2 data-t="paused"></h2><div class="row" style="margin-top:20px"><button id="resume" data-t="resume"></button><button id="snd" class="quiet" aria-pressed="false"></button></div></div></section>
+<section id="end" class="screen" hidden><div class="card"><h2 id="etitle"></h2><div id="ebig"></div><dl class="stats"><dt data-t="e1"></dt><dd id="e1"></dd><dt data-t="e2"></dt><dd id="e2"></dd><dt data-t="e3"></dt><dd id="e3"></dd><dt data-t="e4"></dt><dd id="e4"></dd></dl><div class="row"><button id="again" data-t="again"></button><button id="maps2" class="quiet" data-t="maps"></button></div></div></section>
+<section id="maps" class="screen" hidden><!--BACK--><h1 data-t="title">Karlı Yol 2</h1><p class="pick" data-t="pick"></p><div class="mapgrid"><a class="map" href="?h=iz"<!--GOIZ-->><span class="shot iz"></span><b data-t="iz_name"></b><i data-t="iz_info"></i><em id="b-iz" data-best=""></em></a><a class="map" href="?h=no"<!--GONO-->><span class="shot no"></span><b data-t="no_name"></b><i data-t="no_info"></i><em id="b-no" data-best=""></em></a></div><div class="row" style="margin-top:14px"><button id="lang2" class="quiet" data-t="lang"></button></div></section>
+<div id="toast" role="status"></div>
+<!--SCRIPTS-->
