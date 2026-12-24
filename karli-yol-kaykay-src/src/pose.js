@@ -317,7 +317,8 @@ export function makeSolver(bones) {
     X[i].copy(rest[i]).sub(rest[p]).applyQuaternion(Q[p]).add(X[p]);
   };
   // two-bone limb: a hinge in the plane of hip-knee-foot (shoulder-elbow-hand), that plane swung by `sw` degrees
-  function limb(a, b, c, parent, target, poleRest, sw) {
+  // reach: how far the target is taken to be, when that must not follow the target
+  function limb(a, b, c, parent, target, poleRest, sw, reach) {
     const ia = I(a),
       ib = I(b),
       ic = I(c),
@@ -328,7 +329,7 @@ export function makeSolver(bones) {
       l1 = r1.length(),
       l2 = r2.length();
     const v = target.clone().sub(X[ia]),
-      d = Math.max(Math.min(v.length(), (l1 + l2) * 0.996), Math.abs(l1 - l2) + 1);
+      d = Math.max(Math.min(reach || v.length(), (l1 + l2) * 0.996), Math.abs(l1 - l2) + 1);
     v.normalize();
     const ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d),
       h = l1 * Math.sqrt(Math.max(0, 1 - ca * ca));
@@ -360,9 +361,12 @@ export function makeSolver(bones) {
   const q1 = new Quaternion(),
     q2 = new Quaternion(),
     p1 = V(0, 0, 0),
+    p2 = V(0, 0, 0),
     kn_ = [0, 0],
     el_ = [0, 0],
     ro_ = [0, 0],
+    calmHead = new Quaternion(),
+    stem = new Quaternion(),
     F = V(0, 0, 1),
     Bk = V(0, -0.25, -1),
     out = { by: 0, br: 0 };
@@ -419,11 +423,13 @@ export function makeSolver(bones) {
     set.fill(false);
     out.by = by;
     out.br = br;
+    calmHead.copy(cu.H);
     if (add) {
       cu.hip.add(add.hip);
       cu.P.premultiply(add.P);
       cu.C.premultiply(add.C);
       cu.H.premultiply(add.H);
+      calmHead.premultiply(add.C);
     }
     const ip = I('Pelvis');
     X[ip].copy(cu.hip);
@@ -461,30 +467,41 @@ export function makeSolver(bones) {
       const x = w[i];
       if (x < 1e-4) continue;
       const k = Kp[i];
-      cu.hL.addScaledVector(k.hL, x);
-      cu.hR.addScaledVector(k.hR, x);
-      if (!k.wL) cu.hL.addScaledVector(ch, x);
-      if (!k.wR) cu.hR.addScaledVector(ch, x);
-    }
-    if (add) {
-      cu.hL.add(add.hL);
-      cu.hR.add(add.hR);
+      for (const [h, q, world] of [
+        [cu.hL, k.hL, k.wL],
+        [cu.hR, k.hR, k.wR],
+      ]) {
+        p2.copy(q);
+        if (!world) {
+          if (add) p2.applyQuaternion(add.C); // the arms go along when the chest sways
+          p2.add(ch);
+        }
+        h.addScaledVector(p2, x);
+      }
     }
     for (const [s, h, e, sx, rl] of [
       ['L', cu.hL, el_[0], 1, ro_[0]],
       ['R', cu.hR, el_[1], -1, ro_[1]],
     ]) {
-      const i = I(s + '_Clavicle');
-      place(i);
-      Q[i].copy(cu.C); // shoulder follows the hand a little
-      const sh = X[I('Spine2')].clone().add(rest[I(s + '_UpperArm')].clone().sub(rest[I('Spine2')]).applyQuaternion(cu.C));
-      const d = h.clone().sub(sh).normalize(),
-        r = V(sx, 0, 0).applyQuaternion(cu.C);
-      const el = d.y * 14 + 4;
-      const ax = new Vector3().crossVectors(r, V(0, 1, 0).applyQuaternion(cu.C)).normalize();
-      Q[i].premultiply(new Quaternion().setFromAxisAngle(ax, el * D2R));
+      const iu = I(s + '_UpperArm'),
+        i = I(s + '_Clavicle'),
+        raise = (h) => {
+          // the shoulder follows the hand a little
+          const sh = X[I('Spine2')].clone().add(rest[iu].clone().sub(rest[I('Spine2')]).applyQuaternion(cu.C)),
+            d = h.clone().sub(sh).normalize(),
+            r = V(sx, 0, 0).applyQuaternion(cu.C),
+            ax = new Vector3().crossVectors(r, V(0, 1, 0).applyQuaternion(cu.C)).normalize();
+          Q[i].copy(cu.C).premultiply(new Quaternion().setFromAxisAngle(ax, (d.y * 14 + 4) * D2R));
+          place(iu);
+        };
+      // the collar bones hang from the neck; a turning head must not drag them along
+      X[i].copy(rest[i]).sub(rest[par[i]]).applyQuaternion(stem.copy(cu.C).slerp(calmHead, 0.5)).add(X[par[i]]);
       set[i] = true;
-      limb(s + '_UpperArm', s + '_Forearm', s + '_Hand', s + '_Clavicle', h, Bk, e);
+      raise(h);
+      // live offsets swing the whole arm but never change how far it is bent, or the sleeve would no longer fit
+      const reach = h.distanceTo(X[iu]);
+      if (add) raise(h.add(sx > 0 ? add.hL : add.hR));
+      limb(s + '_UpperArm', s + '_Forearm', s + '_Hand', s + '_Clavicle', h, Bk, e, reach);
       const f = I(s + '_Forearm'),
         hd = I(s + '_Hand');
       place(hd);

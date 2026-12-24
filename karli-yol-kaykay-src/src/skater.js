@@ -182,6 +182,7 @@ export async function makeSkater(tex, common) {
   // ---- live pose
   const S = makeSolver(m.names.map((q, i) => ({ n: q, p: m.parent[i], w: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...m.rest[i], 1] }))),
     layer = NAMES.map((q) => m.keys.indexOf(q)),
+    folded = ['tuck', 'tuckL', 'tuckR'].map((q) => NAMES.indexOf(q)),
     halfway = m.keys.flatMap((k, l) => (k.includes('+') ? [[...k.split('+').map((q) => NAMES.indexOf(q)), l]] : []));
   const aim = new Float32Array(NAMES.length),
     now = new Float32Array(NAMES.length),
@@ -260,8 +261,9 @@ export async function makeSkater(tex, common) {
     add.P.setFromEuler(E.set(noise(t, 1.5, 3.3, 1) * 1.2 * D2R, 0, noise(t, 1.9, 4.1, 3) * 1.4 * v * D2R));
     add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) * 1.5 + bump * 0.5) * D2R, noise(t, 0.9, 2.1, 1) * 2.2 * D2R, noise(t, 1.6, 3.7, 6) * 1.8 * v * D2R));
     add.H.setFromEuler(E.set(noise(t, 0.8, 1.9, 2) * 1.6 * D2R, (noise(t, 0.5, 1.3, 8) * 3 - look * 13) * D2R * calm, 0));
-    add.hL.set(noise(t, 2.1, 4.7, 1) * 2.4, noise(t, 1.8, 5.1, 2) * 3 * (0.4 + v) + bump, noise(t, 1.3, 3.8, 3) * 2.2);
-    add.hR.set(noise(t, 1.9, 4.3, 7) * 2.4, noise(t, 2.2, 4.9, 5) * 3 * (0.4 + v) + bump, noise(t, 1.5, 3.4, 9) * 2.2);
+    const free = 1 - 0.8 * folded.reduce((a, k) => a + now[k], 0); // hands resting on the back keep still
+    add.hL.set(noise(t, 2.1, 4.7, 1) * 2.4, noise(t, 1.8, 5.1, 2) * 3 * (0.4 + v) + bump, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
+    add.hR.set(noise(t, 1.9, 4.3, 7) * 2.4, noise(t, 2.2, 4.9, 5) * 3 * (0.4 + v) + bump, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
     const o = S.solve(now, add);
     for (let i = 0; i < S.N; i++) {
       M1.makeTranslation(-S.rest[i].x, -S.rest[i].y, -S.rest[i].z);

@@ -1,4 +1,4 @@
-// node build.mjs            → out/ (tek dosyalık sürüm: karli-yol.html, karli-yol-kaykay.html)
+// node build.mjs            → out/karli-yol-kaykay.html (tek dosyalık sürüm), out/parcali/ (claude.ai sayfası: veriler iki ayrı dosyada)
 // node build.mjs site <dir> → <dir> (site sürümü: index.html, game.js, assets/)
 import { build } from 'esbuild';
 import fs from 'fs';
@@ -31,7 +31,17 @@ if (!SITE) {
   const A = {};
   for (const f of files) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
   const inner = fill({ scripts: `<script>window.__A=${JSON.stringify(A)}</script>\n<script>${js}</script>` });
-  fs.writeFileSync('out/karli-yol.html', inner);
+  fs.mkdirSync('out/parcali', { recursive: true });
+  const parts = [{}, {}],
+    size = [0, 0];
+  for (const f of Object.keys(A).sort((a, b) => A[b].length - A[a].length)) {
+    const i = size[0] <= size[1] ? 0 : 1; // two halves of about the same size
+    parts[i][f] = A[f];
+    size[i] += A[f].length;
+  }
+  parts.forEach((p, i) => fs.writeFileSync(`out/parcali/veri-${i + 1}.js`, `window.__A=Object.assign(window.__A||{},${JSON.stringify(p)})`));
+  fs.writeFileSync('out/parcali/oyun.js', js);
+  fs.writeFileSync('out/parcali/sayfa.html', fill({ scripts: ['veri-1', 'veri-2', 'oyun'].map((n) => `<script src="${n}.js"></script>`).join('\n') }));
   fs.writeFileSync(
     'out/karli-yol-kaykay.html',
     '<!doctype html>\n<html lang="tr">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n' + inner,
