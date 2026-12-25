@@ -47,7 +47,7 @@ function oymaKale(c){const A='#b8accc',B='#8d80a6',H='#d8cfe6',K='#695d84';ell(c
  // nişler
  for(const s of[-1,1])for(const y of[-70,-26]){const x=s*(104+(y<-50?0:6));pth(c,`M${x-11} ${y+12} L${x-11} ${y-6} Q${x} ${y-19} ${x+11} ${y-6} L${x+11} ${y+12}Z`,'#ffcf74',LW);pth(c,`M${x-3} ${y+11} L${x-3} ${y+3} L${x+3} ${y+3} L${x+3} ${y+11}Z`,'#fff6df',1);pth(c,`M${x} ${y+3} Q${x-3.500} ${y-2} ${x} ${y-7} Q${x+3.500} ${y-2} ${x} ${y+3}Z`,'#ff8a2a',1)}
  ell(c,0,-106,14,13,'#d8262c',LW);moon(c,-1,-106,7.200);for(const x of[-146,-72,76,146]){ell(c,x,9,17,8,B,LW*.8);ell(c,x-3,6,10,4.600,H)}}
-return{id:'sahmaran',flag:540,side:'r',tp:['#8d80a6','#695d84','#c9bfdc','#362c54','#574b74'],ways:[{way:YOL,d0:[1340,536],s0:[1500,540]}],gate:[196,388],cs:.86,hero:[340,470],gold:430,mul:.97,boss:.85,
+return{id:'sahmaran',ic:1,flag:540,side:'r',tp:['#8d80a6','#695d84','#c9bfdc','#362c54','#574b74'],ways:[{way:YOL,d0:[1340,536],s0:[1500,540]}],gate:[196,388],cs:.86,hero:[340,470],gold:430,mul:.97,boss:.85,
  slots:[[946,282],[968,424],[1186,422],[1238,240],[766,432],[640,424],[438,290],[448,420],[886,566],[1064,592],[506,570],[398,540]],
  su:(x,y)=>Math.abs(x-dx(y))<24&&y>166&&Math.abs(y-540)>34,
  help:KN.map((q,i)=>({x:q[0],y:q[1],r:24,h:92,t:44,oy:30,cd:SURE,first:0,on:SURE,ses:'kandil',el:()=>G.wave<2||!G.yar.some(y=>y.on>0),use(){fx('star',q[0],q[1]-62,.4,{})}})),

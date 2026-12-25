@@ -47,7 +47,7 @@ function tapMap(x,y){if(CUT){CUT.t=Math.max(CUT.t,CUT.T*.8);return}const[wx,wy]=
  let b=-1,bd=1e9;const f=Math.max(1,30/(38*V.k)*.9);if(L.dokun&&SEL.slot<0&&L.dokun(wx,wy,f)){pump();return}G.tw.forEach((t,i)=>{const dx=Math.abs(wx-t.x),dy=wy-t.y,up=t.k?-96:-22;if(dx<40*f&&dy<22*f&&dy>up){const d=hyp(dx,dy-(up+20)/2);if(d<bd){bd=d;b=i}}});
  if(b>=0){if(SEL.slot===b){closeMenu();return}openSlot(b);return}
  if(SEL.slot>=0){closeMenu();return}
- if(L.help){let hi=-1,hd=1e9;L.help.forEach((h,i)=>{const d=hyp(wx-h.x,(wy-h.y+(h.oy||0))/(h.sq||1));if(d<(h.t||h.r)*Math.max(1,f*.9)&&d<hd){hd=d;hi=i}});if(hi>=0){if(!yardim(hi))sfx('no');pump();return}}
+ if(L.help){let hi=-1,hd=1e9;L.help.forEach((h,i)=>{const d=Math.min(hyp(wx-h.x,(wy-h.y+(h.oy||0))/(h.sq||1)),h.kx?hyp(wx-h.kx,(wy-h.ky+34)*.8):1e9);if(d<(h.t||h.r)*Math.max(1,f*.9)&&d<hd){hd=d;hi=i}});if(hi>=0){if(!yardim(hi))sfx('no');pump();return}}
  if(heroGo(wx,wy)){if(TUT===2)tut(3)}pump()}
 // --- öğretici
 function tut(n){TUT=n;if(n>=9){store.set('tut',1);$('hint').hidden=true;return}$('hint').hidden=false;$('hint').textContent=ogrT(n);infoT=n===3?9:0}

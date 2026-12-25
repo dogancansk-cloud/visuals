@@ -31,7 +31,7 @@ function buzKale(c){const A='#a6def6',B='#5faad8',H='#e8f9ff',K='#3f88bd';ell(c,
  pth(c,'M-40 9 L-40 -34 Q-38 -62 0 -78 Q38 -62 40 -34 L40 9Z',H,LW*1.100,BL);for(let i=0;i<9;i++){const t=i/8,a=Math.PI*(1-t);ell(c,Math.cos(a)*34,-36-Math.sin(a)*32,2.600,2.600,TQ,1)}const D='M-29 10 L-29 -32 Q-27 -52 0 -65 Q27 -52 29 -32 L29 10 Q0 14 -29 10Z';pth(c,D,'#3a2015',LW);clip(c,D,()=>{const g=c.createLinearGradient(0,-66,0,12);g.addColorStop(0,'#5a2c14');g.addColorStop(.55,'#d8822e');g.addColorStop(1,'#ffe08a');c.fillStyle=g;c.fillRect(-32,-70,64,90)});for(const s of[-1,1]){pth(c,`M${s*29} 11 L${s*29} -31 Q${s*28} -46 ${s*17} -55 L${s*13} -50 L${s*13} 13Z`,'#8a5a34',LW);for(const y of[-28,-6])ln(c,[s*28,y,s*14,y+1],GOLD,2.600)}
  ell(c,0,-92,13.500,12.500,'#d8262c',LW);moon(c,-1,-92,7);
  for(const[x,w]of[[-128,20],[-70,16],[74,17],[130,20]])pth(c,`M${x-w} 11 Q${x-w*.7} -3 ${x-2} -5 Q${x+w*.8} -4 ${x+w} 11 Q${x} 17 ${x-w} 11Z`,'#fbfeff',LW*.8,'#86b8d8')}
-return{id:'buz',tp:['#cdeefb','#7cc0e6','#ffffff','#1f5f96','#3f88bd'],flag:132,side:'r',cold:1,ways:[{way:YOL,d0:[1012,150],s0:[1010,10],from:[1008,112],gir:[1008,128]}],gate:[200,330],cs:.86,hero:[330,520],gold:395,mul:1.1,boss:1,
+return{id:'buz',ic:1,tp:['#cdeefb','#7cc0e6','#ffffff','#1f5f96','#3f88bd'],flag:132,side:'r',cold:1,ways:[{way:YOL,d0:[1012,150],s0:[1010,10],from:[1008,112],gir:[1008,128]}],gate:[200,330],cs:.86,hero:[330,520],gold:400,mul:1.05,boss:1,
  slots:[[920,216],[1160,208],[1034,352],[934,378],[1244,430],[794,164],[676,330],[416,296],[412,424],[612,458],[404,612],[1010,592]],
  help:SK.map((q,i)=>({x:q[0],y:q[1],r:50,h:124,t:54,oy:52,cd:35,first:0,on:.3,use(){G.sk.push({x:q[0],y:q[1],t:.3});fx('sarkit',q[0],q[1],1.050,{})}})),
  init(g){g.sk=[]},

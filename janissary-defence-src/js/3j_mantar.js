@@ -34,7 +34,7 @@ function agacKale(c){const A='#9a7466',B='#6f4d48',H='#c49a80',K='#4a3036';ell(c
  pth(c,'M-40 14 Q-46 -36 -26 -62 Q0 -84 26 -62 Q46 -36 40 14 Q0 20 -40 14Z',K,LW*1.200);const N='M-30 13 Q-34 -30 -20 -50 Q0 -68 20 -50 Q34 -30 30 13 Q0 17 -30 13Z';pth(c,N,'#2a1712',LW);clip(c,N,()=>{const g=c.createLinearGradient(0,-64,0,14);g.addColorStop(0,'#2a1410');g.addColorStop(.6,'#9a5f2c');g.addColorStop(1,'#ffcf74');c.fillStyle=g;c.fillRect(-40,-72,80,92)});for(const s of[-1,1]){pth(c,`M${s*31} 14 Q${s*35} -28 ${s*21} -50 L${s*13} -44 Q${s*22} -22 ${s*17} 17Z`,'#8a5a30',LW);for(const y of[-24,-4])ell(c,s*24,y,2,2,GOLD,1)}
  for(const s of[-1,1]){ln(c,[s*58,-52,s*58,-40],INK,2.400);at(c,s*58,-42,0,c=>WP.fener(c),1.100)}
  for(const[x,y,k,s]of[[-96,14,0,.9],[-78,18,3,.7],[92,16,1,.9],[112,13,2,.7]])at(c,x,y,0,c=>DR.kmant[1](c,k),s)}
-return{id:'mantar',flag:300,ways:[{way:W1,d0:[-60,214],s0:[-220,214]},{way:E1,d0:[1340,420],s0:[1490,424]}],gate:[640,214],cs:1,hero:[640,430],gold:385,mul:.74,boss:.6,introD:190,marks:[[80,140],[1290,344]],
+return{id:'mantar',flag:300,ways:[{way:W1,d0:[-60,214],s0:[-220,214]},{way:E1,d0:[1340,420],s0:[1490,424]}],gate:[640,214],cs:1,hero:[640,430],gold:390,mul:.7,boss:.5,introD:190,marks:[[80,140],[1290,344]],
  slots:[[206,336],[430,300],[404,398],[436,476],[568,606],[640,484],[806,462],[982,346],[1060,440],[1050,606],[1210,310]],
  help:HM.map(q=>({x:q[0],y:q[1],r:46,h:118*q[3],t:56,oy:34,cd:26,first:0,on:1.200,ses:'spor',use(){const R=150;fx('spor',q[0],q[1]-34,1.500,{r:R,g:MC[q[2]]});for(const e of G.en)if(!e.dead&&!(e.yer>0)&&e.d>e.R.d0-40&&inR(e.x-q[0],e.y-q[1],R))uyut(e,4.200,'z')}})),
  waves:[

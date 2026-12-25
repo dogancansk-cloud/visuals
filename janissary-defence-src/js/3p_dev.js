@@ -82,7 +82,7 @@ function sekerKale(c){const W='#fffdf8',W2='#ece2d6',W3='#cdbfb4';ell(c,8,8,166,
 // masa örtüsü: pötikare
 const PK=(c,X,Y,W,H)=>{c.fillStyle='#fdf0da';c.fillRect(X,Y,W,H);c.fillStyle='rgba(222,86,66,.3)';for(let x=Math.floor(X/112)*112;x<X+W;x+=112)c.fillRect(x,Y,56,H);for(let y=112;y<Y+H;y+=76)c.fillRect(X,y,W,38)};
 const tabak=(c,x,y)=>{ell(c,x+4,y+6,45,21,SG);ell(c,x,y,44,20.500,'#fffdf6',LW*1.150);ell(c,x,y-1,38,16.800,'',2.400,0,'#1f5fa8');for(let i=0;i<16;i++){const a=i/16*TAU;ell(c,x+Math.cos(a)*41,y-.500+Math.sin(a)*18.600,1.600,1.200,i%2?'#d8362f':TQ)}ell(c,x,y-1,30,12.500,'#efe5d2',1.200,0,'#c3b394');ell(c,x-3,y-3,23,8.500,'#fffaf0');for(let i=0;i<6;i++){const a=i/6*TAU;ell(c,x-2+Math.cos(a)*9,y-2+Math.sin(a)*4,3.200,1.900,'rgba(31,95,168,.28)')}ln(c,[x,y-1,x,y-25],INK,4);ln(c,[x,y-1,x,y-25],'#e0b878',2);pth(c,`M${x} ${y-26} L${x+17} ${y-22} L${x} ${y-13}Z`,'#d8262c',LW*.8);ell(c,x+5,y-20.500,1.900,1.900,'#fffaf0')};
-return{id:'dev',tp:['#f5dcc0','#d9a07c','#fff6e2','#a8542f','#e0b48c'],flag:352,ways:[{way:YOL,d0:[-40,352],s0:[-200,352]}],gate:[1140,470],cs:.84,hero:[980,520],gold:385,mul:1.11,boss:1,
+return{id:'dev',ic:1,tp:['#f5dcc0','#d9a07c','#fff6e2','#a8542f','#e0b48c'],flag:352,ways:[{way:YOL,d0:[-40,352],s0:[-200,352]}],gate:[1140,470],cs:.84,hero:[980,520],gold:390,mul:1.05,boss:1,
  slots:[[156,444],[98,250],[338,298],[530,300],[526,398],[532,486],[746,304],[736,414],[730,514],[986,270],[900,486]],
  help:CY.map(q=>({x:q.x,y:q.y,r:52,h:140,t:50,oy:58,cd:CCD,first:0,on:SUR,ses:'cay',use(){}})),
  init(g){g.cn=[0,0]},
