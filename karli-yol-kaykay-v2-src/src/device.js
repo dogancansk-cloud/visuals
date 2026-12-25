@@ -10,7 +10,7 @@ export const PHONE = q ? q === '1' : matchMedia('(hover:none) and (pointer:coars
 // shadow: size of the skater's shadow picture; stone, crust: size of the drawn surfaces
 export const COST = PHONE
   ? { dpr: 2.2, px: 2.4e6, aniso: 4, fog: 5, grid: 1.6, shadow: 512, stone: 1024, crust: 2048 }
-  : { dpr: 99, px: 3840 * 2400, aniso: 16, fog: 8, grid: 1, shadow: 1024, stone: 2048, crust: 2048 };
+  : { dpr: 99, px: 3840 * 2400, aniso: 16, fog: 12, grid: 1, shadow: 1024, stone: 2048, crust: 2048 };
 
 // the buttons for the thumbs come and go with the way it is really being played: a keyboard on a tablet, a finger on a laptop's screen
 export const touching = (on) => root.classList.toggle('touch', on);

@@ -100,6 +100,12 @@ async function load() {
     uLiftH: val(0),
     uWarp: val(new V3()),
     uBias: val(-0.5),
+    uIrr: val(null), // the sky's light by the way a surface faces, and its blurred mirror image (sky.js)
+    uGls: val(null),
+    uPlane: val(new THREE.Vector4(0, 1, 0, 0)), // the blowing snow (glsl.js, WISP)
+    uFog: val(new THREE.Vector4(0, 0.12, 0.03, 10)),
+    uWind: val(new THREE.Vector2(1, 0)),
+    uPix: val(0.001),
   };
   if (LIT) {
     shade = {
@@ -225,7 +231,6 @@ async function load() {
         gates.push(gate);
         g.add(gate);
       }
-    g.add(driftShells(S));
     g.visible = false;
     world.add(g);
   });
@@ -268,54 +273,6 @@ async function pictures(name, n, tick, aniso) {
   return new THREE.ExternalTexture(id);
 }
 
-function driftShells(S) {
-  // thin layers of blowing snow just above the road
-  const ds = [-16, -11, -7, -4.5, -2.5, 0, 2.5, 4.5, 7, 11, 16],
-    nd = ds.length,
-    pos = [],
-    sd = [],
-    ix = [],
-    g = new THREE.Group();
-  for (let r = 0; r < S.n; r++) {
-    const s = S.s0 + r * S.step;
-    for (const d of ds) {
-      pos.push(S.px[r] + d * Math.cos(S.th[r]), S.yr[r] + S.relAt(s, d) + S.bank(s, d), S.pz[r] + d * Math.sin(S.th[r]));
-      sd.push(s, d);
-    }
-  }
-  for (let r = 0; r < S.n - 1; r++)
-    for (let j = 0; j < nd - 1; j++) {
-      const a = r * nd + j;
-      ix.push(a, a + 1, a + nd, a + 1, a + nd + 1, a + nd);
-    }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('aSD', new THREE.Float32BufferAttribute(sd, 2));
-  geo.setIndex(ix);
-  S.shell = geo;
-  S.shellRow = (nd - 1) * 6;
-  S.layers = [];
-  [0.03, 0.08, 0.15, 0.24, 0.36, 0.52].forEach((h, i) => {
-    const m = new THREE.Mesh(
-      geo,
-      new THREE.ShaderMaterial({
-        vertexShader: SH.shellVS,
-        fragmentShader: SH.shellFS,
-        uniforms: { ...U, uH: { value: h } },
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 5 + i;
-    m.userData.k = Math.exp(-h * 5.2);
-    S.layers.push(m);
-    g.add(m);
-  });
-  return g;
-}
-
 // ---------------------------------------------------------------- light and weather along the road
 function weather(s) {
   const j = JOINS.map((x) => smooth(x - 45, x + 45, s)),
@@ -342,6 +299,22 @@ function weather(s) {
   U.uAtm.value.set(m('fog'), squall * 1.45 + tail * 0.022, Math.min(1.15, (m('drift') + tail * 0.6) * (LIT ? 0.42 + 0.8 * G.gust : 1)), m('hide'));
   U.uCl.value.set(...A.cl.map((a, i) => mix(a, B.cl[i], t)));
   return { flakes: m('flakes') + tail * 1300, wind: m('wind') + tail * 7 };
+}
+
+// The snow the wind drives over the road: a plane through the road under the camera, the wind's direction on the ground, more snow in the gusts
+function lowSnow(S, sc) {
+  const p = S.path(sc),
+    cs = Math.cos(p.th),
+    sn = Math.sin(p.th),
+    [k, thick, haze, speed] = M.snow;
+  S.at(sc, view.d, 0, a2);
+  S.at(sc + 8, view.d, 0, a3);
+  a3.sub(a2).normalize();
+  a4.set(cs, 0, sn).cross(a3).normalize(); // right x forward = up of the road's surface
+  if (a4.y < 0) a4.negate();
+  U.uPlane.value.set(a4.x, a4.y, a4.z, -a4.dot(a2));
+  U.uWind.value.set(cs * M.windDir[0] + sn * M.windDir[1], sn * M.windDir[0] - cs * M.windDir[1]);
+  U.uFog.value.set(k * U.uAtm.value.z * (0.4 + 0.75 * G.gust), thick * (0.85 + 0.5 * G.gust), haze, speed);
 }
 
 // Iceland: the low sun. How much of it reaches the road here (the land's own shadow, baked), the shadow the skater throws, the air full of snow.
@@ -372,23 +345,6 @@ function lowSun(dt, S, sc) {
   gl.clear();
   gl.render(front, shade.cam);
   SK.mesh.material = own;
-  // the air: a plane through the road under the camera, the wind's direction on the ground, more snow in the gusts
-  if (pipe.fog) {
-    // the layer of blowing snow over the road's plane
-    const f = pipe.fog.uniforms,
-      p = S.path(sc),
-      cs = Math.cos(p.th),
-      sn = Math.sin(p.th);
-    S.at(sc, view.d, 0, a2);
-    S.at(sc + 8, view.d, 0, a3);
-    a3.sub(a2).normalize();
-    a4.set(cs, 0, sn).cross(a3).normalize(); // right x forward = up of the road's surface
-    if (a4.y < 0) a4.negate();
-    f.uPlane.value.set(a4.x, a4.y, a4.z, -a4.dot(a2));
-    f.uWind.value.set(cs * M.windDir[0] + sn * M.windDir[1], sn * M.windDir[0] - cs * M.windDir[1]);
-    f.uFog.value.x = 0.13 * (0.5 + 0.9 * G.gust) * PAL[0].drift; // calm: a thin veil over the ground; in a gust the far road goes under
-    // where the sun stands on the screen, for the lens's reflection
-  }
   sunPos.copy(cam.position).addScaledVector(U.uSun.value, 1000);
   sunScreen.copy(sunPos).project(cam);
   const on = sunScreen.z < 1 && Math.abs(sunScreen.x) < 1.15 && Math.abs(sunScreen.y) < 1.15;
@@ -433,6 +389,7 @@ function along(who, tint) {
 }
 let skyDrawn = 0,
   white = 0, // the gust that covers a fall's end
+  caked = 0, // snow that sticks to him after a fall
   lastScene = -1,
   custom = null; // custom: fixed camera, only for test pictures
 
@@ -446,12 +403,16 @@ function tumble(dt) {
       snow = Math.max(G.snow, G.deep, 0.12),
       hit = ride.struck(G),
       n = v * dt * (2 + 13 * snow) + (hit ? 10 + 44 * snow : 0);
-    fx.scrape(Math.floor(n) + (Math.random() < n % 1 ? 1 : 0), SK.touching(), slide, hit ? 1.1 : 0, snow);
+    const at = SK.touching();
+    fx.scrape(Math.floor(n) + (Math.random() < n % 1 ? 1 : 0), at, slide, hit ? 1.1 : 0, snow);
+    if (at.length) caked = Math.min(1, caked + dt * 2.4 * snow * Math.min(1, 0.3 + v / 4) + (hit ? 0.22 * snow : 0));
     if (hit) {
       Sound.thud();
       G.shake = Math.max(G.shake, 0.3);
     }
   }
+  if (!fell) caked = Math.max(0, caked - dt * (0.03 + 0.0026 * G.v)); // it crumbles off, faster in the wind
+  SK.mesh.material.uniforms.uCaked.value = caked;
   was.copy(ride.at);
   white = fell ? smooth(0.85, 0.995, G.fall) : Math.max(0, white - dt / 0.8);
   fx.veil(fell ? white : white * white, !!fell);
@@ -524,9 +485,6 @@ function frame(dt, rehearse = false) {
   U.uLiftH.value = S.liftU.h;
   if (S.warp) U.uWarp.value.set(S.warp.u0, S.warp.c, S.warp.w);
   else U.uWarp.value.set(0, 0, 1);
-  const r0 = clamp(Math.floor((sc - 4 - S.s0) / S.step), 0, S.n - 2);
-  S.shell.setDrawRange(r0 * S.shellRow, Math.min(S.n - 1 - r0, 68) * S.shellRow);
-  for (const m of S.layers) m.visible = m.userData.k * U.uAtm.value.z > 0.055;
   game.setBack(view.back);
   ride.camera(cam, G, S, dt, pipe.width / pipe.height, custom);
   placeSkater(S, dt);
@@ -562,6 +520,7 @@ function frame(dt, rehearse = false) {
   fx.update(dt, cam, camV, windV, w.flakes);
   if (!LIT || skyDrawn++ < 3) sky.update(gl); // the filmed sky never changes: its small panorama is drawn once
   if (LIT) lowSun(dt, S, sc);
+  lowSnow(S, sc);
   pipe.render({
     cam,
     dt,
@@ -623,7 +582,7 @@ function begin(o) {
   notes.start(G);
   Object.assign(ran, { n: 0, ms: 0, slow: 0, worst: 0 });
   fx.clear();
-  white = 0;
+  white = caked = 0;
   view.d = 0.4;
   paused = null;
   ui.show('hud');

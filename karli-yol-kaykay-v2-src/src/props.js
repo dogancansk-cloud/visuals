@@ -18,8 +18,6 @@ const STEEL = [0.66, 0.69, 0.72, 1],
   STONE = [0.4, 0.4, 0.41, 5],
   POST = [0.29, 0.32, 0.35, 0],
   BLACK = [0.09, 0.1, 0.12, 0],
-  PLASTIC = [0.8, 0.43, 0.07, 6], // 6: thin plastic; the low sun shines through it
-  REFLEX = [0.16, 0.16, 0.18, 6],
   BASALT = [0.2, 0.185, 0.17, 7];
 
 const VS =
@@ -218,8 +216,37 @@ function cabin(w, d, h, lit) {
 // ---- Iceland, road 56: orange edge posts every 25 m, the 66 kV line on its wooden H-frames, a weather mast, the road-conditions board, a speed sign, a sheep fence
 const YELLOW = [0.93, 0.74, 0.12, 0],
   DARKWOOD = [0.3, 0.26, 0.24, 2];
-// Iceland's edge posts: a flat orange slat, 12 cm wide, 80 cm of it above the snow, the top fifth dark with the reflector
-const edgePost = () => merge([box(0.118, 0.92, 0.028, 0, 0.34, 0, PLASTIC), box(0.122, 0.165, 0.032, 0, 0.72, 0, REFLEX)]);
+// Iceland's edge posts: a flat orange slat, 12 cm wide, 80 cm of it above the snow, its top cut at a slant (higher on the side away from the road), the top fifth a dull reflector.
+// Colours from the film, where they stand against the light: olive brown under the reflector, warmer towards the snow that lights them from below
+const edgePost = () => {
+  const slat = (w, d, lo, hi, foot, tones) => {
+    const g = new THREE.BoxGeometry(w, 1, d, 1, 6, 1),
+      p = g.attributes.position,
+      c = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      const v = p.getY(i) + 0.5,
+        x = Math.min(0.999, v) * (tones.length - 1),
+        j = Math.floor(x);
+      p.setY(i, lo + (hi - lo) * v + (p.getX(i) / w) * 0.055 * (foot + (1 - foot) * v));
+      for (let k = 0; k < 3; k++) c[i * 4 + k] = tones[j][k] + (tones[j + 1][k] - tones[j][k]) * (x - j);
+      c[i * 4 + 3] = 6;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 4));
+    return g;
+  };
+  return merge([
+    slat(0.118, 0.022, -0.12, 0.8, 0, [
+      [0.56, 0.4, 0.29],
+      [0.54, 0.4, 0.29],
+      [0.49, 0.41, 0.32],
+      [0.52, 0.47, 0.39],
+    ]),
+    slat(0.121, 0.026, 0.655, 0.803, 1, [
+      [0.49, 0.52, 0.56],
+      [0.52, 0.55, 0.59],
+    ]),
+  ]);
+};
 const hFrame = () => {
   const g = [box(4.6, 0.16, 0.16, 0, 8.3, 0, DARKWOOD)];
   for (const x of [-1.75, 1.75]) g.push(tube(0.15, 0.11, 9.6, -0.6, DARKWOOD, 9).translate(x, 0, 0));

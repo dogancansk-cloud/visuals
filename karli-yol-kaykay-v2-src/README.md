@@ -33,18 +33,18 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/device.js` | Telefon mu bilgisayar mı (bir kez, indirme başlamadan karar verilir); telefonda resmin maliyeti (`COST`), yan çevirme, tam ekran, akıcılık ölçümü |
 | `src/touch.js` | Dokunmatik kontrol: bir başparmak kaydırarak yön verir, öbürü it/çömel ve fren düğmelerini tutar |
 | `src/dil.js` | Türkçe ve İngilizce metinler |
-| `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır |
-| `src/render.js` | Kare kurulumu: HDR, yerden esen karın ışıklı katmanı, karelerin toplanması, parıltı, ton eşleme |
-| `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır |
+| `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır. `WISP`: esen karın biçimi, ışığı ve kaykaycının önünden geçen kısmı; miktarı `maps.js` `snow` |
+| `src/render.js` | Kare kurulumu: HDR, yerden esen kar (üç haritada aynı hesap: yola paralel ince bir katmanda rüzgârla akan tüyler, yarı boyda çizilip derinliğe göre yerine oturtulur), karelerin toplanması, parıltı, ton eşleme. İzlanda haritalarında ışıktan ekrana geçiş telefonun kendi HDR→SDR çevirisinin aynısıdır (`ootf`, altı film karesinde %1 içinde) |
+| `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır. Aynı göğün iki bulanık küçük resmi kaykaycıyı aydınlatır (`uIrr`: hangi yöne bakan kumaş ne kadar ışık alır, `uGls`: parlak yüzeylerdeki yansıma) |
 | `src/world.js` | Yolun ve arazinin geometrisi, yola verilen eğim (aşağıda "Eğim"), tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
-| `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), ıslak asfalt, güneş yolu, direk ve taş gölgeleri |
+| `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), güneş yolu, direk ve taş gölgeleri. İki karlı haritada yolun parlaklığı filmden gelir: koyu asfalttan beyaz ize kadar her ton, yol kenarındaki karın ışığına oranla (`seen`) |
 | `src/coast.js` | Batı Fiyortları: yol ve arazi doğrudan videonun kareleridir. Parlaklık (`yolNN`, `yanNN`) ve renk (`yrnNN`, `rnkNN`) ayrı dosyalarda; asfaltın ve karın ince dokusu da filmden (`inceNN`). Karşı kıyı (`uzak`), yolun sonundaki kayalık (`ucurum`), deniz (fiyort boyunca yürüyen dalgalar, filmdeki göğün yansıması, durgun su lekeleri, kıyıda sığlık ve köpük; kıyıya uzaklık haritası açılışta arazi modelinden hesaplanır) |
 | `src/coastside.js` | Batı Fiyortları'nın yol kenarı: videodaki yerlerinde sarı dikmeler, elektrik hattı, Fossá çiftliği (kulübe, çit, evler), sırttaki kayalar |
-| `src/shaders.js` | Uzak arazi, esen kar katmanları, kaykaycı |
+| `src/shaders.js` | Uzak arazi (Vatnaleið'de karın içinden çıkan yatay bazalt katmanları) ve kaykaycı: göğün yönüne göre ışık, kendi gölgesi, rüzgârda dalgalanan kumaş, düşünce üstüne yapışan kar |
 | `src/props.js` | Yol kenarı: direkler (İzlanda'da videodaki yerlerinde), kar çubukları, elektrik hattı, hava direği, yol durumu panosu, tabelalar, taşlar, pankartlar |
 | `src/rocks.js` | İzlanda'da kardan çıkan taşların yeri: taşın kendisi (`props.js`) ve yerdeki gölgesi (`ground.js`) aynı hesaptan çıkar |
 | `src/plants.js`, `src/flora.js` | Bitkiler: Norveç'te çalı ve kuru ot; Batı Fiyortları'nda rengini altındaki film karesinden alan ot, çiftliğin ağaçları ve çalıları (`assets/h3/esya.json`) |
-| `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş (35 duruş ve ara biçim, düşmeler için 12 biçim) |
+| `src/skater.js`, `src/pose.js`, `src/denge.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş (35 duruş ve ara biçim, düşmeler için 12 biçim). `denge.js` gerçek yokuş kaykaycılarının hareketinden ölçülen küçük denge düzeltmeleri (gövde, omuz, kalça, eller; 31 saniyelik döngü) |
 | `src/effects.js` | Kar taneleri, tekerlekten ve düşen gövdeden kalkan kar, düşmenin sonunu örten savrulan kar, tekerlek izleri |
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; telefonun ayrı basamakları var (en küçüğü de yetmezse saniyede 30 kare); tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
 | `src/ghost.js`, `src/rival.js`, `src/board.js`, `src/net.js`, `src/signin.js`, `src/names.js` | Hayalet yarışı ve süre tablosu (Firebase Realtime Database, `ky/<kural>/<harita>/`). Okumak girişsiz, yazmak adsız girişle; Firebase'in kendi kodu (`giris.js`) yalnız süre yazılırken ya da oda açılırken iner |
@@ -66,7 +66,7 @@ Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `w
 
 **Rüzgâr uyarısı.** Sayaç altındaki küçük etiket sert esintiden 1,6 sn önce yanıp sönerek çıkar, eserken mavi kalır; ok rüzgârın estiği yönü gösterir (yukarısı ileri). Hangi yerde gösterileceği `maps.js` `gustHud`.
 
-Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). `og.jpg` 1200×630 paylaşım resmidir. Üçü de yayın klasöründe durur.
+Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). Hepsi yayın klasöründe durur. Bağlantı paylaşılınca görünen resim `../og/k/karli-yol-2-2.jpg` (`og-src/kart.py` ile üretilir, resim değişince yeni dosya adı verilir), ana sayfadaki kartın resmi `../og/kart/karli-yol-2.jpg`; ikisi de aynı oyun karesinden (`og.jpg` o karenin yazısız hâli).
 
 En iyi süreler tarayıcıda harita ve kural sürümü başına saklanır (`karliyol.best.3.no`, `karliyol.best.3.iz`, `karliyol.best.3.h3`; `src/game.js` `bestKey`): daha hızlı bir kuralla yapılmış süre yeni kuralda geçilemeyeceği için eski kuralın süresi sayılmaz (kaydı silinmez). Norveç ilk sürümdeki süreyi devralır.
 

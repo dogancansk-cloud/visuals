@@ -10,7 +10,7 @@ const NO = {
   FINISH: 1056,
   JOINS: [466.6, 846.3],
   menu: [118, 0.9],
-  view: [560, 560, 640],
+  view: [1100, 1100, 1000], // how far ahead the land beside the road is drawn; where it stops, the coarse far land lies in a trench
   exposure: 1,
   bloom: 0.035,
   knee: 0.86,
@@ -120,6 +120,8 @@ const NO = {
     return w3 + sm(480, 540, s) * (1 - w3) * 0.32;
   },
   windPush: [0.35, 1.9], // metres a second sideways on asphalt, on snow
+  windDir: [0.987, 0.159], // the wind against the road: how much of it blows across (to the right) and how much along (from behind)
+  snow: [0.5, 0.11, 0.03, 9], // blowing snow: how dense, how thick the layer (m), share of thin haze above it, how fast it flies (m/s)
   gustHud: (s) => s > 800,
   snowy: (s, sm) => 0.35 + 0.6 * sm(500, 1000, s),
   ghost: [0.12, 0.42, 1.9, 1], // the other rider’s jacket: colour, and how much of it
@@ -135,11 +137,12 @@ const IZ = {
   JOINS: [],
   menu: [64, 0.9],
   roadFile: 'webp', // one channel: how much snow lies on every 2 x 4 cm of the road, from the film
-  view: [900],
-  exposure: 0.74,
-  bloom: 0.085,
-  knee: 0.6,
-  grade: [1.06, 0.1, 0.16],
+  view: [1700],
+  exposure: 0.576,
+  bloom: 0.05,
+  knee: 0.9,
+  grade: [1, 0, 0.07],
+  ootf: -0.143, // see below, at h3
   // the colours only serve what is drawn over the finished picture (powder, flakes) and the sound; the light itself comes from the filmed sky
   PAL: [
     {
@@ -152,7 +155,7 @@ const IZ = {
       near: rgb(188, 196, 206),
       sun: new V3(0.159, 0.082, -0.984),
       cl: [0.2, 0.05, 0.05, 170],
-      fog: 1 / 42000,
+      fog: 1 / 280000,
       drift: 1.0,
       hide: 0,
       flakes: 260,
@@ -161,7 +164,7 @@ const IZ = {
   ],
   ASP: [[0.36, 0.37, 0.39]],
   sunC: [4.5, 3.75, 1.9], // sunlight on snow that faces it squarely; scene units (flat open snow in the sun is about 0.5)
-  skyC: [0.115, 0.215, 0.36], // skylight on flat snow
+  skyC: [0.109, 0.2235, 0.362], // skylight on flat snow
   photos: [],
   HOUSES: [[]],
   tongues: [], // none made up: the snow on this road lies where the film shows it
@@ -182,6 +185,7 @@ const IZ = {
   wind: (s, sm) => 0.55 + 0.25 * sm(250, 420, s) - 0.3 * sm(1180, 1300, s) + 0.5 * sm(1480, 1640, s),
   windPush: [0.5, 2.1],
   windDir: [0.375, 0.927], // the wind against the road: how much of it blows across (to the right) and how much along (from behind). On the film the streaks of powder run 20-25 degrees off the road's line
+  snow: [0.62, 0.13, 0.012, 10],
   gustHud: () => true,
   snowy: () => 0.25,
   ghost: [0.12, 0.42, 1.9, 1],
@@ -201,11 +205,11 @@ const H3 = {
   roadFile: 'webp',
   view: [1000],
   far: 24000,
-  exposure: 0.95,
-  bloom: 0.05,
-  knee: 0.5,
-  grade: [1.04, 0.05, 0.16],
-  ootf: 0.2,
+  exposure: 0.576,
+  bloom: 0.03,
+  knee: 0.9,
+  grade: [1, 0, 0.07],
+  ootf: -0.143, // with the exposure: exactly how the phone turns this film's light into the picture on an ordinary screen (measured on six frames of both films, within 1 %)
   PAL: [
     {
       top: rgb(120, 160, 205),
@@ -275,6 +279,7 @@ const H3 = {
   wind: (s, sm) => 0.12 + 0.3 * sm(420, 620, s) - 0.15 * sm(1250, 1500, s),
   windPush: [0.3, 1.3],
   windDir: [0.45, 0.893],
+  snow: [0.5, 0.08, 0.01, 7],
   gustHud: () => false,
   snowy: () => 0.06,
   ghost: [0.12, 0.42, 1.9, 1],

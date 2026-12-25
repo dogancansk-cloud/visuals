@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { json, buf } from './assets.js';
 import { makeSolver, NAMES, poseWeights } from './pose.js';
 import { makeFalls } from './fall.js';
+import { balance } from './denge.js';
+import { smooth } from './util.js';
 import { skVS, skFS, gshVS, gshFS } from './shaders.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -145,6 +147,7 @@ export async function makeSkater(tex, common) {
     ],
     layer = NAMES.map((q) => m.keys.indexOf(q)),
     folded = ['tuck', 'tuckL', 'tuckR'].map((q) => NAMES.indexOf(q)),
+    upright = ['ride', 'cross'].map((q) => NAMES.indexOf(q)),
     halfway = m.keys.flatMap((k, l) => (k.includes('+') ? [[...k.split('+').map((q) => NAMES.indexOf(q)), l]] : []));
 
   // One figure on the road. Mesh, cloth and pictures are the same for all; pose, place and look are his own.
@@ -179,8 +182,10 @@ export async function makeSkater(tex, common) {
         bN: val(bN),
         uGc: val(V(0.3, 0.33, 0.38)),
         uSnowy: val(0.5),
+        uCaked: val(0),
         uTint: val(new THREE.Vector4(...(look.tint || [0, 0, 0, 0]))),
         uAir: val(look.away ? 1 : 0),
+        uRip: val(0),
       },
     });
     // the same figure as the sun sees it: only its outline matters (the long shadow, Iceland)
@@ -258,6 +263,7 @@ export async function makeSkater(tex, common) {
       ].map(([b, r]) => [S.id[b], r]),
       balls = Array.from({ length: reach.length + 4 }, () => new THREE.Vector4()),
       wheels = m.wheels.map(() => V());
+    const sway = new Array(9).fill(0);
     const noise = (t, a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4;
     function setBone(i, M, q) {
       const e = M.elements;
@@ -293,18 +299,23 @@ export async function makeSkater(tex, common) {
         for (let i = 0; i < n.length; i++) n[i] /= sum;
       }
       first = false;
-      // never quite still: breathing, balance, the road's vibration
+      // never quite still: the balance of real riders (denge.js), breathing, the road's vibration
       const bump = s.vib * (Math.sin(t * 58) * 0.22 + Math.sin(t * 31 + 1) * 0.3 + Math.sin(t * 11.3) * 0.5),
-        lead = (B.up - B.low) * calm; // the shoulders open before the hips turn
-      add.hip.set(noise(t, 1.7, 3.9, 0) * 1.1 * v, (noise(t, 1.35, 2.9, 2) + bump + B.rise) * calm, noise(t, 1.1, 2.3, 4) * 1.2 * v);
-      add.P.setFromEuler(E.set(noise(t, 1.5, 3.3, 1) * 1.2 * D2R, 0, noise(t, 1.9, 4.1, 3) * 1.4 * v * D2R));
-      add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) * 1.5 + bump * 0.5) * D2R, (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16) * D2R, noise(t, 1.6, 3.7, 6) * 1.8 * v * D2R));
-      add.H.setFromEuler(E.set(noise(t, 0.8, 1.9, 2) * 1.6 * D2R, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R * calm, 0));
-      add.deck = B.deck * TILT * calm;
-      const free = 1 - 0.8 * folded.reduce((a, k) => a + now[1][k], 0), // hands resting on the back keep still
+        lead = (B.up - B.low) * calm, // the shoulders open before the hips turn
+        fold = Math.min(1, folded.reduce((a, k) => a + now[1][k], 0)), // hands resting on the back keep still
+        up = upright.reduce((a, k) => a + now[0][k], 0), // only the plain riding stance is pressed down by speed
+        fast = smooth(9, 29, s.speed) * (1 - fold) * calm, // the faster, the lower he goes and the further he leans into the wind
+        k = (0.22 + 0.6 * Math.min(1, s.speed / 14)) * (1 - 0.62 * fold) * (1 - 0.35 * Math.min(1, Math.abs(B.low))) * (1 - 0.8 * (s.stand || 0)) * (1 - 0.7 * (s.push || 0)) * calm,
+        q = balance(t + (look.beat || 0), sway);
+      add.hip.set(q[3] * k * 0.8, q[4] * k * 0.8 + (noise(t, 1.35, 2.9, 2) * 0.5 + bump + B.rise) * calm - 6 * fast * up, noise(t, 1.1, 2.3, 4) * 1.2 * v + 2 * fast);
+      add.P.setFromEuler(E.set((noise(t, 1.5, 3.3, 1) - q[2] * k * 0.3) * D2R, 0, -q[0] * k * 0.55 * D2R));
+      add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) + bump * 0.5 - q[2] * k * 0.6 - 8 * fast * up) * D2R, (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16) * D2R, -(q[0] + q[1] * 0.6) * k * D2R));
+      add.H.setFromEuler(E.set((noise(t, 0.8, 1.9, 2) * 1.2 - q[2] * k * 0.15) * D2R, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R * calm, -q[0] * k * 0.25 * D2R)); // the head stays level while the body works under it
+      add.deck = B.deck * TILT * calm + q[3] * k * 0.22;
+      const free = 1 - 0.8 * fold,
         late = B.arm * calm;
-      add.hL.set(noise(t, 2.1, 4.7, 1) * 2.4 + late, noise(t, 1.8, 5.1, 2) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
-      add.hR.set(noise(t, 1.9, 4.3, 7) * 2.4 + late, noise(t, 2.2, 4.9, 5) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
+      add.hL.set(q[5] * k * 0.85 + late, q[6] * k * 0.85 + bump + Math.abs(late) * 0.35, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
+      add.hR.set(q[7] * k * 0.85 + late, q[8] * k * 0.85 + bump + Math.abs(late) * 0.35, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
       const o = calm > 0 ? S.solve(now[0], add, now[1]) : S.out;
       if (rec) {
         // out of the pose he was in into the recorded motion
@@ -391,20 +402,20 @@ export async function makeSkater(tex, common) {
         balls[i].set(p1.x, p1.y, p1.z, r);
       });
       uHalf.value = rec ? 2.4 : m.gr / 100;
-      if (rec) {
+      mat.uniforms.uRip.value = (0.05 + 0.4 * smooth(6, 29, s.speed) + 0.14 * (s.gust || 0)) * calm; // cm
+      if (rec)
         LIMBS.forEach(([a, b, r], i) => {
           const p = S.X[S.id[a]],
             q = S.X[S.id[b]];
           uCa.value[i].set(p.x / 100, p.y / 100, p.z / 100, r);
           uCb.value[i].set(q.x / 100, q.y / 100 + 1e-3, q.z / 100, r);
         });
-        for (const [u, z] of [
-          [uCa, 44],
-          [uCb, -44],
-        ]) {
-          p1.set(0, 10.8, z).applyMatrix4(Mf).multiplyScalar(0.01);
-          u.value[LIMBS.length].set(p1.x, p1.y, p1.z, 0.1);
-        }
+      for (const [u, z] of [
+        [uCa, 44],
+        [uCb, -44],
+      ]) {
+        p1.set(0, 10.8, z).applyMatrix4(Mf).multiplyScalar(0.01);
+        u.value[LIMBS.length].set(p1.x, p1.y, p1.z, 0.1);
       }
       M1.copy(root).multiply(Mf);
       m.wheels.forEach((w, i) => wheels[i].set(w[0], 0, w[2]).applyMatrix4(M1));

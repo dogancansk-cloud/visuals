@@ -2,7 +2,7 @@
 // from the frame that saw it best (road: yolNN, land beside it: yanNN, far shore: uzak), already lit by that day's sun. The shaders only add what a picture
 // from above cannot hold: grain close by, the skater's shadow, water that mirrors the sky.
 import * as THREE from 'three';
-import { COMMON, DRIFT, SKY } from './glsl.js';
+import { COMMON, SKY } from './glsl.js';
 
 // ---- the filmed land. Brightness (one channel, sharp) and colour (coarse) lie in pictures of their own; both square-root coded, 1.7 at the most
 export const FILM = /* glsl */ `
@@ -33,7 +33,6 @@ export const filmUniforms = (m, side) => {
 };
 export const LAND_FS = (COMMON_, FIELD, SHADOW) =>
   COMMON_ +
-  DRIFT +
   FIELD +
   FILM +
   /* glsl */ `
@@ -67,8 +66,6 @@ void main() {
   if (grass > .01) { // stalks and tussocks
     vec4 c1 = texture(tCr, sd.yx / vec2(2.3, 3.1), uBias), g2 = texture(tGr, sd.yx / vec2(.55, 1.9) + .2, uBias); c *= exp(grass * ((c1.b - .45) * .8 * near + (g2.b - .5) * .7 * smoothstep(.034, .005, px))); }
   float sh = skShadow(vW); c *= mix(vec3(1.), vec3(.36, .40, .49), sh);
-  // a little powder runs over the tar
-  float dr = drift(sd, 0.) * uAtm.z * (1. - smoothstep(3.8, 5.2, ad)), graze = max(dot(V, normalize(vN)), .035); c = mix(c, uSkyC * 1.2 + uSunC * .16, (1. - exp(-dr * .05 / graze)) * .8);
   gl_FragColor = vec4(c, 1.);
 }`;
 

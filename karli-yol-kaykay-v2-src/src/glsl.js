@@ -2,8 +2,6 @@
 // Norway: colours are display-referred (sRGB values sampled from the three videos), so the filmed photos can be used as they are; only the very last step turns them into light.
 // Iceland (IZ): everything is light from the start - scene-linear values in the units of the filmed sky (flat open snow in the sun is about 0.5, the sun's disc far above 1).
 import { LIT, IS_IZ, IS_H3, M } from './maps.js';
-export const CA = LIT ? M.windDir[0].toFixed(4) : '.98723', // the wind's direction against the road: across, along
-  SA = LIT ? M.windDir[1].toFixed(4) : '.15932';
 export const COMMON =
   '\n' +
   (LIT ? '#define LIT 1\n' : '') +
@@ -119,26 +117,31 @@ vec3 skyCol(vec3 d) {
   return r;
 }
 `;
-// Wind-driven snow: long thin streaks that cross the road
-export const DRIFT = /* glsl */ `
-float drift(vec2 sd, float h) {
-  const float ca = ${CA}, sa = ${SA}; vec2 w = vec2(sd.y * ca + sd.x * sa, sd.x * ca - sd.y * sa); float t = uTime;
-  vec4 n = N2(vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13))); float g = smoothstep(.42, .72, n.a);
+// Snow the wind drives over the ground. uPlane: the plane of the road under the camera; uFog: how dense (per metre), how thick the layer is (m), share of thin haze above it, how fast it flies (m/s);
+// uWind: the wind's direction on the ground; uPix: the angle one pixel covers.
+// Low streamers that run with the wind, a few metres long and a hand to an arm wide, torn into wisps, with bare ground between them; a strong puff rises higher. far: metres from the camera
+export const WISP = /* glsl */ `
+uniform vec4 uPlane, uFog; uniform vec2 uWind; uniform float uPix;
+vec4 nz(vec2 p, float f, float far) { return textureLod(uNoise, p, log2(max(far * uPix * f * 512., .001))); }
+float streamers(vec2 xz, float h, float far) {
+  vec2 q = vec2(dot(xz, uWind), dot(xz, vec2(-uWind.y, uWind.x))); q.x -= uTime * uFog.w; float cover = smoothstep(.33, .64, nz(vec2(q.x * .0045 + uTime * .010, q.y * .013), .013, far).a);
+  vec2 w = nz(vec2(q.x * .026, q.y * .055 + .17), .055, far).rg - .5; q += vec2(w.y * 1.6, w.x * (.62 + h * 2.2)); // they bend a little, higher up more
+  float n = nz(vec2(q.x * .016, q.y * .15 + h * .30), .15, far).g * .40 + nz(vec2(q.x * .045 + .31, q.y * .50 + h * .9), .50, far).b * .35;
+  n += (far < 60. ? nz(vec2(q.x * .15 + .7, q.y * 1.6 + h * 2.6), 1.6, far).b : .5) * .25;
+  float w1 = (.12 + .88 * cover) * smoothstep(0., .24, n - mix(.56, .41, cover) - h * .50) * 2.2; return mix(w1, .20 + .55 * cover, smoothstep(35., 130., far) * .9); }  // far away the single streamers run together
+float slab(float h0, float h1, float H) { return abs(h1 - h0) < 1e-3 ? exp(-h0 / H) : H * (exp(-min(h0, h1) / H) - exp(-max(h0, h1) / H)) / abs(h1 - h0); }
+// the light such snow throws towards somebody looking along v
+vec3 snowLight(vec3 v) {
 #ifdef LIT
-  // The snow runs over the tar in ribbons a hand to a forearm wide and many metres long, almost straight, with bare tar between them;
-  // a gust brings more of them, not wider ones. (Seen along the wind, as on this road, anything shorter looks like curls.)
-  // They swing slowly from side to side but do not wiggle (the swing is read from a blurred copy of the noise); each is a soft plume some metres long, not a line.
-  vec4 nl = textureLod(uNoise, vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13)), 3.5); w.y += (nl.g - .5) * 1.7 + (nl.b - .5) * .7;
-  float s1 = N2(vec2(w.x * .009 - t * .11, w.y * .30 + h * .9)).g, s2 = N2(vec2(w.x * .019 - t * .24, w.y * .62 + .37 + h * 1.7)).b;
-  float s3 = N2(vec2(w.x * .037 - t * .48, w.y * 1.25 + .11 + h * 2.9)).g, s4 = N2(vec2(w.x * .07 - t * .9, w.y * 2.7 + .5)).r;
-  float k = clamp(uAtm.z, 0., 1.2), lo = mix(.66, .50, k * (.45 + .55 * g)), s = smoothstep(lo, lo + .24, s1 * .34 + s2 * .30 + s3 * .20 + s4 * .16); return s * (.45 + .55 * g);
+  float mu = dot(v, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5); return uSunC * (uSunK * ph * .021) + uSkyC;   // crystals throw it forwards (g = .72)
 #else
-  w.y += (n.g - .5) * 4.2 + (n.b - .5) * 1.6; // the streaks snake along
-  float s1 = N2(vec2(w.x * .011 - t * .135, w.y * .105 + h * .9)).g, s2 = N2(vec2(w.x * .027 - t * .30, w.y * .31 + .37 + h * 1.7)).b;
-  float s3 = N2(vec2(w.x * .06 - t * .62, w.y * .83 + .11 + h * 2.9)).g;
-  float s = smoothstep(.50, .88, s1 * .56 + s2 * .34 + s3 * .16); return s * (.25 + .95 * g);
+  return pow(uNearSnow * 1.05, vec3(2.2));
 #endif
 }
+// what lies between the camera and a point close to the ground: rgb the light it adds, a what it lets through
+vec4 before(vec3 p) {
+  vec3 v = p - uCam; float D = length(v), hc = max(dot(uPlane.xyz, uCam) + uPlane.w, .05), he = max(dot(uPlane.xyz, p) + uPlane.w, 0.), H = uFog.y; v /= D; if (he > H * 8.) return vec4(0., 0., 0., 1.);
+  float T = exp(-uFog.x * (streamers(p.xz - v.xz * .10, he + H * .35, D) * D * slab(he, hc, H) + uFog.z * D * slab(he, hc, H * 6.))); return vec4(snowLight(v) * (1. - T), T); }
 `;
 // interleaved gradient noise: the best cheap dither when frames are accumulated
 export const IGN = /* glsl */ `

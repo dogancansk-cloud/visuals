@@ -1,11 +1,12 @@
 // How a frame is made:
 //   world  -> a smaller buffer, shifted by a fraction of a pixel each frame
+//   snow   -> the blowing snow over the ground, worked out for every second pixel each way, then laid over the world
 //   gather -> those shifted frames are collected into one full-resolution picture (temporal upsampling), which also removes every jagged edge
 //   skater -> drawn at full resolution on his own, 4x smoothed, only the part of the screen he covers; other riders the same way, each in his own corner of one picture
 //   final  -> motion blur, riders on top, light grading, to the screen; snow flakes and spray last
 import * as THREE from 'three';
-import { IGN, CODE } from './glsl.js';
-import { IS_IZ, M } from './maps.js';
+import { IGN, CODE, COMMON, WISP } from './glsl.js';
+import { M } from './maps.js';
 import { COST, PHONE } from './device.js';
 
 const RIDERS = 3; // other people on the road at once, at most
@@ -37,38 +38,40 @@ void main() {
   float cap = mix(18., 3.5, clamp(vel / 40., 0., 1.)), n = min(H.a / (1. + .25 * clamp(mu - 1., 0., 4.)) + best, cap);
   oC = vec4(max(rgb(mix(hy, cur, clamp(best / n, 0., 1.))), 0.), n);
 }`;
-// Blowing snow as a layer of lit air that hugs the ground (Iceland). Runs on the freshly drawn landscape, before the frames are gathered.
-const FOG =
-  /* glsl */ `
-precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
-uniform sampler2D tC, tD, uNoise; uniform mat4 uIVP; uniform vec3 uCam, uSun, uSunC, uSkyC; uniform vec4 uPlane, uFog; uniform vec2 uWind; uniform float uTime, uFr, uSunK;` +
+// Blowing snow as a layer of lit air that hugs the ground: how much light it adds along the line of sight, and how much it lets through
+const SNOW =
+  COMMON +
   IGN +
+  WISP +
   /* glsl */ `
-float gusts(vec3 p, float h, float far) {
-  vec2 q = vec2(dot(p.xz, uWind), dot(p.xz, vec2(-uWind.y, uWind.x))); float t = uTime;
-  float g = texture(uNoise, vec2(q.x * .0035 - t * .040, q.y * .010)).a, s = texture(uNoise, vec2(q.x * .012 - t * .15, q.y * .085 + h * .22)).g, f = texture(uNoise, vec2(q.x * .047 - t * .52, q.y * .36 + h * .8)).b;
-  return mix(smoothstep(.30, .68, g) * (.22 + 1.55 * smoothstep(.36, .80, s * .64 + f * .36)), .42, far);
-}
-float slab(float h0, float h1, float H) { return abs(h1 - h0) < 1e-3 ? exp(-h0 / H) : H * (exp(-min(h0, h1) / H) - exp(-max(h0, h1) / H)) / abs(h1 - h0); }
+in vec2 vUv; out vec4 oC; uniform sampler2D tC, tD; uniform mat4 uIVP; uniform float uFr;
 void main() {
-  vec4 c = texture(tC, vUv); float z = texture(tD, vUv).r; vec4 q = uIVP * vec4(vec3(vUv, z) * 2. - 1., 1.); vec3 v = q.xyz / q.w - uCam; float D = length(v); v /= D; if (z >= 1.) D = 5000.;
-  float hc = max(dot(uPlane.xyz, uCam) + uPlane.w, .05), he = (dot(uPlane.xyz, uCam + v * D) + uPlane.w) * (1. - c.a * smoothstep(420., 110., D));  // near ground follows the road's plane exactly; far land is wherever it is   // heights above the ground: camera, and where the ray ends (0 on the ground itself)
-  hc += max(-he, 0.); he = max(he, 0.);   // land that lies below the road (the lake plain) has its own layer of blowing snow hugging it: seen from higher above, through less of it
-  float H = uFog.y, top = H * 9., t0 = 0., t1 = 1.;
-  if (he > hc) t1 = min(1., (top - hc) / (he - hc)); else if (hc > top) t0 = min(1., (hc - top) / max(hc - he, 1e-4));
+  float z = textureLod(tD, vUv, 0.).r, a = textureLod(tC, vUv, 0.).a; vec4 q = uIVP * vec4(vec3(vUv, z) * 2. - 1., 1.); vec3 v = q.xyz / q.w - uCam; float D = length(v); v /= D; if (z >= 1.) D = 4000.;
+  float hc = max(dot(uPlane.xyz, uCam) + uPlane.w, .05), he = (dot(uPlane.xyz, uCam + v * D) + uPlane.w) * (1. - a * smoothstep(420., 110., D)); // near ground follows the road's plane exactly; far land is wherever it is. Heights above the ground: of the camera, and where the ray ends (0 on the ground itself)
+  hc += max(-he, 0.); he = max(he, 0.); // land that lies below the road (the lake plain) has its own layer hugging it: seen from higher above, through less of it
+  float H = uFog.y, top = H * 9., t0 = 0., t1 = 1.; if (he > hc) t1 = min(1., (top - hc) / (he - hc)); else if (hc > top) t0 = min(1., (hc - top) / max(hc - he, 1e-4));
   float tau = 0.;
   if (t1 > t0) {
-    float ha = mix(hc, he, t0), hb = mix(hc, he, t1), L = D * (t1 - t0), j = ign(gl_FragCoord.xy + uFr * 5.588), wa = exp(-ha / H), wb = exp(-hb / H), sum = 0.;
+    float ha = mix(hc, he, t0), hb = mix(hc, he, t1), L = D * (t1 - t0), j = ign(gl_FragCoord.xy + uFr * 5.588), wa = exp(-ha / H), wb = exp(-hb / H), sum = 0.; bool slope = abs(hb - ha) > .02;
     const int N = ${COST.fog};
-    for (int i = 0; i < N; i++) {
-      float u = (float(i) + j) / float(N), h = abs(hb - ha) > .02 ? -H * log(max(mix(wa, wb, u), 1e-5)) : ha, t = abs(hb - ha) > .02 ? mix(t0, t1, (h - ha) / (hb - ha)) : mix(t0, t1, u);
-      vec3 p = uCam + v * (D * t); sum += gusts(p, h, smoothstep(180., 520., D * t)); }
-    float dense = sum / float(N) * (abs(hb - ha) > .02 ? H * L / abs(hb - ha) * abs(wb - wa) : wa * L);
-    tau = uFog.x * (dense + uFog.z * .42 * L * slab(ha, hb, H * 6.));
+    for (int i = 0; i < N; i++) { // more steps where the snow is densest
+      float u = (float(i) + j) / float(N), h = slope ? -H * log(max(mix(wa, wb, u), 1e-5)) : ha, t = slope ? mix(t0, t1, (h - ha) / (hb - ha)) : mix(t0, t1, u);
+      sum += streamers((uCam + v * (D * t)).xz, h, D * t); }
+    float dense = sum / float(N) * (slope ? H * L / abs(hb - ha) * abs(wb - wa) : wa * L); tau = uFog.x * (dense + uFog.z * L * slab(ha, hb, H * 6.));
+#ifdef LIT
+    tau *= exp(-max(D * t1 - 40., 0.) / 90.); // on clear days the far plains lie still, and in the shade of the mountains: the films show no veil over them
+#endif
   }
-  float T = exp(-tau), mu = dot(v, uSun), ph = .4816 / pow(1.5184 - 1.44 * mu, 1.5);   // forward-scattering snow crystals (g = .72)
-  vec3 glow = uSunC * (uSunK * ph * .021) + uSkyC * 1.0;
-  oC = vec4(c.rgb * T + glow * (1. - T), c.a);
+  float T = exp(-tau); oC = vec4(snowLight(v) * (1. - T), T);
+}`;
+// back to every pixel: of the four values round it, those count that belong to something equally far away
+const LAY = /* glsl */ `
+precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC; uniform sampler2D tC, tD, tF; uniform vec2 uLens;
+float far(vec2 p) { return uLens.y / (textureLod(tD, p, 0.).r * 2. - 1. + uLens.x); }
+void main() {
+  vec2 n = vec2(textureSize(tF, 0)), p = vUv * n - .5, f = fract(p); ivec2 i = ivec2(floor(p)), hi = ivec2(n) - 1; vec4 c = textureLod(tC, vUv, 0.), s = vec4(0.); float z = far(vUv), w = 0.;
+  for (int k = 0; k < 4; k++) { ivec2 o = ivec2(k & 1, k >> 1), t = clamp(i + o, ivec2(0), hi); float e = far((vec2(t) + .5) / n), g = (o.x == 1 ? f.x : 1. - f.x) * (o.y == 1 ? f.y : 1. - f.y) / (.04 + abs(e - z) / min(abs(e), abs(z))) + 1e-5; s += texelFetch(tF, t, 0) * g; w += g; }
+  s /= w; oC = vec4(c.rgb * s.a + s.rgb, c.a);
 }`;
 const DOWN = /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC; uniform sampler2D tT; uniform vec2 uPx; uniform float uFirst;
@@ -154,25 +157,9 @@ export function makePipeline(gl, U) {
     uLens: val(V2()),
     uNO: val(V2()),
   });
-  // Iceland only: the lit layer of blowing snow. density per metre, thickness in metres, share of the thin haze above it
-  const fogM = IS_IZ
-    ? mat(FOG, {
-        tC: val(null),
-        tD: val(null),
-        uNoise: U.uNoise,
-        uIVP: val(new THREE.Matrix4()),
-        uCam: U.uCam,
-        uSun: U.uSun,
-        uSunC: U.uSunC,
-        uSkyC: U.uSkyC,
-        uSunK: U.uSunK,
-        uPlane: val(new THREE.Vector4(0, 1, 0, 0)),
-        uFog: val(new THREE.Vector4(0.11, 0.22, 0.03, 0)),
-        uWind: val(new THREE.Vector2(1, 0)),
-        uTime: U.uTime,
-        uFr: val(0),
-      })
-    : null;
+  const air = { tC: val(null), tD: val(null), uIVP: val(new THREE.Matrix4()), uFr: val(0) },
+    snowM = mat(SNOW, { ...U, ...air }),
+    layM = mat(LAY, { tC: air.tC, tD: air.tD, tF: val(null), uLens: val(V2()) });
   const sM = PHONE ? mat(SOFT, { tBl: val(null) }) : null;
   const dM = mat(DOWN, { tT: val(null), uPx: val(V2()), uFirst: val(1) });
   const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType, generateMipmaps: false };
@@ -180,6 +167,7 @@ export function makePipeline(gl, U) {
     H = 1,
     r = 1,
     world,
+    snow,
     fog,
     hist = [],
     glow = null,
@@ -279,7 +267,7 @@ export function makePipeline(gl, U) {
     },
     final: fM,
     gather: gM,
-    fog: fogM,
+    snow: snowM,
     off: { fog: false, glow: false }, // for measuring what each step costs
     resize(w, h, s) {
       W = w;
@@ -314,11 +302,13 @@ export function makePipeline(gl, U) {
       r = s;
       world?.dispose();
       fog?.dispose();
+      snow?.dispose();
       const w = Math.max(16, Math.round(W * r)),
         h = Math.max(16, Math.round(H * r));
       world = new THREE.WebGLRenderTarget(w, h, o);
       world.depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
-      fog = fogM ? new THREE.WebGLRenderTarget(w, h, { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }) : null;
+      fog = new THREE.WebGLRenderTarget(w, h, { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+      snow = new THREE.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     },
     cut() {
       reset = true;
@@ -347,14 +337,17 @@ export function makePipeline(gl, U) {
       gl.setClearColor(0, 0);
       gl.clear();
       gl.render(worldScene, cam);
-      const foggy = fogM && !P.off.fog;
+      const foggy = !P.off.fog && U.uFog.value.x > 0.002;
       if (foggy) {
-        const u = fogM.uniforms;
-        u.uIVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); // with this frame's shift
-        u.tC.value = world.texture;
-        u.tD.value = world.depthTexture;
-        u.uFr.value = fr % 1024;
-        pass(fogM, fog);
+        air.uIVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); // with this frame's shift
+        air.tC.value = world.texture;
+        air.tD.value = world.depthTexture;
+        air.uFr.value = fr % 1024;
+        U.uPix.value = 2 / pm[5] / snow.height;
+        pass(snowM, snow);
+        layM.uniforms.tF.value = snow.texture;
+        layM.uniforms.uLens.value.set(pm[10], pm[14]);
+        pass(layM, fog);
       }
       pm[8] = e8;
       pm[9] = e9;
