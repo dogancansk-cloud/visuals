@@ -46,7 +46,8 @@ const COLS: Record<number, THREE.Color> = {
   [KIND_PARK]: new THREE.Color('#86a63a'),
   [KIND_PLAZA]: new THREE.Color('#a89c8c'),
 };
-export const groundUniforms = { uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 } };
+/** uTas: taşıt yolu arnavut kaldırımı olan yerler (x, z, yarıçap): Akaretler */
+export const groundUniforms = { uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 }, uTas: { value: [new THREE.Vector3(1940, -2085, 165), new THREE.Vector3(0, 0, 0)] } };
 /** bilgisayarda ayrıntılı zemin (yamalar, çatlaklar, yağmur halkaları, bordür kabartması) */
 export const groundFx = { on: false };
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
@@ -55,7 +56,7 @@ export const NOISE = `float hsh(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p 
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), f.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), f.x), f.y); }`;
 /** zemin, köprü ve ray yatağının ortak işlevleri: asfalt, ıslaklık, birikinti, yağmur halkası. gZ: noktanın yüzeyi */
 export const ZEMIN = `
-varying vec3 vWP; uniform float uWet; uniform float uTime; uniform float uRain;
+varying vec3 vWP; uniform float uWet; uniform float uTime; uniform float uRain; uniform vec3 uTas[2];
 ${NOISE}
 ${YUZ_GLSL}
 Yuz gZ = Yuz(vec3(0.3), 1.0, vec2(0.0), 0.85, 0.5); float gPz = 1.0; /* parlama payı */
@@ -137,7 +138,7 @@ function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   if (wP > 0.003) { Yuz b = yuz(2, p, dx, dy); b.c *= vec3(1.18, 1.12, 1.04) * (0.84 + 0.24 * vn(p * 0.21) + 0.12 * vn(p * 1.3)); y.c += b.c * wP; y.ao += (b.ao - 1.0) * wP; y.n += b.n * wP; y.r += (b.r - 0.85) * wP; y.h += (b.h - 0.5) * wP; }
   // ---- kaldırım: kilit parke; bölüm bölüm kırmızımsı ----
   if (wS > 0.003) { Yuz b = yuz(1, p, dx, dy); b.c *= vec3(0.98, 0.965, 0.94) * (0.84 + 0.2 * vn(p * 0.6) + 0.14 * vn(p * 0.09)); b.c = mix(b.c, b.c * vec3(1.2, 0.84, 0.75), smoothstep(0.66, 0.7, vn(p * 0.045 + 31.0)) * 0.6); b.c *= 1.0 - 0.2 * smoothstep(0.58, 0.8, vn(p * 0.43 + 17.0)); y.c += b.c * wS; y.ao += (b.ao - 1.0) * wS; y.n += b.n * wS; y.r += (b.r - 0.85) * wS; y.h += (b.h - 0.5) * wS; }
-  if (as > 0.003) { Yuz b = asfaltY(p, dx, dy, px); y.c += b.c * as; y.ao += (b.ao - 1.0) * as; y.n += b.n * as; y.r += (b.r - 0.85) * as; y.h += (b.h - 0.5) * as; }
+  if (as > 0.003) { Yuz b = asfaltY(p, dx, dy, px); { float tz = 0.0; for (int i = 0; i < 2; i++) tz = max(tz, uTas[i].z > 1.0 ? 1.0 - smoothstep(uTas[i].z - 30.0, uTas[i].z, distance(vWP.xz, uTas[i].xy)) : 0.0); if (tz > 0.01) { Yuz t2 = yuz(2, p, dx, dy); t2.c *= vec3(0.80, 0.78, 0.76) * (0.86 + 0.22 * vn(p * 0.23)); b = yzKar(b, t2, tz); } } y.c += b.c * as; y.ao += (b.ao - 1.0) * as; y.n += b.n * as; y.r += (b.r - 0.85) * as; y.h += (b.h - 0.5) * as; }
   float nearC = (1.0 - smoothstep(0.07, 0.26, px)) * (1.0 - pv);
   if (texm < 1.0 && nearC > 0.003 && abs(dA) < 1.2) {
     // bordür: asfaltın hemen dışında taş şerit; yola bakan yüzü ışığı ayrı alır, dibinde gölge ve kir tutan oluk

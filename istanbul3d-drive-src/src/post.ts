@@ -40,7 +40,7 @@ export class Post {
   level = 3;
   /** iç çözünürlük oranı (0,5-1): görüntü bu oranda çizilir, zamansal yumuşatma ekranın çözünürlüğüne tamamlar */
   olcek = 1;
-  bloomThreshold = 1.3; bloomStrength = 0.06; aoStrength = 0.85; temas = 0.85; vignette = 0.16; keskin = 0.35;
+  bloomThreshold = 1.3; bloomStrength = 0.06; aoStrength = 1.0; temas = 0.9; vignette = 0.2; keskin = 0.35;
   /** hareket bulanıklığı: perde açıklığı (sn); 0 = kapalı */
   perde = 1 / 110;
   /** ıslaklık (0-1) ve denizin görünmesi: yansıma yalnız gerektiğinde hesaplanır */
@@ -67,7 +67,7 @@ export class Post {
         float rUv = min(rad / (dist * uProj.y) * 0.5, 0.11), asp = uProj.y / uProj.x, ang = ign(gl_FragCoord.xy) * 6.2832, sum = 0.0, r2 = rad * rad, bias = 0.004 + rad * 0.01 + dist * 0.0035;
         for (int i = 0; i < AO_N; i++) { float fi = (float(i) + 0.5) / float(AO_N), a = ang + fi * 43.98; vec3 v = vpos(vUv + vec2(cos(a) * asp, sin(a)) * fi * rUv) - p; float vv = dot(v, v), f = max(r2 - vv, 0.0); sum += f * f * f * min(max((dot(v, n) - bias) / (vv + 0.02 * r2 + 0.0005), 0.0), 1.6 / rad); }
         float ao = 1.0 - sum * 4.4 / (r2 * r2 * r2 * float(AO_N)); ao = ao > 0.5 ? ao : 0.5 * exp2(min((ao - 0.5) * 2.4, 0.0)); ao = max(ao, 0.16); gl_FragColor = vec4(mix(ao, 1.0, smoothstep(uFade * 0.55, uFade, dist)), dist / uProj.w, 0.0, 1.0);
-      }`, { tDepth: T(), uProj: P, uFull: F, uKare: K, uRadius: { value: 1.3 }, uFade: { value: 170 } }, { defines: { AO_N: 12 } });
+      }`, { tDepth: T(), uProj: P, uFull: F, uKare: K, uRadius: { value: 2.1 }, uFade: { value: 170 } }, { defines: { AO_N: 12 } });
     M.aoB = mat(`uniform sampler2D tMap; uniform vec2 uTexel; varying vec2 vUv;
       void main(){ vec2 c = texture2D(tMap, vUv).rg; float s = 0.0, w = 0.0; for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec2 t = texture2D(tMap, vUv + (vec2(float(x), float(y)) + 0.5) * uTexel).rg; float k = max(0.0, 1.0 - abs(t.g - c.g) / (c.g * 0.06 + 1e-6)); s += t.r * k; w += k; } gl_FragColor = vec4(w > 0.0 ? s / w : c.r, c.g, 0.0, 1.0); }`, { tMap: T(), uTexel: V2() });
     // 3) ekran yansıması: yansıyan ışın, derinlik görüntüsünde bir yüzeye çarpana dek yürütülür. Birikinti ayna gibidir; ıslak asfalt ve dalgalı su dikine uzayan bulanık yansıma verir
@@ -118,10 +118,12 @@ export class Post {
         for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 p = clamp(ic + ivec2(x, y), ivec2(0), mx); vec3 c = yc(sik(safe(texelFetch(tC, p, 0).rgb, 60.0))); if (((x + y) & 1) == 0) { float d = texelFetch(tHz, p, 0).z; if (d < dm) { dm = d; dn = p; } } vec2 o = vec2(p) + 0.5 - q; float w = exp(-2.1 * dot(o, o)); cs += c * w; ws += w; wm = max(wm, w); m1 += c; m2 += c * c; mn = min(mn, c); mxx = max(mxx, c); }
         cs /= ws; m1 /= 9.0; m2 = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0))); vec2 v = texelFetch(tHz, dn, 0).xy, hu = vUv - v; float sp = length(v * uOut);
         if (uIlk > 0.5 || hu.x < 0.0 || hu.y < 0.0 || hu.x > 1.0 || hu.y > 1.0) { gl_FragColor = vec4(ac(max(rg(cs), vec3(0.0))), 1.0); return; }
-        float dur = 1.0 - smoothstep(0.12, 1.4, sp); /* kamera ve nokta duruyor: ince çizgi (pencere kenarı, tel, korkuluk) o karenin örneklerine denk gelmese de birikmiş görüntü kırpılmaz, yoksa çizgi yanıp söner */
+        // iz: bu noktada az önce hareket eden bir şey vardı (0-1, birikimin dördüncü kanalında taşınır, yarım saniyede söner). Araba dururken yanından geçen taşıt arkasında silik kopyalar bırakıyordu: açılan zemin 'duruyor' sayılıp birikmiş görüntü kırpılmıyordu
+        float mis = smoothstep(1.2, 5.0, length((texture2D(tHzP, hu).xy - v) * uOut) - sp * 0.12), iz = max(texture2D(tH, hu).a * 0.86, max(mis, smoothstep(0.12, 1.4, sp)));
+        float dur = (1.0 - smoothstep(0.12, 1.4, sp)) * (1.0 - smoothstep(0.05, 0.4, iz)); /* kamera ve nokta duruyor: ince çizgi (pencere kenarı, tel, korkuluk) o karenin örneklerine denk gelmese de birikmiş görüntü kırpılmaz, yoksa çizgi yanıp söner */
         vec3 h = yc(sik(gecmis(hu))), ex = max(m2 * mix(1.6, 1.05, smoothstep(0.3, 6.0, sp)), vec3(0.0015)), lo = mix(max(m1 - ex, mn - 0.02), mn - 0.16, dur), hi = mix(min(m1 + ex, mxx + 0.02), mxx + 0.16, dur), cc = 0.5 * (lo + hi), e2 = 0.5 * (hi - lo) + 1e-4, dl = h - cc, a = abs(dl / e2); float k = max(a.x, max(a.y, a.z)); vec3 hc = k > 1.0 ? cc + dl / k : h;
-        float df = abs(cs.x - hc.x) / max(max(cs.x, hc.x), 0.15), al = mix(0.045, 0.10, df * df) + 0.06 * smoothstep(2.0, 40.0, sp); al *= mix(0.35, 1.0, clamp(wm * 1.25, 0.0, 1.0)); al = mix(al, 0.55, smoothstep(1.2, 5.0, length((texture2D(tHzP, hu).xy - v) * uOut) - sp * 0.12)); // bir önceki karede burada başka hızda bir şey vardı: izi kalmasın
-        gl_FragColor = vec4(ac(max(rg(mix(hc, cs, clamp(al, 0.02, 1.0))), vec3(0.0))), 1.0); }`, { tC: T(), tHz: T(), tH: T(), tHzP: T(), uIn: F, uOut: { value: this.out }, uJ: { value: this.jit }, uIlk: { value: 1 } });
+        float df = abs(cs.x - hc.x) / max(max(cs.x, hc.x), 0.15), al = mix(0.045, 0.10, df * df) + 0.06 * smoothstep(2.0, 40.0, sp); al *= mix(0.35, 1.0, clamp(wm * 1.25, 0.0, 1.0)); al = mix(al, 0.55, mis); // bir önceki karede burada başka hızda bir şey vardı: izi kalmasın
+        gl_FragColor = vec4(ac(max(rg(mix(hc, cs, clamp(al, 0.02, 1.0))), vec3(0.0))), iz); }`, { tC: T(), tHz: T(), tH: T(), tHzP: T(), uIn: F, uOut: { value: this.out }, uJ: { value: this.jit }, uIlk: { value: 1 } });
     // 6) hareket bulanıklığı
     M.mb = mat(`${IGN} uniform sampler2D tC; uniform sampler2D tHz; uniform vec2 uOut; uniform float uMb; uniform float uMax; varying vec2 vUv;
       void main(){ vec4 h0 = texture2D(tHz, vUv); vec2 v = h0.xy * uMb; float len = length(v * uOut); vec3 c0 = texture2D(tC, vUv).rgb; if (len < 1.2) { gl_FragColor = vec4(c0, 1.0); return; } if (len > uMax) { v *= uMax / len; len = uMax; }
@@ -147,7 +149,8 @@ export class Post {
         c += texture2D(tBloom, vUv).rgb * uAmt.x;
         #endif
         if (uAmt.w > 0.0) c *= clamp(exp2((-2.15 - texelFetch(tPoz, ivec2(0), 0).r) * uAmt.w), 0.72, 1.85);
-        { float lg = dot(c, LW); c = mix(vec3(lg), c, 1.03) * mix(vec3(0.975, 1.0, 1.035), vec3(1.03, 1.0, 0.965), smoothstep(0.04, 1.4, lg)); c = max(c, vec3(0.0)); } // fotoğraf gibi: gölgeler hafif soğuk, aydınlıklar sıcak
+        { float lk = max(dot(max(c, vec3(0.0)), LW), 1e-4); c *= pow(lk / 0.19, lk < 0.19 ? 0.17 : -0.07); } /* orta gri çevresinde: gölge koyulaşır; güneş alan açık duvar ise biraz kısılır, sıvanın dokusu ve pencere kenarı beyaza boğulmaz */
+        { float lg = dot(c, LW); c = mix(vec3(lg), c, 1.1) * mix(vec3(0.975, 1.0, 1.035), vec3(1.03, 1.0, 0.965), smoothstep(0.04, 1.4, lg)); c = max(c, vec3(0.0)); } // fotoğraf gibi: gölgeler hafif soğuk, aydınlıklar sıcak
         vec2 q = vUv - 0.5; c *= 1.0 - uAmt.y * smoothstep(0.18, 0.75, dot(q, q) * 2.0); c = aces(c);
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
         vec3 h3 = fract(vec3((gl_FragCoord.xy + mod(uKare, 61.0) * vec2(37.0, 17.0)).xyx) * vec3(0.1031, 0.1030, 0.0973)); h3 += dot(h3, h3.yxz + 33.33); c += (fract((h3.x + h3.y) * h3.z) - 0.5) * mix(1.0, 2.4, 1.0 - dot(c, LW)) / 255.0; // çok hafif film grenı: renk geçişleri basamaklanmasın

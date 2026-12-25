@@ -78,7 +78,7 @@ const HI = FX && qName === 'yuksek';
 const FXP = QS.get('fx') !== '0' && qName !== 'dusuk' && (QS.get('hafif') !== '0' || !PHONE) && postSupported(); // kamera hattı: bilgisayarda tam, telefonda hafif sürüm (zamansal yumuşatma, hareket bulanıklığı, ışıma)
 gor.post = gor.gurultu = FXP;
 /** iç çözünürlük oranı: sahne bu oranda çizilir, zamansal yumuşatma ekranın tam çözünürlüğüne tamamlar */
-const OLCEK0 = devicePixelRatio >= 1.75 ? (PHONE ? 0.62 : HI ? 0.67 : 0.8) : devicePixelRatio > 1.2 ? 0.85 : 1;
+const OLCEK0 = devicePixelRatio >= 1.75 ? (PHONE ? 0.75 : HI ? 0.75 : 0.85) : devicePixelRatio > 1.2 ? 0.85 : 1;
 
 // ---------- yükleme ----------
 const lbar = $('lbar'), ltext = $('ltext');
@@ -441,7 +441,7 @@ async function main() {
     env.update(dt, camera.position, car.obj.position.set(car.rx, car.ry, car.rz));
     flocks.update(dt, t, car, env.night, env.rainAmt); leaves.update(dt, t, camera.position, car, env.wind, env.windDir[0], env.windDir[1], 1 - env.night); splashes.update(dt, camera.position, car.fwd, env.rainAmt); (splashes.mesh.material as THREE.MeshBasicMaterial).color.setScalar(0.62 - 0.52 * env.night); airliner.update(dt, camera.position, env.night, env.cover);
     sea.update(t, env, camera.position); props.night(env.night); ferries.update(dt, t); seaTraffic.update(dt, t, ferries.group.children); furniture.night(env.night); tramLine.night(env.night); city.night(env.night); galata?.night(env.night); nightLights.night(env.night, t); shore.update(car.x, car.z, t); shore.night(env.night);
-    car.sync(ctl, env.night, dt); scene.environmentIntensity = env.ortam; groundUniforms.uRain.value = env.rainAmt; if (env.sun.shadow.intensity > 0.01) uzak?.update(car.rx, car.rz, env.isikYon);
+    car.sync(ctl, env.night, dt); scene.environmentIntensity = env.ortam * (1 - 0.22 * (1 - env.night)); /* gündüz gök ışığı biraz kısık: gölgede kalan yüz ile güneş alan yüz ayrışsın */ groundUniforms.uRain.value = env.rainAmt; if (env.sun.shadow.intensity > 0.01) uzak?.update(car.rx, car.rz, env.isikYon);
     { // lastik izi ve duman: arka tekerlekler kayarken
       const [fx, fz] = car.fwd, rx = -fz, rz = fx, amt = car.airborne ? 0 : THREE.MathUtils.clamp((car.slip - 3.2) / 5, 0, 1) * Math.min(1, car.speed / 5);
       const wl = [car.x - fx * 1.36 - rx * 0.8, 0, car.z - fz * 1.36 - rz * 0.8], wr = [car.x - fx * 1.36 + rx * 0.8, 0, car.z - fz * 1.36 + rz * 0.8];

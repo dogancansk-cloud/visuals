@@ -252,6 +252,17 @@ function face(b: B, p0: number[], p1: number[], p2: number[], p3: number[], n: n
   if (ok) { b.tri(p0, p1, p2, col, false, [U[0], U[1], U[2]], kind, el); b.tri(p0, p2, p3, col, false, [U[0], U[2], U[3]], kind, el); }
   else { b.tri(p0, p2, p1, col, false, [U[0], U[2], U[1]], kind, el); b.tri(p0, p3, p2, col, false, [U[0], U[3], U[2]], kind, el); }
 }
+/** çatı kornişi ve kat silmesi: cephe düz kutu gibi durmasın. Halkanın çevresinde d kadar dışarı taşan, y0-y1 arası bant (köşeler gönyeli) */
+function kornis(b: B, ring: Ring, y0: number, y1: number, d: number, col: number[]) {
+  let r: number[][] = []; for (let i = 0; i < ring.length; i += 2) r.push([ring[i], ring[i + 1]]);
+  r = r.filter((q, i) => { const p = r[(i + r.length - 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.08; }); const n = r.length; if (n < 3) return;
+  const sg = area2(r) > 0 ? 1 : -1, N = r.map((q, i) => { const c = r[(i + 1) % n], l = Math.hypot(c[0] - q[0], c[1] - q[1]) || 1; return [(sg * (c[1] - q[1])) / l, (-sg * (c[0] - q[0])) / l]; });
+  for (let i = 0; i < n; i++) { const a = N[(i + n - 1) % n], c = N[i]; if (1 + a[0] * c[0] + a[1] * c[1] < 0.35) return; } // sivri uçlu, kendine katlanan taban alanında bant çizilmez (ince şerit gibi sokağa taşıyordu)
+  const out = r.map((q, i) => { const a = N[(i + n - 1) % n], c = N[i], k = 1 + a[0] * c[0] + a[1] * c[1]; if (k < 0.35) return [q[0] + c[0] * d, q[1] + c[1] * d]; return [q[0] + ((a[0] + c[0]) / k) * d, q[1] + ((a[1] + c[1]) / k) * d]; }), alt = mul(col, 0.78);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = r[i], c = r[j], A = out[i], C = out[j], nn = N[i]; if (Math.hypot(c[0] - a[0], c[1] - a[1]) < 0.6) continue;
+    if (!pipR(ring, (a[0] + c[0]) / 2 - nn[0] * 0.45, (a[1] + c[1]) / 2 - nn[1] * 0.45)) continue; // arkası yarım metre bile dolu değil: yol kesiminden kalmış incecik çıkıntı; bant onu sokağa uzanan bir çizgi gibi gösteriyordu
+    face(b, [A[0], y0, A[1]], [C[0], y0, C[1]], [C[0], y1, C[1]], [A[0], y1, A[1]], [nn[0], 0, nn[1]], col); face(b, [a[0], y1, a[1]], [c[0], y1, c[1]], [C[0], y1, C[1]], [A[0], y1, A[1]], [0, 1, 0], col); face(b, [a[0], y0, a[1]], [c[0], y0, c[1]], [C[0], y0, C[1]], [A[0], y0, A[1]], [0, -1, 0], alt); }
+}
 /** yönlü kutu (çatı donanımı, baca): dört yan + üst */
 function box3(b: B, cx: number, cz: number, y0: number, y1: number, hx: number, hz: number, ang: number, col: number[]) {
   const c = Math.cos(ang), s = Math.sin(ang), P = (a: number, d: number, y: number) => [cx + c * a - s * d, y, cz + s * a + c * d];
@@ -411,6 +422,16 @@ function buildChunk(ci: number, lod: number) {
       continue;
     }
     for (const poly of o.p) poly.forEach((ring, k) => walls(b, ring, o.base, o.eave, wall, k > 0, tall, shift > 0));
+    if (lod === 0 && h >= 6.5) { // yakında: zemin kat silmesi, çatı kornişi, korkuluk harpuştası
+      const tr = mix(wall, WHITE, 0.42), fh = floorH(b.seed), cati = !!o.hip && kind >= 1 && kind <= 3;
+      const eski = !stp && wl !== 2 && h < 24; // sıvalı, taş yapıda saçak iki kademeli ve belirgin (altına gölge düşer); cam cepheli blokta ve kulede ince
+      for (const poly of o.p) {
+        kornis(b, poly[0], of.base + fh - 0.12, of.base + fh + 0.14, eski ? 0.16 : 0.08, tr);
+        if (cati) kornis(b, poly[0], o.eave - 0.5, o.eave - 0.16, eski ? 0.16 : 0.1, tr);
+        else if (eski) { kornis(b, poly[0], o.eave - 0.3, o.eave - 0.04, 0.2, tr); kornis(b, poly[0], o.eave - 0.04, o.eave + 0.14, 0.34, tr); kornis(b, poly[0], o.eave + 0.66, o.eave + 0.88, 0.14, tr); }
+        else { kornis(b, poly[0], o.eave - 0.16, o.eave + 0.08, 0.12, tr); kornis(b, poly[0], o.eave + 0.62, o.eave + 0.86, 0.14, tr); }
+      }
+    }
     if (o.hip && (kind === 1 || kind === 2 || kind === 3)) {
       fittedRoof(b, o.p, o.hip, kind, o.eave, roof, mul(roof, 0.8), wall); overhang(b, o.p, o.hip, kind, o.eave, roof, wall, h < 5 ? 0.28 : 0.45, lod === 0);
       { // bacalar: çatı yüzeyine oturur

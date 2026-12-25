@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # Semt düzeltmeleri: gerçek taban alanlarından (OSM / Overture, tools/data/harita/semt.json) yeniden kurulan yerler. harita.py'den sonra, haritaduvar.mjs'den önce çalışır.
 #   python3 tools/semt.py [veri klasörü]
-# 1) Akaretler Sıraevleri: eski haritadan kalan taş dokulu, siyah lekeli hazır model kalkar; üç sıra, her evin kendi taban alanında sıvalı cepheli, gri çatılı sıradan bina olarak kurulur
-#    (pencere ve kapıyı bina gölgelendiricisi çizer, yokuşta ev ev basamaklanır).
+# 1) Akaretler Sıraevleri: eski haritadan kalan taş dokulu, siyah lekeli hazır model kalkar (evleri tools/cephe3d.py kurar).
 # 2) Galataport: rıhtımdaki blokların boyu (5-10 m kayıtlıydı) gerçeğine çekilir, modern iş yeri cephesi alır; Paket Postanesi gri mansart çatılı tarihî yapı, Tophane Saat Kulesi kule boyunda.
 # 3) Yolun üstünde duran binalar: taban alanının yarısından çoğu taşıt yolunda kalan bina gizlenir.
 import sys, os, json, struct, math
@@ -95,8 +94,7 @@ for t in IX['tiles']:
     idx[s, 1] = idx[s, 0]; idx[s, 2] = idx[s, 0]; sil += int(s.sum()); nb = bytearray(b); nb[o:] = idx.astype('<u2' if w16 else '<u4').tobytes(); open(f, 'wb').write(nb)      # silinen üçgen: üç köşesi aynı (lmkit'in kuralı)
 for r in A:
     r = np.array(r, float); c = r.mean(0)
-    if yakin_bina(c[0], c[1], 2.5): continue      # yeniden çalıştırıldıysa ev zaten yerinde
-    b = yeni_bina(r, 12.8 if cv2.contourArea(r.astype(np.float32)) < 260 else 14.2, 3, kind=2, gri=True, rh=3.2, w=2, yon=yol_yonu(c[0], c[1]))
+    pass      # evlerin kendisi tools/cephe3d.py'de kabartmalı cepheli model olarak kurulur (25 Aralık'ta bir gün sıradan bina olarak eklenmişti; cephe3d onları gizler)
 KUTU.append([x0, z0, x1, z1]); say['Akaretler evi'] = len(A); TUM = [(key, b) for key, L in PARCA.items() for b in L]; BC = np.array([dunya(k, b).mean(0) for k, b in TUM]); say['silinen eski model üçgeni'] = sil
 
 # ---------- 2) Galataport ----------

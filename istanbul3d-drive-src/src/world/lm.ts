@@ -10,7 +10,7 @@ import { getBin, getJson } from '../net';
 
 /** Anıt taşı, kurşun kubbe, kiremit, tuğla, cam ve altın alem: malzeme, modelin köşe renginden ve yüzeyin baktığı yönden seçilir; her biri gerçek yüzey dokusuyla kaplanır.
  *  Kubbe ve kemerlerde ışık yumuşak döner (aN: yumuşatılmış normal, w = ne kadar yumuşak), köşeli yerler keskin kalır. k = gece projektörünün gücü; sur: Bizans suru (kesme taş + tuğla kuşak) */
-function anit(k: number, sur = false) {
+function anit(k: number, sur = false, yapi = false) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }); /* iki yüzlü: yolun açtığı yerde yapının içi boşluk gibi görünmesin */
   mat.defines = { ...(mat.defines || {}), ...(yuzFx.hafif ? { HAFIF: 1 } : {}) };
   mat.onBeforeCompile = (sh) => {
@@ -20,12 +20,12 @@ function anit(k: number, sur = false) {
 uniform float uNight; uniform float uWet; varying vec3 vMw; varying vec4 vMn;
 ${YUZ_GLSL}
 ${NOISE}
-Yuz gY = Yuz(vec3(1.0), 1.0, vec2(0.0), 0.8, 0.5); vec3 gT = vec3(1.0, 0.0, 0.0); vec3 gB = vec3(0.0, 1.0, 0.0); vec3 gN = vec3(0.0, 1.0, 0.0); float gMt = 0.0;`)
+Yuz gY = Yuz(vec3(1.0), 1.0, vec2(0.0), 0.8, 0.5); vec3 gT = vec3(1.0, 0.0, 0.0); vec3 gB = vec3(0.0, 1.0, 0.0); vec3 gN = vec3(0.0, 1.0, 0.0); float gMt = 0.0; float gCam = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 dxw = dFdx(vMw), dyw = dFdy(vMw), fn = (vec4(cross(dFdx(vViewPosition), dFdy(vViewPosition)), 0.0) * viewMatrix).xyz; /* kameraya göre konumdan: dünya konumu binlerce metre, farkı gürültülü */ float fl = length(fn); fn = fl > 1e-12 ? fn / fl : vec3(0.0, 1.0, 0.0); if (dot(fn, cameraPosition - vMw) < 0.0) fn = -fn; gN = fn;
   if (vMn.w > 0.02) { vec3 sn = normalize(vMn.xyz + vec3(1e-5)); if (dot(sn, fn) < 0.0) sn = -sn; gN = normalize(mix(fn, sn, vMn.w)); }
-  vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-3), px = max(length(dxw), length(dyw)); int l = 8; float kk = 0.85, nk = 1.0, pz = 1.0;
-  ${sur ? 'l = 9;' : `if (c.b > c.r * 1.07) { if (mx < 0.21) l = -1; else { l = 12; gMt = 0.12; c = mix(vec3(dot(c, vec3(0.333))), c, 0.6) * 0.78; } } else if (sa > 0.75 && mx > 0.5) { l = -2; } else if (sa > 0.44) l = fn.y > 0.3 ? 11 : 10; else if (mx < 0.12) { l = 7; kk = 0.3; } else c = min(c, vec3(0.86)) * 0.82;`}
+  vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-3), px = max(length(dxw), length(dyw)); int l = 8; float kk = 0.85, nk = 1.0, pz = 1.0, dz = 0.0;
+  ${sur ? 'l = 9;' : yapi ? `if (c.b > c.r * 1.07) { if (mx < 0.3) { l = -1; gCam = 1.0; } else { l = 12; gMt = 0.35; c *= 0.9; } } /* cam, çinko */ else if (sa > 0.4 && mx < 0.45) { l = 7; gMt = 0.6; kk = 0.2; } /* bronz, koyu ahşap */ else if (sa > 0.4) { l = 14; kk = 0.5; } else if (mx > 0.74 && sa < 0.2) { l = 15; kk = 0.3; c *= 0.94; } /* beyaz söve, korniş */ else if (c.g > c.r * 1.02 && sa < 0.2) { l = 6; kk = 0.5; dz = 1.0; c = vec3(yzL(c)) * vec3(1.07, 0.97, 0.85); } /* derzli zemin kat: üst katlarla aynı sıva, yatay derzli */ else if (mx > 0.6 && c.r > c.b * 1.25) { l = 3; kk = 0.55; } /* taş kaplama */ else if (mx < 0.12) { l = 7; kk = 0.3; } else { l = 6; kk = 0.5; } /* sıva */` : `if (c.b > c.r * 1.07) { if (mx < 0.21) l = -1; else { l = 12; gMt = 0.12; c = mix(vec3(dot(c, vec3(0.333))), c, 0.6) * 0.78; } } else if (sa > 0.75 && mx > 0.5) { l = -2; } else if (sa > 0.44) l = fn.y > 0.3 ? 11 : 10; else if (mx < 0.12) { l = 7; kk = 0.3; } else c = min(c, vec3(0.86)) * 0.82;`}
   if (l >= 0) {
     // yüzey eşlemesi: duvarda yatay × dikey, eğimli çatıda sıra yönü × yokuş, düzlükte x × z
     float d = length(fn.xz); vec2 q; if (d < 0.17 || (d < 0.6 && l != 11 && l != 12)) { gT = vec3(1.0, 0.0, 0.0); gB = vec3(0.0, 0.0, -1.0); q = vMw.xz; } else { float az = floor(atan(fn.x, fn.z) * 2.5464791 + 0.5) * 0.39269908; gT = vec3(cos(az), 0.0, -sin(az)); gB = normalize(cross(fn, gT)); /* yön 16 basamağa yuvarlanır: titreme dokuyu bozmasın */ q = vec2(dot(vMw, gT), -vMw.y / d); }
@@ -35,17 +35,19 @@ ${sur ? `    float y = vMw.y, per = 2.7, band = fract(y / per) * per, isB = d < 
     else { if (isB > 0.5) gY = yuz(10, q, dx, dy); else gY = yuz(9, q * 1.05, dx * 1.05, dy * 1.05); vec3 on = isB > 0.5 ? vec3(0.34, 0.17, 0.115) : vec3(0.44, 0.385, 0.295), yakin = gY.c * (isB > 0.5 ? vec3(1.15, 1.0, 0.95) : vec3(1.22, 1.2, 1.12)); c = mix(yakin, mix(vec3(0.43, 0.36, 0.27), on, 0.6), smoothstep(0.35, 1.3, px)) * (0.5 + 0.5 * dot(c, vec3(0.333)) / 0.42);
       c *= 0.78 + 0.34 * big + 0.12 * sm; c = mix(c, c * vec3(0.72, 0.80, 0.60), smoothstep(0.6, 0.88, big) * 0.6); }` : `    gY = yuz(l, q, dx, dy); vec4 m = uYm[l]; float ml = yzL(m.rgb), kn = 1.0 - smoothstep(0.35, 1.1, px); c = mix(c, mix(c * (yzL(gY.c) / ml), gY.c * (yzL(c) / ml), l == 8 ? 0.25 : l == 12 ? 0.35 : 0.45), kk * kn);
     if (l == 8) { c *= 0.9 + 0.14 * big + 0.07 * sm; c = mix(c, c * vec3(0.76, 0.72, 0.66), smoothstep(0.55, 0.9, vn(vec2(q.x * 1.7, q.y * 0.22))) * 0.35); nk = 0.8; } // yağmur izi, is
-    if (l == 12) c *= 0.88 + 0.24 * big;`}
+    if (l == 12) c *= 0.88 + 0.24 * big; if (l == 7 && gMt > 0.5) gY.r = 0.4; if (l == 6) c *= 0.93 + 0.1 * big; if (dz > 0.5) { float f = fract(vMw.y / 0.44), g = min(f, 1.0 - f) * 0.44; c *= mix(1.0, mix(0.5, 1.0, smoothstep(0.012, 0.032, g)), 1.0 - smoothstep(0.03, 0.14, px)); }`}
     gY.n *= nk * (1.0 - smoothstep(0.06, 0.4, px)); gOyuk = mix(1.0, gY.ao, 1.0 - smoothstep(0.1, 0.5, px)); c *= 1.0 - 0.22 * uWet * (l == 12 ? 0.3 : 1.0); gY.r = mix(gY.r, 0.42, uWet * 0.55);
-  } else { gY.r = l == -1 ? 0.07 : 0.24; if (l == -2) { gMt = 1.0; c = vec3(0.83, 0.56, 0.18); } }
+  } else { gY.r = l == -1 ? 0.07 : 0.24; if (gCam > 0.5) { c = vec3(0.17, 0.2, 0.25); gMt = 0.85; gY.r = 0.05; } /* cam: gökyüzünü ve karşı cepheyi yansıtır; düz siyah levha gibi durmasın */ if (l == -2) { gMt = 1.0; c = vec3(0.83, 0.56, 0.18); } }
   diffuseColor.rgb = c; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(gY.r, 0.05, 1.0);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = gMt;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gN + gT * gY.n.x + gB * gY.n.y, 0.0)).xyz);')
       // gece: projektörler yapıya aşağıdan ve dışarıdan vurur; taşın kabartması ışıkta görünür
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-if (uNight > 0.01) { vec3 nw = inverseTransformDirection(normal, viewMatrix), Lp = normalize(vec3(gN.x, 0.0, gN.z) + vec3(0.0, -0.85, 0.0) + vec3(1e-4)); float up = abs(gN.y); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.66, 0.34) * (${(k * 1.25).toFixed(3)} * (0.3 + 0.95 * max(dot(nw, Lp), 0.0)) * (1.0 - 0.55 * up)) * uNight * gOyuk; }`);
+if (uNight > 0.01) { vec3 nw = inverseTransformDirection(normal, viewMatrix), Lp = normalize(vec3(gN.x, 0.0, gN.z) + vec3(0.0, -0.85, 0.0) + vec3(1e-4)); float up = abs(gN.y); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.66, 0.34) * (${(k * 1.25).toFixed(3)} * (0.3 + 0.95 * max(dot(nw, Lp), 0.0)) * (1.0 - 0.55 * up)) * uNight * gOyuk; }
+if (gCam > 0.5 && uNight > 0.01) { float hh = fract(sin(dot(floor(vec2(dot(vMw.xz, vec2(0.36, 0.23)), vMw.y * 0.27)), vec2(12.9898, 78.233))) * 43758.5453); float ic = 0.55 + 0.45 * vn(vec2(dot(vMw.xz, vec2(1.3, 0.9)), vMw.y * 2.1)); totalEmissiveRadiance += vec3(1.0, 0.7, 0.4) * step(0.6, hh) * (0.25 + hh) * 0.2 * ic * mix(0.55, 1.1, fract(vMw.y * 0.27)) * uNight; } /* ışıklı pencere düz bir levha gibi durmasın: içerisi yukarıdan aydınlık, yer yer gölgeli */
+if (gCam > 0.5) { float h2 = fract(sin(dot(floor(vec2(dot(vMw.xz, vec2(0.31, 0.19)), vMw.y * 0.25)), vec2(41.3, 17.7))) * 9631.7); totalEmissiveRadiance += vec3(1.0, 0.86, 0.66) * 0.006 * step(0.4, h2) * (1.0 - uNight); } /* gece: pencerelerin bir kısmı ışıklı */`);
   };
-  mat.customProgramCacheKey = () => `anit-p1_${k.toFixed(2)}${sur ? 's' : ''}${yuzFx.hafif ? 'h' : ''}`;
+  mat.customProgramCacheKey = () => `anit-p5_${k.toFixed(2)}${sur ? 's' : ''}${yapi ? 'y' : ''}${yuzFx.hafif ? 'h' : ''}`;
   return mat;
 }
 /** köşe normalleri: aynı noktayı paylaşan ve birbirine yakın yöne bakan yüzler birlikte yumuşatılır (kubbe, minare, kemer); keskin köşede w = 0 → düz gölgeleme. Çıktı: köşe başına 4 bayt */
@@ -72,7 +74,7 @@ const RETRY = 6000;
 
 export class LandmarkTiles {
   readonly group = new THREE.Group();
-  private tiles: Tile[] = []; private mat = anit(0.2) /* eski haritanın hazır modelleri, surlar, köprü */; private matHist = anit(0.46) /* saraylar, kışlalar, medreseler (tools/historic.mjs) */; private matStone = anit(0.26, true) /* surlar, Yedikule */; private matLit = anit(0.82) /* yeniden kurulan camiler, kiliseler, su kemeri */;
+  private tiles: Tile[] = []; private mat = anit(0.2) /* eski haritanın hazır modelleri, surlar, köprü */; private matHist = anit(0.46) /* saraylar, kışlalar, medreseler (tools/historic.mjs) */; private matStone = anit(0.26, true) /* surlar, Yedikule */; private matYapi = anit(0.06, false, true) /* kabartmalı cepheli yapılar: sıva, söve, bronz, cam (tools/cephe3d.py) */; private matLit = anit(0.82) /* yeniden kurulan camiler, kiliseler, su kemeri */;
   private wallKeys = new Set<string>(); private wallData = new Map<string, WallSet | null>(); private CS = 500; private near: WallSet[] = []; private nearKey = '';
   private busy = 0; private ready = false;
   /** yakındaki çarpışma kenarları değişince çağrılır */
@@ -99,7 +101,7 @@ export class LandmarkTiles {
       let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); const ix = nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setAttribute('aN', new THREE.BufferAttribute(yumusakNormal(pos, ix, nv), 4, true));
-      const m = new THREE.Mesh(g, t.i === 960 ? this.matLit /* fotoğraftan modellenen anıtlar (tools/harita.py) */ : t.i === 970 ? this.matHist /* İstanbul haritasından gelen yapılar */ : t.i >= 910 ? this.matStone : t.i > 780 && t.i < 820 ? this.matHist : t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, t.i === 980 ? this.matYapi : t.i === 960 ? this.matLit /* fotoğraftan modellenen anıtlar (tools/harita.py) */ : t.i === 970 ? this.matHist /* İstanbul haritasından gelen yapılar */ : t.i >= 910 ? this.matStone : t.i > 780 && t.i < 820 ? this.matHist : t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
       m.castShadow = m.receiveShadow = true; this.group.add(m); t.mesh = m; t.state = 2;
     } catch (e) { console.warn('simge yapı', t.i, t.j, e); t.state = 0; t.wait = performance.now() + RETRY; }
     this.busy--;
