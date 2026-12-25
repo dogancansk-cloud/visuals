@@ -31,7 +31,7 @@ const GRID_VS =
   /* glsl */ `
 attribute vec3 aG; // metres ahead of the grid origin, d, column in the terrain table
 uniform float uS0; uniform vec3 uPT; uniform sampler2D tPath, tRel, tEdge, tCr, tCl;
-varying vec3 vW, vN; varying vec2 vT; varying float vReal;
+varying vec3 vW, vN; varying vec2 vT; varying float vReal, vLf;
 #ifdef IZ
 uniform sampler2D tSun; varying float vSv;
 #endif
@@ -59,7 +59,7 @@ void main() {
 #else
   h += far * edge * textureLod(tCl, vec2(s, d) / 3., 2.5 + lod).b * .11 * clodBand(s, o, d < 0. ? 0. : 1.);
 #endif
-  vec3 P = vec3(p.x + d * cs, p.w + h, p.y + d * sn); P = warpP(P); vW = P; vReal = length(P - uCam); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
+  vec3 P = vec3(p.x + d * cs, p.w + h, p.y + d * sn); vLf = liftAt(P); P = warpP(P); vW = P; vReal = length(P - uCam); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 #ifdef IZ
   vSv = texture(tSun, vec2((aG.z + .5) / 62., ((s - uPT.x) / uPT.y + .5) / uPT.z)).r;
 #endif
@@ -67,7 +67,7 @@ void main() {
 const BASE_VS =
   COMMON +
   /* glsl */ `
-attribute vec4 aR; attribute vec2 aT; varying vec4 vR; varying vec3 vW, vN; varying vec2 vT; varying float vReal;
+attribute vec4 aR; attribute vec2 aT; varying vec4 vR; varying vec3 vW, vN; varying vec2 vT; varying float vReal, vLf;
 #ifdef IZ
 attribute float aSv; varying float vSv;
 #endif
@@ -75,7 +75,7 @@ void main() { vR = aR; vT = aT; vN = normal;
 #ifdef IZ
   vSv = aSv;
 #endif
- vec3 p = warpP(position); vW = p; vReal = length(p - uCam); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+ vLf = liftAt(position); vec3 p = warpP(position); vW = p; vReal = length(p - uCam); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 
 // the skater's long shadow, on every map with a sun
 const SHADOW = /* glsl */ `uniform sampler2D tShadow; uniform mat4 uShM; uniform vec4 uSh; // range of the shadow picture in metres, its width in metres, how dark, -

@@ -341,7 +341,7 @@ function buildIz(W, S, U, at, put, group) {
   // In the video the frames are about 13.8 m to the crossarm and 4 m between the poles: the model (8.3 m, 3.5 m) is stretched to that.
   const T = (X.towers || []).map((t) => {
     const d = Math.abs(t.d) < 11 ? (t.d < 0 ? -11.5 : 11.5) : t.d;
-    return Math.abs(d) < 168 && t.s > S.s0 + 6 && t.s < s1 ? S.at(t.s, d, 0, V3()) : V3(t.x, t.y, t.z);
+    return Math.abs(d) < 168 && t.s > S.s0 + 6 && t.s < s1 ? S.at(t.s, d, 0, V3()) : V3(t.x, t.y + S.m * t.z + S.lift(t.x, t.y, t.z), t.z);
   });
   const frames = [],
     q4 = new THREE.Quaternion(),

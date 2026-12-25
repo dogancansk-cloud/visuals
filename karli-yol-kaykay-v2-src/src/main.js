@@ -3,7 +3,7 @@ import { bitmap, preload } from './assets.js';
 import { T, num } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
 import { M, LIT, IS_H3, CHOICE } from './maps.js';
-import { farShore, sea } from './coast.js';
+import { farShore, sea, shoreField } from './coast.js';
 import { START, FINISH, FALL, JOINS, PUSH, sceneAt, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
 import { makeMaterials } from './matgen.js';
@@ -91,6 +91,13 @@ async function load() {
     uAtm: val(new THREE.Vector4()),
     uCl: val(new THREE.Vector4()),
     uShear: val(0),
+    uLift: val(new THREE.Vector4()),
+    uLiftZ: val(new THREE.Vector2(0, 1)),
+    uLiftA: val(new THREE.Vector4()),
+    uLiftB: val(new THREE.Vector4()),
+    uLiftX: val(new THREE.Vector4()),
+    uLiftW: val(new THREE.Vector4(0, 1, 0, 0)),
+    uLiftH: val(0),
     uWarp: val(new V3()),
     uBias: val(-0.5),
   };
@@ -193,7 +200,22 @@ async function load() {
     plants[k] = leaves ? makePlants(W, S, U, leaves, land) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
     S.props = buildProps(W, S, U);
     g.add(mesh, S.props, plants[k].group);
-    if (shore) g.add(sea(U, shore, W.meta.uzak, W.meta.sea, S.meta.far.slice(3)));
+    if (shore) {
+      // the wind over the water, in the world's directions: as against the road at its middle (maps.js)
+      const p = S.path((START + FINISH) / 2),
+        [wa, wl] = M.windDir;
+      g.add(
+        sea(
+          U,
+          shore,
+          W.meta.uzak,
+          W.meta.sea,
+          S.meta.far.slice(3),
+          shoreField(S, W.meta),
+          new THREE.Vector2(Math.cos(p.th) * wa + Math.sin(p.th) * wl, Math.sin(p.th) * wa - Math.cos(p.th) * wl).normalize(),
+        ),
+      );
+    }
     for (const [at, key, on] of [
       [START + 9, 'start', k === 0],
       [FINISH, 'finish', k === last],
@@ -493,6 +515,13 @@ function frame(dt, rehearse = false) {
   plants[k].update(sc);
   S.props.userData.tick?.(G.s);
   U.uShear.value = S.m;
+  U.uLift.value.set(S.liftU.on, S.liftU.zf, 1 / S.liftU.sc, 0);
+  U.uLiftZ.value.fromArray(S.liftU.zr);
+  U.uLiftA.value.fromArray(S.liftU.a);
+  U.uLiftB.value.fromArray(S.liftU.b);
+  U.uLiftX.value.fromArray(S.liftU.x);
+  U.uLiftW.value.fromArray(S.liftU.w);
+  U.uLiftH.value = S.liftU.h;
   if (S.warp) U.uWarp.value.set(S.warp.u0, S.warp.c, S.warp.w);
   else U.uWarp.value.set(0, 0, 1);
   const r0 = clamp(Math.floor((sc - 4 - S.s0) / S.step), 0, S.n - 2);
@@ -650,6 +679,8 @@ function smoothness() {
   return `${T('fps', num((1000 * ran.n) / Math.max(1, ran.ms)))} · >34 ms: ${ran.slow} · max ${Math.round(ran.worst)} ms · ${pipe.width}×${pipe.height} (${q.level}${q.half ? '½' : ''}) · ${[30, 60, 90, 120].find((x) => Math.abs(x - hz) < x * 0.12) || Math.round(hz)} Hz`;
 }
 
+const WIND_ANG = Math.round((Math.atan2(...(M.windDir ?? [0.98723, 0.15932])) * 180) / Math.PI), // where the wind blows, in degrees right of straight ahead
+  toMaps = () => location.assign(location.pathname); // the bare address is the map choice
 const keys = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
 function listen() {
   thumbs = makeTouch(K);
@@ -685,6 +716,7 @@ function listen() {
       else if (G.mode === 'pause') resume();
     } else if (e.code === 'KeyR') begin();
     else if (e.code === 'KeyM') sound();
+    else if (e.code === 'Escape' && (G.mode === 'end' || G.mode === 'menu')) toMaps();
     else if (e.code === 'Escape' || e.code === 'KeyP') {
       if (G.mode === 'pause') resume();
       else pause();
@@ -710,7 +742,7 @@ function listen() {
     board.paint();
     live.paint();
   });
-  ui.on('maps', () => (location.search = ''));
+  ui.on('maps', toMaps);
   ui.on('start', () => begin());
   ui.on('again', () => begin());
   ui.on('resume', resume);
@@ -841,7 +873,9 @@ function tick(now) {
       push: G.v < PUSH,
       snow: G.snow,
       deep: G.deep,
-      gust: M.gustHud(G.s) ? G.gust : 0,
+      gust: G.mode === 'run' && M.gustHud(G.s) ? G.gust : 0,
+      gustSoon: G.mode === 'run' && M.gustHud(G.s + G.v * 1.6) ? G.gustSoon : 0,
+      windAng: WIND_ANG,
       scene: M.id + sceneAt(G.s),
       others: crew.filter((q) => q.player).map((q) => ({ s: (q.R.s - START) / (FINISH - START) })),
       gap: apart(),
@@ -900,6 +934,8 @@ function tick(now) {
       G,
       K,
       W,
+      M,
+      sceneAt,
       U,
       view,
       plants,

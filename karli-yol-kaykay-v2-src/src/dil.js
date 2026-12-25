@@ -81,7 +81,8 @@ const TX = {
   no2: ['Tipi', 'Blizzard'],
   iz0: ['Vatnaleið', 'Vatnaleið'],
   h30: ['Fossá kıyısı', 'The Fossá shore'],
-  gust: ['yan rüzgâr', 'side wind'],
+  gust: ['Yan rüzgâr', 'Crosswind'],
+  gust2: ['Sert yan rüzgâr', 'Strong crosswind'],
   grip: ['Asfalt tutuyor', 'Asphalt grips'],
   ice: ['Kar kaydırıyor', 'Snow slides'],
   deep: ['Derin kar', 'Deep snow'],
@@ -108,6 +109,7 @@ const TX = {
   e3: ['En yüksek hız', 'Top speed'],
   e4: ['En iyi süre', 'Best time'],
   again: ['Tekrar sür', 'Ride again'],
+  ekeys: ['Enter: tekrar sür · Esc: harita seç', 'Enter: ride again · Esc: choose map'],
   // ---- leaderboard and ghosts
   board: ['Süre tablosu', 'Leaderboard'],
   b_wait: ['Yükleniyor…', 'Loading…'],

@@ -108,6 +108,12 @@ const NO = {
     [1085, 12, -1, 2.6],
   ],
   WARP: [null, null, { u0: 260, c: 2.9, w: 45 }],
+  // the slope each part of the road is given (world.js): how steep (metres down in a metre of road), between which places, how wide the raised land is
+  LIFT: [
+    { net: 0.066, from: 14, to: 466.6, r0: 200, r1: 1700 },
+    { net: 0.076, from: 466.6, to: 846.3, r0: 200, r1: 1700 },
+    { net: 0.07, from: 846.3, to: 1056, r0: 200, r1: 1700 },
+  ],
   // side wind 0..1 by place; the gusts themselves come and go in time
   wind: (s, sm) => {
     const w3 = sm(800, 880, s);
@@ -160,6 +166,19 @@ const IZ = {
   HOUSES: [[]],
   tongues: [], // none made up: the snow on this road lies where the film shows it
   WARP: [null],
+  LIFT: [
+    {
+      net: [
+        [14, 0.068],
+        [520, 0.06],
+        [950, 0.082],
+        [1400, 0.07],
+        [1886, 0.084],
+      ], // the filmed road climbs 18 m in its first 760 m; now all of it runs downhill, steeper in two places
+      r0: 240,
+      r1: 2600,
+    },
+  ],
   wind: (s, sm) => 0.55 + 0.25 * sm(250, 420, s) - 0.3 * sm(1180, 1300, s) + 0.5 * sm(1480, 1640, s),
   windPush: [0.5, 2.1],
   windDir: [0.375, 0.927], // the wind against the road: how much of it blows across (to the right) and how much along (from behind). On the film the streaks of powder run 20-25 degrees off the road's line
@@ -240,6 +259,19 @@ const H3 = {
     [1786, 9, -1, 3.2],
   ],
   WARP: [null],
+  LIFT: [
+    {
+      net: [
+        [14, 0.072],
+        [600, 0.062],
+        [1150, 0.082],
+        [1824, 0.07],
+      ], // the filmed road climbs from 20 to 39 m above the sea; now it comes down to there from about 165 m. The shore keeps its place
+      r0: 330,
+      r1: 2400,
+      sea: [2.5, 15],
+    },
+  ],
   wind: (s, sm) => 0.12 + 0.3 * sm(420, 620, s) - 0.15 * sm(1250, 1500, s),
   windPush: [0.3, 1.3],
   windDir: [0.45, 0.893],

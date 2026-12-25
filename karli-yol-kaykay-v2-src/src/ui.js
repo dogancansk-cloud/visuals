@@ -13,6 +13,8 @@ export function makeUI() {
   const handlers = {},
     wide = [0, 0, 0]; // how wide the names above the others' heads are
   let shown = '',
+    windy = false,
+    windAng = null,
     loud = 'on', // on, low, off
     best = null,
     endTimer = 0,
@@ -109,7 +111,18 @@ export function makeUI() {
       put('grip', T(k === 'deep' && IS_H3 ? 'h3deep' : k));
       put('bu', T(h.push ? 'b_push' : 'b_tuck'));
       $('grip').className = k;
-      put('where', T(h.scene) + (h.gust > 0.45 ? ' · ' + T('gust') : ''));
+      put('where', T(h.scene));
+      // the wind warning under the clock: it comes on a moment before a strong gust, shows where the wind blows (up is ahead), and stays while it blows
+      const g = Math.max(h.gust, h.gustSoon),
+        w = $('wind');
+      windy = windy ? g > 0.3 : g > 0.5;
+      if (w.hidden === windy) w.hidden = !windy;
+      if (windy) {
+        const c = h.gust > 0.42 ? 'now' : 'soon';
+        if (w.className !== c) w.className = c;
+        put('windt', T(g > 0.8 ? 'gust2' : 'gust'));
+        if (windAng !== h.windAng) w.style.setProperty('--wa', (windAng = h.windAng) + 'deg');
+      }
       $('fill').style.width = Math.min(100, Math.max(0, h.s * 100)).toFixed(1) + '%';
       // the others: their places on the line, and how far away they are in time
       for (let i = 0; i < 3; i++) {

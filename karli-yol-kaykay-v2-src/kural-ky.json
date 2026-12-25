@@ -43,7 +43,7 @@
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['n', 't', 'd', 'c', 'z']) && newData.parent().parent().child('g').child($uid).child('t').val() === newData.child('t').val() && (!data.exists() || newData.child('t').val() <= data.child('t').val())",
           "n": { ".validate": "newData.isString() && newData.val().matches(/^[^\\s<>&][^<>&]{0,14}[^\\s<>&]$/)" },
-          "t": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 600000 && newData.val() >= ($kural === '1' ? ($harita === 'iz' ? 100000 : $harita === 'no' ? 58000 : 20000) : $kural === '2' ? ($harita === 'iz' ? 70000 : $harita === 'no' ? 42000 : $harita === 'h3' ? 68000 : 20000) : 20000)" },
+          "t": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 600000 && newData.val() >= ($kural === '1' ? ($harita === 'iz' ? 100000 : $harita === 'no' ? 58000 : 20000) : $kural === '2' ? ($harita === 'iz' ? 70000 : $harita === 'no' ? 42000 : $harita === 'h3' ? 68000 : 20000) : $kural === '3' ? ($harita === 'iz' ? 74000 : $harita === 'no' ? 44000 : $harita === 'h3' ? 70000 : 20000) : 20000)" },
           "d": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 99" },
           "c": { ".validate": "newData.isString() && newData.val().matches(/^[bt]$/)" },
           "z": { ".validate": "newData.val() === now || newData.val() === data.val()" },

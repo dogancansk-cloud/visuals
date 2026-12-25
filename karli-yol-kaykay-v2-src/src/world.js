@@ -4,6 +4,32 @@ import { smooth } from './util.js';
 import { M } from './maps.js';
 
 export const HOUSES = M.HOUSES;
+const t0 = new THREE.Vector3(),
+  t1 = new THREE.Vector3();
+// least squares: y = c0 + c1 z + c2 z^2 + ... (n terms; z divided by sc while solving, to keep the sums small)
+function poly(zs, ys, n, sc = 1) {
+  const A = Array.from({ length: n }, () => new Float64Array(n + 1));
+  zs.forEach((z, q) => {
+    const t = z / sc,
+      pw = [1];
+    for (let i = 1; i < n; i++) pw.push(pw[i - 1] * t);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) A[i][j] += pw[i] * pw[j];
+      A[i][n] += pw[i] * ys[q];
+    }
+  });
+  for (let i = 0; i < n; i++) {
+    let b = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[b][i])) b = r;
+    [A[i], A[b]] = [A[b], A[i]];
+    for (let r = 0; r < n; r++)
+      if (r !== i && A[i][i]) {
+        const f = A[r][i] / A[i][i];
+        for (let c = i; c <= n; c++) A[r][c] -= f * A[i][c];
+      }
+  }
+  return A.map((r, i) => (r[i] ? r[n] / r[i] : 0) / sc ** i);
+}
 
 export async function loadWorld() {
   const m = await json(M.dir + 'world.json'),
@@ -66,7 +92,8 @@ export async function loadWorld() {
     x = Math.min(Math.max(x, 0), 1);
     return Math.max(x * x * (3 - 2 * x), tongueAt(s, d));
   };
-  const WARP = M.WARP;
+  const WARP = M.WARP,
+    trial = new URLSearchParams(location.search).get('egim'); // ?egim=0.05: try another slope
   const scenes = m.scenes.map((q, k) => {
     const S = {
       k,
@@ -88,6 +115,82 @@ export async function loadWorld() {
       svf: q.svf ? new Uint8Array(b, q.svf[0], q.svf[1]) : null,
       cam: q.cam,
       warp: WARP[k],
+    };
+    // The slope the map gives its road (maps.js LIFT; glsl.js liftAt is the same sum for the graphics card). The filmed roads are level or climb a little; here the
+    // land under and beside the road is raised towards the start by as much as it takes for the road to fall by the wanted slope all the way: a height for every z
+    // (a polynomial through what each row of the road needs), full near the road, fading out to the sides, so far land and the sea stay where they are.
+    const Lf = M.LIFT?.[k],
+      row = (v) => Math.min(Math.max(Math.round((v - q.s0) / q.step), 0), q.n - 1);
+    S.liftU = { on: 0, zf: 0, sc: 1, zr: [0, 1], a: [0, 0, 0, 0], b: [0, 0, 0, 0], x: [0, 0, 0, 0], w: [0, 1, 0, 0], h: 0 };
+    if (Lf && trial !== '0') {
+      const i0 = row(Lf.from ?? M.START),
+        i1 = row(Lf.to ?? M.FINISH),
+        ia = Math.max(i0 - Math.round((Lf.back ?? 200) / q.step), 0),
+        ib = Math.min(i1 + Math.round((Lf.on ?? 160) / q.step), q.n - 1),
+        net = (sAt) => {
+          if (trial !== null) return +trial;
+          const N = Lf.net;
+          if (!Array.isArray(N)) return N;
+          let n = 0;
+          while (n < N.length - 2 && sAt > N[n + 1][0]) n++;
+          const t = Math.min(Math.max((sAt - N[n][0]) / (N[n + 1][0] - N[n][0]), 0), 1);
+          return N[n][1] + (N[n + 1][1] - N[n][1]) * t;
+        },
+        real = (i) => {
+          // the filmed road's own height, without its small ups and downs
+          let sum = 0,
+            c = 0;
+          for (let r = Math.max(i - 22, 0); r <= Math.min(i + 22, q.n - 1); r++, c++) sum += S.yr[r] + q.m * S.pz[r];
+          return sum / c;
+        },
+        zs = [],
+        xs = [],
+        hs = [],
+        yf = real(i1);
+      let acc = 0;
+      const need = new Float64Array(q.n);
+      for (let i = i1 + 1; i <= ib; i++) need[i] = acc -= net(q.s0 + i * q.step) * q.step; // past the finish it goes on down
+      acc = 0;
+      for (let i = i1 - 1; i >= ia; i--) need[i] = acc += net(q.s0 + i * q.step) * q.step;
+      for (let i = ia; i <= ib; i += 2) {
+        zs.push(S.pz[i]);
+        xs.push(S.px[i]);
+        hs.push(need[i] + yf - real(i));
+      }
+      const zf = S.pz[i1],
+        sc = S.pz[i0] - zf || 1,
+        P = poly(
+          zs.map((z) => (z - zf) / sc),
+          hs,
+          7,
+        );
+      S.liftU = {
+        on: 1,
+        zf,
+        sc,
+        zr: [Math.min(S.pz[ia], S.pz[ib]), Math.max(S.pz[ia], S.pz[ib])],
+        a: P.slice(0, 4),
+        b: [...P.slice(4), 0],
+        x: poly(zs, xs, 4, Math.max(...zs.map(Math.abs), 1)),
+        w: [Lf.r0 ?? 260, Lf.r1 ?? 2400, m.sea ?? 0, Lf.sea?.[0] ?? 0],
+        h: m.sea !== undefined && Lf.sea ? Lf.sea[1] : 0,
+      };
+    }
+    const soft = (x) => (x > 30 ? x : Math.log(1 + Math.exp(x))),
+      step01 = (a, b, x) => {
+        x = Math.min(Math.max((x - a) / (b - a), 0), 1);
+        return x * x * (3 - 2 * x);
+      };
+    S.lift = (x, y, z) => {
+      const { on, zf, sc, zr, a, b, x: X, w: Wd, h: H } = S.liftU;
+      if (!on) return 0;
+      let zz = zr[1] - 55 * soft((zr[1] - z) / 55);
+      zz = zr[0] + 55 * soft((zz - zr[0]) / 55);
+      const t = (zz - zf) / sc,
+        h = a[0] + t * (a[1] + t * (a[2] + t * (a[3] + t * (b[0] + t * (b[1] + t * b[2])))));
+      let w = 1 - step01(Wd[0], Wd[1], Math.abs(x - (((X[3] * z + X[2]) * z + X[1]) * z + X[0])));
+      if (H > 0) w *= Math.min(Math.max((y - Wd[2] - Wd[3]) / (H - Wd[3]), 0), 1);
+      return h * w;
     };
     S.warpZ = (z) => {
       if (!S.warp) return z;
@@ -132,9 +235,11 @@ export async function loadWorld() {
       const p = S.path(s),
         x = p.x + d * Math.cos(p.th),
         z = p.z + d * Math.sin(p.th);
-      const y = p.y + S.relAt(s, d) + S.bank(s, d) + h;
-      return out.set(x, y + S.m * z, S.warpZ(z));
+      const y = p.y + S.relAt(s, d) + S.bank(s, d);
+      return out.set(x, y + h + S.m * z + S.lift(x, y, z), S.warpZ(z));
     };
+    // how steep the road is here: metres of height lost in a metre of road (uphill: negative)
+    S.fall = (s) => (S.at(s - 2, 0, 0, t0).y - S.at(s + 2, 0, 0, t1).y) / 4;
     level(S, HOUSES[k]);
     return S;
   });
@@ -142,8 +247,10 @@ export async function loadWorld() {
   function level(S, houses) {
     const C = m.cols,
       ground = (s, d) => {
-        const p = S.path(s);
-        return p.y + S.relAt(s, d) + S.m * (p.z + d * Math.sin(p.th));
+        const p = S.path(s),
+          y = p.y + S.relAt(s, d),
+          z = p.z + d * Math.sin(p.th);
+        return y + S.m * z + S.lift(p.x + d * Math.cos(p.th), y, z);
       },
       yards = houses.map(([s, d, lift]) => [s, d, ground(s, d) + lift]),
       moved = [];

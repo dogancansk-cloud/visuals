@@ -24,10 +24,10 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | Dosya | Ne yapar |
 | --- | --- |
 | `page.html` | Ekranlar ve biçim (harita seçimi, menü, süre, duraklatma, sonuç) |
-| `src/maps.js` | Haritaların ayarları: en uzun sürüş süresi, başlangıç ve bitiş, ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
+| `src/maps.js` | Haritaların ayarları: en uzun sürüş süresi, başlangıç ve bitiş, yolun eğimi (`LIFT`), ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
 | `src/main.js` | Yükleme, hava, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
-| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr, hız (ayakta en çok 77, çömelince 104 km/sa), ileri sayan süre |
-| `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; düşerken kamera savrulan gövdeyi izler |
+| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr ve birazdan gelecek esintinin haberi, yokuşa bağlı hız (%7,5 eğimde ayakta en çok 77, çömelince 104 km/sa; dik yerde daha çok, yatık yerde daha az), ileri sayan süre |
+| `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; hızlandıkça kamera yaklaşır, alçalır ve görüş açısı 37°'den 54°'ye açılır; düşerken kamera savrulan gövdeyi izler |
 | `src/motion.js` | Gövdenin yön tuşuna cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma |
 | `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
 | `src/device.js` | Telefon mu bilgisayar mı (bir kez, indirme başlamadan karar verilir); telefonda resmin maliyeti (`COST`), yan çevirme, tam ekran, akıcılık ölçümü |
@@ -36,9 +36,9 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/glsl.js` | Ortak çizim kodu. Norveç ekran renkleriyle, İzlanda baştan sona ışık değerleriyle hesaplanır |
 | `src/render.js` | Kare kurulumu: HDR, yerden esen karın ışıklı katmanı, karelerin toplanması, parıltı, ton eşleme |
 | `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır |
-| `src/world.js` | Yolun ve arazinin geometrisi, tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
+| `src/world.js` | Yolun ve arazinin geometrisi, yola verilen eğim (aşağıda "Eğim"), tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
 | `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), ıslak asfalt, güneş yolu, direk ve taş gölgeleri |
-| `src/coast.js` | Batı Fiyortları: yol ve arazi doğrudan videonun kareleridir. Parlaklık (`yolNN`, `yanNN`) ve renk (`yrnNN`, `rnkNN`) ayrı dosyalarda; asfaltın ve karın ince dokusu da filmden (`inceNN`). Karşı kıyı (`uzak`), yolun sonundaki kayalık (`ucurum`), deniz |
+| `src/coast.js` | Batı Fiyortları: yol ve arazi doğrudan videonun kareleridir. Parlaklık (`yolNN`, `yanNN`) ve renk (`yrnNN`, `rnkNN`) ayrı dosyalarda; asfaltın ve karın ince dokusu da filmden (`inceNN`). Karşı kıyı (`uzak`), yolun sonundaki kayalık (`ucurum`), deniz (fiyort boyunca yürüyen dalgalar, filmdeki göğün yansıması, durgun su lekeleri, kıyıda sığlık ve köpük; kıyıya uzaklık haritası açılışta arazi modelinden hesaplanır) |
 | `src/coastside.js` | Batı Fiyortları'nın yol kenarı: videodaki yerlerinde sarı dikmeler, elektrik hattı, Fossá çiftliği (kulübe, çit, evler), sırttaki kayalar |
 | `src/shaders.js` | Uzak arazi, esen kar katmanları, kaykaycı |
 | `src/props.js` | Yol kenarı: direkler (İzlanda'da videodaki yerlerinde), kar çubukları, elektrik hattı, hava direği, yol durumu panosu, tabelalar, taşlar, pankartlar |
@@ -60,7 +60,11 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 - `kapak-*-tel.jpg` (1980×660) telefonun yükleme resmi: geniş ekranda da oyunun ilk karesiyle çakışır.
 - `assets/tel/sk.*` karakter değişince yeniden üretilir (`hafif.mjs`, Mac arşivindeki karakter araçlarında).
 
-Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `wind`, `windPush`), ortak fizik `src/game.js`.
+Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `wind`, `windPush`), ortak fizik `src/game.js`.
+
+**Eğim.** Filmdeki yollar düz ya da hafif yokuş yukarı; oyunda her yol baştan sona aşağı iner (haritaya göre %5,5–9). `maps.js`'teki `LIFT` her sahne için istenen eğimi verir (`net`: tek sayı ya da yol boyunca `[metre, eğim]` noktaları). `world.js` yolun her sırası için gereken yükseltmeyi hesaplar ve z'ye bağlı bir polinoma oturtur; yolun yakınındaki arazi bu kadar yükselir, yana doğru (`r0`–`r1` metre) söner, uzak dağlar ve deniz yerinde kalır. Batı Fiyortları'nda kıyı çizgisi oynamaz (`sea`): yol ile deniz arasındaki yamaç yüksekliği paylaşır. Aynı toplam ekran kartında `glsl.js` içindeki `liftAt`'tir; ikisi birlikte değişir. Adresin sonuna `&egim=0.05` yazınca başka bir eğim denenir, `&egim=0` filmdeki haliyle gösterir. Hız eğime bağlıdır (`game.js`, `GRADE`): eğim değişirse deneme sürücüleriyle süreler yeniden ölçülür ve `RULES` artar.
+
+**Rüzgâr uyarısı.** Sayaç altındaki küçük etiket sert esintiden 1,6 sn önce yanıp sönerek çıkar, eserken mavi kalır; ok rüzgârın estiği yönü gösterir (yukarısı ileri). Hangi yerde gösterileceği `maps.js` `gustHud`.
 
 Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). `og.jpg` 1200×630 paylaşım resmidir. Üçü de yayın klasöründe durur.
 
@@ -68,7 +72,7 @@ En iyi süreler tarayıcıda harita başına saklanır (`karliyol.best.no`, `kar
 
 Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
 
-Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç 150, İzlanda haritaları 240 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 2): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
+Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç 150, İzlanda haritaları 240 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 3): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
 
 Ses dosyalarının hazırlanışı (kayıtların kesilmesi, hesaplanan sesler, ölçümler) bu depoda değil; arşivi `Developer/karli-yol-kaykay/ses-atolyesi.zip`.
 

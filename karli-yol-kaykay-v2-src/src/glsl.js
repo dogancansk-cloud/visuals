@@ -16,6 +16,12 @@ uniform vec3 uSkyTop, uSkyMid, uSkyLow, uCloud, uLit, uShade, uNearSnow, uSun;
 uniform vec4 uAtm;    // x haze per metre, y squall, z blowing snow, w cloud in front of the peaks
 uniform vec4 uCl;     // x cloud top (elevation), y softness, z mottling, w height where the light starts
 uniform float uShear; uniform vec3 uWarp; // z warp: start, factor, width (factor 0 = none)
+uniform vec4 uLift;   // the slope the map gives its road (world.js): x: 1 where there is one; y: z of the finish; z: 1 / (z of the start - z of the finish); w: -
+uniform vec2 uLiftZ;  // between which z the land is raised (it levels off softly at both ends)
+uniform vec4 uLiftA, uLiftB; // the height for a z: a polynomial in (z - finish) / (start - finish)
+uniform vec4 uLiftX;  // where the road runs: x = a + b z + c z^2 + d z^3
+uniform vec4 uLiftW;  // full within x metres of the road, gone at y; sea level, and the height above it from which the land begins to follow (0: no sea)
+uniform float uLiftH;
 const float PI = 3.14159265;
 float gSun = 1.;      // how much of the sun this point sees; every shader sets it before it asks for light
 float sat(float x) { return clamp(x, 0., 1.); }
@@ -30,9 +36,19 @@ vec2 panoUV(vec3 d) {
   float el = asin(clamp(d.y, -1., 1.)), w = sign(el) * sqrt(abs(el) / (PI * .5));
   return vec2(atan(d.x, -d.z) / (2. * PI) + .5, w * .5 + .5);
 }
+float softplus(float x) { return x > 30. ? x : log(1. + exp(x)); }
+// The road comes down towards its finish, and the land beside it with it; far land, the sea and the sky stay where they are: the start lies on high ground.
+float liftAt(vec3 p) {
+  if (uLift.x == 0.) return 0.;
+  const float k = 55.; float z = uLiftZ.y - k * softplus((uLiftZ.y - p.z) / k); z = uLiftZ.x + k * softplus((z - uLiftZ.x) / k);
+  float t = (z - uLift.y) * uLift.z, h = uLiftA.x + t * (uLiftA.y + t * (uLiftA.z + t * (uLiftA.w + t * (uLiftB.x + t * (uLiftB.y + t * uLiftB.z)))));
+  float x0 = ((uLiftX.w * p.z + uLiftX.z) * p.z + uLiftX.y) * p.z + uLiftX.x, w = 1. - smoothstep(uLiftW.x, uLiftW.y, abs(p.x - x0));
+  if (uLiftH > 0.) w *= clamp((p.y - uLiftW.z - uLiftW.w) / (uLiftH - uLiftW.w), 0., 1.);   // by the sea: the shore stays, the hillside between it and the road takes up the height evenly
+  return h * w;
+}
 // world bend: the road's long slope, and the compressed distance of the long-lens third video
 vec3 warpP(vec3 p) {
-  p.y += uShear * p.z;
+  p.y += uShear * p.z + liftAt(p);
   if (uWarp.y > 0.) { float x = (-p.z - uWarp.x) / uWarp.z, sp = x > 30. ? x : log(1. + exp(x)); p.z += (1. - 1. / uWarp.y) * sp * uWarp.z; }
   return p;
 }

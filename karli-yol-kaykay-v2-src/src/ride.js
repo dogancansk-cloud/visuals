@@ -52,22 +52,24 @@ export function makeRide() {
     const f = (a, b, r) => a + (b - a) * Math.min(1, dt * r),
       fell = !!rec,
       d = fell ? body.d : G.d,
-      done = G.mode === 'end'; // after the ride the camera drops back a little
+      done = G.mode === 'end', // after the ride the camera drops back a little
+      fast = smooth(5, 29, G.v);
     view.d = f(view.d, fell ? d * 0.9 : d * 0.72 + 0.06, fell ? 5 : 3.6);
     // he slides on ahead of the place the rules keep for him: the camera follows him, lower and looking down a little
     view.back = f(
       view.back,
-      4.75 + 0.8 * clamp(G.v / 28, 0, 1) - 0.25 * G.tuck + (fell ? -0.25 - body.ahead * 0.92 : 0) + (done ? 2 : 0),
+      4.75 - 0.95 * fast - 0.2 * G.tuck + (fell ? -0.25 - body.ahead * 0.92 : 0) + (done ? 2 : 0), // at speed it closes in while the lens opens: he stays as large, the road and its sides stretch and rush
       done ? 1 : fell ? 3.2 : 1.8,
     );
     view.yaw = f(view.yaw, G.psi * 0.55, 3);
     view.roll = f(view.roll, -G.phi * 0.16 * (fell ? 0.7 : 1) - motion.m.low * 0.03, 3);
-    view.fov = f(view.fov, 37 + clamp(G.v - 8, 0, 21) * 0.5, 2); // the faster, the wider: the road rushes past at the edges
+    view.fov = f(view.fov, 37 + 17 * fast, 2); // the faster, the wider: the road rushes past at the edges
     view.low = f(view.low, fell ? 1 : 0, 2.4);
     G.shake = Math.max(0, G.shake - dt * 0.5);
     const t = G.t,
-      amp = 0.0016 * (G.v / 17) + G.shake * 0.035,
-      H = custom?.h ?? 1.56 - 0.44 * view.low,
+      amp = 0.0015 * (G.v / 17) ** 1.5 + G.shake * 0.035,
+      buzz = 0.0007 * fast * G.vib, // the rough tar under the wheels, felt in the picture at speed
+      H = custom?.h ?? 1.56 - 0.2 * fast - 0.44 * view.low * (1 - 0.45 * fast),
       sc = G.s - view.back;
     S.at(sc, view.d, 0, a3);
     a3.y = Math.max(a3.y, S.at(sc, 0, 0, a2).y) + H;
@@ -77,7 +79,7 @@ export function makeRide() {
     cam.up.set(0, 1, 0);
     cam.lookAt(a2);
     cam.rotateY(-view.yaw * 0.5 + (Math.sin(t * 7.3) + Math.sin(t * 12.7 + 1)) * amp);
-    cam.rotateX((Math.sin(t * 8.9 + 2) + Math.sin(t * 15.1)) * amp - 0.06 * view.low);
+    cam.rotateX((Math.sin(t * 8.9 + 2) + Math.sin(t * 15.1)) * amp + Math.sin(t * 61) * Math.sin(t * 7.7) * buzz - 0.06 * view.low);
     cam.rotateZ(view.roll);
     cam.aspect = aspect;
     cam.fov = custom?.fov ?? (aspect < 1.2 ? view.fov * 1.25 : view.fov);

@@ -3,9 +3,11 @@ import { clamp, mix, smooth } from './util.js';
 import { M } from './maps.js';
 
 export const { LIMIT, START, FINISH, JOINS } = M,
-  RULES = 2, // goes up whenever a change here makes a ride faster or slower: times of different rules are not compared (leaderboard)
+  RULES = 3, // goes up whenever a change here makes a ride faster or slower: times of different rules are not compared (leaderboard)
   FALL = 1.75, // seconds a fall costs
-  PUSH = 9.5; // m/s: slower than this he pushes, faster he tucks
+  PUSH = 9.5, // m/s: slower than this he pushes, faster he tucks
+  GRADE = 0.075, // the slope the top speeds below are right for: 7.5 m down in 100 m of road
+  SOON = 1.6; // seconds a strong gust is announced ahead
 export const sceneAt = (s) => {
   let k = 0;
   while (k < JOINS.length && s >= JOINS[k]) k++;
@@ -33,6 +35,8 @@ const FRESH = {
   wasSnow: 0,
   deep: 0,
   gust: 0,
+  gustSoon: 0,
+  grade: GRADE,
   windV: 0,
   wob: 0,
   shake: 0,
@@ -84,6 +88,9 @@ export function makeGame(W, on) {
     G.d = mix(G.d, best, 0.8);
   }
 
+  // side wind: how strong depends on the place, the gusts come and go
+  const gustAt = (t, s) => clamp(M.wind(s, smooth), 0, 1.2) * smooth(0.25, 0.85, 0.5 + 0.5 * Math.sin(t * 0.95 + 1.2) * Math.sin(t * 0.37 + 0.4));
+
   function step(dt) {
     const S = W.scenes[sceneAt(G.s - back)],
       run = G.mode === 'run';
@@ -134,12 +141,14 @@ export function makeGame(W, on) {
     }
     G.wasSnow = mix(G.wasSnow, snow, Math.min(1, dt * 6));
 
-    // side wind: how strong depends on the place, the gusts come and go
-    G.gust = clamp(M.wind(G.s, smooth), 0, 1.2) * smooth(0.25, 0.85, 0.5 + 0.5 * Math.sin(G.t * 0.95 + 1.2) * Math.sin(G.t * 0.37 + 0.4));
+    G.gust = gustAt(G.t, G.s);
+    G.gustSoon = Math.max(gustAt(G.t + SOON / 2, G.s + (G.v * SOON) / 2), gustAt(G.t + SOON, G.s + G.v * SOON)); // what the display warns of
     G.windV += ((run ? G.gust * mix(M.windPush[0], M.windPush[1], snow) * smooth(0.4, 3.5, G.v) : 0) - G.windV) * Math.min(1, dt * 3); // it carries a rolling board sideways, not one that stands
 
-    // speed
-    const top = (mix(21.5, 13, snow) + mix(7.5, 3, snow) * G.tuck) * (1 - 0.7 * deep); // standing up in the wind he reaches 77 km/h on dry tar, folded up 104
+    // speed: it is the hill that drives him. Where the road falls away more he gets faster and ends up faster, where it flattens he loses speed
+    G.grade += (S.fall(G.s) - G.grade) * Math.min(1, dt * 2.5);
+    const hill = Math.sqrt(clamp((G.grade - 0.012) / (GRADE - 0.012), 0.12, 1.25)), // as the speed at which the air holds a rolling board does: with the root of the slope, less what the wheels eat
+      top = (mix(21.5, 13, snow) + mix(7.5, 3, snow) * G.tuck) * hill * (1 - 0.7 * deep); // on a 7.5 % slope: standing up in the wind 77 km/h on dry tar, folded up 104
     let a = (top - G.v) * (G.v < top ? 0.075 + 0.05 * G.tuck : 0.42);
     if (!run) a = G.mode === 'end' ? -G.v * 0.55 : 0;
     if (G.push > 0.3) {
