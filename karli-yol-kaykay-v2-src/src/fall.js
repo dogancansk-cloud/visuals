@@ -13,6 +13,7 @@ export function makeFalls(data, meta) {
   const { cols, parts, list, shapes } = meta,
     now = {
       name: '',
+      no: -1, // which of the falls
       hit: 0, // when the body strikes the ground
       w: 0, // 0..1: how much of the recording counts
       side: 0, // metres right of / ahead of where the rules have him
@@ -24,14 +25,16 @@ export function makeFalls(data, meta) {
     };
   let rec = null;
 
-  // which fall: over the outer edge of the road, or (H) thrown over by a board that slid across the snow and suddenly grips
+  // which fall: over the outer edge of the road, or (H) thrown over by a board that slid across the snow and suddenly grips.
+  // G.which: a ride that is ridden again falls as it fell then
   function begin(G) {
     const caught = Math.abs(G.slip) > 0.3 && G.snow < 0.6,
       side = caught ? -G.fdir : G.fdir, // the grip throws him to the side he was not leaning to
       kind = (caught ? 'H' : '') + (side > 0 ? 'R' : 'L'),
       v = G.v + (Math.random() - 0.5) * 3;
-    rec = list.filter((q) => q.kind === kind).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a));
+    rec = list[G.which] || list.filter((q) => q.kind === kind).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a));
     now.name = rec.name;
+    now.no = list.indexOf(rec);
     now.hit = rec.hit;
     return read(0);
   }

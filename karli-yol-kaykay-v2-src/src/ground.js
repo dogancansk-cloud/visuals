@@ -2,7 +2,8 @@
 // further away the coarse terrain. Both share one shader, so there is no visible border.
 import * as THREE from 'three';
 import { COMMON, DRIFT, CA, SA } from './glsl.js';
-import { IS_IZ, M as MAP } from './maps.js';
+import { LIT, IS_IZ, IS_H3, M as MAP } from './maps.js';
+import { LAND_FS, filmUniforms } from './coast.js';
 import { FLORA } from './flora.js';
 import { ROCK_SHADOW } from './rocks.js';
 import { COST } from './device.js';
@@ -18,7 +19,11 @@ uniform sampler2D tDrift; uniform float uL; varying vec4 vR; // s, d, left edge,
 float mapS(float s) { s = abs(s); return s > uL ? 2. * uL - s : s; }
 vec2 tongue(vec2 sd) { return textureLod(tDrift, vec2((sd.y + ${DHALF}.) / ${DHALF * 2}., (sd.x / ${DS} + .5) / float(textureSize(tDrift, 0).y)), 0.).rg; } // metres inside the drift, drift length there
 // where the plough left its clods: a broken band beside the asphalt
-float clodBand(float s, float o, float side) { float g = N2(vec2(s * .0061, side * .21 + .4)).r * .6 + N2(vec2(s * .023, side * .37 + .1)).g * .4; return smoothstep(.12, .45, o) * smoothstep(3.0, 1.0, o) * smoothstep(.40, .62, g) + smoothstep(1.5, 4., o) * smoothstep(.62, .74, g) * .35; }
+float clodBand(float s, float o, float side) {
+#ifdef H3
+  return 0.;
+#endif
+  float g = N2(vec2(s * .0061, side * .21 + .4)).r * .6 + N2(vec2(s * .023, side * .37 + .1)).g * .4; return smoothstep(.12, .45, o) * smoothstep(3.0, 1.0, o) * smoothstep(.40, .62, g) + smoothstep(1.5, 4., o) * smoothstep(.62, .74, g) * .35; }
 `;
 const GRID_VS =
   COMMON +
@@ -33,13 +38,17 @@ uniform sampler2D tSun; varying float vSv;
 vec4 pathAt(float s) { float x = clamp((s - uPT.x) / uPT.y, 0., uPT.z - 1.01); int i = int(x); return mix(texelFetch(tPath, ivec2(i, 0), 0), texelFetch(tPath, ivec2(i + 1, 0), 0), x - float(i)); }
 float relAt(float s, float c) { float x = clamp((s - uPT.x) / uPT.y, 0., uPT.z - 1.01); int i = int(x), j = int(c); vec2 f = vec2(c - float(j), x - float(i)); return mix(mix(texelFetch(tRel, ivec2(j, i), 0).r, texelFetch(tRel, ivec2(j + 1, i), 0).r, f.x), mix(texelFetch(tRel, ivec2(j, i + 1), 0).r, texelFetch(tRel, ivec2(j + 1, i + 1), 0).r, f.x), f.y); }
 vec2 edgeAt(float s) { float x = min(mapS(s), uL - .6) * 2.; int i = int(x), W = textureSize(tEdge, 0).x; ivec2 a = ivec2(i % W, i / W), b = ivec2((i + 1) % W, (i + 1) / W); return mix(texelFetch(tEdge, a, 0).rg, texelFetch(tEdge, b, 0).rg, x - float(i)); }
-float bank(float s, float d, vec2 e) { float o = max(max(e.x - d, d - e.y), 0.); return smoothstep(0., .8, o) * .13 + smoothstep(.7, 3.2, o) * .12 * (1. - smoothstep(5., 14., o)) + smoothstep(.1, 1.5, o) * .05 * sin(s * .9 + d) * sin(s * .37 - d * 1.3); }
+float bank(float s, float d, vec2 e) {
+#ifdef H3
+  return 0.; // the land model has the real banks
+#endif
+  float o = max(max(e.x - d, d - e.y), 0.); return smoothstep(0., .8, o) * .13 + smoothstep(.7, 3.2, o) * .12 * (1. - smoothstep(5., 14., o)) + smoothstep(.1, 1.5, o) * .05 * sin(s * .9 + d) * sin(s * .37 - d * 1.3); }
 float pile(vec2 sd) { return smoothstep(-.05, 1.1, tongue(vec2(mapS(sd.x), sd.y)).x) * .045; }
 void main() {
   float s = uS0 + aG.x, d = aG.y; vec4 p = pathAt(s); vec2 e = edgeAt(s); float cs = cos(p.z), sn = sin(p.z); vR = vec4(s, d, e); vT = vec2(cs, sn);
   float h = relAt(s, aG.z) + bank(s, d, e) + pile(vec2(s, d));
   // slope of the big shapes; the small ones get theirs from the textures in the fragment shader
-  float q = .12, ss = .5, dd = (bank(s, d + q, e) + pile(vec2(s, d + q)) - bank(s, d - q, e) - pile(vec2(s, d - q))) / (2. * q) + (relAt(s, min(aG.z + .5, 60.9)) - relAt(s, max(aG.z - .5, 0.))) / max(.4, abs(d) * .16);
+  float q = .12, ss = .5, dd = (bank(s, d + q, e) + pile(vec2(s, d + q)) - bank(s, d - q, e) - pile(vec2(s, d - q))) / (2. * q) + (relAt(s, min(aG.z + .5, float(textureSize(tRel, 0).x) - 1.1)) - relAt(s, max(aG.z - .5, 0.))) / max(.4, abs(d) * .16);
   float dl = (pathAt(s + ss).w + relAt(s + ss, aG.z) + bank(s + ss, d, edgeAt(s + ss)) + pile(vec2(s + ss, d)) - pathAt(s - ss).w - relAt(s - ss, aG.z) - bank(s - ss, d, edgeAt(s - ss)) - pile(vec2(s - ss, d))) / (2. * ss);
   vN = vec3(-dd * cs - dl * sn, 1., -dd * sn + dl * cs);
   float o = max(e.x - d, d - e.y), far = 1. - smoothstep(24., 90., aG.x), lod = clamp(log2(max(aG.x, 6.) / 6.) , 0., 5.); vec2 w = vec2(d * .98723 + s * .15932, s * .98723 - d * .15932);
@@ -68,16 +77,8 @@ void main() { vR = aR; vT = aT; vN = normal;
 #endif
  vec3 p = warpP(position); vW = p; vReal = length(p - uCam); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 
-const FS =
-  COMMON +
-  DRIFT +
-  FIELD +
-  FLORA +
-  /* glsl */ `
-uniform sampler2DArray tRoad; uniform sampler2D tAs, tCr, tCl, tGr, tSc; uniform float uHalf, uBias; uniform int uScene; uniform vec3 uAsp, uPaint;
-varying vec3 vW, vN; varying vec2 vT; varying float vReal;
-#ifdef IZ
-varying float vSv; uniform sampler2D tShadow; uniform mat4 uShM; uniform vec4 uSh; // range of the shadow picture in metres, its width in metres, how dark, -
+// the skater's long shadow, on every map with a sun
+const SHADOW = /* glsl */ `uniform sampler2D tShadow; uniform mat4 uShM; uniform vec4 uSh; // range of the shadow picture in metres, its width in metres, how dark, -
 float ign_(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 // the skater's long shadow: where his outline, seen from the sun, covers the ground. It softens with the distance it has travelled.
 float skShadow(vec3 wp) {
@@ -89,6 +90,18 @@ float skShadow(vec3 wp) {
   for (int i = 0; i < 8; i++) { float t = (float(i) + .5) / 8., r = sqrt(t), th = float(i) * 2.39996; vec2 o = rot * vec2(cos(th), sin(th)) * r * rad; float z = texture(tShadow, p.xy + o).r; sh += step(z, p.z - .003) * step(z, .9995); }
   return sh / 8. * uSh.z * exp(-dist * .028);
 }
+`;
+const FS =
+  COMMON +
+  DRIFT +
+  FIELD +
+  FLORA +
+  /* glsl */ `
+uniform sampler2DArray tRoad; uniform sampler2D tAs, tCr, tCl, tGr, tSc; uniform float uHalf, uBias; uniform int uScene; uniform vec3 uAsp, uPaint;
+varying vec3 vW, vN; varying vec2 vT; varying float vReal;
+#ifdef IZ
+varying float vSv;
+${SHADOW}
 // the edge posts stand in pairs about every 25 m (tPost: for every metre of road the post station before it and the one after); each throws a thin shadow, twelve times its height, away from the sun
 uniform sampler2D tPost;
 float postShadow(float s, float d, vec2 sunSD) {
@@ -199,7 +212,7 @@ void main() {
 #endif
 }`;
 
-export function makeGround(W, U, M, road) {
+export function makeGround(W, U, M, road, side) {
   const m = W.meta,
     C = m.cols,
     near = THREE.NearestFilter;
@@ -306,7 +319,7 @@ export function makeGround(W, U, M, road) {
   const PAINT = new THREE.Vector3(0.6, 0.42, 0.28),
     ASP = MAP.ASP,
     wind = (x) => x.replaceAll('.98723', CA).replaceAll('.15932', SA), // the snow's ripples and streaks lie along this map's wind
-    [gridVS, baseVS, fragFS] = [GRID_VS, BASE_VS, FS].map(wind);
+    [gridVS, baseVS, fragFS] = [GRID_VS, BASE_VS, IS_H3 ? LAND_FS(COMMON, FIELD, SHADOW) : FS].map(wind);
   const scenes = W.scenes.map((S, k) => {
     const pa = new Float32Array(S.n * 4);
     for (let i = 0; i < S.n; i++) pa.set([S.px[i], S.pz[i], S.th[i], S.yr[i]], i * 4);
@@ -325,13 +338,26 @@ export function makeGround(W, U, M, road) {
       uAsp: { value: new THREE.Vector3(...ASP[k]) },
       uPaint: { value: PAINT },
     };
+    if (LIT) Object.assign(un, { tShadow: U.tShadow, uShM: U.uShM, uSh: U.uSh });
+    if (IS_H3) {
+      const v4 = (g) => ({ value: new THREE.Vector4(...g) });
+      Object.assign(un, filmUniforms(m, side), {
+        tRoad: { value: road.light },
+        tRoadC: { value: road.colour },
+        tFine: { value: road.fine },
+        uRG: v4(m.yol.g),
+        uRCG: v4(m.yrn.g),
+        uHalf: { value: m.yol.half },
+        uSeaY: { value: m.sea },
+      });
+    }
     if (IS_IZ) {
       // how much sun every point of the strip gets (the land's own shadow, baked), and the skater's shadow picture
       const sun = new THREE.DataTexture(S.sv, C.length, S.n, THREE.RedFormat, THREE.UnsignedByteType);
       sun.minFilter = sun.magFilter = THREE.LinearFilter;
       sun.unpackAlignment = 1;
       sun.needsUpdate = true;
-      Object.assign(un, { tSun: { value: sun }, tShadow: U.tShadow, uShM: U.uShM, uSh: U.uSh, tPost: { value: tPost } });
+      Object.assign(un, { tSun: { value: sun }, tPost: { value: tPost } });
     }
     const uS0 = { value: 0 };
     const gm = new THREE.ShaderMaterial({

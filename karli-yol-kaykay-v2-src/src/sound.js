@@ -89,6 +89,9 @@ export const Sound = {
       ctx = null;
     }
   },
+  wake() {
+    if (ctx?.state === 'suspended' && !document.hidden) ctx.resume();
+  },
   toggle() {
     on = !on;
     if (ctx) master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.05);

@@ -1,10 +1,7 @@
 // Turkish / English texts. ?lang=en|tr in the address wins, then the last choice, then the browser's language.
 const TX = {
   load: ['Yol hazırlanıyor… %{}', 'Getting the road ready… {}%'],
-  fail: [
-    'Oyun açılamadı. Bu sayfayı güncel Chrome, Edge ya da Safari ile aç.',
-    'The game could not open. Try a current Chrome, Edge or Safari.',
-  ],
+  fail: ['Oyun açılamadı. Bu sayfayı güncel Chrome, Edge ya da Safari ile aç.', 'The game could not open. Try a current Chrome, Edge or Safari.'],
   fail_net: [
     'Oyunun dosyaları indirilemedi. Bağlantını kontrol edip sayfayı yenile.',
     'The game’s files could not be downloaded. Check your connection and reload the page.',
@@ -21,6 +18,8 @@ const TX = {
   no_info: ['Rv52 · 1,0 km · kapalı hava, sonunda tipi', 'Rv52 · 1.0 km · overcast, a blizzard at the end'],
   iz_name: ['İzlanda · Vatnaleið', 'Iceland · Vatnaleið'],
   iz_info: ['56 numaralı yol · 1,9 km · alçak güneş, yerden esen kar', 'Road 56 · 1.9 km · low sun, drifting snow'],
+  h3_name: ['İzlanda · Batı Fiyortları', 'Iceland · Westfjords'],
+  h3_info: ['60 numaralı yol · 1,8 km · altın otlar, deniz kıyısı', 'Road 60 · 1.8 km · golden grass beside the sea'],
   no_lead: [
     '{} saniye içinde bitişe ulaş. Gri asfalt tutar ve hızlandırır, beyaz kar kaydırır.',
     'Reach the finish within {} seconds. Grey asphalt grips and is fast, white snow slides.',
@@ -28,6 +27,10 @@ const TX = {
   iz_lead: [
     '{} saniye içinde bitişe ulaş. Islak asfalt tutar, kar kaydırır; soldan esen rüzgâr seni sağa iter.',
     'Reach the finish within {} seconds. Wet asphalt grips, snow slides; the wind from the left pushes you to the right.',
+  ],
+  h3_lead: [
+    '{} saniye içinde bitişe ulaş. Kuru asfalt tutar, beyaz şeritler ve yolun kenarı kaydırır, otlar tekerleği yakalar.',
+    'Reach the finish within {} seconds. Dry asphalt grips, white streaks and the road’s edge slide, grass catches the wheels.',
   ],
   play: ['Başla', 'Start'],
   lang: ['English', 'Türkçe'],
@@ -66,6 +69,10 @@ const TX = {
     'Yol, gökyüzü ve ışık Snæfellsnes’teki 56 numaralı yolun videosundan. Arazi: ArcticDEM (Polar Geospatial Center), Mapzen arazi karoları. Yol ve elektrik hattı: © OpenStreetMap katkıcıları. İnsan modeli: Microsoft Rocketbox (MIT).',
     'Road, sky and light come from a video of road 56 on Snæfellsnes. Terrain: ArcticDEM (Polar Geospatial Center), Mapzen terrain tiles. Road and power line: © OpenStreetMap contributors. Human model: Microsoft Rocketbox (MIT).',
   ],
+  h3_credit: [
+    'Yol, yamaç, deniz ve gökyüzü, 60 numaralı yolda Fossá çiftliğinin önünden geçen bir videodan. Arazi: ArcticDEM (Polar Geospatial Center). Yol ve binalar: © OpenStreetMap katkıcıları. İnsan modeli: Microsoft Rocketbox (MIT).',
+    'Road, hillside, sea and sky come from a video driving past the farm Fossá on road 60. Terrain: ArcticDEM (Polar Geospatial Center). Road and buildings: © OpenStreetMap contributors. Human model: Microsoft Rocketbox (MIT).',
+  ],
   lic: ['Lisanslar', 'Licences'],
   tleft: ['saniye kaldı', 'seconds left'],
   kmh: ['km/sa', 'km/h'],
@@ -73,10 +80,12 @@ const TX = {
   no1: ['Plato', 'Plateau'],
   no2: ['Tipi', 'Blizzard'],
   iz0: ['Vatnaleið', 'Vatnaleið'],
+  h30: ['Fossá kıyısı', 'The Fossá shore'],
   gust: ['yan rüzgâr', 'side wind'],
   grip: ['Asfalt tutuyor', 'Asphalt grips'],
   ice: ['Kar kaydırıyor', 'Snow slides'],
   deep: ['Derin kar', 'Deep snow'],
+  h3deep: ['Yoldan çıktın', 'Off the road'],
   go: ['BAŞLA', 'GO'],
   start: ['BAŞLANGIÇ', 'START'],
   finish: ['BİTİŞ', 'FINISH'],
@@ -98,6 +107,76 @@ const TX = {
   e3: ['Karda geçen süre', 'Time on snow'],
   e4: ['En iyi süre', 'Best time'],
   again: ['Tekrar sür', 'Ride again'],
+  // ---- leaderboard and ghosts
+  board: ['Süre tablosu', 'Leaderboard'],
+  b_wait: ['Yükleniyor…', 'Loading…'],
+  b_none: ['Henüz kimse yok. İlk süreyi sen yaz.', 'Nobody here yet. Set the first time.'],
+  b_off: ['Tabloya ulaşılamadı. Bağlantını kontrol et.', 'The leaderboard can’t be reached. Check your connection.'],
+  b_falls: ['{} düşüş', '{} falls'],
+  b_fall1: ['1 düşüş', '1 fall'],
+  b_fall0: ['düşmeden', 'no falls'],
+  b_phone: ['telefon', 'phone'],
+  b_you: ['{} (sen)', '{} (you)'],
+  b_race: ['Yarış', 'Race'],
+  close: ['Kapat', 'Close'],
+  r_send: ['Tabloya yazılıyor…', 'Sending to the leaderboard…'],
+  r_place: ['Tabloda {}. sıradasın', 'You are number {} on the board'],
+  r_fail: ['Tabloya yazılamadı. Bağlantı gelince yeniden denenecek.', 'Could not reach the board. It will be sent when you are back online.'],
+  r_name: ['Süreni tabloya yaz', 'Put your time on the board'],
+  share: ['Arkadaşına gönder', 'Challenge a friend'],
+  shared: ['Bağlantı kopyalandı', 'Link copied'],
+  sharet: ['Karlı Yol 2, {}: {} sn. Hayaletimi geçebilir misin?', 'Snow Road 2, {}: {} s. Can you beat my ghost?'],
+  n_title: ['Tabloda görünecek adın', 'Your name on the board'],
+  n_note: [
+    'Adını, süreni ve sürüşünü herkes görür. Gerçek adını yazman gerekmez.',
+    'Everyone can see your name, your time and your ride. It need not be your real name.',
+  ],
+  n_short: ['En az 2 harf yaz.', 'Use at least 2 letters.'],
+  n_bad: ['Bu ad olmaz. Başka bir ad yaz.', 'This name won’t do. Choose another one.'],
+  n_edit: ['Adını değiştir', 'Change your name'],
+  n_new: ['Adını yaz', 'Enter your name'],
+  n_del: ['Kaydımı sil', 'Delete my record'],
+  n_del2: ['Silinsin mi? Bir daha dokun', 'Delete it? Tap again'],
+  n_gone: ['Kaydın silindi', 'Your record is deleted'],
+  save: ['Kaydet', 'Save'],
+  cancel: ['Vazgeç', 'Cancel'],
+  g_vs: ['Rakip: {}', 'Opponent: {}'],
+  g_up: ['bir üst sıradaki', 'next one up'],
+  g_top: ['birinci', 'first place'],
+  g_me: ['kendi en iyin', 'your own best'],
+  g_off: ['yok', 'none'],
+  g_wait: ['aranıyor…', 'looking…'],
+  g_you: ['En iyi süren', 'Your best'],
+  g_call: ['{} seni yarışa çağırdı', '{} challenges you'],
+  // ---- riding together
+  live: ['Canlı yarış', 'Live race'],
+  l_lead: [
+    'En çok dört kişi, herkes kendi cihazında, aynı anda başlar. Oda kur, kodu arkadaşına gönder.',
+    'Up to four riders, each on their own device, all starting together. Open a room and send the code to a friend.',
+  ],
+  l_make: ['Oda kur', 'Open a room'],
+  l_or: ['ya da kodla katıl:', 'or join with a code:'],
+  l_join: ['Katıl', 'Join'],
+  l_code: ['Oda kodu', 'Room code'],
+  l_go: ['Yarışı başlat', 'Start the race'],
+  l_again: ['Yeni yarış', 'New race'],
+  l_back: ['Yarışa dön', 'Back to the race'],
+  l_leave: ['Odadan çık', 'Leave the room'],
+  l_host: ['odayı kuran', 'host'],
+  l_ready: ['hazır', 'ready'],
+  l_riding: ['yarışıyor', 'riding'],
+  l_late: ['bitiremedi', 'not finished'],
+  l_left: ['ayrıldı', 'has left'],
+  l_alone: ['En az bir arkadaşın katılınca başlatabilirsin.', 'You can start as soon as a friend has joined.'],
+  l_host2: ['{} başlatınca yarış başlar.', 'The race starts when {} starts it.'],
+  l_wait: ['Yarış sürüyor.', 'The race is on.'],
+  l_set: ['HAZIR OL', 'GET READY'],
+  l_none: ['Böyle bir oda yok. Kodu kontrol et.', 'There is no such room. Check the code.'],
+  l_full: ['Oda dolu: en çok dört kişi.', 'The room is full: four riders at most.'],
+  l_bad: ['Kod dört harf olmalı.', 'The code has four letters.'],
+  l_off: ['Odaya bağlanılamadı. Bağlantını kontrol et.', 'Could not connect to the room. Check your connection.'],
+  l_text: ['Karlı Yol 2’de yarışalım: {}. Oda kodu: {}', 'Race me in Snow Road 2: {}. Room code: {}'],
+  g_gone: ['Bu sürüş artık yok', 'This ride no longer exists'],
 };
 let L = new URLSearchParams(location.search).get('lang');
 try {
@@ -105,9 +184,9 @@ try {
 } catch {}
 if (L !== 'tr' && L !== 'en') L = (navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en';
 export const LANG = () => L;
-export const T = (k, v) => (TX[k] || [k, k])[L === 'tr' ? 0 : 1].replace('{}', v);
-export const num = (x) => {
-  const s = x.toFixed(1);
+export const T = (k, ...v) => v.reduce((s, x) => s.replace('{}', () => x), (TX[k] || [k, k])[L === 'tr' ? 0 : 1]);
+export const num = (x, digits = 1) => {
+  const s = x.toFixed(digits);
   return L === 'tr' ? s.replace('.', ',') : s;
 };
 export function setLang(l) {

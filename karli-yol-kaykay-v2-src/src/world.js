@@ -79,7 +79,7 @@ export async function loadWorld() {
       pz: f32(q.pz),
       th: f32(q.th),
       yr: f32(q.yr),
-      rel: f32(q.rel),
+      rel: q.rel16 ? Float32Array.from(i16(q.rel16), (x) => x / 50) : f32(q.rel),
       hf: i16(q.hf),
       nxf: i8(q.nxf),
       nzf: i8(q.nzf),
@@ -118,6 +118,7 @@ export async function loadWorld() {
       return (g(i, j) * (1 - u) + g(i, j + 1) * u) * (1 - t) + (g(i + 1, j) * (1 - u) + g(i + 1, j + 1) * u) * t;
     };
     S.bank = (s, d) => {
+      if (M.id === 'h3') return 0; // as in ground.js: the land model has the real banks
       const [a, b_] = edges(s),
         o = Math.max(a - d, d - b_, 0);
       const sm = (e0, e1, x) => {
@@ -162,7 +163,8 @@ export async function loadWorld() {
       });
     for (const [i, by] of moved) S.rel[i] += by;
   }
-  const extra = M.id === 'iz' ? await json(M.dir + 'esya.json') : null; // what the map knows about the roadside
+  const extra = M.lit ? await json(M.dir + 'esya.json') : null; // what the map knows about the roadside
+  if (m.ot) m.grass = { ot: m.ot, otData: new Uint8Array(b, m.ot.data[0], m.ot.data[1]) };
   return { meta: m, scenes, edges, edge, tongueField, snowAt: grip, half: m.half, extra };
 }
 export function farGeometry(S) {
@@ -171,16 +173,16 @@ export function farGeometry(S) {
     nor = new Float32Array(nr * na * 3),
     lap = new Float32Array(nr * na),
     sv = S.svf ? new Float32Array(nr * na) : null,
-    [r0, r1, fan] = S.meta.far || [90, 6800, 64],
+    [r0, r1, fan, cx = 0, cz = 0] = S.meta.far || [90, 6800, 64],
     idx = new Uint32Array((nr - 1) * (na - 1) * 6);
   for (let i = 0; i < nr; i++) {
     const R = Math.exp(Math.log(r0) + ((Math.log(r1) - Math.log(r0)) * i) / (nr - 1));
     for (let j = 0; j < na; j++) {
       const a = ((-fan + (2 * fan * j) / (na - 1)) * Math.PI) / 180,
         o = i * na + j;
-      pos[o * 3] = R * Math.sin(a);
+      pos[o * 3] = cx + R * Math.sin(a);
       pos[o * 3 + 1] = S.hf[o] / 20;
-      pos[o * 3 + 2] = -R * Math.cos(a);
+      pos[o * 3 + 2] = cz - R * Math.cos(a);
       const nx = S.nxf[o] / 127,
         nz = S.nzf[o] / 127;
       nor[o * 3] = nx;

@@ -1,13 +1,14 @@
 // How a frame is made:
 //   world  -> a smaller buffer, shifted by a fraction of a pixel each frame
 //   gather -> those shifted frames are collected into one full-resolution picture (temporal upsampling), which also removes every jagged edge
-//   skater -> drawn at full resolution on his own, 4x smoothed, only the part of the screen he covers
-//   final  -> motion blur, skater on top, light grading, to the screen; snow flakes and spray last
+//   skater -> drawn at full resolution on his own, 4x smoothed, only the part of the screen he covers; other riders the same way, each in his own corner of one picture
+//   final  -> motion blur, riders on top, light grading, to the screen; snow flakes and spray last
 import * as THREE from 'three';
 import { IGN, CODE } from './glsl.js';
 import { IS_IZ, M } from './maps.js';
 import { COST, PHONE } from './device.js';
 
+const RIDERS = 3; // other people on the road at once, at most
 const VS = 'out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const GATHER =
   /* glsl */ `
@@ -85,9 +86,13 @@ const FINAL =
   /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 oC;
 uniform sampler2D tT, tD, tS, tS2, tBl; uniform mat4 uM; uniform vec2 uOut, uSkFit, uSkFit2; uniform vec4 uBox, uBox2, uTone, uGhost; uniform vec3 uGrade; uniform float uShut, uFr, uSharp;
+uniform sampler2D tO; uniform vec4 uBoxO[${RIDERS}], uFitO[${RIDERS}]; uniform vec2 uO[${RIDERS}], uLens; uniform ivec2 uNO;   // the other riders: how solid and how far away; how many of them stand behind the skater, and how many there are
 ${IGN}` +
   CODE +
   /* glsl */ `
+void rider(int i, inout vec3 c, vec3 bl, float far) { // shown wherever nothing stands nearer than he does
+  vec2 s = gl_FragCoord.xy - uBoxO[i].xy; if (s.x <= 0. || s.y <= 0. || s.x >= uBoxO[i].z || s.y >= uBoxO[i].w) return;
+  vec4 k = texture(tO, s * uFitO[i].xy + uFitO[i].zw) * (uO[i].x * smoothstep(-1.5, -.7, far - uO[i].y)); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * mix(.3, 1., min(uO[i].y / 60., 1.)) * k.a); }
 float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   float z = texture(tD, vUv).r; vec4 q = uM * vec4(vec3(vUv, z) * 2. - 1., 1.); vec2 v = q.w > 0. ? (vUv - (q.xy / q.w * .5 + .5)) * uShut : vec2(0.); float l = length(v * uOut); float cap = uOut.y * .085; if (l > cap) { v *= cap / l; l = cap; }
@@ -99,13 +104,15 @@ void main() {
   c = dec(c);
   // the glow of everything bright: the quarter-size picture and its ever smaller copies, each read a little spread out so no squares show
 ${PHONE ? '  vec3 bl = texture(tBl, vUv).rgb;' : '  float ga = ign(gl_FragCoord.xy + uFr * 3.31) * 1.5708;' + HALO}
-  c = mix(c, bl, uTone.z);
+  c = mix(c, bl, uTone.z); float far = uLens.y / (z * 2. - 1. + uLens.x);
+  for (int i = 0; i < uNO.x; i++) rider(i, c, bl, far);
   // the skater stands in front of most of that glow; after a fall his board is a picture of its own, in front of him or behind
   vec2 s = gl_FragCoord.xy - uBox.xy; if (s.x > 0. && s.y > 0. && s.x < uBox.z && s.y < uBox.w) { vec4 k = texture(tS, s * uSkFit); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); }
   s = gl_FragCoord.xy - uBox2.xy; if (s.x > 0. && s.y > 0. && s.x < uBox2.z && s.y < uBox2.w) { vec4 k = texture(tS2, s * uSkFit2); c = c * (1. - k.a) + k.rgb + bl * (uTone.z * .3 * k.a); }
+  for (int i = uNO.x; i < uNO.y; i++) rider(i, c, bl, far);
 
   if (uGhost.z > 0.) { vec2 g = (vUv - uGhost.xy) * vec2(uOut.x / uOut.y, 1.); float r = length(g); c += vec3(.10, .95, .50) * uGhost.z * (smoothstep(.0105, .0085, r) * .55 + .45 * exp(-r * r * 9000.)); } // the lens's own reflection of the sun
-  c *= uTone.x; vec3 over = max(c - uTone.y, 0.) / (1. - uTone.y); c = min(c, vec3(uTone.y)) + (1. - uTone.y) * (1. - exp(-over));   // exposure, and a soft shoulder instead of clipping
+${M.ootf ? `  c *= pow(max(dot(c, vec3(.27, .67, .06)), 1e-4) / .45, ${M.ootf.toFixed(2)}); // the film's own system gamma: what makes the phone's picture look crisp\n` : ''}  c *= uTone.x; vec3 over = max(c - uTone.y, 0.) / (1. - uTone.y); c = min(c, vec3(uTone.y)) + (1. - uTone.y) * (1. - exp(-over));   // exposure, and a soft shoulder instead of clipping
   c = pow(c, vec3(1. / 2.2));
   vec2 w = vUv - .5; c *= 1. - dot(w, w) * uGrade.z; float L = dot(c, vec3(.3, .59, .11)); c = mix(vec3(L), c, uGrade.x); c = mix(c, c * c * (3. - 2. * c), uGrade.y);
   c += (h1(gl_FragCoord.xy + fract(uFr * .137) * 91.) - .5) * .014; oC = vec4(c, 1.);
@@ -140,6 +147,12 @@ export function makePipeline(gl, U) {
     uShut: val(0.5),
     uFr: val(0),
     uSharp: val(0.22),
+    tO: val(null),
+    uBoxO: val(Array.from({ length: RIDERS }, () => new THREE.Vector4())),
+    uFitO: val(Array.from({ length: RIDERS }, () => new THREE.Vector4())),
+    uO: val(Array.from({ length: RIDERS }, V2)),
+    uLens: val(V2()),
+    uNO: val(V2()),
   });
   // Iceland only: the lit layer of blowing snow. density per metre, thickness in metres, share of the thin haze above it
   const fogM = IS_IZ
@@ -172,6 +185,9 @@ export function makePipeline(gl, U) {
     glow = null,
     soft = null,
     sk = [],
+    crowd = null, // the other riders, side by side
+    seats = 0,
+    seat = 0, // width of one of them
     fr = 0,
     reset = true;
   const VP = new THREE.Matrix4(),
@@ -221,17 +237,18 @@ export function makePipeline(gl, U) {
       w: far,
     };
   }
-  function draw(scene, cam, { x0, y0, x1, y1 }, rt, box, fit) {
+  // left, room: the part of the buffer that is his
+  function draw(scene, cam, { x0, y0, x1, y1 }, rt, box, fit, left = 0, room = rt.width) {
     const w = x1 - x0,
       h = y1 - y0;
     if (w <= 0 || h <= 0) return box.set(0, 0, 0, 0);
     // larger than the buffer (only close to the camera): drawn a little coarser instead of cut off
-    const q = Math.min(1, rt.width / w, rt.height / h),
-      vw = Math.min(rt.width, Math.ceil(w * q)),
+    const q = Math.min(1, room / w, rt.height / h),
+      vw = Math.min(room, Math.ceil(w * q)),
       vh = Math.min(rt.height, Math.ceil(h * q));
     cam.setViewOffset(W * q, H * q, x0 * q, H * q - y0 * q - vh, vw, vh);
-    rt.viewport.set(0, 0, vw, vh);
-    rt.scissor.set(0, 0, vw, vh);
+    rt.viewport.set(left, 0, vw, vh);
+    rt.scissor.set(left, 0, vw, vh);
     rt.scissorTest = true;
     gl.setRenderTarget(rt);
     gl.setClearColor(0, 0);
@@ -239,7 +256,13 @@ export function makePipeline(gl, U) {
     gl.render(scene, cam);
     cam.clearViewOffset();
     box.set(x0, y0, w, h);
-    fit.set(q / rt.width, q / rt.height);
+    fit.set(q / rt.width, q / rt.height, left / rt.width, 0);
+  }
+  function seatsFor(n) {
+    seats = n;
+    crowd?.dispose();
+    seat = Math.min(W, Math.ceil(H * 0.46));
+    crowd = n ? new THREE.WebGLRenderTarget(seat * n, Math.ceil(H * 0.46), { ...o, samples: 4 }) : null;
   }
   const P = {
     get scale() {
@@ -279,8 +302,13 @@ export function makePipeline(gl, U) {
         [0.64, 0.7],
         [0.3, 0.2],
       ].map(([a, b]) => new THREE.WebGLRenderTarget(Math.min(W, Math.ceil(H * a)), Math.ceil(H * b), { ...o, samples: 4 }));
+      seatsFor(seats);
       reset = true;
       P.setScale(s ?? r);
+    },
+    // room for so many other riders (none: no memory either)
+    riders(n) {
+      if (n !== seats) seatsFor(Math.min(n, RIDERS));
     },
     setScale(s) {
       r = s;
@@ -295,9 +323,10 @@ export function makePipeline(gl, U) {
     cut() {
       reset = true;
     },
+    // others: [{ scene, balls, alpha }] the other riders, drawn with the haze already on them
     // skater: { scene, mesh, parts: [{ balls (x, y, z, radius: where it is), from, count (its triangles) }], loose: the board may have left him }; shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null;
     // rehearse: draw body and board apart although they are together, so that the card has done it once before the first fall
-    render({ cam, dt, shutter, worldScene, skater, overlay, sunAt, rehearse }) {
+    render({ cam, dt, shutter, worldScene, skater, others = [], overlay, sunAt, rehearse }) {
       cam.updateMatrixWorld();
       VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       iVP.copy(VP).invert();
@@ -369,6 +398,21 @@ export function makePipeline(gl, U) {
         });
         geo.setDrawRange(0, Infinity);
       }
+      const seen = crowd
+        ? others
+            .filter((q) => q.alpha > 0.01)
+            .slice(0, seats)
+            .map((q) => ({ q, b: frame(q.balls, cam, pm) }))
+            .filter(({ b }) => b.w > 0.5 && b.x1 > b.x0 && b.y1 > b.y0)
+            .sort((x, y) => y.b.w - x.b.w)
+        : [];
+      seen.forEach(({ q, b }, i) => {
+        draw(q.scene, cam, b, crowd, f.uBoxO.value[i], f.uFitO.value[i], i * seat, seat);
+        f.uO.value[i].set(q.alpha, b.w);
+      });
+      f.uNO.value.set(seen.filter(({ b }) => b.w >= b0.w).length, seen.length);
+      f.uLens.value.set(pm[10], pm[14]);
+      f.tO.value = crowd?.texture || sk[0].texture;
       f.tT.value = a.texture;
       f.tD.value = world.depthTexture;
       f.tBl.value = (soft || glow).texture;

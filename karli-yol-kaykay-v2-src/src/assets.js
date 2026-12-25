@@ -2,15 +2,16 @@
 import { M } from './maps.js';
 import { PHONE } from './device.js';
 // phones: the same skater with fewer points, and pictures no finer than their screen can show (assets/tel/, half the download)
-const SMALL = PHONE ? ['sk.json', 'sk.gz', 'A_alb.jpg', 'A_nor.jpg', 'no/bitki.webp'] : [],
-  pick = (n) => (SMALL.includes(n) ? 'tel/' + n : n),
+const SMALL = /^(sk\.json|sk\.gz|A_(alb|nor)\.jpg|(no|h3)\/bitki\.webp|h3\/(yol|yan|rnk)\d\d\.webp)$/,
+  small = (n) => PHONE && SMALL.test(n),
+  pick = (n) => (small(n) ? 'tel/' + n : n),
   inl = () => window.__A,
   got = new Map();
 // not wanted: a file of the map that is not played, and of two sizes the other one
 function other(n) {
-  const small = n.startsWith('tel/'),
-    q = small ? n.slice(4) : n;
-  return (q.includes('/') && !q.startsWith(M.dir)) || small !== SMALL.includes(q);
+  const tel = n.startsWith('tel/'),
+    q = tel ? n.slice(4) : n;
+  return (q.includes('/') && !q.startsWith(M.dir)) || tel !== small(q);
 }
 const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp' })[n.split('.').pop()] || 'application/octet-stream';
 function b64(s) {
@@ -52,7 +53,7 @@ export async function preload(cb) {
   let have = 0;
   const q = names.sort((a, b) => F[b].size - F[a].size);
   const work = async () => {
-    for (let n; (n = q.shift());)
+    for (let n; (n = q.shift()); )
       for (let t = 0; ; t++) {
         let mine = 0;
         try {

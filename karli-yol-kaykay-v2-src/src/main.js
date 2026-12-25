@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { bitmap, preload } from './assets.js';
 import { T, num } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
-import { M, IS_IZ, CHOICE } from './maps.js';
-import { START, FINISH, JOINS, PUSH, sceneAt, makeGame } from './game.js';
+import { M, LIT, IS_H3, CHOICE } from './maps.js';
+import { farShore, sea } from './coast.js';
+import { START, FINISH, FALL, JOINS, PUSH, sceneAt, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
 import { makeMaterials } from './matgen.js';
 import { makeGround } from './ground.js';
@@ -13,6 +14,10 @@ import { makeQuality } from './quality.js';
 import { makeEffects } from './effects.js';
 import { makeSkater } from './skater.js';
 import { makeRide } from './ride.js';
+import { makeRival } from './rival.js';
+import { makeRecorder, makePlayer, pack } from './ghost.js';
+import { makeBoard } from './board.js';
+import { makeLive } from './live.js';
 import { buildProps, buildGate } from './props.js';
 import { makePlants } from './plants.js';
 import { noiseTexture } from './noise.js';
@@ -30,7 +35,7 @@ const PAL = M.PAL;
 // ---------------------------------------------------------------- setup
 const canvas = document.getElementById('c'),
   ui = makeUI(),
-  cam = new THREE.PerspectiveCamera(36, 1, 0.12, 9000),
+  cam = new THREE.PerspectiveCamera(36, 1, 0.12, M.far || 9000),
   world = new THREE.Scene(),
   front = new THREE.Scene();
 let gl,
@@ -47,12 +52,17 @@ let gl,
   quality,
   plants = [],
   gates = [],
-  shade = null; // Iceland: the skater's outline as the sun sees it
+  shade = null, // Iceland: the skater's outline as the sun sees it
+  crew, // up to three others on the road: a ghost, or live players
+  board, // the leaderboard
+  live; // rooms
 
 async function load() {
   const base = (await preload((p) => ui.progress(p * 0.9))) ? 0.9 : 0;
-  let done = 0;
-  const tick = () => ui.progress(base + ((1 - base) * ++done) / 25);
+  let done = 0,
+    all = 25, // steps of the loading bar
+    far = 0;
+  const tick = () => ui.progress((far = Math.max(far, base + ((1 - base) * ++done) / Math.max(all, done))));
   gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: false });
   {
     // the picture is built in half-float buffers: a browser that cannot draw into them would show a black screen without a word
@@ -84,7 +94,7 @@ async function load() {
     uWarp: val(new V3()),
     uBias: val(-0.5),
   };
-  if (IS_IZ) {
+  if (LIT) {
     shade = {
       rt: new THREE.WebGLRenderTarget(COST.shadow, COST.shadow, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
       cam: new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, 0.2, 26),
@@ -112,6 +122,7 @@ async function load() {
     return t;
   };
   W = await loadWorld();
+  if (IS_H3) all = 16 + ['yol', 'yrn', 'yan', 'rnk'].reduce((n, k) => n + W.meta[k].n, 4);
   game = makeGame(W, {
     // b: he loses the board here - in deep snow a cloud, on asphalt a little dust. Once he is down, his body tears up the snow (tumble)
     spray: (n, b) => ride.falling || fx.emit(b ? n * mix(0.25, 0.8, Math.max(G.snow, G.deep)) : n, b, G, W.scenes[sceneAt(G.s - view.back)]),
@@ -133,37 +144,56 @@ async function load() {
       /* nothing kept, or not readable */
     }
   });
-  ground = makeGround(W, U, makeMaterials(gl), await roadArray(tick, aniso));
+  const film = async (name, m) => pictures(name, m.n, tick, aniso),
+    { meta } = W;
+  let land = null;
+  if (IS_H3) {
+    // the Westfjords: the road and the land beside it, brightness and colour apart, and the road's own grain
+    const [light, colour, fine, sideL, sideC] = [
+      await film('yol', meta.yol),
+      await film('yrn', meta.yrn),
+      await film('ince', { n: 4 }),
+      await film('yan', meta.yan),
+      await film('rnk', meta.rnk),
+    ];
+    land = { light: sideL, colour: sideC };
+    ground = makeGround(W, U, makeMaterials(gl), { light, colour, fine }, land);
+  } else ground = makeGround(W, U, makeMaterials(gl), await pictures('yol', meta.tiles, tick, aniso));
   tick();
   const rock = await tex('rock.jpg', true),
     photos = await Promise.all(M.photos.map((n) => tex(M.dir + n))),
     limit = M.photoLimit,
-    leaves = IS_IZ ? null : await tex(M.dir + 'bitki.webp'),
+    shore = IS_H3 ? await tex(M.dir + 'uzak.webp') : null,
+    cliff = IS_H3 ? await tex(M.dir + 'ucurum.webp') : null,
+    leaves = LIT && !IS_H3 ? null : await tex(M.dir + 'bitki.webp'),
     last = W.scenes.length - 1;
   W.scenes.forEach((S, k) => {
     const g = ground.scenes[k].group,
       C = S.cam || { x: 0, y: 0, z: 0, yaw: 0, hy: 0, f: 1, roll: 0 },
-      mesh = new THREE.Mesh(
-        farGeometry(S),
-        new THREE.ShaderMaterial({
-          vertexShader: SH.farVS,
-          fragmentShader: SH.farFS,
-          side: THREE.DoubleSide,
-          uniforms: {
-            ...U,
-            uRock: val(rock),
-            uPhoto: val(photos[k] || null),
-            uPC: val(new THREE.Vector4(C.x, C.y, C.z, C.yaw)),
-            uPQ: val(new THREE.Vector4(C.hy, C.f, C.roll, (limit?.[k] || 0) / 2048)),
-            uScene: val(k),
-          },
-        }),
-      );
+      mesh = shore
+        ? farShore(U, farGeometry(S), shore, cliff, W.meta.uzak, W.meta.ucurum)
+        : new THREE.Mesh(
+            farGeometry(S),
+            new THREE.ShaderMaterial({
+              vertexShader: SH.farVS,
+              fragmentShader: SH.farFS,
+              side: THREE.DoubleSide,
+              uniforms: {
+                ...U,
+                uRock: val(rock),
+                uPhoto: val(photos[k] || null),
+                uPC: val(new THREE.Vector4(C.x, C.y, C.z, C.yaw)),
+                uPQ: val(new THREE.Vector4(C.hy, C.f, C.roll, (limit?.[k] || 0) / 2048)),
+                uScene: val(k),
+              },
+            }),
+          );
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
-    plants[k] = leaves ? makePlants(W, S, U, leaves) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
+    plants[k] = leaves ? makePlants(W, S, U, leaves, land) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
     S.props = buildProps(W, S, U);
     g.add(mesh, S.props, plants[k].group);
+    if (shore) g.add(sea(U, shore, W.meta.uzak, W.meta.sea, S.meta.far.slice(3)));
     for (const [at, key, on] of [
       [START + 9, 'start', k === 0],
       [FINISH, 'finish', k === last],
@@ -180,27 +210,26 @@ async function load() {
   SK = await makeSkater((n) => tex(n), U);
   ride.use(SK.falls, W.edges);
   front.add(SK.group);
-  world.add(SK.shadow, fx.tracks);
+  crew = [0, 1, 2].map(() => makeRival(SK, W));
+  world.add(SK.shadow, ...crew.map((q) => q.shadow), fx.tracks);
   prepareSound();
   for (const t of [...photos, rock]) gl.initTexture(t);
 }
 
-async function roadArray(tick, aniso) {
-  // the filmed road, 82 m per layer. Each picture goes straight to the graphics card: nothing of it stays behind in the page's memory
-  const n = W.meta.tiles,
-    [w, h] = M.tile,
-    ext = M.roadFile || 'jpg',
+const COLOUR = new Set(['yrn', 'rnk']);
+async function pictures(name, n, tick, aniso) {
+  // the filmed road, 82 m per layer (the Westfjords: 62 m, and the land beside it). Each picture goes straight to the graphics card: nothing of it stays behind in the page's memory
+  const ext = M.roadFile || 'jpg',
     g = gl.getContext(),
     A = g.TEXTURE_2D_ARRAY,
-    [inner, format] = ext === 'webp' ? [g.R8, g.RED] : [g.RGBA8, g.RGBA], // Iceland: a single channel (a quarter of the memory)
+    [inner, format] = ext === 'webp' && !COLOUR.has(name) ? [g.R8, g.RED] : [g.RGBA8, g.RGBA], // Iceland: a single channel (a quarter of the memory)
     id = g.createTexture(),
     bind = () => gl.state.bindTexture(A, id);
-  bind();
-  g.texStorage3D(A, Math.log2(h) + 1, inner, w, h, n);
   for (let i = 0; i < n; i++) {
-    const b = await bitmap(`${M.dir}yol${String(i).padStart(2, '0')}.${ext}`);
+    const b = await bitmap(`${M.dir}${name}${String(i).padStart(2, '0')}.${ext}`);
     bind();
-    g.texSubImage3D(A, 0, 0, 0, i, w, h, 1, format, g.UNSIGNED_BYTE, b);
+    if (!i) g.texStorage3D(A, Math.floor(Math.log2(Math.max(b.width, b.height))) + 1, inner, b.width, b.height, n);
+    g.texSubImage3D(A, 0, 0, 0, i, b.width, b.height, 1, format, g.UNSIGNED_BYTE, b);
     b.close();
     tick();
   }
@@ -208,8 +237,8 @@ async function roadArray(tick, aniso) {
   for (const [k, v] of [
     [g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR],
     [g.TEXTURE_MAG_FILTER, g.LINEAR],
-    [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
-    [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
+    [g.TEXTURE_WRAP_S, name === 'ince' ? g.REPEAT : g.CLAMP_TO_EDGE],
+    [g.TEXTURE_WRAP_T, name === 'ince' ? g.REPEAT : g.CLAMP_TO_EDGE],
   ])
     g.texParameteri(A, k, v);
   const sharp = g.getExtension('EXT_texture_filter_anisotropic');
@@ -288,7 +317,7 @@ function weather(s) {
   const squall = Math.max(0, ...JOINS.map((x) => Math.exp(-(((s - x + 2) / 34) ** 4)))),
     tail = Math.max(0, ...JOINS.map((x) => Math.exp(-(((s - x) / 80) ** 2)))); // a snow squall hides the change of place
   // Iceland: how much snow streams over the road follows the wind at this place and its gusts
-  U.uAtm.value.set(m('fog'), squall * 1.45 + tail * 0.022, Math.min(1.15, (m('drift') + tail * 0.6) * (IS_IZ ? 0.42 + 0.8 * G.gust : 1)), m('hide'));
+  U.uAtm.value.set(m('fog'), squall * 1.45 + tail * 0.022, Math.min(1.15, (m('drift') + tail * 0.6) * (LIT ? 0.42 + 0.8 * G.gust : 1)), m('hide'));
   U.uCl.value.set(...A.cl.map((a, i) => mix(a, B.cl[i], t)));
   return { flakes: m('flakes') + tail * 1300, wind: m('wind') + tail * 7 };
 }
@@ -322,19 +351,22 @@ function lowSun(dt, S, sc) {
   gl.render(front, shade.cam);
   SK.mesh.material = own;
   // the air: a plane through the road under the camera, the wind's direction on the ground, more snow in the gusts
-  const f = pipe.fog.uniforms,
-    p = S.path(sc),
-    cs = Math.cos(p.th),
-    sn = Math.sin(p.th);
-  S.at(sc, view.d, 0, a2);
-  S.at(sc + 8, view.d, 0, a3);
-  a3.sub(a2).normalize();
-  a4.set(cs, 0, sn).cross(a3).normalize(); // right x forward = up of the road's surface
-  if (a4.y < 0) a4.negate();
-  f.uPlane.value.set(a4.x, a4.y, a4.z, -a4.dot(a2));
-  f.uWind.value.set(cs * M.windDir[0] + sn * M.windDir[1], sn * M.windDir[0] - cs * M.windDir[1]);
-  f.uFog.value.x = 0.13 * (0.5 + 0.9 * G.gust) * PAL[0].drift; // calm: a thin veil over the ground; in a gust the far road goes under
-  // where the sun stands on the screen, for the lens's reflection
+  if (pipe.fog) {
+    // the layer of blowing snow over the road's plane
+    const f = pipe.fog.uniforms,
+      p = S.path(sc),
+      cs = Math.cos(p.th),
+      sn = Math.sin(p.th);
+    S.at(sc, view.d, 0, a2);
+    S.at(sc + 8, view.d, 0, a3);
+    a3.sub(a2).normalize();
+    a4.set(cs, 0, sn).cross(a3).normalize(); // right x forward = up of the road's surface
+    if (a4.y < 0) a4.negate();
+    f.uPlane.value.set(a4.x, a4.y, a4.z, -a4.dot(a2));
+    f.uWind.value.set(cs * M.windDir[0] + sn * M.windDir[1], sn * M.windDir[0] - cs * M.windDir[1]);
+    f.uFog.value.x = 0.13 * (0.5 + 0.9 * G.gust) * PAL[0].drift; // calm: a thin veil over the ground; in a gust the far road goes under
+    // where the sun stands on the screen, for the lens's reflection
+  }
   sunPos.copy(cam.position).addScaledVector(U.uSun.value, 1000);
   sunScreen.copy(sunPos).project(cam);
   const on = sunScreen.z < 1 && Math.abs(sunScreen.x) < 1.15 && Math.abs(sunScreen.y) < 1.15;
@@ -354,6 +386,29 @@ const ride = makeRide(),
   windV = new V3(),
   was = new V3(), // where he lay a frame ago
   slide = new V3();
+const notes = makeRecorder(); // this ride, written down
+let noted = false, // his fall
+  foeT = 0, // the other rider's clock
+  gap = 0, // seconds behind him, or ahead (negative)
+  foe = null, // the ride that goes along, and whose it is; next: from the next start on
+  next = null;
+function against(q, name) {
+  next = { ride: q, name };
+  if (!live?.racing && (G.mode === 'menu' || G.mode === 'count')) meet();
+}
+// alone, with the ghost he has chosen
+function meet() {
+  if (next) foe = next.ride && { name: next.name, player: makePlayer(next.ride, FALL) };
+  next = null;
+  crew.forEach((q, i) => q.be((!i && foe?.player) || null, foe?.name));
+  along(foe ? [foe] : [], [0, 0, 0, 0]);
+}
+// who: [{ name, css }] the others; tint: his own jacket
+function along(who, tint) {
+  pipe.riders(who.length);
+  ui.along(who);
+  SK.mesh.material.uniforms.uTint.value.set(...tint);
+}
 let skyDrawn = 0,
   white = 0, // the gust that covers a fall's end
   lastScene = -1,
@@ -380,21 +435,28 @@ function tumble(dt) {
   fx.veil(fell ? white : white * white, !!fell);
 }
 
-function placeSkater(S, dt) {
-  SK.update(ride.root, ride.place(G, S, G.mode === 'run' ? K.r - K.l : 0, dt, custom), ride.board);
-  const fell = !!ride.falling;
-  if (IS_IZ) {
-    // light thrown back by the ground: snow in sun or shade, or the dark wet road
+// light thrown back at a rider by the ground
+function groundLight(u, R) {
+  if (LIT) {
+    // snow in sun or shade, or the dark wet road
     const c = U.uSkyC.value,
       q = U.uSunC.value,
       e = U.uSun.value.y * U.uSunK.value,
-      k = mix(0.42, 1, G.snow);
-    SK.mesh.material.uniforms.uGc.value.set((c.x + q.x * e) * k, (c.y + q.y * e) * k, (c.z + q.z * e) * k);
+      k = mix(0.42, 1, R.snow);
+    u.uGc.value.set((c.x + q.x * e) * k, (c.y + q.y * e) * k, (c.z + q.z * e) * k);
   } else {
     const n = U.uNearSnow.value,
-      k = mix(0.8, 0.98, G.snow);
-    SK.mesh.material.uniforms.uGc.value.set((n.x * k) ** 2.2, (n.y * k) ** 2.2, (n.z * k) ** 2.2); // light thrown back by the ground
+      k = mix(0.8, 0.98, R.snow);
+    u.uGc.value.set((n.x * k) ** 2.2, (n.y * k) ** 2.2, (n.z * k) ** 2.2);
   }
+}
+
+function placeSkater(S, dt) {
+  SK.update(ride.root, ride.place(G, S, G.mode === 'run' ? K.r - K.l : 0, dt, custom), ride.board);
+  const fell = !!ride.falling;
+  if (fell && !noted) notes.fell(G.runT - G.fall * FALL, ride.falling.no);
+  noted = fell;
+  groundLight(SK.mesh.material.uniforms, G);
   // the wheels leave tracks wherever there is snow under them
   {
     const th = S.path(G.s).th,
@@ -439,6 +501,17 @@ function frame(dt, rehearse = false) {
   game.setBack(view.back);
   ride.camera(cam, G, S, dt, pipe.width / pipe.height, custom);
   placeSkater(S, dt);
+  for (const q of crew) q.step(foeT, G, S, dt, groundLight);
+  ui.tags(
+    crew
+      .map((q, i) => {
+        // his name above his head, once he is some way ahead
+        const on = q.player && q.alpha > 0.05 ? smooth(6, 13, q.ahead) * Math.min(1, q.alpha * 1.6) : 0,
+          p = a4.set(q.head.x, q.head.y + 0.42, q.head.z).project(cam);
+        return { i, on, x: p.x * 0.5 + 0.5, y: 0.5 - p.y * 0.5, far: q.ahead };
+      })
+      .sort((a, b) => a.far - b.far),
+  );
   U.uCam.value.copy(cam.position);
   U.uTime.value = G.t;
   U.uBias.value = Math.log2(pipe.scale) - 0.35;
@@ -447,7 +520,7 @@ function frame(dt, rehearse = false) {
     lastCam.copy(cam.position);
     lastScene = k;
   }
-  if (IS_IZ) {
+  if (LIT) {
     const th = S.path(sc).th,
       v = w.wind * (0.8 + 0.6 * G.gust);
     const [wa, wl] = M.windDir;
@@ -458,16 +531,17 @@ function frame(dt, rehearse = false) {
   if (camV.length() > 40) camV.set(0, 0, 0);
   lastCam.copy(cam.position);
   fx.update(dt, cam, camV, windV, w.flakes);
-  if (!IS_IZ || skyDrawn++ < 3) sky.update(gl); // the filmed sky never changes: its small panorama is drawn once
-  if (IS_IZ) lowSun(dt, S, sc);
+  if (!LIT || skyDrawn++ < 3) sky.update(gl); // the filmed sky never changes: its small panorama is drawn once
+  if (LIT) lowSun(dt, S, sc);
   pipe.render({
     cam,
     dt,
     shutter: SHUTTER,
     worldScene: world,
     skater: { scene: front, mesh: SK.mesh, parts: SK.parts, loose: !!ride.falling },
+    others: crew.filter((q) => q.player),
     overlay: fx.overlay,
-    sunAt: IS_IZ ? sunScreen : null,
+    sunAt: LIT ? sunScreen : null,
     rehearse,
   });
 }
@@ -502,13 +576,22 @@ function refit() {
 let paused = null, // the mode to return to
   goTimer = 0,
   thumbs = null;
-function begin() {
+// o: a race against live players (live.js: his place at the start, his jacket, the others); none: alone
+function begin(o) {
+  if (!o && live.inRoom) return;
   Sound.start();
   if (fullscreen.can && store.get('tam') === '1') fullscreen.set(true); // chosen once, wanted again
   clearTimeout(goTimer);
   game.restart();
   ride.back(G);
   ride.motion.reset(G);
+  if (o) {
+    G.d = o.d;
+    crew.forEach((q, i) => q.be(o.others[i]?.player || null, o.others[i]?.name, o.others[i]?.tint, true));
+    along(o.others, o.tint);
+  } else meet();
+  foeT = gap = 0;
+  notes.start(G);
   Object.assign(ran, { n: 0, ms: 0, slow: 0, worst: 0 });
   fx.clear();
   white = 0;
@@ -520,6 +603,11 @@ function begin() {
 }
 function pause() {
   if (G.mode !== 'run' && G.mode !== 'count') return;
+  if (live.racing) {
+    // the others ride on, and so does the clock
+    thumbs.release();
+    return live.show();
+  }
   paused = G.mode;
   G.mode = 'pause';
   thumbs.release();
@@ -549,7 +637,10 @@ function finish(r) {
   if (rec) store.set('best.' + M.id, r.t);
   if (r.ok) Sound.win();
   if (METER) ui.meter(smoothness());
-  ui.end({ ...r, rec, best: rec ? r.t : old });
+  ui.end({ ...r, rec, best: rec ? r.t : old }, live.racing && live.show);
+  if (live.racing) live.finish(r);
+  else if (foe) gap = (r.ok ? r.t : G.runT) - (r.ok ? foe.player.total : foe.player.when(G.s));
+  board.done(r, r.ok && KEEP ? notes.ride(r.t) : null);
 }
 
 // frames of this ride: how many, how long they took together, how many took longer than 30 a second would allow, the longest
@@ -564,8 +655,19 @@ const keys = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: '
 function listen() {
   thumbs = makeTouch(K);
   addEventListener('pointerdown', (e) => e.pointerType === 'touch' && touching(true), true);
-  upright.addEventListener('change', () => (covered() ? pause() : refit()));
+  upright.addEventListener('change', () => (!covered() ? refit() : live.racing ? thumbs.release() : pause()));
+  for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, Sound.wake, true); // a race somebody else has started: no click of his own, so no sound yet
   addEventListener('keydown', (e) => {
+    if (board.busy) {
+      if (e.code === 'Escape') board.close();
+      return;
+    }
+    if (live.busy) {
+      if (e.code === 'Escape' && !live.inRoom)
+        live.close(); // out of a room only by the button
+      else if ((e.code === 'Escape' || e.code === 'KeyP') && live.racing && (G.mode === 'run' || G.mode === 'count')) ui.show('hud');
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey || G.mode === 'load') return; // 'load' after the start: the card dropped the picture, only reloading helps
     const k = keys[e.code],
       enter = e.code === 'Enter' || e.code === 'Space';
@@ -595,17 +697,23 @@ function listen() {
   });
   const away = () => {
     game.release();
-    if (DBG !== 1) pause();
+    if (live.racing)
+      thumbs.release(); // the others ride on
+    else if (DBG !== 1) pause();
   };
   addEventListener('blur', away);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) away();
     Sound.sleep(document.hidden); // nothing is drawn in a hidden tab, so nothing would turn the wind down either (it kept blowing on the result screen)
   });
-  ui.on('lang', () => gates.forEach((g) => g.userData.relabel()));
+  ui.on('lang', () => {
+    gates.forEach((g) => g.userData.relabel());
+    board.paint();
+    live.paint();
+  });
   ui.on('maps', () => (location.search = ''));
-  ui.on('start', begin);
-  ui.on('again', begin);
+  ui.on('start', () => begin());
+  ui.on('again', () => begin());
   ui.on('resume', resume);
   ui.on('pause', pause);
   ui.on('mute', () => ui.mute(Sound.toggle()));
@@ -620,8 +728,45 @@ function listen() {
   });
 }
 
+// how far the ghost is from him in time; among live players the nearest one, and his own place
+function apart() {
+  if (!live.racing) return foe && { name: foe.name, by: gap };
+  const near = crew
+    .filter((q) => q.player && !q.player.gone(foeT))
+    .map((q) => ({ name: q.name, by: foeT - q.player.when(G.s) }))
+    .sort((a, b) => Math.abs(a.by) - Math.abs(b.by))[0];
+  return near && G.mode === 'run' ? { ...near, rank: live.rank(G) } : null;
+}
+// back to the menu, out of a room
+function home() {
+  Object.assign(G, {
+    mode: 'menu',
+    count: 0,
+    s: M.menu[0],
+    d: M.menu[1],
+    v: 0,
+    fall: 0,
+    psi: 0,
+    phi: 0,
+    slip: 0,
+    tuck: 0,
+    push: 0,
+    brake: 0,
+    steer: 0,
+    stand: 1,
+  });
+  ride.back(G);
+  ride.motion.reset(G);
+  Object.assign(view, { back: 4.75, d: G.d * 0.72 + 0.06, yaw: 0, roll: 0, low: 0, fov: 37 });
+  meet();
+  foeT = 0;
+  Sound.quiet();
+  pipe.cut();
+}
+
 // ---------------------------------------------------------------- the loop
 const DEMO = location.hash === '#demo',
+  KEEP = !DEMO || /[?&]net=local\b/.test(location.search), // a ride that steers itself is nobody's time (on the make-believe board it may count, for tests)
   screenId = () => `${screen.width},${screen.height},${screen.availLeft},${screen.availTop},${devicePixelRatio}`;
 let last = 0,
   onScreen = screenId();
@@ -650,13 +795,13 @@ function tick(now) {
   const dt = clamp(raw / 1000, 0.001, 0.05);
   if (G.mode === 'count') {
     const a = Math.ceil(G.count);
-    G.count -= dt;
+    G.count = live.racing ? -live.time() : G.count - dt;
     const b = Math.ceil(G.count);
     if (b !== a) {
       if (b <= 0) G.mode = 'run';
       Sound.beep(b <= 0);
     }
-    ui.count(G.mode === 'run' ? T('go') : String(clamp(b, 1, 3)));
+    ui.count(G.mode === 'run' ? T('go') : b > 3 && live.racing ? T('l_set') : String(clamp(b, 1, 3)));
     if (G.mode === 'run') goTimer = setTimeout(() => ui.count(''), 700);
     G.t += dt;
   } else if (G.mode === 'menu') {
@@ -667,12 +812,23 @@ function tick(now) {
   }
   G.stand += ((G.v < 0.5 && G.push < 0.2 && !(G.fall > 0) ? 1 : 0) - G.stand) * Math.min(1, dt * 5);
   if (DEMO && G.mode === 'run') game.demo();
-  if (G.mode === 'run' || G.mode === 'end')
-    for (let r = dt; r > 1e-5; ) {
-      const h = Math.min(r, 1 / 90);
-      game.step(h);
-      r -= h;
+  if (G.mode === 'run' || G.mode === 'end') {
+    const n = Math.ceil(dt * 90 - 1e-6); // steps of the same length whether the screen draws 60 or 120 pictures a second: the same ride takes the same time
+    for (let i = 0; i < n; i++) {
+      game.step(dt / n);
+      if (G.mode === 'run') notes.note(G, G.runT);
     }
+    foeT += dt;
+    if (live.racing) {
+      foeT = live.time();
+      const late = foeT - G.runT; // a stutter, or a look at another tab: the common clock went on
+      if (G.mode === 'run' && late > 0.12) {
+        G.runT += late;
+        G.time -= late;
+      }
+      live.step(G, ride.falling);
+    } else if (foe && G.mode === 'run') gap = G.runT - foe.player.when(G.s);
+  }
   quality.begin();
   frame(dt);
   quality.end();
@@ -687,6 +843,8 @@ function tick(now) {
       deep: G.deep,
       gust: M.gustHud(G.s) ? G.gust : 0,
       scene: M.id + sceneAt(G.s),
+      others: crew.filter((q) => q.player).map((q) => ({ s: (q.R.s - START) / (FINISH - START) })),
+      gap: apart(),
     });
   Sound.update({
     v: G.v,
@@ -716,8 +874,12 @@ function tick(now) {
       frame(1 / 60, i < 3);
     }
     ui.best(bestTime());
+    board = makeBoard({ ui, against, begin });
+    live = makeLive({ ui, askName: board.named, race: begin, back: home });
     listen();
     ui.show('menu');
+    board.start();
+    live.start();
     ok = true;
   } catch (e) {
     console.error(e);
@@ -742,6 +904,18 @@ function tick(now) {
       cam,
       gl,
       SK,
+      get ghost() {
+        return crew[0];
+      },
+      crew,
+      board,
+      live,
+      against,
+      pack,
+      foeAt: (t) => {
+        foeT = t;
+      },
+      notes,
       fx,
       ground,
       set: (c) => {

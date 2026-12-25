@@ -50,7 +50,22 @@ https://www.openstreetmap.org/copyright
 Gökyüzü, ışık, yol yüzeyi: oyunun sahibinin kendi çektiği videodan (27 Ocak 2024).
 Sky, light and road surface: from the owner's own video (27 January 2024).
 
-İKİ HARİTA İÇİN / BOTH MAPS
+BATI FİYORTLARI HARİTASI / WESTFJORDS MAP (60 numaralı yol, Fossá)
+
+Arazi yüksekliği: ArcticDEM Mosaics, Version 4.1. Porter, Claire; Howat, Ian; ve diğerleri / et al., 2023,
+Harvard Dataverse, https://doi.org/10.7910/DVN/3VDC4W (Aralık 2026'da indirildi / downloaded December 2026)
+DEMs provided by the Polar Geospatial Center under NSF-OPP awards 1043681, 1559691, 1542736, 1810976, and 2129685.
+Yükseklik verisi oyun için basitleştirildi; çiftlikteki ağaç ve binalar araziden ayıklandı.
+The height data was simplified for the game; the farm's trees and buildings were taken out of it.
+
+Yol, yan yol, binalar ve çalılığın yeri: © OpenStreetMap katkıcıları, ODbL 1.0
+Road, side road, buildings and the scrub's position: © OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+
+Yol yüzeyi, yamaç, kıyı, karşı kıyı, kayalıklar ve gökyüzü: oyunun sahibinin kendi çektiği videodan (24 Şubat 2026).
+Road surface, hillside, shore, far shore, cliffs and sky: from the owner's own video (24 February 2026).
+
+BÜTÜN HARİTALAR İÇİN / ALL MAPS
 
 Yol çizgisi: © OpenStreetMap katkıcıları, ODbL 1.0
 https://www.openstreetmap.org/copyright
@@ -81,6 +96,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+------------------------------------------------------------
+
+Süre tablosuna yazarken kullanılan giriş (giris.js) / sign-in used when a time is written to the leaderboard (giris.js)
+Firebase JavaScript SDK, © Google LLC, Apache License 2.0 · https://www.apache.org/licenses/LICENSE-2.0
+idb, © 2016 Jake Archibald, ISC License
 
 ------------------------------------------------------------
 

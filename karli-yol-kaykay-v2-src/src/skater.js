@@ -126,69 +126,11 @@ export async function makeSkater(tex, common) {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
   }); // how open the ground round him is
-  const NB = m.bones,
-    bones = new Float32Array(NB * 4 * 4),
-    tB = new THREE.DataTexture(bones, NB, 4, THREE.RGBAFormat, THREE.FloatType);
   const [aA, aN, bA, bN] = await Promise.all(['A_alb.jpg', 'A_nor.jpg', 'B_alb.jpg', 'B_nor.jpg'].map((q) => tex(q))),
-    uK = { value: new Int32Array(SHAPES) },
-    uWk = { value: new Float32Array(SHAPES * 2) }, // two weights per shape: for hips and legs, for chest and arms
-    uFl = { value: new THREE.Vector2() },
     val = (x) => ({ value: x }),
-    uFF = val(ff);
-  const mat = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    vertexShader: skVS,
-    fragmentShader: skFS,
-    side: THREE.DoubleSide,
-    uniforms: {
-      ...common,
-      tD: val(tD),
-      tS: val(tS),
-      tF: val(tF),
-      tB: val(tB),
-      uK,
-      uWk,
-      uFl,
-      uFF,
-      uNG: val(ng),
-      uDS: val(m.ds),
-      aA: val(aA),
-      aN: val(aN),
-      bA: val(bA),
-      bN: val(bN),
-      uGc: val(V(0.3, 0.33, 0.38)),
-      uSnowy: val(0.5),
-    },
-  });
-  // the same figure as the sun sees it: only its outline matters (the long shadow, Iceland)
-  const depthMat = new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    vertexShader: skVS,
-    fragmentShader: 'precision highp float; out vec4 oC; void main() { oC = vec4(1.); }',
-    side: THREE.DoubleSide,
-    uniforms: mat.uniforms,
-  });
-  const mesh = new THREE.Mesh(g, mat),
-    group = new THREE.Group();
-  mesh.frustumCulled = false;
-  mesh.matrixAutoUpdate = group.matrixAutoUpdate = false;
-  group.add(mesh);
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
-    new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      vertexShader: gshVS,
-      fragmentShader: gshFS,
-      uniforms: { ...common, tG: val(tG), uK, uWk },
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-    }),
-  );
-  const LIMBS = [
+    NB = m.bones,
+    uFF = val(ff),
+    LIMBS = [
       ['Pelvis', 'Spine2', 0.17],
       ['Spine2', 'Neck', 0.18],
       ['Head', 'Head', 0.11],
@@ -201,234 +143,303 @@ export async function makeSkater(tex, common) {
       ['L_Calf', 'L_Foot', 0.08],
       ['R_Calf', 'R_Foot', 0.08],
     ],
-    uCa = val(Array.from({ length: LIMBS.length + 1 }, () => new THREE.Vector4())), // his limbs and the board as capsules, metres from the ground under him
-    uCb = val(Array.from({ length: LIMBS.length + 1 }, () => new THREE.Vector4())),
-    uHalf = val(m.gr / 100);
-  Object.assign(mat.uniforms, { uCa, uCb });
-  Object.assign(shadow.material.uniforms, { uCa, uCb, uHalf, uFF, uGR: val(m.gr / 100) });
-  shadow.matrixAutoUpdate = false;
-  shadow.renderOrder = 4.5;
-  shadow.frustumCulled = false;
-
-  // ---- live pose
-  const S = makeSolver(m.names.map((q, i) => ({ n: q, p: m.parent[i], w: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...m.rest[i], 1] }))),
     layer = NAMES.map((q) => m.keys.indexOf(q)),
-    falls = makeFalls(P.fm, m.falls),
-    turn = Object.fromEntries(m.falls.parts.map((q) => [q, new THREE.Quaternion()])),
-    hip = V(),
     folded = ['tuck', 'tuckL', 'tuckR'].map((q) => NAMES.indexOf(q)),
     halfway = m.keys.flatMap((k, l) => (k.includes('+') ? [[...k.split('+').map((q) => NAMES.indexOf(q)), l]] : []));
-  const aim = new Float32Array(NAMES.length),
-    now = [new Float32Array(NAMES.length), new Float32Array(NAMES.length)], // what each key pose weighs now: below, above
-    shape = [new Float32Array(nk), new Float32Array(nk)];
-  let first = true,
-    last = 0;
-  const add = { hip: V(), P: new THREE.Quaternion(), C: new THREE.Quaternion(), H: new THREE.Quaternion(), hL: V(), hR: V(), deck: 0 },
-    E = new THREE.Euler(0, 0, 0, 'YXZ'),
-    M1 = new THREE.Matrix4(),
-    M2 = new THREE.Matrix4(),
-    M3 = new THREE.Matrix4(),
-    Mb = new THREE.Matrix4(), // the deck, and the same without its tilt; the trucks
-    Mf = new THREE.Matrix4(),
-    Mt = [new THREE.Matrix4(), new THREE.Matrix4()],
-    q1 = new THREE.Quaternion(),
-    p1 = V(),
-    one = V(1, 1, 1),
-    sc = V();
-  // where he is, as balls round the joints: decides which part of the screen is drawn for him
-  const reach = [
-      ['Pelvis', 0.36],
-      ['Spine2', 0.38],
-      ['Head', 0.38],
-      ['L_Hand', 0.26],
-      ['R_Hand', 0.26],
-      ['L_Forearm', 0.2],
-      ['R_Forearm', 0.2],
-      ['L_Calf', 0.22],
-      ['R_Calf', 0.22],
-      ['L_Foot', 0.28],
-      ['R_Foot', 0.28],
-    ].map(([b, r]) => [S.id[b], r]),
-    balls = Array.from({ length: reach.length + 4 }, () => new THREE.Vector4()),
-    wheels = m.wheels.map(() => V());
-  const noise = (t, a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4;
-  function setBone(i, M, q) {
-    const e = M.elements;
-    for (let r = 0; r < 3; r++) bones.set([e[r], e[4 + r], e[8 + r], e[12 + r]], (r * NB + i) * 4);
-    bones.set([q.x, q.y, q.z, q.w], (3 * NB + i) * 4);
-  }
 
-  const TILT = 12, // degrees the deck tips at full lean, and the trucks turn
-    STEER = 10;
-  // root: his place in the world, board: that of the board, s: what he is doing, s.m: how his body answers the steering (motion.js), s.fall: the recorded fall going on
-  function update(root, s, board) {
-    const dt = Math.min(0.05, Math.max(0, s.t - last)),
-      jump = first || s.snap,
-      t = s.t,
-      B = s.m,
-      v = Math.min(1, s.speed / 17),
-      rec = s.fall,
-      calm = 1 - (rec ? rec.w : 0);
-    last = s.t;
-    for (let j = 0; j < 2; j++) {
-      const n = now[j];
-      poseWeights({ ...s, lean: j ? B.up : B.low, tuck: B.tuck, deep: B.deep, drift: B.drift, busy: B.busy }, aim);
-      if (s.force) {
-        aim.fill(0);
-        for (const [k, w] of Object.entries(s.force)) aim[NAMES.indexOf(k)] = w;
-      }
-      let sum = 0;
-      for (let i = 0; i < aim.length; i++) {
-        n[i] = jump ? aim[i] : n[i] + (aim[i] - n[i]) * Math.min(1, dt * 30);
-        if (n[i] < 0.002) n[i] = 0;
-        sum += n[i];
-      }
-      for (let i = 0; i < n.length; i++) n[i] /= sum;
-    }
-    first = false;
-    // never quite still: breathing, balance, the road's vibration
-    const bump = s.vib * (Math.sin(t * 58) * 0.22 + Math.sin(t * 31 + 1) * 0.3 + Math.sin(t * 11.3) * 0.5),
-      lead = (B.up - B.low) * calm; // the shoulders open before the hips turn
-    add.hip.set(noise(t, 1.7, 3.9, 0) * 1.1 * v, (noise(t, 1.35, 2.9, 2) + bump + B.rise) * calm, noise(t, 1.1, 2.3, 4) * 1.2 * v);
-    add.P.setFromEuler(E.set(noise(t, 1.5, 3.3, 1) * 1.2 * D2R, 0, noise(t, 1.9, 4.1, 3) * 1.4 * v * D2R));
-    add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) * 1.5 + bump * 0.5) * D2R, (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16) * D2R, noise(t, 1.6, 3.7, 6) * 1.8 * v * D2R));
-    add.H.setFromEuler(E.set(noise(t, 0.8, 1.9, 2) * 1.6 * D2R, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R * calm, 0));
-    add.deck = B.deck * TILT * calm;
-    const free = 1 - 0.8 * folded.reduce((a, k) => a + now[1][k], 0), // hands resting on the back keep still
-      late = B.arm * calm;
-    add.hL.set(noise(t, 2.1, 4.7, 1) * 2.4 + late, noise(t, 1.8, 5.1, 2) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
-    add.hR.set(noise(t, 1.9, 4.3, 7) * 2.4 + late, noise(t, 2.2, 4.9, 5) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
-    const o = calm > 0 ? S.solve(now[0], add, now[1]) : S.out;
-    if (rec) {
-      // out of the pose he was in into the recorded motion
-      hip.set(0, rec.up, 0);
-      if (calm > 0) {
-        hip.lerp(S.X[S.id.Pelvis], calm);
-        for (const q in turn) turn[q].copy(S.Q[S.id[q]]).slerp(rec.turn[q], rec.w);
-      }
-      S.play(hip, calm > 0 ? turn : rec.turn, 0.25);
-    }
-    for (let i = 0; i < S.N; i++) {
-      M1.makeTranslation(-S.rest[i].x, -S.rest[i].y, -S.rest[i].z);
-      M2.compose(S.X[i], S.Q[i], one).multiply(M1);
-      setBone(i, M2, S.Q[i]);
-    }
-    // the board: the deck tips to the inside, the trucks steer, the wheels stay flat on the road
-    const flat = Mf.copy(root)
-      .invert()
-      .multiply(board)
-      .multiply(M1.makeRotationY(-o.by * calm * D2R));
-    M1.makeTranslation(0, 6.5, 0)
-      .multiply(M2.makeRotationZ(-(o.br * calm + add.deck) * D2R))
-      .multiply(M3.makeTranslation(0, -6.5, 0));
-    Mb.multiplyMatrices(flat, M1);
-    Mb.decompose(p1, q1, sc);
-    setBone(S.N, Mb, q1);
-    for (let e = 0; e < 2; e++) {
-      // front and rear truck turn against each other
-      const z = e ? 37 : -37;
-      M1.makeTranslation(0, 0, z)
-        .multiply(M2.makeRotationY(((e ? 1 : -1) * add.deck * STEER * D2R) / TILT))
-        .multiply(M3.makeTranslation(0, 0, -z));
-      Mt[e].multiplyMatrices(flat, M1);
-      Mt[e].decompose(p1, q1, sc);
-      setBone(S.N + 5 + e, Mt[e], q1);
-    }
-    m.wheels.forEach((w, i) => {
-      M1.makeTranslation(w[0], w[1], w[2])
-        .multiply(M2.makeRotationX(s.roll))
-        .multiply(M3.makeTranslation(-w[0], -w[1], -w[2]));
-      M2.multiplyMatrices(Mt[w[2] > 0 ? 1 : 0], M1);
-      M2.decompose(p1, q1, sc);
-      setBone(S.N + 1 + i, M2, q1);
+  // One figure on the road. Mesh, cloth and pictures are the same for all; pose, place and look are his own.
+  // look.tint: [r, g, b, how much] another colour for the jacket; look.away: he is not the one the camera follows, so the air lies between
+  function person(look = {}) {
+    const bones = new Float32Array(NB * 4 * 4),
+      tB = new THREE.DataTexture(bones, NB, 4, THREE.RGBAFormat, THREE.FloatType),
+      uK = val(new Int32Array(SHAPES)),
+      uWk = val(new Float32Array(SHAPES * 2)), // two weights per shape: for hips and legs, for chest and arms
+      uFl = val(new THREE.Vector2()),
+      uA = val(1); // how dark the soft shadow under him is
+    const mat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: skVS,
+      fragmentShader: skFS,
+      side: THREE.DoubleSide,
+      uniforms: {
+        ...common,
+        tD: val(tD),
+        tS: val(tS),
+        tF: val(tF),
+        tB: val(tB),
+        uK,
+        uWk,
+        uFl,
+        uFF,
+        uNG: val(ng),
+        uDS: val(m.ds),
+        aA: val(aA),
+        aN: val(aN),
+        bA: val(bA),
+        bN: val(bN),
+        uGc: val(V(0.3, 0.33, 0.38)),
+        uSnowy: val(0.5),
+        uTint: val(new THREE.Vector4(...(look.tint || [0, 0, 0, 0]))),
+        uAir: val(look.away ? 1 : 0),
+      },
     });
-    tB.needsUpdate = true;
-    // shapes: every key pose by its weight, and where two of them share the pose, the shape simulated half-way between them takes over (a curve through three points)
-    for (let j = 0; j < 2; j++) {
-      const n = now[j],
-        q = shape[j];
-      q.fill(0);
-      for (let i = 0; i < n.length; i++) q[layer[i]] += n[i];
-      for (const [a, b, l] of halfway) {
-        const c = 4 * n[a] * n[b];
-        if (c) {
-          q[l] += c;
-          q[layer[a]] -= c / 2;
-          q[layer[b]] -= c / 2;
+    // the same figure as the sun sees it: only its outline matters (the long shadow, Iceland)
+    const depthMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: skVS,
+      fragmentShader: 'precision highp float; out vec4 oC; void main() { oC = vec4(1.); }',
+      side: THREE.DoubleSide,
+      uniforms: mat.uniforms,
+    });
+    const mesh = new THREE.Mesh(g, mat),
+      group = new THREE.Group();
+    mesh.frustumCulled = false;
+    mesh.matrixAutoUpdate = group.matrixAutoUpdate = false;
+    group.add(mesh);
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        vertexShader: gshVS,
+        fragmentShader: gshFS,
+        uniforms: { ...common, tG: val(tG), uK, uWk, uA },
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+      }),
+    );
+    const uCa = val(Array.from({ length: LIMBS.length + 1 }, () => new THREE.Vector4())), // his limbs and the board as capsules, metres from the ground under him
+      uCb = val(Array.from({ length: LIMBS.length + 1 }, () => new THREE.Vector4())),
+      uHalf = val(m.gr / 100);
+    Object.assign(mat.uniforms, { uCa, uCb });
+    Object.assign(shadow.material.uniforms, { uCa, uCb, uHalf, uFF, uGR: val(m.gr / 100) });
+    shadow.matrixAutoUpdate = false;
+    shadow.renderOrder = 4.5;
+    shadow.frustumCulled = false;
+
+    // ---- live pose
+    const S = makeSolver(m.names.map((q, i) => ({ n: q, p: m.parent[i], w: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...m.rest[i], 1] }))),
+      falls = makeFalls(P.fm, m.falls),
+      turn = Object.fromEntries(m.falls.parts.map((q) => [q, new THREE.Quaternion()])),
+      hip = V();
+    const aim = new Float32Array(NAMES.length),
+      now = [new Float32Array(NAMES.length), new Float32Array(NAMES.length)], // what each key pose weighs now: below, above
+      shape = [new Float32Array(nk), new Float32Array(nk)];
+    let first = true,
+      last = 0;
+    const add = { hip: V(), P: new THREE.Quaternion(), C: new THREE.Quaternion(), H: new THREE.Quaternion(), hL: V(), hR: V(), deck: 0 },
+      E = new THREE.Euler(0, 0, 0, 'YXZ'),
+      M1 = new THREE.Matrix4(),
+      M2 = new THREE.Matrix4(),
+      M3 = new THREE.Matrix4(),
+      Mb = new THREE.Matrix4(), // the deck, and the same without its tilt; the trucks
+      Mf = new THREE.Matrix4(),
+      Mt = [new THREE.Matrix4(), new THREE.Matrix4()],
+      q1 = new THREE.Quaternion(),
+      p1 = V(),
+      one = V(1, 1, 1),
+      sc = V();
+    // where he is, as balls round the joints: decides which part of the screen is drawn for him
+    const reach = [
+        ['Pelvis', 0.36],
+        ['Spine2', 0.38],
+        ['Head', 0.38],
+        ['L_Hand', 0.26],
+        ['R_Hand', 0.26],
+        ['L_Forearm', 0.2],
+        ['R_Forearm', 0.2],
+        ['L_Calf', 0.22],
+        ['R_Calf', 0.22],
+        ['L_Foot', 0.28],
+        ['R_Foot', 0.28],
+      ].map(([b, r]) => [S.id[b], r]),
+      balls = Array.from({ length: reach.length + 4 }, () => new THREE.Vector4()),
+      wheels = m.wheels.map(() => V());
+    const noise = (t, a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4;
+    function setBone(i, M, q) {
+      const e = M.elements;
+      for (let r = 0; r < 3; r++) bones.set([e[r], e[4 + r], e[8 + r], e[12 + r]], (r * NB + i) * 4);
+      bones.set([q.x, q.y, q.z, q.w], (3 * NB + i) * 4);
+    }
+
+    const TILT = 12, // degrees the deck tips at full lean, and the trucks turn
+      STEER = 10;
+    // root: his place in the world, board: that of the board, s: what he is doing, s.m: how his body answers the steering (motion.js), s.fall: the recorded fall going on
+    function update(root, s, board) {
+      const dt = Math.min(0.05, Math.max(0, s.t - last)),
+        jump = first || s.snap,
+        t = s.t,
+        B = s.m,
+        v = Math.min(1, s.speed / 17),
+        rec = s.fall,
+        calm = 1 - (rec ? rec.w : 0);
+      last = s.t;
+      for (let j = 0; j < 2; j++) {
+        const n = now[j];
+        poseWeights({ ...s, lean: j ? B.up : B.low, tuck: B.tuck, deep: B.deep, drift: B.drift, busy: B.busy }, aim);
+        if (s.force) {
+          aim.fill(0);
+          for (const [k, w] of Object.entries(s.force)) aim[NAMES.indexOf(k)] = w;
+        }
+        let sum = 0;
+        for (let i = 0; i < aim.length; i++) {
+          n[i] = jump ? aim[i] : n[i] + (aim[i] - n[i]) * Math.min(1, dt * 30);
+          if (n[i] < 0.002) n[i] = 0;
+          sum += n[i];
+        }
+        for (let i = 0; i < n.length; i++) n[i] /= sum;
+      }
+      first = false;
+      // never quite still: breathing, balance, the road's vibration
+      const bump = s.vib * (Math.sin(t * 58) * 0.22 + Math.sin(t * 31 + 1) * 0.3 + Math.sin(t * 11.3) * 0.5),
+        lead = (B.up - B.low) * calm; // the shoulders open before the hips turn
+      add.hip.set(noise(t, 1.7, 3.9, 0) * 1.1 * v, (noise(t, 1.35, 2.9, 2) + bump + B.rise) * calm, noise(t, 1.1, 2.3, 4) * 1.2 * v);
+      add.P.setFromEuler(E.set(noise(t, 1.5, 3.3, 1) * 1.2 * D2R, 0, noise(t, 1.9, 4.1, 3) * 1.4 * v * D2R));
+      add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) * 1.5 + bump * 0.5) * D2R, (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16) * D2R, noise(t, 1.6, 3.7, 6) * 1.8 * v * D2R));
+      add.H.setFromEuler(E.set(noise(t, 0.8, 1.9, 2) * 1.6 * D2R, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R * calm, 0));
+      add.deck = B.deck * TILT * calm;
+      const free = 1 - 0.8 * folded.reduce((a, k) => a + now[1][k], 0), // hands resting on the back keep still
+        late = B.arm * calm;
+      add.hL.set(noise(t, 2.1, 4.7, 1) * 2.4 + late, noise(t, 1.8, 5.1, 2) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
+      add.hR.set(noise(t, 1.9, 4.3, 7) * 2.4 + late, noise(t, 2.2, 4.9, 5) * 3 * (0.4 + v) + bump + Math.abs(late) * 0.35, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
+      const o = calm > 0 ? S.solve(now[0], add, now[1]) : S.out;
+      if (rec) {
+        // out of the pose he was in into the recorded motion
+        hip.set(0, rec.up, 0);
+        if (calm > 0) {
+          hip.lerp(S.X[S.id.Pelvis], calm);
+          for (const q in turn) turn[q].copy(S.Q[S.id[q]]).slerp(rec.turn[q], rec.w);
+        }
+        S.play(hip, calm > 0 ? turn : rec.turn, 0.25);
+      }
+      for (let i = 0; i < S.N; i++) {
+        M1.makeTranslation(-S.rest[i].x, -S.rest[i].y, -S.rest[i].z);
+        M2.compose(S.X[i], S.Q[i], one).multiply(M1);
+        setBone(i, M2, S.Q[i]);
+      }
+      // the board: the deck tips to the inside, the trucks steer, the wheels stay flat on the road
+      const flat = Mf.copy(root)
+        .invert()
+        .multiply(board)
+        .multiply(M1.makeRotationY(-o.by * calm * D2R));
+      M1.makeTranslation(0, 6.5, 0)
+        .multiply(M2.makeRotationZ(-(o.br * calm + add.deck) * D2R))
+        .multiply(M3.makeTranslation(0, -6.5, 0));
+      Mb.multiplyMatrices(flat, M1);
+      Mb.decompose(p1, q1, sc);
+      setBone(S.N, Mb, q1);
+      for (let e = 0; e < 2; e++) {
+        // front and rear truck turn against each other
+        const z = e ? 37 : -37;
+        M1.makeTranslation(0, 0, z)
+          .multiply(M2.makeRotationY(((e ? 1 : -1) * add.deck * STEER * D2R) / TILT))
+          .multiply(M3.makeTranslation(0, 0, -z));
+        Mt[e].multiplyMatrices(flat, M1);
+        Mt[e].decompose(p1, q1, sc);
+        setBone(S.N + 5 + e, Mt[e], q1);
+      }
+      m.wheels.forEach((w, i) => {
+        M1.makeTranslation(w[0], w[1], w[2])
+          .multiply(M2.makeRotationX(s.roll))
+          .multiply(M3.makeTranslation(-w[0], -w[1], -w[2]));
+        M2.multiplyMatrices(Mt[w[2] > 0 ? 1 : 0], M1);
+        M2.decompose(p1, q1, sc);
+        setBone(S.N + 1 + i, M2, q1);
+      });
+      tB.needsUpdate = true;
+      // shapes: every key pose by its weight, and where two of them share the pose, the shape simulated half-way between them takes over (a curve through three points)
+      for (let j = 0; j < 2; j++) {
+        const n = now[j],
+          q = shape[j];
+        q.fill(0);
+        for (let i = 0; i < n.length; i++) q[layer[i]] += n[i];
+        for (const [a, b, l] of halfway) {
+          const c = 4 * n[a] * n[b];
+          if (c) {
+            q[l] += c;
+            q[layer[a]] -= c / 2;
+            q[layer[b]] -= c / 2;
+          }
+        }
+        if (rec) {
+          for (let i = 0; i < ff; i++) q[i] *= calm;
+          rec.shape.forEach((x, i) => (q[ff + i] = x * rec.w));
         }
       }
-      if (rec) {
-        for (let i = 0; i < ff; i++) q[i] *= calm;
-        rec.shape.forEach((x, i) => (q[ff + i] = x * rec.w));
+      const big = (i) => Math.abs(shape[0][i]) + Math.abs(shape[1][i]),
+        used = Array.from(shape[0], (_, i) => i)
+          .filter((i) => big(i) > 0.006)
+          .sort((a, b) => big(b) - big(a))
+          .slice(0, SHAPES),
+        total = [0, 1].map((j) => used.reduce((a, i) => a + shape[j][i], 0));
+      for (let i = 0; i < SHAPES; i++) {
+        const k = used[i];
+        uK.value[i] = k ?? 0;
+        for (let j = 0; j < 2; j++) uWk.value[i * 2 + j] = k === undefined ? 0 : shape[j][k] / total[j];
       }
-    }
-    const big = (i) => Math.abs(shape[0][i]) + Math.abs(shape[1][i]),
-      used = Array.from(shape[0], (_, i) => i)
-        .filter((i) => big(i) > 0.006)
-        .sort((a, b) => big(b) - big(a))
-        .slice(0, SHAPES),
-      total = [0, 1].map((j) => used.reduce((a, i) => a + shape[j][i], 0));
-    for (let i = 0; i < SHAPES; i++) {
-      const k = used[i];
-      uK.value[i] = k ?? 0;
-      for (let j = 0; j < 2; j++) uWk.value[i * 2 + j] = k === undefined ? 0 : shape[j][k] / total[j];
-    }
-    // cloth flapping in the wind
-    const f = (0.1 + 0.62 * v * v) * calm + (s.gust || 0) * 0.3,
-      slow = 0.45 * noise(t, 6.1, 9.7, 2);
-    uFl.value.set(f * (noise(t, 23, 37, 0) * 0.6 + slow), f * (noise(t, 27, 33, 3) * 0.6 - slow));
-    group.matrix.copy(root);
-    group.matrixWorldNeedsUpdate = true;
-    reach.forEach(([b, r], i) => {
-      p1.copy(S.X[b]).applyMatrix4(root);
-      balls[i].set(p1.x, p1.y, p1.z, r);
-    });
-    uHalf.value = rec ? 2.4 : m.gr / 100;
-    if (rec) {
-      LIMBS.forEach(([a, b, r], i) => {
-        const p = S.X[S.id[a]],
-          q = S.X[S.id[b]];
-        uCa.value[i].set(p.x / 100, p.y / 100, p.z / 100, r);
-        uCb.value[i].set(q.x / 100, q.y / 100 + 1e-3, q.z / 100, r);
+      // cloth flapping in the wind
+      const f = (0.1 + 0.62 * v * v) * calm + (s.gust || 0) * 0.3,
+        slow = 0.45 * noise(t, 6.1, 9.7, 2);
+      uFl.value.set(f * (noise(t, 23, 37, 0) * 0.6 + slow), f * (noise(t, 27, 33, 3) * 0.6 - slow));
+      group.matrix.copy(root);
+      group.matrixWorldNeedsUpdate = true;
+      reach.forEach(([b, r], i) => {
+        p1.copy(S.X[b]).applyMatrix4(root);
+        balls[i].set(p1.x, p1.y, p1.z, r);
       });
-      for (const [u, z] of [
-        [uCa, 44],
-        [uCb, -44],
-      ]) {
-        p1.set(0, 10.8, z).applyMatrix4(Mf).multiplyScalar(0.01);
-        u.value[LIMBS.length].set(p1.x, p1.y, p1.z, 0.1);
+      uHalf.value = rec ? 2.4 : m.gr / 100;
+      if (rec) {
+        LIMBS.forEach(([a, b, r], i) => {
+          const p = S.X[S.id[a]],
+            q = S.X[S.id[b]];
+          uCa.value[i].set(p.x / 100, p.y / 100, p.z / 100, r);
+          uCb.value[i].set(q.x / 100, q.y / 100 + 1e-3, q.z / 100, r);
+        });
+        for (const [u, z] of [
+          [uCa, 44],
+          [uCb, -44],
+        ]) {
+          p1.set(0, 10.8, z).applyMatrix4(Mf).multiplyScalar(0.01);
+          u.value[LIMBS.length].set(p1.x, p1.y, p1.z, 0.1);
+        }
+      }
+      M1.copy(root).multiply(Mf);
+      m.wheels.forEach((w, i) => wheels[i].set(w[0], 0, w[2]).applyMatrix4(M1));
+      for (let i = 0; i < 4; i++) {
+        p1.set(i & 1 ? 14 : -14, 8, i & 2 ? 52 : -52).applyMatrix4(M1);
+        balls[reach.length + i].set(p1.x, p1.y, p1.z, 0.16);
       }
     }
-    M1.copy(root).multiply(Mf);
-    m.wheels.forEach((w, i) => wheels[i].set(w[0], 0, w[2]).applyMatrix4(M1));
-    for (let i = 0; i < 4; i++) {
-      p1.set(i & 1 ? 14 : -14, 8, i & 2 ? 52 : -52).applyMatrix4(M1);
-      balls[reach.length + i].set(p1.x, p1.y, p1.z, 0.16);
-    }
+    return {
+      group,
+      mesh,
+      shadow,
+      update,
+      falls,
+      // body and board: where they are, and which triangles they are made of
+      parts: [
+        { balls: balls.slice(0, reach.length), from: 0, count: m.ni },
+        { balls: balls.slice(reach.length), from: m.ni, count: m.nt * 3 - m.ni },
+      ],
+      half: () => uHalf.value, // reach of the soft shadow under him, metres
+      // tumbling: the points where he touches the ground (world)
+      touching: () =>
+        uCa.value.slice(0, LIMBS.length).flatMap((a, i) => [a, uCb.value[i]].filter((p) => p.y - p.w < 0.09).map((p) => V(p.x * 100, 0, p.z * 100).applyMatrix4(group.matrix))),
+      wheels,
+      depthMat,
+      weights: () =>
+        Object.fromEntries(
+          NAMES.map((q, i) => [q, +now[0][i].toFixed(2), +now[1][i].toFixed(2)])
+            .filter((a) => a[1] || a[2])
+            .map((a) => [a[0], [a[1], a[2]]]),
+        ),
+      meta: m,
+      another: person,
+      dark: uA,
+    };
   }
-  return {
-    group,
-    mesh,
-    shadow,
-    update,
-    falls,
-    // body and board: where they are, and which triangles they are made of
-    parts: [
-      { balls: balls.slice(0, reach.length), from: 0, count: m.ni },
-      { balls: balls.slice(reach.length), from: m.ni, count: m.nt * 3 - m.ni },
-    ],
-    half: () => uHalf.value, // reach of the soft shadow under him, metres
-    // tumbling: the points where he touches the ground (world)
-    touching: () =>
-      uCa.value.slice(0, LIMBS.length).flatMap((a, i) => [a, uCb.value[i]].filter((p) => p.y - p.w < 0.09).map((p) => V(p.x * 100, 0, p.z * 100).applyMatrix4(group.matrix))),
-    wheels,
-    depthMat,
-    weights: () =>
-      Object.fromEntries(
-        NAMES.map((q, i) => [q, +now[0][i].toFixed(2), +now[1][i].toFixed(2)])
-          .filter((a) => a[1] || a[2])
-          .map((a) => [a[0], [a[1], a[2]]]),
-      ),
-    meta: m,
-  };
+  return person();
 }

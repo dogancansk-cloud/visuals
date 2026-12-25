@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { T } from './dil.js';
 import { COMMON } from './glsl.js';
 import { HOUSES } from './world.js';
-import { IS_IZ, M } from './maps.js';
+import { IS_IZ, IS_H3, M } from './maps.js';
 import { wireVS, wireFS, flagVS, flagFS } from './shaders.js';
 import { rocks } from './rocks.js';
+import { buildCoast } from './coastside.js';
 
 // colour and material: 0 paint, 1 galvanised steel, 2 wooden pole, 3 snow, 4 light source, 5 cabin wall, 6 thin plastic, 7 basalt
 const STEEL = [0.66, 0.69, 0.72, 1],
@@ -38,7 +39,7 @@ const FS =
 varying vec4 vC; varying vec3 vW, vN, vO;
 void main() {
   vec3 N = normalize(vN), V = uCam - vW; float D = length(V), k = vC.a; V /= D; vec3 sun = lin(uNearSnow) * 1.07;
-#ifdef IZ
+#ifdef LIT
   sun = vec3(1.); gSun = uSunK; vec3 windward = vec3(-.375, .05, .927);
   if (k > 3.5 && k < 4.5) { gl_FragColor = vec4(atmos(lin(vC.rgb) * (uSkyC * 2.6 + uSunC * uSunK * .10), vW, D), 1.); return; }
 #else
@@ -51,17 +52,27 @@ void main() {
   else if (k > 4.5 && k < 5.5) al *= (.72 + .5 * n1) * mix(1., smoothstep(.0, .22, abs(fract(vO.y * 5.) - .5)), smoothstep(90., 25., D)); // boards
   else if (k > 6.5) al *= .5 + 1.2 * n3;                                         // basalt: dull, pitted
   vec3 c = al * domeLight(N, .9) * sun * 1.18;
-#ifdef IZ
+#ifdef LIT
+#ifdef H3
+  if (k > 5.5 && k < 6.5) c = al * (uSkyC * .55 + uSunC * (.16 + .34 * max(dot(N, uSun), 0.)));   // the posts: thin bright plastic that the sun fills with light from any side
+#else
   if (k > 5.5) c += al * uSunC * (gSun * .10 * max(dot(-N, uSun), 0.));          // backlit plastic glows
 #endif
+#endif
   if (k > .5 && k < 1.5) { vec3 r = reflect(-V, N), e = textureLod(uPano, panoUV(normalize(vec3(r.x, max(r.y, .02), r.z))), 0.).rgb;
-#ifndef IZ
+#ifndef LIT
     e = lin(e);
 #endif
     c = mix(c, e * (.5 + .5 * n1), .16 + .5 * pow(1. - max(dot(N, V), 0.), 4.)); }
   // snow blown against the windward side, lying on top and splashed round the foot
   float wind = dot(N, windward) + (n1 - .5) * .9 + (n2 - .5) * .8 + (n3 - .5) * .5 + uAtm.z * .22, s = smoothstep(.72, 1.02, wind) * (k > 6.5 ? .85 : k > 4.5 ? 0. : k > 1.5 ? .35 : .92);
+#ifdef H3
+  s *= .12; k = 5.;   // hardly any snow stays on things here
+#endif
   s = max(s, smoothstep(.55, .82, N.y + (n3 - .5) * .3)); s = max(s, smoothstep(.42, .05, vO.y + (n2 - .5) * .5) * step(-.45, vO.y) * step(k, 4.5) * .9); if (k > 2.5 && k < 3.5) s = 1.;
+#ifdef H3
+  s *= .25;
+#endif
   c = mix(c, sun * domeLight(N, .92) * (.94 + .12 * n3), s);
   gl_FragColor = vec4(FIN(c, vW, D), 0.); }`; // 0: not the ground itself (the layer of blowing snow asks)
 
@@ -393,6 +404,7 @@ export function buildProps(W, S, U) {
     for (let s = Math.ceil(s0 / gap) * gap + shift; s < s1; s += gap) f(s, W.edges(s));
   };
   if (IS_IZ) return buildIz(W, S, U, at, put, group);
+  if (IS_H3) return buildCoast({ W, S, U, at, put, group, random, tools: { tube, box, merge, paint, roundStone } });
   const lamps = [],
     stakes = [],
     right = [],
@@ -449,7 +461,10 @@ export function buildProps(W, S, U) {
     const lines = new THREE.BufferGeometry();
     lines.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
     group.add(
-      new THREE.LineSegments(lines, new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false })),
+      new THREE.LineSegments(
+        lines,
+        new THREE.ShaderMaterial({ vertexShader: wireVS, fragmentShader: wireFS, uniforms: { ...U }, transparent: true, depthWrite: false }),
+      ),
     );
   }
   for (const [s, d, lift, turn, w, depth, h, lit] of HOUSES[S.k]) put(cabin(w, depth, h, lit), [at(s, d, -0.12, turn)]);

@@ -1,7 +1,7 @@
 // The sky itself, and the small panorama of it that all haze is taken from
 import * as THREE from 'three';
 import { COMMON, SKY } from './glsl.js';
-import { IS_IZ, M } from './maps.js';
+import { LIT, M } from './maps.js';
 import { bitmap, buf, json } from './assets.js';
 
 const FS =
@@ -9,7 +9,7 @@ const FS =
   SKY +
   /* glsl */ `varying vec2 vNdc; uniform mat4 uInv;
 void main() { vec4 a = uInv * vec4(vNdc, 1., 1.); vec3 d = normalize(a.xyz / a.w - uCam);
-#ifdef IZ
+#ifdef LIT
   gl_FragColor = vec4(skyCol(d), 0.);
 #else
   float sq = 1. - exp(-uAtm.y * 4.); gl_FragColor = vec4(OUT(mix(skyCol(d), uSkyLow * 1.02, sat(sq))), 0.);
@@ -64,7 +64,7 @@ async function filmed(U, aniso) {
 }
 
 export async function makeSky(U, aniso) {
-  if (IS_IZ) await filmed(U, aniso);
+  if (LIT) await filmed(U, aniso);
   const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)),
     uInv = { value: new THREE.Matrix4() };
   const mesh = new THREE.Mesh(
@@ -83,7 +83,10 @@ export async function makeSky(U, aniso) {
       depthBuffer: false,
     });
   uPano.value = rt.texture;
-  const pm = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: VS('0.'), fragmentShader: PANO, uniforms: rest, depthTest: false, depthWrite: false })),
+  const pm = new THREE.Mesh(
+      tri,
+      new THREE.ShaderMaterial({ vertexShader: VS('0.'), fragmentShader: PANO, uniforms: rest, depthTest: false, depthWrite: false }),
+    ),
     sc = new THREE.Scene(),
     cam = new THREE.Camera();
   pm.frustumCulled = false;

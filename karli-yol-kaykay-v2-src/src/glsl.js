@@ -1,11 +1,14 @@
 // Shared shader code.
 // Norway: colours are display-referred (sRGB values sampled from the three videos), so the filmed photos can be used as they are; only the very last step turns them into light.
 // Iceland (IZ): everything is light from the start - scene-linear values in the units of the filmed sky (flat open snow in the sun is about 0.5, the sun's disc far above 1).
-import { IS_IZ, M } from './maps.js';
-export const CA = IS_IZ ? M.windDir[0].toFixed(4) : '.98723', // the wind's direction against the road: across, along
-  SA = IS_IZ ? M.windDir[1].toFixed(4) : '.15932';
+import { LIT, IS_IZ, IS_H3, M } from './maps.js';
+export const CA = LIT ? M.windDir[0].toFixed(4) : '.98723', // the wind's direction against the road: across, along
+  SA = LIT ? M.windDir[1].toFixed(4) : '.15932';
 export const COMMON =
-  (IS_IZ ? '\n#define IZ 1\n' : '\n') +
+  '\n' +
+  (LIT ? '#define LIT 1\n' : '') +
+  (IS_IZ ? '#define IZ 1\n' : '') +
+  (IS_H3 ? '#define H3 1\n' : '') +
   /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 uniform vec3 uCam; uniform float uTime; uniform sampler2D uNoise, uPano;
@@ -33,7 +36,7 @@ vec3 warpP(vec3 p) {
   if (uWarp.y > 0.) { float x = (-p.z - uWarp.x) / uWarp.z, sp = x > 30. ? x : log(1. + exp(x)); p.z += (1. - 1. / uWarp.y) * sp * uWarp.z; }
   return p;
 }
-#ifdef IZ
+#ifdef LIT
 uniform vec3 uSunC, uSkyC; uniform float uSunK; // sunlight and skylight on snow; uSunK: how much sun the place around the camera gets
 // light in, light out. The haze is the sky's own light, and it glows towards the sun.
 vec3 atmos(vec3 c, vec3 wp, float real) {
@@ -68,7 +71,7 @@ vec3 FIN(vec3 c, vec3 wp, float real) { return lin(atmos(dis(c), wp, real)); }
 vec3 OUT(vec3 c) { return lin(c); }   // a display colour -> what the frame stores
 #endif
 `;
-export const SKY = IS_IZ
+export const SKY = LIT
   ? /* glsl */ `
 // the filmed sky: a sharp window ahead (smooth part x detail), a coarse dome around it, and the sun's own disc, which the camera could only clip
 uniform sampler2D tSkyD, tSkyLo, tDome; uniform vec4 uSkyWin; // half width, lowest and highest elevation of the window (radians); brightness of the disc
@@ -105,7 +108,7 @@ export const DRIFT = /* glsl */ `
 float drift(vec2 sd, float h) {
   const float ca = ${CA}, sa = ${SA}; vec2 w = vec2(sd.y * ca + sd.x * sa, sd.x * ca - sd.y * sa); float t = uTime;
   vec4 n = N2(vec2(w.x * .006 - t * .055, w.y * .017 + .1 * sin(t * .13))); float g = smoothstep(.42, .72, n.a);
-#ifdef IZ
+#ifdef LIT
   // The snow runs over the tar in ribbons a hand to a forearm wide and many metres long, almost straight, with bare tar between them;
   // a gust brings more of them, not wider ones. (Seen along the wind, as on this road, anything shorter looks like curls.)
   // They swing slowly from side to side but do not wiggle (the swing is read from a blurred copy of the noise); each is a soft plume some metres long, not a line.

@@ -14,12 +14,19 @@ const mod = (a, n) => ((a % n) + n) % n;
 // the stone of cell (i, j): where it stands in the cell, how big it is, and the number that decides whether it is there at all
 function cell(i, j) {
   const [r, g, b] = texel(mod(i * 37 + 11, 512), mod(j * 59 + 23, 512)),
-    u = [((31 * r + 17 * g + 7 * b) % 97) / 97, ((13 * r + 29 * g + 53 * b) % 89) / 89, ((7 * r + 3 * g + 41 * b) % 83) / 83, ((19 * r + 47 * g + 5 * b) % 79) / 79];
+    u = [
+      ((31 * r + 17 * g + 7 * b) % 97) / 97,
+      ((13 * r + 29 * g + 53 * b) % 89) / 89,
+      ((7 * r + 3 * g + 41 * b) % 83) / 83,
+      ((19 * r + 47 * g + 5 * b) % 79) / 79,
+    ];
   return { u, a: CX - 0.3 - 0.55 * u[1], b: 0.3 + (CY - 0.6) * u[2], r: 0.05 + 0.14 * u[3] * u[3] };
 }
 // how likely a stone is at this place: a few here and there, many in patches, more on the lava at the start; none on the road or right beside it
 const chance = (x, z, s, d, out) =>
-  (0.035 + 0.4 * smooth(0.56, 0.74, texel(mod(Math.floor(x * 0.11), 512), mod(Math.floor(z * 0.11), 512))[1] / 255) + 0.3 * smooth(520, 300, s) * (d < 0 ? 1 : 0.4)) *
+  (0.035 +
+    0.4 * smooth(0.56, 0.74, texel(mod(Math.floor(x * 0.11), 512), mod(Math.floor(z * 0.11), 512))[1] / 255) +
+    0.3 * smooth(520, 300, s) * (d < 0 ? 1 : 0.4)) *
   smooth(1.1, 2.4, out) *
   (Math.abs(d) < 75 ? 1 : 0);
 

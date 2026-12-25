@@ -5,12 +5,11 @@ const rgb = (r, g, b) => new V3(r / 255, g / 255, b / 255);
 const NO = {
   id: 'no',
   dir: 'no/',
-  LIMIT: 70,
+  LIMIT: 75,
   START: 14,
   FINISH: 1056,
   JOINS: [466.6, 846.3],
   menu: [118, 0.9],
-  tile: [1024, 2048],
   view: [560, 560, 640],
   exposure: 1,
   bloom: 0.035,
@@ -117,17 +116,18 @@ const NO = {
   windPush: [0.35, 1.9], // metres a second sideways on asphalt, on snow
   gustHud: (s) => s > 800,
   snowy: (s, sm) => 0.35 + 0.6 * sm(500, 1000, s),
+  ghost: [0.12, 0.42, 1.9, 1], // the other rider’s jacket: colour, and how much of it
 };
 
 const IZ = {
   id: 'iz',
+  lit: true,
   dir: 'iz/',
-  LIMIT: 135,
+  LIMIT: 140,
   START: 14,
   FINISH: 1886,
   JOINS: [],
   menu: [64, 0.9],
-  tile: [512, 2048],
   roadFile: 'webp', // one channel: how much snow lies on every 2 x 4 cm of the road, from the film
   view: [900],
   exposure: 0.74,
@@ -165,9 +165,92 @@ const IZ = {
   windDir: [0.375, 0.927], // the wind against the road: how much of it blows across (to the right) and how much along (from behind). On the film the streaks of powder run 20-25 degrees off the road's line
   gustHud: () => true,
   snowy: () => 0.25,
+  ghost: [0.12, 0.42, 1.9, 1],
 };
 
-export const MAPS = { no: NO, iz: IZ };
+// Iceland again: road 60 in the Westfjords, late in February. Hardly any snow on the land, thin powder on the tar and thick on its edges; the sea on the right.
+// The land is the film itself (coast.js), so its colours are the day's own.
+const H3 = {
+  id: 'h3',
+  lit: true,
+  dir: 'h3/',
+  LIMIT: 135,
+  START: 14,
+  FINISH: 1824,
+  JOINS: [],
+  menu: [1330, 0.9],
+  roadFile: 'webp',
+  view: [1000],
+  far: 24000,
+  exposure: 0.95,
+  bloom: 0.05,
+  knee: 0.5,
+  grade: [1.04, 0.05, 0.16],
+  ootf: 0.2,
+  PAL: [
+    {
+      top: rgb(120, 160, 205),
+      mid: rgb(160, 182, 206),
+      low: rgb(178, 194, 208),
+      cloud: rgb(200, 206, 212),
+      lit: rgb(236, 236, 226),
+      shade: rgb(140, 160, 185),
+      near: rgb(208, 212, 212),
+      sun: new V3(0.94, 0.215, 0.266),
+      cl: [0.2, 0.05, 0.05, 170],
+      fog: 1 / 60000,
+      drift: 0.3,
+      hide: 0,
+      flakes: 40,
+      wind: 5,
+    },
+  ],
+  ASP: [[0.36, 0.37, 0.39]],
+  sunC: [3.0, 2.9, 2.05],
+  skyC: [0.36, 0.42, 0.42],
+  photos: [],
+  HOUSES: [[]],
+  // powder the wind has laid across the lanes. The film has thin streaks only, and one clean wheel track from end to end: without these nobody would have to steer
+  tongues: [
+    [120, 10, 1, 3.3],
+    [196, 11, -1, 3.2],
+    [262, 10, 1, 3.6],
+    [345, 12, -1, 3.6],
+    [398, 10, 1, 3.2],
+    [470, 12, 1, 3.9],
+    [540, 11, -1, 3.7],
+    [596, 10, 1, 3.4],
+    [668, 13, -1, 4.2],
+    [742, 11, 1, 3.8],
+    [800, 11, -1, 3.5],
+    [866, 12, 1, 4.1],
+    [938, 12, -1, 4.0],
+    [1000, 10, 1, 3.5],
+    [1066, 12, -1, 4.1],
+    [1130, 11, 1, 3.9],
+    [1205, 12, -1, 4.2],
+    [1262, 10, 1, 3.7],
+    [1338, 12, -1, 4.0],
+    [1404, 11, 1, 4.0],
+    [1476, 12, 1, 3.7],
+    [1540, 12, -1, 4.2],
+    [1612, 11, 1, 4.0],
+    [1680, 12, -1, 4.0],
+    [1746, 11, 1, 3.9],
+    [1786, 9, -1, 3.2],
+  ],
+  WARP: [null],
+  wind: (s, sm) => 0.12 + 0.3 * sm(420, 620, s) - 0.15 * sm(1250, 1500, s),
+  windPush: [0.3, 1.3],
+  windDir: [0.45, 0.893],
+  gustHud: () => false,
+  snowy: () => 0.06,
+  ghost: [0.12, 0.42, 1.9, 1],
+};
+
+export const MAPS = { no: NO, iz: IZ, h3: H3 };
 export const CHOICE = new URLSearchParams(location.search).get('h'); // null: nothing chosen yet
 export const M = MAPS[CHOICE] || NO;
-export const IS_IZ = M.id === 'iz';
+export const LIT = !!M.lit, // drawn in light from the start, under a filmed sky (both Icelandic maps)
+  IS_IZ = M.id === 'iz',
+  IS_H3 = M.id === 'h3';

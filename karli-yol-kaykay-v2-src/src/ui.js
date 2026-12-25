@@ -1,16 +1,17 @@
 // Everything that is not the 3D picture: screens, numbers, buttons
 import { LANG, T, num, setLang } from './dil.js';
-import { M, MAPS, CHOICE } from './maps.js';
+import { M, MAPS, CHOICE, IS_H3 } from './maps.js';
 import { store } from './util.js';
 import { flip, flipped, fullscreen, standalone, thumbed } from './device.js';
 const $ = (id) => document.getElementById(id),
-  SCREENS = ['load', 'menu', 'pause', 'end', 'maps'];
+  SCREENS = ['load', 'menu', 'pause', 'end', 'maps', 'board', 'room'];
 
 // Enter starts it at once; where thumbs do the work a ringed button would only look odd
 const ready = (id) => thumbed() || $(id).focus({ preventScroll: true });
 
 export function makeUI() {
-  const handlers = {};
+  const handlers = {},
+    wide = [0, 0, 0]; // how wide the names above the others' heads are
   let shown = '',
     muted = false,
     best = null,
@@ -59,7 +60,7 @@ export function makeUI() {
         load.hidden = false;
         fadeTimer = setTimeout(() => (load.hidden = true), 700);
       }
-      $('hud').hidden = name === 'load' || name === 'menu' || name === 'maps';
+      $('hud').hidden = ['load', 'menu', 'maps', 'board', 'room'].includes(name);
       $('bl').hidden = name === 'end' || name === 'pause';
       if (name === 'menu') ready('go');
     },
@@ -107,28 +108,80 @@ export function makeUI() {
       put('time', num(t));
       $('time').classList.toggle('low', t < 12);
       put('spd', String(Math.round(h.v)));
-      put('grip', T(k));
+      put('grip', T(k === 'deep' && IS_H3 ? 'h3deep' : k));
       put('bu', T(h.push ? 'b_push' : 'b_tuck'));
       $('grip').className = k;
       put('where', T(h.scene) + (h.gust > 0.45 ? ' · ' + T('gust') : ''));
       $('fill').style.width = Math.min(100, Math.max(0, h.s * 100)).toFixed(1) + '%';
+      // the others: their places on the line, and how far away they are in time
+      for (let i = 0; i < 3; i++) {
+        const e = $('gm' + i),
+          q = h.others[i];
+        e.hidden = !q;
+        if (q) e.style.left = Math.min(100, Math.max(0, q.s * 100)).toFixed(1) + '%';
+      }
+      $('gap').hidden = !h.gap;
+      if (h.gap) {
+        const g = Math.round(h.gap.by * 10) / 10;
+        put('gap', `${h.gap.rank ? h.gap.rank.join('/') + '  ' : ''}${h.gap.name} ${g > 0 ? '+' : g < 0 ? '−' : ''}${num(Math.abs(g))}`);
+        $('gap').className = g > 0 ? 'late' : '';
+      }
       ['j1', 'j2'].forEach((id, i) => {
         $(id).hidden = h.joins[i] === undefined;
         if (h.joins[i] !== undefined) $(id).style.left = h.joins[i] * 100 + '%';
       });
     },
+    // the others' names above their heads, the nearest first: { i, on: how visible, x, y: where on the screen (0..1) }. No name is written over another, the farther one moves up
+    tags(list) {
+      const put = [];
+      for (const q of list) {
+        const e = $('tag' + q.i);
+        e.style.opacity = q.on.toFixed(2);
+        if (!(q.on > 0)) continue;
+        const x = q.x * innerWidth,
+          w = (wide[q.i] ||= e.firstChild.offsetWidth) / 2 + 3;
+        let y = q.y * innerHeight;
+        for (const o of put) if (Math.abs(o.x - x) < o.w + w && Math.abs(o.y - y) < 19) y = o.y - 19;
+        put.push({ x, y, w });
+        e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      }
+    },
+    // who rides along: [{ name, css }]
+    along(who) {
+      for (let i = 0; i < 3; i++) {
+        const e = $('tag' + i);
+        e.firstChild.textContent = who[i]?.name || '';
+        wide[i] = 0;
+        e.style.opacity = 0;
+        for (const q of [e, $('gm' + i)]) q.style.setProperty('--c', who[i]?.css || '#8fcaff');
+      }
+    },
+    // a message with a link: the phone's own sheet, on a computer the clipboard
+    async share(text, url) {
+      try {
+        if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: T('title'), text, url });
+        else {
+          await navigator.clipboard.writeText(`${text} ${url}`);
+          ui.toast(T('shared'));
+        }
+      } catch {
+        /* he thought better of it */
+      }
+    },
     meter(text) {
       $('olc').textContent = text;
     },
-    end(r) {
+    // instead: another screen than the card (a race in a room)
+    end(r, instead) {
       $('etitle').textContent = T(r.ok ? (r.rec ? 'rec' : 'done') : 'late');
-      $('ebig').textContent = r.ok ? T('sec', num(r.t)) : T('left', Math.round(r.left));
+      $('ebig').textContent = r.ok ? T('sec', num(r.t, 2)) : T('left', Math.round(r.left));
       $('e1').textContent = Math.round(r.avg) + ' ' + T('kmh');
       $('e2').textContent = String(r.falls);
       $('e3').textContent = T('pc', Math.round(r.snow * 100));
-      $('e4').textContent = r.best ? T('sec', num(r.best)) : '–';
+      $('e4').textContent = r.best ? T('sec', num(r.best, 2)) : '–';
       endTimer = setTimeout(
         () => {
+          if (instead) return instead();
           ui.show('end');
           ready('again');
         },

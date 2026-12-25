@@ -3,6 +3,7 @@ import { clamp, mix, smooth } from './util.js';
 import { M } from './maps.js';
 
 export const { LIMIT, START, FINISH, JOINS } = M,
+  RULES = 1, // goes up whenever a change here makes a ride faster or slower: times of different rules are not compared (leaderboard)
   FALL = 1.75, // seconds a fall costs
   PUSH = 9.5; // m/s: slower than this he pushes, faster he tucks
 export const sceneAt = (s) => {
@@ -86,6 +87,10 @@ export function makeGame(W, on) {
     const S = W.scenes[sceneAt(G.s - back)],
       run = G.mode === 'run';
     G.t += dt;
+    if (run) {
+      G.time -= dt; // the clock never stops, not even while he lies on the road
+      G.runT += dt;
+    }
     if (G.inv > 0) G.inv -= dt;
     const [eL, eR] = W.edges(G.s),
       out = Math.max(eL - G.d, G.d - eR),
@@ -94,6 +99,7 @@ export function makeGame(W, on) {
     const snow = G.snow;
     if (G.fall > 0) {
       falling(dt, eL, eR);
+      if (run) judge();
       return;
     }
 
@@ -156,11 +162,8 @@ export function makeGame(W, on) {
     }
 
     if (run) {
-      G.time -= dt;
-      G.runT += dt;
       if (snow > 0.5) G.snowT += dt;
-      if (G.s >= FINISH) finish(true);
-      else if (G.time <= 0) finish(false);
+      judge();
     }
     if ((snow > 0.45 && G.v > 4) || deep > 0.1 || (G.brake > 0.5 && G.v > 2)) {
       const n = G.v * dt * (snow * 3.2 + deep * 8 + G.brake * 3 + Math.abs(G.slip) * 14);
@@ -168,9 +171,14 @@ export function makeGame(W, on) {
     }
   }
 
+  function judge() {
+    if (G.s >= FINISH) finish(true);
+    else if (G.time <= 0) finish(false);
+  }
   function finish(ok) {
     G.mode = 'end';
-    const t = LIMIT - Math.max(0, G.time);
+    const over = ok ? (G.s - FINISH) / Math.max(1, G.v * Math.cos(G.psi)) : 0, // the line lay somewhere within the last step
+      t = Math.min(LIMIT, G.runT - over);
     on.end({
       ok,
       t,
