@@ -22,10 +22,10 @@ function buildLife(){
         for(let i=0;i<n;i++){const h=hsh(i*3+k,ri*7+dir);if(h<.16)continue;const q=hsh(i,ri+k*5+dir*3),kd=q<.72?0:q<.9?1:2;LIFE.cars.push({r,s:(i+h*.35)*(r.len/n),v,dir,o:r.w+k*3.5,kd,c:new THREE.Color(kd===1?'#f2b705':kd===2?BC[(h*97|0)%3]:CC[(h*131|0)%CC.length]),h})}}});
   // Galata tramvayı
   {const b=BRS.find(q=>q.k==='g');if(b){const k=TKit();for(let i=0;i<3;i++){const x=-9.4+i*9.4;k.box(9,2.9,2.7,'#f4f5f4',x,1.95,0);k.box(9.05,.6,2.75,'#c8202b',x,.9,0);k.box(7.8,1.1,2.8,'#1d2b36',x,2.35,0);k.box(5,.3,1.6,'#9aa3a8',x,3.5,0)}k.box(.1,1.1,1.8,'#1d2b36',14,2.4,0);k.box(.1,1.1,1.8,'#1d2b36',-14,2.4,0);
-      const m=new THREE.Mesh(k.geo(),TINTMAT);m.castShadow=SHADOWS;scene.add(m);const[x0,z0,x1,z1]=b.p,l=b.L;LIFE.tram={m,x0,z0,ux:(x1-x0)/l,uz:(z1-z0)/l,l,H:b.H+1.2,a:Math.atan2(z1-z0,x1-x0)}}}
+      const m=new THREE.Mesh(k.geo(),TINTH);m.castShadow=SHADOWS;scene.add(m);const[x0,z0,x1,z1]=b.p,l=b.L;LIFE.tram={m,x0,z0,ux:(x1-x0)/l,uz:(z1-z0)/l,l,H:b.H+1.2,a:Math.atan2(z1-z0,x1-x0)}}}
   // yaya, şemsiye
-  {const g=figGeo({walk:1});g.scale(1.45,1.45,1.45);LIFE.ped=inst(g,TINTMAT,T?60:110,0);
-   const u=TKit();{const g=new THREE.ConeGeometry(1.35,.6,8,1,true);u.add(g,'#ffffff',0,3.75,0,1);const g2=new THREE.ConeGeometry(1.34,.59,8,1,true);g2.scale(-1,1,1);u.add(g2,'#b8b8b8',0,3.74,0,1)}u.box(.06,1.6,.06,'#33393e',0,3,0);const ug=u.geo();ug.scale(.82,.82,.82);LIFE.umb=inst(ug,TINTMAT,T?60:110,0)}
+  {const g=figGeo({walk:1});g.scale(1.45,1.45,1.45);LIFE.ped=inst(g,TINTH,T?60:110,0);
+   const u=TKit();{const g=new THREE.ConeGeometry(1.35,.6,8,1,true);u.add(g,'#ffffff',0,3.75,0,1);const g2=new THREE.ConeGeometry(1.34,.59,8,1,true);g2.scale(-1,1,1);u.add(g2,'#b8b8b8',0,3.74,0,1)}u.box(.06,1.6,.06,'#33393e',0,3,0);const ug=u.geo();ug.scale(.82,.82,.82);LIFE.umb=inst(ug,TINTH,T?60:110,0)}
   // kıyı donatısı
   const FI=[],BE=[],LP=[],LPM=[],PG=[],CL=['#4a6a7d','#7a4a47','#4f6454','#a8834a','#565a78','#8a8f96','#9c5f4c','#33373d'],UPV=new THREE.Vector3(0,1,0),mat=(x,y,z,a,s=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(UPV,a),new THREE.Vector3(s,s,s));
   for(const S of SHORE){const Q=S.pts;let nl=0,nf=0,nb=0,np=0,nm=0;for(let i=2;i<Q.length-2;i++){const p=Q[i];if(p.k==='n'||p.w<.95)continue;const yq=p.k==='y'?1.7:2.1,a=Math.atan2(p.nz,-p.nx),h=hsh(p.x*.7,p.z*.9); // a: yerel +x denize bakar
@@ -48,7 +48,7 @@ function buildLife(){
     shipHull(add,L,W,{dk:big?1.15:.75,rise:big?.8:.5,draft:.4,b0:-.1,stem:.78,s0:.8,ns:20,deckDrop:big?.3:.42},big?[[()=>-.45,()=>.12,'#5b2a24',1],[()=>.12,yt=>yt-.28,'#ffffff',3],[yt=>yt-.28,yt=>yt-.06,'#efece2',1],[yt=>yt-.06,yt=>yt,'#7d5c3c',1]]:[[()=>-.45,yt=>yt-.1,'#ffffff',3],[yt=>yt-.1,yt=>yt,'#8a6a48',1]],big?'#a08a6c':'#8b7354');
     if(big){const c='#eeeae0',x0=L*.05;K.box(L*.27,1.35,W*.6,c,x0,1.6,0);K.box(L*.3,.12,W*.7,'#ffffff',x0-.1,2.34,0,1);for(const z of[-1,1])for(const x of[-.65,.35])K.box(.72,.55,.05,'#16222b',x0+x,1.95,z*W*.302);for(const z of[-.46,.46])K.box(.05,.58,.72,'#16222b',x0+L*.136,1.95,z);K.box(1.1,.75,1.1,'#8f8674',-L*.24,1.15,0);K.cyl(.045,.06,2.6,'#cfd2d0',x0-.6,3.6,0,5);for(const z of[-1,1])for(const x of[-L*.3,-L*.02,L*.22])K.sph(.2,'#e9e6dc',x,.75,z*W*.5,0,6,5);for(const z of[-1,1])K.box(L*.36,.08,.08,'#7d5c3c',-L*.28,1.5,z*W*.44)}
     else{for(const x of[-L*.24,L*.02,L*.2])K.box(.36,.09,W*.74,'#8a6a48',x,.62,0);K.cyl(.13,.16,.75,'#22292e',-L*.49,.75,0,7);K.box(.34,.4,.34,'#2c3439',-L*.49,1.1,0);for(const z of[-.35,.4])K.cyl(.035,.035,L*.55,'#a98558',-.1,.72,z,5,0,0,0,Math.PI/2)}return K.geo()};
-    LIFE.bm=[inst(mk(6.4,2.2,0),TINTMAT,T?26:44,0),inst(mk(9,2.9,1),TINTMAT,T?16:28,0)]}}
+    LIFE.bm=[inst(mk(6.4,2.2,0),TINTH,T?26:44,0),inst(mk(9,2.9,1),TINTH,T?16:28,0)]}}
 
 /* ---------- martılar: gövde, iki parçalı kanat (iç bölüm + siyah uçlu dış bölüm), kuyruk. Kanat ekran kartında bükülür ---------- */
 function gullGeo(perched){const k=TKit();{const g=new THREE.SphereGeometry(1,9,6);g.scale(1.02,.34,.33);k.add(g,'#f6f7f6',0,0,0)}{const g=new THREE.SphereGeometry(.25,8,6);k.add(g,'#fbfbfa',.98,.17,0)}{const g=new THREE.ConeGeometry(.085,.36,5);k.add(g,'#e9a824',1.34,.13,0,0,0,0,-Math.PI/2)}for(const z of[-.17,.17])k.box(.06,.06,.05,'#15181a',1.1,.24,z);
@@ -60,8 +60,8 @@ function gullGeo(perched){const k=TKit();{const g=new THREE.SphereGeometry(1,9,6
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('aTint',new THREE.BufferAttribute(new Float32Array(n),1));g.setAttribute('aW',new THREE.BufferAttribute(wg,1));return g}
 const GUL={m:null,n:0,cap:0,f:null};
 function buildGulls3(){const cap=TOUCH?60:96,g=gullGeo(false);GUL.f=new THREE.InstancedBufferAttribute(new Float32Array(cap*2),2);GUL.f.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aFl',GUL.f);
-  const M=envMat(new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,emissive:'#5b6066'}),{tint:1,snow:0,fac:2,vpars:'attribute float aW;attribute vec2 aFl;',vmain:`if(abs(aW)>.01){float r=abs(aW),sg=sign(aW),a1=aFl.x,a2=aFl.y;if(r<=1.6){transformed.y+=(r-.2)*sin(a1);transformed.z=sg*(.2+(r-.2)*cos(a1));}else{transformed.y+=1.4*sin(a1)+(r-1.6)*sin(a2);transformed.z=sg*(.2+1.4*cos(a1)+(r-1.6)*cos(a2));}}`});
-  GUL.m=inst(g,M,cap,0);GUL.cap=cap}
+  const M=envMat(new LAMB3({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,emissive:'#34383c'}),{tint:1,snow:0,fac:2,vpars:'attribute float aW;attribute vec2 aFl;',vmain:`if(abs(aW)>.01){float r=abs(aW),sg=sign(aW),a1=aFl.x,a2=aFl.y;if(r<=1.6){transformed.y+=(r-.2)*sin(a1);transformed.z=sg*(.2+(r-.2)*cos(a1));}else{transformed.y+=1.4*sin(a1)+(r-1.6)*sin(a2);transformed.z=sg*(.2+1.4*cos(a1)+(r-1.6)*cos(a2));}}`});
+  M.userData.canli=1;GUL.m=inst(g,M,cap,0);GUL.cap=cap}
 // y, yön, yatış, ölçek; ph: evre, act: kanat çırpma isteği (0 süzülür, 1 çırpar)
 function gullPut(x,y,z,yawA,rl,sc,ph,act){if(!GUL.m||GUL.n>=GUL.cap)return;const i=GUL.n++,b=clamp(act+Math.sin(time*.55+ph*3)*.9-.15,0,1),w=time*(7.2+Math.sin(ph)*.8)+ph*5,a=b*b;
   _le.set(rl,yawA,Math.sin(time*.8+ph)*.06*(1-a),'YXZ');_lq.setFromEuler(_le);_lm.compose(_lv.set(x,y+Math.sin(w)*-.16*a,z),_lq,_ls.set(sc,sc,sc));GUL.m.setMatrixAt(i,_lm);GUL.f.setXY(i,.13+Math.sin(w)*.62*a,-.1+Math.sin(w-.95)*.78*a)}
@@ -79,7 +79,7 @@ function gullsStep(dt,day){const gk=still||day>=.85||WFX.storm>.5?0:1-Math.max(0
 
 /* dev Türk bayrakları: Çamlıca ve Ulus tepesinde, rüzgârla dalgalanır */
 function buildFlags(){const t=canvasTex(384,256,x=>{x.fillStyle='#e30a17';x.fillRect(0,0,384,256);x.fillStyle='#fff';x.beginPath();x.arc(132,128,64,0,TAU);x.fill();x.fillStyle='#e30a17';x.beginPath();x.arc(149,128,51,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const a=Math.PI+i*Math.PI/5,r=i%2?12.4:32;x[i?'lineTo':'moveTo'](218+Math.cos(a)*r,128+Math.sin(a)*r)}x.closePath();x.fill()});
-  const mt=envMat(new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide,color:'#ffffff'}),{snow:0,fac:3,vmain:`{float u=position.x/20.;transformed.z+=sin(u*7.-uEvT*(3.2+uWindA.z*3.))*u*(1.1+uWindA.z*1.4);transformed.y-=u*u*(2.6-min(uWindA.z,1.)*2.2);}`});
+  const mt=envMat(new LAMB3({map:t,side:THREE.DoubleSide,color:'#ffffff'}),{snow:0,fac:3,vmain:`{float u=position.x/20.;transformed.z+=sin(u*7.-uEvT*(3.2+uWindA.z*3.))*u*(1.1+uWindA.z*1.4);transformed.y-=u*u*(2.6-min(uWindA.z,1.)*2.2);}`});
   for(const[x,z,h]of[[1452,2205,54],[1068,1690,42]]){if(sdf(x,z)<20)continue;const y=hgt(x,z),K=Kit();K.cyl(.35,.7,h,'#e8ebec',0,h/2,0,8);K.add(new THREE.SphereGeometry(.8,8,6),'#e2b84a',0,h+.6,0);const p=K.mesh();p.position.set(x,y,z);scene.add(p);
     const g=new THREE.PlaneGeometry(20,13,18,6);g.translate(10.4,0,0);const f=new THREE.Mesh(g,mt);f.position.set(x,y+h-7,z);scene.add(f);LIFE.flags.push(f)}}
 

@@ -6,7 +6,7 @@
    Panorama: u = pusula yönü, v = sqrt(yükseklik) (ufka yakın yerler daha sık). RGB = bulutun ışığı, A = arkasını ne kadar gösterdiği.
    Gürültü: açılışta ekran kartında üretilen 64³ döşenebilir doku (R: gövde, G: orta ayrıntı, B: ince ayrıntı). */
 const SKY={q:ECO?0:TOUCH?1:2,w:0,h:0,noise:null,rts:[],prev:null,cur:null,work:null,row:0,k:1,first:true,scn:new THREE.Scene(),cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad:null,mat:null,
-  U:{tA:{value:null},tB:{value:null},uSkyK:{value:1}},wind:new THREE.Vector2(),seed:0,base:.44};
+  U:{tA:{value:null},tB:{value:null},uSkyK:{value:1}},wind:new THREE.Vector2(),seed:0,base:.38};
 const SKYMAP='vec2 skyUv(vec3 d){return vec2(atan(d.z,d.x)*.15915494+.5,sqrt(clamp(d.y,0.,1.)));}';
 function buildSkyNoise(){const N=64,rt=new THREE.WebGL3DRenderTarget(N,N,N);rt.texture.format=THREE.RGBAFormat;rt.texture.type=THREE.UnsignedByteType;rt.texture.minFilter=rt.texture.magFilter=THREE.LinearFilter;
   rt.texture.wrapS=rt.texture.wrapT=rt.texture.wrapR=THREE.RepeatWrapping;rt.texture.generateMipmaps=false;
@@ -23,7 +23,7 @@ function buildSkyNoise(){const N=64,rt=new THREE.WebGL3DRenderTarget(N,N,N);rt.t
         gl_FragColor=vec4(pw,wf(p,8.),wf(p,16.),pn);}`});
   const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m),s=new THREE.Scene(),rt0=renderer.getRenderTarget();q.frustumCulled=false;s.add(q);
   for(let i=0;i<N;i++){m.uniforms.uZ.value=(i+.5)/N;renderer.setRenderTarget(rt,i);renderer.render(s,SKY.cam)}renderer.setRenderTarget(rt0);m.dispose();SKY.noise=rt.texture}
-function buildSky(){buildSkyNoise();const q=SKY.q,w=SKY.w=q>=2?2048:q===1?1536:1024,h=SKY.h=q>=2?640:q===1?512:384;
+function buildSky(){buildSkyNoise();const q=SKY.q,w=SKY.w=q>=2?3072:q===1?1536:1024,h=SKY.h=q>=2?960:q===1?512:384;
   const o={type:POST.hdr?THREE.HalfFloatType:THREE.UnsignedByteType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.ClampToEdgeWrapping};
   for(let i=0;i<3;i++){const t=new THREE.WebGLRenderTarget(w,h,o);t.scissorTest=true;SKY.rts.push(t)}[SKY.prev,SKY.cur,SKY.work]=SKY.rts;
   SKY.mat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{STEPS:q>=2?44:q===1?30:20,LSTEPS:q>=2?5:4},
@@ -57,9 +57,9 @@ function buildSky(){buildSkyNoise();const q=SKY.q,w=SKY.w=q>=2?2048:q===1?1536:1
         // uzaktaki bulut pusa karışır; ufkun hemen üstü zaten pusludur
         float dist=tw>0.?tm/tw:t0,hz=1.-exp(-dist*.000105)*rm(d.y,-.004,.03);L=mix(L,uHaze*(1.-T),clamp(hz,0.,1.));
         vec4 o=vec4(L,T);if(uKeep>.0)o=mix(o,texture2D(tPrev,vUv),uKeep);gl_FragColor=o;}`}); // önceki panoramayla harman: adım gürültüsü zamanla silinir
-  SKY.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),SKY.mat);SKY.quad.frustumCulled=false;SKY.scn.add(SKY.quad);SKY.U.tA.value=SKY.prev.texture;SKY.U.tB.value=SKY.cur.texture;ENVU.tSkyB=SKY.U.tB}
+  SKY.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),SKY.mat);SKY.quad.frustumCulled=false;SKY.scn.add(SKY.quad);SKY.U.tA.value=SKY.prev.texture;SKY.U.tB.value=SKY.cur.texture;}
 // her karede panoramanın bir şeridini pişir; bütün panorama bitince yenisine geç. all: hepsini şimdi pişir (açılış, ani hava değişimi)
-function skyBake(all){const R=renderer,rt0=R.getRenderTarget(),ac=R.autoClear,n=all||SKY.first?SKY.h:Math.ceil(SKY.h/(SKY.q>=2?40:56));R.autoClear=false;const sau=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;
+function skyBake(all){const R=renderer,rt0=R.getRenderTarget(),ac=R.autoClear,n=all||SKY.first?SKY.h:Math.ceil(SKY.h/(SKY.q>=2?64:56));R.autoClear=false;const sau=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;
   SKY.mat.uniforms.tPrev.value=SKY.cur.texture;SKY.mat.uniforms.uKeep.value=SKY.first||all?0:.5;const go=(rt,y0,rows)=>{rt.scissor.set(0,y0,SKY.w,rows);rt.viewport.set(0,0,SKY.w,SKY.h);R.setRenderTarget(rt);R.render(SKY.scn,SKY.cam)};
   if(all)SKY.row=0;
   if(SKY.first){SKY.first=false;const u=SKY.mat.uniforms;u.tPrev.value=null;go(SKY.cur,0,SKY.h);SKY.row=0;SKY.k=1} // açılışta tek panorama pişer; geçiş başlayana dek yalnızca o okunur

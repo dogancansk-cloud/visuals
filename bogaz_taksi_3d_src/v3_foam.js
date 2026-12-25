@@ -51,6 +51,6 @@ function buildSpray(){const N=ECO?120:TOUCH?260:480,pos=new Float32Array(N*3),al
     vertexShader:`attribute float a,s,q;varying float vA,vQ,vB;uniform float uScale;uniform vec3 uSunD;void main(){vA=a;vQ=q;vec4 mv=modelViewMatrix*vec4(position,1.);vB=pow(max(dot(normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition),uSunD),0.),6.);gl_PointSize=clamp(s*2.3*uScale/-mv.z,1.,170.);vA*=smoothstep(2.,7.,-mv.z);gl_Position=projectionMatrix*mv;}`,
     fragmentShader:`uniform float uLum;uniform vec3 uSunE;uniform sampler2D tNz;varying float vA,vQ,vB;void main(){vec2 p=gl_PointCoord-.5;float an=vQ*6.28,c=cos(an),s=sin(an);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);float d=length(p)*2.;if(d>1.)discard;
       float n=texture2D(tNz,p*.16+vQ*7.3).g*.65+texture2D(tNz,p*.62+vQ*3.1).a*.5,age=1.-vA,k=(1.-d*d)*smoothstep(.36+age*.3,.78+age*.18,n+.24*(1.-d));gl_FragColor=vec4(vec3(.8,.85,.88)*uLum*(.82+.25*n)+uSunE*(.1+.75*vB),k*clamp(vA*1.3,0.,1.)*.78);}`});
-  const pts=new THREE.Points(g,mat);pts.frustumCulled=false;pts.layers.set(1);pts.renderOrder=3;scene.add(pts);
+  mat.userData.tepki=1;const pts=new THREE.Points(g,mat);pts.frustumCulled=false;pts.layers.set(1);pts.renderOrder=3;scene.add(pts);
   return{N,pos,al,sz,g,mat,list:Array.from({length:N},()=>({l:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1})),i:0,t:0}}
 function sprayPut(x,y,z,vx,vy,vz,s,l=1){const S=SPRAY,w=S.list[S.i];S.i=(S.i+1)%S.N;w.l=l;w.x=x;w.y=y;w.z=z;w.vx=vx;w.vy=vy;w.vz=vz;w.s=s}

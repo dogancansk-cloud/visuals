@@ -65,7 +65,7 @@ function buildQuays(){const P=[],C=[],col=new THREE.Color(),q4=(a,b,c,d,cl,j)=>{
     // araç yolları
     let run=null;for(let i=0;i<=Q.length;i++){const p=Q[i];if(p&&p.k==='r'&&p.w>.5){(run||(run=[])).push({x:p.x+p.nx*(p.ri+3.8),y:p.yr-.18,z:p.z+p.nz*(p.ri+3.8),nx:p.nx,nz:p.nz})}else if(run){if(run.length>14)ROADS3.push(mkRoad(run,1.9));run=null}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
-  const m=new THREE.Mesh(g,envMat(new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide}),{ground:2}));m.receiveShadow=SHADOWS;scene.add(m)}
+  const m=new THREE.Mesh(g,envMat(new LAMB3({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide}),{ground:2}));m.receiveShadow=SHADOWS;scene.add(m)}
 function mkRoad(p,w,o){let s=0;p.forEach((q,i)=>{if(i)s+=Math.hypot(q.x-p[i-1].x,q.z-p[i-1].z);q.s=s});return Object.assign({p,len:s,w},o||{})}
 function roadAt(R,s,out){const p=R.p;let i=clamp(Math.floor(s/R.len*(p.length-1)),0,p.length-2);while(i>0&&p[i].s>s)i--;while(i<p.length-2&&p[i+1].s<s)i++;const a=p[i],b=p[i+1],t=clamp((s-a.s)/((b.s-a.s)||1),0,1);
   out.x=lerp(a.x,b.x,t);out.y=lerp(a.y,b.y,t);out.z=lerp(a.z,b.z,t);const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;out.dx=dx/l;out.dz=dz/l;return out}
@@ -75,7 +75,7 @@ function roadAt(R,s,out){const p=R.p;let i=clamp(Math.floor(s/R.len*(p.length-1)
    Her binada: ön yüzde sütunlar kendi içinde simetrik çeşitlenir, yan yüzler çoğunlukla sağırdır; dipte ve saçak altında koyulaşma, yağmur izleri, sıva lekesi. */
 const FACU={uFac:{value:null},uFacN:{value:null},uAltF:{value:FALT.F},uAltS:{value:FALT.S},uLitK:{value:.45}};
 function facadeMat(){[FACU.uFac.value,FACU.uFacN.value]=facadeTex();
-  return envMat(new THREE.MeshLambertMaterial({color:'#ffffff'}),{fac:1,snow:1.1,uniforms:FACU,
+  return envMat(new LAMB3({color:'#ffffff'}),{fac:1,snow:1.1,uniforms:FACU,
     vpars:'attribute vec3 aDim;attribute vec4 aSty;varying vec2 vCell;varying vec4 vSty;varying vec4 vFq;varying vec3 vTintF;',
     vmain:`{float side=step(.5,abs(normal.x)),wd=side>.5?aDim.z:aDim.x,u=(side>.5?position.z*-sign(normal.x):position.x*sign(normal.z))+.5,cols=max(1.,floor(wd/${CW3}+.35));
       float hy=position.y*aDim.y-aSty.w;vCell=vec2(u*cols,hy/${FH3});vSty=aSty;vFq=vec4(step(.5,abs(normal.y)),side>.5?(normal.x>0.?1.:2.):normal.z<0.?3.:0.,cols,aDim.y-aSty.w-hy); // x: üst yüz, y: 0 ön 1-2 yan 3 arka, z: sütun sayısı, w: tepeden uzaklık
@@ -87,8 +87,8 @@ function facadeMat(){[FACU.uFac.value,FACU.uFacN.value]=facadeTex();
       }`,
     fpars:'precision highp sampler2DArray;uniform sampler2DArray uFac,uFacN;uniform vec4 uAltF[20],uAltS[20];uniform float uLitK;varying vec2 vCell;varying vec4 vSty;varying vec4 vFq;varying vec3 vTintF;',
     fmain:`{vec3 tint=vTintF;vec2 gx=dFdx(vCell),gy=dFdy(vCell),cw=abs(gx)+abs(gy);float fl=floor(vCell.y),nc=floor(vFq.z+.5),fc=floor(vFq.y+.5),col=floor(clamp(vCell.x,0.,nc-.001)),seed=floor(vSty.z*997.+.5),hgy=vCell.y*${FH3},
-        lay=floor((fl<0.?-1.:fl<.5&&vSty.y>-.5?vSty.y:vSty.x)+.5),cs=min(col,nc-1.-col),grd=step(fl,.5)*step(-.5,vSty.y);
-      if(vFq.x>.5){float rg=nz4(vEvW.xz*.05).g*.5+nz4(vEvW.xz*.4).b*.5;diffuseColor.rgb=mix(vec3(.27,.255,.235),tint*.6,evN.y<0.?.8:.2)*(.55+.75*rg);}
+        lay=floor((fl<0.?-1.:fl<.5&&vSty.y>-.5?vSty.y:vSty.x)+.5),cs=min(col,nc-1.-col),grd=step(fl,.5)*step(-.5,vSty.y);roughnessFactor=.92;
+      if(vFq.x>.5){float rg=nz4(vEvW.xz*.05).g*.5+nz4(vEvW.xz*.4).b*.5;diffuseColor.rgb=mix(vec3(.24,.227,.21),tint*.55,evN.y<0.?.8:.2)*(.55+.75*rg);}
       else if(lay<-.5)diffuseColor.rgb=mix(vec3(.3,.28,.25),tint,.25)*(.7+.5*nz4(vEvW.xz*.05+vEvW.y*.07).g);
       else{
         // katman seçimi
@@ -98,31 +98,30 @@ function facadeMat(){[FACU.uFac.value,FACU.uFacN.value]=facadeTex();
         if(nr>.01){const vec2 M=vec2(1./${CW3},1./${FH3});float dp=(lz>12.5&&lz<13.5?.85:lz>5.5&&lz<6.5||lz>13.5&&lz<14.5?.34:.2);
           if(op>.5){vec2 pv=-vt.xy/vt.z*dp*M*nr;pv=clamp(pv,vec2(-.4),vec2(.4));vec3 u2=vec3(vCell+pv,lz);vec4 n2=textureGrad(uFacN,u2,gx,gy);
             if(n2.b<.5)rev=nr;else{uv=u2;nx=n2;}
-            #ifndef LITE
             if(su.z>.02&&rev<.5){vec2 q=su.xy/su.z*dp*M;q=clamp(q,vec2(-.6),vec2(.6));shd=(1.-smoothstep(.3,.7,textureGrad(uFacN,vec3(uv.xy+q,lz),gx,gy).b))*nr;}
-            #endif
             } }
         vec4 tx=textureGrad(uFac,uv,gx,gy);float wl=smoothstep(.6,.95,tx.a),gl=(1.-smoothstep(.06,.34,tx.a))*(1.-rev);
         vec3 al=tx.rgb*mix(vec3(1.),tint,wl);if(rev>.5)al=tint*vec3(.62,.6,.57);
         // dükkân tabelası
-        bool sh=lz>5.5&&lz<6.5||lz>13.5&&lz<15.5;if(sh&&fract(vCell.y)>.765){float sg=floor(eh(vec2(seed,7.+cs))*7.);vec3 sc=sg<1.?vec3(.36,.055,.05):sg<2.?vec3(.035,.11,.2):sg<3.?vec3(.05,.16,.085):sg<4.?vec3(.48,.3,.05):sg<5.?vec3(.03,.032,.04):sg<6.?vec3(.62,.6,.55):vec3(.2,.07,.12);vec3 lt=sg>4.5&&sg<5.5?vec3(.08):vec3(.82);al=mix(sc,sg>4.5&&sg<5.5+.5&&sg>5.5-.5?vec3(.05):lt,smoothstep(.7,.4,tx.r))*mix(.8,1.,wl);}
+        bool sh=lz>5.5&&lz<6.5||lz>13.5&&lz<15.5;float tb=0.;if(sh&&fract(vCell.y)>.765){tb=1.;float sg=floor(eh(vec2(seed,7.+cs))*7.);vec3 sc=sg<1.?vec3(.36,.055,.05):sg<2.?vec3(.035,.11,.2):sg<3.?vec3(.05,.16,.085):sg<4.?vec3(.48,.3,.05):sg<5.?vec3(.03,.032,.04):sg<6.?vec3(.62,.6,.55):vec3(.2,.07,.12);vec3 lt=sg>4.5&&sg<5.5?vec3(.08):vec3(.82);al=mix(sc,sg>4.5&&sg<5.5+.5&&sg>5.5-.5?vec3(.05):lt,smoothstep(.7,.4,tx.r))*mix(.8,1.,wl);}
         // yaşlanma: sıva lekesi, yağmur izi, dipte ve saçak altında koyulaşma
-        float px=dot(vEvW.xz,T.xz),lk=nz4(vec2(px,vEvW.y)*.017+seed*.013).g,rn=nz4(vec2(px*.071,vEvW.y*.0062)+seed*.017).b;
-        float wd=1.-gl;al*=mix(1.,(.9+.3*lk)*(1.-.24*smoothstep(.54,.86,rn))*(1.+(nz4(vec2(px,vEvW.y)*.33).a-.5)*.12),wd);
-        al*=mix(1.,mix(.55,1.,smoothstep(-.3,4.5,hgy)),.7)*mix(.55,1.,smoothstep(0.,.75,vFq.w))*mix(1.,.86,step(.5,fc));al*=mix(1.,nx.a,.85*mix(1.,.6,step(.5,rev)));
-        al*=1.-.5*shd*clamp(su.z*2.,0.,1.);
-        // cam: perde, stor, karanlık iç; önünde gökyüzü yansıması
+        float px=dot(vEvW.xz,T.xz),lk=nz4(vec2(px,vEvW.y)*.017+seed*.013).g,rn=nz4(vec2(px*.071,vEvW.y*.0062)+seed*.017).b,wd=1.-gl;
+        al*=mix(1.,(.88+.3*lk)*(1.-.26*smoothstep(.54,.86,rn)),wd);al*=mix(1.,mix(.62,1.,smoothstep(-.3,3.2,hgy)),.6)*mix(.7,1.,smoothstep(0.,.6,vFq.w));
+        roughnessFactor=mix(mix(.55,.9,wl),.075,gl);gF0=mix(.04,.085,gl);gOyuk*=mix(1.,nx.a,.9*mix(1.,.6,step(.5,rev)));gGunK=1.-shd;
+        // taranmış yüzey: sıva, ahşap ya da taş dokusu
+        float ny=(1.-smoothstep(.035,.17,pm))*(1.-uMirP)*wl*wd*(1.-tb);vec3 Bt=vec3(0.,1.,0.);
+        if(ny>.01){vec2 dx=vec2(dot(dPx,T),-dPx.y),dy=vec2(dot(dPy,T),-dPy.y);bool ah=lz>.5&&lz<1.5||lz>7.5&&lz<8.5||lz>11.5&&lz<12.5||lz>17.5&&lz<18.5,ta=lz>1.5&&lz<2.5||lz>18.5;Yuz y=yuz(ah?${YZ3.ahsap}:ta?${YZ3.beton}:${YZ3.siva},vec2(px,-vEvW.y),dx,dy);
+          al*=mix(vec3(1.),y.c,ny*(ah?.45:.95));roughnessFactor=mix(roughnessFactor,y.r,ny*.8);gOyuk*=mix(1.,y.o,ny);evN=normalize(evN+(T*y.n.x+Bt*y.n.y)*ny*(ah?.3:.9));}
+        // cam: perde, stor, karanlık iç; önünde gökyüzü yansıması (her pencere azıcık başka açıda durur)
         vec2 id=vec2(col,fl)+vec2(mod(seed,31.)*7.,floor(seed/31.)*5.+fc*7.);float hs=eh(id),fa=smoothstep(.22,.6,max(cw.x,cw.y)),hc=eh(id+41.),twr=step(3.5,lz)*step(lz,5.5),shp=sh?1.:0.;
         if(gl>.01){vec2 f=fract(uv.xy);float fold=.82+.18*sin(f.x*95.+hc*20.),cx=abs(f.x-.5),cu=twr>.5?step(hc,.3)*step(.35+hc,f.y):hc<.34?smoothstep(.13,.15,cx):hc<.6?1.:hc<.7?step(.42+hc*.4,f.y):0.;cu*=1.-shp;cu=mix(cu,.5,fa);
           vec3 cc=mix(vec3(.5,.48,.43),vec3(.42,.36,.27),step(.8,eh(id+13.)))*fold,rm=mix(vec3(.018,.02,.022),vec3(.05,.044,.036),eh(id+3.))*(.6+.8*f.y);if(shp>.5)rm=al*.55;
-          vec3 inn=mix(rm,cc*.5,cu),r0=reflect(-vd,normalize(evN+(vec3(eh(id+3.),eh(id+5.),eh(id+9.))-.5)*.06)),sk=skyRefl(r0);
-          float fr=mix(mix(.09,.05,shp),.34,twr)+.75*pow(1.-vt.z,4.);al=mix(al,inn,gl);evE+=sk*mix(vec3(1.),tint,.4*twr)*clamp(fr,0.,.95)*gl*(1.-.75*shd*0.-.65*uNight);
-          evE+=uSunE*pow(max(dot(r0,uSunD),0.),420.)*gl*14.*(1.-shd); // camda güneş
+          vec3 inn=mix(rm,cc*.42,cu);al=mix(al,inn,gl);gF0=mix(gF0,.2,twr*gl);evN=normalize(evN+(vec3(eh(id+3.),eh(id+5.),eh(id+9.))-.5)*.055*gl);
           float lkk=uLitK*(1.-.3*twr),on=mix(step(hs,lkk),lkk,fa);on=max(on,shp*.95*step(lz,14.5));vec3 lc=mix(vec3(1.,.47,.13),vec3(1.,.66,.31),eh(id+11.));lc=mix(lc,vec3(.4,.58,.95),step(.92,eh(id+17.))*(1.-shp));
-          evE+=lc*mix(.75+.35*(1.-cx*2.),fold,cu)*gl*on*uNight*(.42+.55*eh(id+23.))*(1.-.35*fa)*(1.-.5*twr);al*=1.-.55*gl*on*uNight;}
+          evE+=lc*mix(.75+.35*(1.-cx*2.),fold,cu)*gl*on*uNight*(.5+.7*eh(id+23.))*(1.-.35*fa)*(1.-.45*twr);al*=1.-.55*gl*on*uNight;}
+        if(tb>.5)evE+=al*uNight*.8;
         // kabartma
-        vec2 nm=(nx.xy*2.-1.)*nr*(1.-rev);evN=normalize(evN+T*nm.x*1.1+vec3(0.,nm.y*1.1,0.));if(rev>.5)evN=normalize(evN*.3-T*sign(vt.x)*0.+vec3(0.,.2,0.)+evN*.4);normal=normalize((viewMatrix*vec4(evN,0.)).xyz);
-        evE+=al*vec3(1.,.58,.27)*uNight*(.04+.48*exp(-max(hgy,0.)*.26))*(1.-gl); // sokak lambalarının duvara vuran ışığı
+        vec2 nm=(nx.xy*2.-1.)*nr*(1.-rev);evN=normalize(evN+T*nm.x*1.1+vec3(0.,nm.y*1.1,0.));if(rev>.5)evN=normalize(evN*.7+vec3(0.,.2,0.));
         diffuseColor.rgb=al;}}`})}
 
 /* ---------- yerleştirme ---------- */
@@ -205,9 +204,9 @@ function buildHouses(H){
   const R=H.filter(h=>h.rf),rp3=[],T=(a,b,c)=>rp3.push(...a,...b,...c),A=[-.5,0,-.5],Bq=[.5,0,-.5],C2=[.5,0,.5],D=[-.5,0,.5],E1=[-.22,1,0],F1=[.22,1,0];
   T(D,C2,F1);T(D,F1,E1);T(Bq,A,E1);T(Bq,E1,F1);T(C2,Bq,F1);T(A,D,E1);{const a=[-.5,-.12,-.5],b=[.5,-.12,-.5],c=[.5,-.12,.5],d=[-.5,-.12,.5];T(a,c,d);T(a,b,c);T(d,c,C2);T(d,C2,D);T(b,a,A);T(b,A,Bq);T(c,b,Bq);T(c,Bq,C2);T(a,d,D);T(a,D,A)}
   const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp3,3));rg.computeVertexNormals();
-  const RM=new THREE.InstancedMesh(rg,envMat(new THREE.MeshLambertMaterial({color:'#ffffff'}),{tile:1,snow:1.15}),R.length);
+  const RM=new THREE.InstancedMesh(rg,envMat(new LAMB3({color:'#ffffff'}),{tile:1,snow:1.15}),R.length);
   R.forEach((h,i)=>{const ev=h.ev||1.075,o=h.bay===2?1:0,[x,z]=loc(h,0,o*.5);q.setFromAxisAngle(UP,h.a);m4.compose(v.set(x,h.g+h.h,z),q,sc.set(h.w*ev,1.1+Math.min(h.w,h.dd)*.19,(h.dd+o)*ev));RM.setMatrixAt(i,m4);RM.setColorAt(i,col.set(PALR[(h.s*61|0)%6]))});
-  RM.frustumCulled=false;RM.castShadow=RM.receiveShadow=SHADOWS;scene.add(RM);TOWN3.roofs=RM;
+  RM.frustumCulled=false;RM.castShadow=RM.receiveShadow=SHADOWS;scene.add(RM);YER.list.push([RM,0]);TOWN3.roofs=RM;
   // yakın ayrıntılar
   const K=()=>TKit(),z=TOUCH?.8:1;let k=K();k.box(3.1,.16,1.25,'#d9d4c8',0,0,.6,1);for(const s of[-1.5,1.5])k.box(.07,.95,1.2,'#33393e',s,.55,.62);k.box(3.1,.08,.08,'#33393e',0,1.02,1.2);for(let i=-5;i<=5;i++)k.box(.05,.9,.05,'#33393e',i*.29,.55,1.2);k.box(1.1,2.2,.08,'#3a5162',0,1.2,.04);k.box(.5,.5,.3,'#a8553a',-1.1,.3,.9);k.sph(.32,'#4f7d3a',-1.1,.7,.9,0,5,3);
   nearSet(k.geo(),TINTMAT,N.bal,190*z,520);
@@ -252,8 +251,8 @@ function buildTrees3(TR){const LEAF=leafTex(),RCT=[[0,.5],[.5,.5],[0,0],[.5,0]],
     ND.forEach((g,t)=>{const m=new THREE.Mesh(g,bm);S.add(m);const[w,h]=BX[t];cm.left=-w/2;cm.right=w/2;cm.bottom=-.02;cm.top=h-.02;cm.updateProjectionMatrix();const X=(t%2)*Q,Y=(t>>1)*Q;rt.viewport.set(X,Y,Q,Q);rt.scissor.set(X,Y,Q,Q);renderer.setRenderTarget(rt);renderer.render(S,cm);S.remove(m)});
     rt.scissorTest=false;renderer.setRenderTarget(rt0);renderer.autoClear=ac;renderer.shadowMap.autoUpdate=sa;bm.dispose()}
   const FA=BX.map(([w,h],t)=>{const g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);const u=g.attributes.uv.array;for(let i=0;i<u.length;i+=2){u[i]=(t%2)*.5+(u[i]*.98+.01)*.5;u[i+1]=(t>>1)*.5+(u[i+1]*.98+.01)*.5}return g});
-  const MN=envMat(new THREE.MeshLambertMaterial({map:LEAF,color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,alphaTest:.42,alphaToCoverage:true}),{tint:1,leaf:1,sway:.5,snow:.75}),
-    MF=envMat(new THREE.MeshLambertMaterial({map:rt.texture,color:'#ffffff',side:THREE.DoubleSide,alphaTest:.42,alphaToCoverage:true}),{bill:1,snow:.75}),
+  const MN=envMat(new LAMB3({map:LEAF,color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,alphaTest:.42,alphaToCoverage:!GFX.mrt}),{tint:1,leaf:1,sway:.5,snow:.75}),
+    MF=envMat(new LAMB3({map:rt.texture,color:'#ffffff',side:THREE.DoubleSide,alphaTest:.42,alphaToCoverage:!GFX.mrt}),{bill:1,snow:.75}),
     DM=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:LEAF,alphaTest:.45,side:THREE.DoubleSide});
   const COLT=[['#5f6f40','#516238','#6a7646','#757c4c','#56683a','#7f7f52','#4a5c35'],['#46583d','#3d4f39','#4e6043'],['#50643d','#475a37','#586a41'],['#5d6838','#6c7142','#50602f']],q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3();
   TR.forEach((A,t)=>{if(!A.length)return;const items=A.map(([x,z,r])=>{const k=(t===1?3.1:t===2?4.3:t===3?1.9:4.5)*(.74+r*.62),y=Math.max(hgt(x,z),.9)-.25,ky=k*(.88+hsh(r,4)*.34);e.set((r-.5)*.08,r*40,(hsh(r,2)-.5)*.08);q.setFromEuler(e);
@@ -262,7 +261,7 @@ function buildTrees3(TR){const LEAF=leafTex(),RCT=[[0,.5],[.5,.5],[0,0],[.5,0]],
     const S=nearSet(ND[t],MN,items,t===3?(TOUCH?70:110):TOUCH?95:150,TOUCH?190:420,{far:f,farR:t===3?(TOUCH?240:420):TOUCH?1100:1800,shadow:1,mirror:1});S.im.customDepthMaterial=DM});
   TOWN3.nTree=TR.map(a=>a.length)}
 function buildRocks(R){if(!R.length)return;const g=new THREE.DodecahedronGeometry(1,0),p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){const f=1+(hsh(Math.round(p[i]*40),Math.round(p[i+1]*40+p[i+2]*17))-.5)*.35;p[i]*=f;p[i+1]*=f*.72;p[i+2]*=f}g.computeVertexNormals();
-  const m=new THREE.InstancedMesh(g,envMat(new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true}),{}),R.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color(),RC=['#8b8579','#7a756b','#9a9385','#6f6b62'];
+  const m=new THREE.InstancedMesh(g,envMat(new LAMB3({color:'#ffffff',flatShading:true}),{}),R.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color(),RC=['#8b8579','#7a756b','#9a9385','#6f6b62'];
   R.forEach(([x,z,r],i)=>{e.set(r*3,r*9,r*5);q.setFromEuler(e);m4.compose(v.set(x,-.1+r*.16,z),q,s.set(r,r,r));m.setMatrixAt(i,m4);m.setColorAt(i,c.set(RC[i%4]))});m.frustumCulled=false;m.receiveShadow=SHADOWS;scene.add(m)}
 
 /* mahalle camileri: tek kubbe, tek minare. Siluet zenginleşir, gece aydınlatılır */

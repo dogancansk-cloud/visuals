@@ -1,9 +1,9 @@
 /* ================= İskelede binen/inen yolcular + yılbaşı süsleri (2B'deki ile aynı zamanlama ve yerler) ================= */
 const PPL={N:56,body:null,head:null,box:null,m:new THREE.Matrix4(),q:new THREE.Quaternion(),v:new THREE.Vector3(),s:new THREE.Vector3(),c:new THREE.Color()};
 function buildPeople(){const N=PPL.N;
-  {const g=figGeo({walk:1});g.scale(1.38,1.38,1.38);g.translate(0,-.87,0);PPL.body=new THREE.InstancedMesh(g,TINTMAT,N)}
-  PPL.head=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,8,6),new THREE.MeshLambertMaterial({color:'#f2c79b'}),N);
-  PPL.box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.3,1.1,1.3),new THREE.MeshLambertMaterial({color:'#b7793a'}),N);
+  {const g=figGeo({walk:1});g.scale(1.38,1.38,1.38);g.translate(0,-.87,0);PPL.body=new THREE.InstancedMesh(g,TINTH,N)}
+  PPL.head=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,8,6),new LAMB3({color:'#f2c79b'}),N);
+  PPL.box=new THREE.InstancedMesh(new THREE.BoxGeometry(1.3,1.1,1.3),new LAMB3({color:'#b7793a'}),N);
   for(const m of[PPL.body,PPL.head,PPL.box]){m.count=0;m.frustumCulled=false;m.castShadow=SHADOWS;scene.add(m)}
   for(let i=0;i<N;i++)PPL.body.setColorAt(i,PPL.c.set('#ffffff'))}
 const PUP=new THREE.Vector3(0,1,0);function boardStep(){let nb=0,nc=0;const P=PPL,put=(mesh,n,x,y,z,s)=>{P.m.compose(P.v.set(x,y,z),P.q,P.s.set(s,s,s));mesh.setMatrixAt(n,P.m)};
@@ -54,7 +54,7 @@ function xmBuild(){XM.built=true;const col=new THREE.Color();
   {const N=ECO?260:TOUCH?520:800,pos=new Float32Array(N*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const m=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uScale:{value:500},opacity:{value:.85}},
       vertexShader:`uniform float uScale;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(.55*uScale/-mv.z,1.,7.);gl_Position=projectionMatrix*mv;}`,
-      fragmentShader:`uniform float opacity;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(1.,1.,1.,(1.-d*d)*opacity);}`}));m.frustumCulled=false;m.layers.set(1);scene.add(m);XM.objs.push(m);
+      fragmentShader:`uniform float opacity;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(1.,1.,1.,(1.-d*d)*opacity);}`}));m.frustumCulled=false;uiYap3(m);scene.add(m);XM.objs.push(m);
     XM.snow={N,pos,g,m,p:Array.from({length:N},()=>({x:(Math.random()-.5)*180,y:Math.random()*90,z:(Math.random()-.5)*180,s:.6+Math.random()*.8,ph:Math.random()*TAU}))}}
   // Noel Baba: kızak + 5 geyik (önde kırmızı burunlu), şehrin üstünden uçar, evlerin üstüne hediye bırakır
   {const S=Kit(),deer=(x,z,lead)=>{S.box(5.2,2,1.8,'#8b5a2b',x,2,z);S.box(1.6,1.6,1.5,'#8b5a2b',x+3.2,3.6,z);for(const dx of[-1.8,1.8])S.box(.5,2.4,.5,'#3b2412',x+dx,0,z);
@@ -64,7 +64,7 @@ function xmBuild(){XM.built=true;const col=new THREE.Color();
     S.add(new THREE.SphereGeometry(2.4,8,6),'#7c4a1e',-6.5,5.4,0);S.box(1.5,1.5,1.5,'#22c55e',-6,7.6,-.8);S.box(1.3,1.3,1.3,'#3b82f6',-7.2,7.4,.9);
     S.add(new THREE.SphereGeometry(2,8,6),'#dc2626',-1.5,5.2,0);S.add(new THREE.SphereGeometry(1.2,8,6),'#fde0c8',-1.2,7.8,0);S.add(new THREE.SphereGeometry(1.05,8,6),'#ffffff',-.6,7.2,0);S.cone(1.2,2.4,'#dc2626',-1.4,9.6,0,8);S.add(new THREE.SphereGeometry(.5,6,5),'#ffffff',-1.4,10.9,0);
     const m=S.mesh();m.scale.setScalar(.8);m.visible=false;scene.add(m);XM.santa=m;
-    XM.gifts=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,2.6,2.6),new THREE.MeshLambertMaterial({color:'#ffffff'}),40);XM.gifts.count=0;XM.gifts.frustumCulled=false;scene.add(XM.gifts);for(let i=0;i<40;i++)XM.gifts.setColorAt(i,col.set('#ffffff'))}
+    XM.gifts=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,2.6,2.6),new LAMB3({color:'#ffffff'}),40);XM.gifts.count=0;XM.gifts.frustumCulled=false;scene.add(XM.gifts);for(let i=0;i<40;i++)XM.gifts.setColorAt(i,col.set('#ffffff'))}
 }
 // karlı görünüm: yılbaşında yukarı bakan her yüzey karla kaplanır (v3_env.js: uSnow; değeri hava durumu doldurur)
 function xmSnowLand(on){XM.land=on?.78:0}
@@ -95,7 +95,7 @@ function xmStep(dt,day){
   // kar
   const S=XM.snow;for(let i=0;i<S.N;i++){const p=S.p[i];p.y-=dt*(7+4*p.s);p.x+=Math.sin(time*.8+p.ph)*dt*3+WX.wx*dt*.4;p.z+=Math.cos(time*.6+p.ph)*dt*2+WX.wy*dt*.4;if(p.y<0){p.y+=90}
     if(p.x>90)p.x-=180;else if(p.x<-90)p.x+=180;if(p.z>90)p.z-=180;else if(p.z<-90)p.z+=180;S.pos[i*3]=cam3.x+p.x;S.pos[i*3+1]=p.y;S.pos[i*3+2]=cam3.z+p.z}
-  S.g.attributes.position.needsUpdate=true;S.m.material.uniforms.opacity.value=.85*(1-(rp&&rp.e||0));S.m.material.uniforms.uScale.value=U.uScale.value;
+  S.g.attributes.position.needsUpdate=true;S.m.material.uniforms.opacity.value=.85*(1-(rp&&rp.e||0));S.m.material.uniforms.uScale.value=uiOlcek();
   // Noel Baba ve hediyeler (durumu 2B kodu yönetir: SAN)
   const A=SAN.on,m=XM.santa;m.visible=!!A;if(A){const ang=Math.atan2(A.vy,A.vx);m.position.set(A.x,58+(still?0:Math.sin(time*6)*1.6),A.y);m.rotation.y=-ang}
   const G=XM.gifts,P=PPL;let n=0;for(const g of SAN.gifts){if(n>=40)break;const f=Math.min(1,g.t/.55),gy=hgt(g.x,g.y),h=(1-f*f)*56,a=g.t>7.5?Math.max(0,(9-g.t)/1.5):1,bb=f>=1?1+.25*Math.max(0,Math.sin((g.t-.55)*14))*Math.max(0,1-(g.t-.55)*2):1;

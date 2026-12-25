@@ -5,7 +5,8 @@
    Tabloda olmayan bir tip gelirse aşağıdaki eski mkHull/cabin yolu yedek olarak çalışır. */
 const BSC=.41,BWS=.35; // 2B ölçüsü → 3B boy ve en
 const PM={};
-const std=(c,r=.5,m=0,o)=>{const k=c+'|'+r+'|'+m+'|'+(o?JSON.stringify(o):'');return PM[k]||(PM[k]=new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c).multiplyScalar(.84),roughness:r,metalness:m},o||{})))}; // biraz koyu: güneşte beyaza yanmasın
+const _akl=(c,m=0)=>{const q=new THREE.Color(c),l=q.r*.2126+q.g*.7152+q.b*.0722;return q.multiplyScalar(m>.5?.84:lerp(.86,.68,sst(.3,.85,l)))}; // açık renkler biraz koyu: güneşte beyaza yanmasın
+const std=(c,r=.5,m=0,o)=>{const k=c+'|'+r+'|'+m+'|'+(o?JSON.stringify(o):'');return PM[k]||(PM[k]=new THREE.MeshStandardMaterial(Object.assign({color:_akl(c,m),roughness:r,metalness:m},o||{})))}; // biraz koyu: güneşte beyaza yanmasın
 const GLASS=()=>std('#1f3d52',.07,.45,{envMapIntensity:1.6}),CHROME=()=>std('#e3e9ec',.2,1,{envMapIntensity:1.1}),RUBBER=()=>std('#1b2024',.85,0);
 const HK={
  kayik:{dk:.95,rise:.6,srise:.6,draft:.45,b0:-.05,pw:1.9,stern:'point',s0:.05,spw:1.9,drop:.5,vee:.55,stem:.7,flare:.82,cabH:1.7},
@@ -150,7 +151,7 @@ function buildBoat3(){
     const tl=add(new THREE.ConeGeometry(.5,3.2,6),ym,-hl-1.2,H.yTop(-1)+.2,0);tl.rotation.z=Math.PI/2;anim.push(t=>{tl.rotation.y=Math.sin(t*5)*.35})}
   // bayrak / flama
   const flagAt=(tex,col,w,hh)=>{const px=-hl+.25,py=H.yTop?H.yTop(-1):deckY;add(new THREE.CylinderGeometry(.04,.04,2.4,5),CHROME(),px,py+1.2,0);
-    const f=add(new THREE.PlaneGeometry(w,hh,6,1),new THREE.MeshLambertMaterial({color:col||'#ffffff',map:tex||null,side:THREE.DoubleSide}),px-w/2,py+2.4-hh/2,0),p0=f.geometry.attributes.position.array.slice();
+    const f=add(new THREE.PlaneGeometry(w,hh,6,1),new LAMB3({color:col||'#ffffff',map:tex||null,side:THREE.DoubleSide}),px-w/2,py+2.4-hh/2,0),p0=f.geometry.attributes.position.array.slice();
     anim.push(t=>{const a=f.geometry.attributes.position;for(let i=0;i<a.count;i++){const u=1-(p0[i*3]+w/2)/w;a.array[i*3+2]=Math.sin(t*7+u*5)*.16*u}a.needsUpdate=true})};
   const fg=(FLAGS[(st.cos&&st.cos.f)|0]||FLAGS[0])[2];
   const TRF=()=>flagAt(BTEX.ftr||(BTEX.ftr=canvasTex(96,64,x=>{x.fillStyle='#e30a17';x.fillRect(0,0,96,64);x.fillStyle='#fff';x.beginPath();x.arc(36,32,16,0,TAU);x.fill();x.fillStyle='#e30a17';x.beginPath();x.arc(40,32,12.8,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();for(let k=0;k<10;k++){const r=k%2?3.2:8,a=Math.PI+k*Math.PI/5;x.lineTo(54+Math.cos(a)*r,32+Math.sin(a)*r)}x.fill()})),null,1.5,1);
@@ -158,7 +159,7 @@ function buildBoat3(){
   else if(fg==='ch')flagAt(BTEX.fch||(BTEX.fch=(()=>{const q=canvasTex(48,32,x=>{for(let i=0;i<6;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#111':'#fff';x.fillRect(i*8,j*8,8,8)}});q.magFilter=THREE.NearestFilter;return q})()),null,1.5,1);
   else if(fg==='tr'||has('sflag'))TRF();
   if(has('pennant')){const px=-hl+.25,py=H.yTop(-1);add(new THREE.CylinderGeometry(.04,.04,1.8,5),CHROME(),px,py+.9,0);
-    const mk=(c,dy)=>{const gq=new THREE.BufferGeometry();gq.setAttribute('position',new THREE.Float32BufferAttribute([px,py+1.75,0,px,py+1.75-.42,0,px-2.4,py+1.75-.42+dy*.2,0,px,py+1.75-.42,0,px,py+1.75-.84,0,px-2.4,py+1.75-.42+dy*.2,0],3));gq.computeVertexNormals();return add(gq,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}))};
+    const mk=(c,dy)=>{const gq=new THREE.BufferGeometry();gq.setAttribute('position',new THREE.Float32BufferAttribute([px,py+1.75,0,px,py+1.75-.42,0,px-2.4,py+1.75-.42+dy*.2,0,px,py+1.75-.42,0,px,py+1.75-.84,0,px-2.4,py+1.75-.42+dy*.2,0],3));gq.computeVertexNormals();return add(gq,new LAMB3({color:c,side:THREE.DoubleSide}))};
     const a=mk(h0,1),b=mk(h1,-1);for(const q of[a,b]){q.geometry.translate(-px,0,0);q.position.x=px}anim.push(t=>{a.rotation.y=b.rotation.y=Math.sin(t*6)*.14})}
   // renkli ampuller (gece taksisi, yılbaşı kızağı…): bordada yanıp söner
   if(has('lights')){const N=16,p=[],c=new Float32Array(N*3),LC=['#ef4444','#facc15','#22c55e','#3b82f6'].map(q=>new THREE.Color(q));
@@ -186,15 +187,16 @@ function buildBoat3(){
   {const np=Math.min(used('pax'),6),nc=Math.min(used('cargo'),5),SK=['#e8c4a0','#c99a72','#f1d2b6'],CL=['#a8443a','#3c6288','#4a7359','#b98f4a','#5f557f','#a96a3f'],HR=['#2e221b','#5a3d28','#1d1a19','#8a7a68'],TR=['#2a323b','#3b4658','#4a4238','#23272c'];
     if(TX){ // yolcular havuzluktaki sıralarda oturur, kasalar kıç güvertede durur
       const S=TX.seats,n=S.length;
-      for(let k=0;k<np;k++){const q=S[k<n?k:Math.max(0,n-2+(k%2))]||[0,deckY,0],dx=k<n?0:.42*(1+((k-n)>>1));const z0=Math.abs(q[2]),side=z0>.45&&n>=4&&!S.some(s=>Math.abs(s[0]-q[0])<.2&&Math.abs(s[2])<.1),m=add(figGeo({sit:1,col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGMAT,q[0]+dx,q[1]+.02,q[2]);m.rotation.y=side?Math.sign(q[2])*Math.PI/2+(k%2?.25:-.2):0;m.scale.setScalar(1.04)}
+      for(let k=0;k<np;k++){const q=S[k<n?k:Math.max(0,n-2+(k%2))]||[0,deckY,0],dx=k<n?0:.42*(1+((k-n)>>1));const z0=Math.abs(q[2]),side=z0>.45&&n>=4&&!S.some(s=>Math.abs(s[0]-q[0])<.2&&Math.abs(s[2])<.1),m=add(figGeo({sit:1,col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGB,q[0]+dx,q[1]+.02,q[2]);m.rotation.y=side?Math.sign(q[2])*Math.PI/2+(k%2?.25:-.2):0;m.scale.setScalar(1.04)}
       for(let k=0;k<nc;k++){const q=TX.crates(k);box(.78,.66,.78,crateM(),q[0],q[1]+.33,q[2])}}
     else{
     for(let k=0;k<np;k++){const x=clamp((C?cabFront+.75:-.6)+(k>>1)*1.15,-hl*.7,hl*.72),u=x/hl,z=(k%2?1:-1)*Math.min(.85,Math.max(.25,wA(u)-.55)),y=yT(u);
-      add(figGeo({col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGMAT,x,y+.02,z)}
+      add(figGeo({col:CL[k],skin:SK[k%3],hair:HR[k%4],tr:TR[k%4]}),FIGB,x,y+.02,z)}
     for(let k=0;k<nc;k++){const x=-hl*.72+((k/3)|0)*1.15,u=clamp(x/hl,-1,1);box(.9,.75,.9,std(k%2?'#9a6a3a':'#8a5a2b',.85),x,yT(u)+.4,(k%3-1)*Math.min(1.1,wA(u)*.6))}}}
   // gece farı: pruvada parlak nokta (ışığın kendisi suya çizilir)
   const bm=noMir(new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshBasicMaterial({color:'#fff6cf',fog:false})));if(g.userData.lamp){bm.position.fromArray(g.userData.lamp);bm.scale.setScalar(.5)}else bm.position.set(hl*.86,(H.yTop?H.yTop(.86):deckY)+.25,0);bm.visible=false;hull.add(bm);BEAM=bm;
   hull.traverse(m=>{if(m.isMesh&&m!==bm&&!m.material.transparent){m.castShadow=SHADOWS;m.receiveShadow=SHADOWS}});
+  hull.traverse(m=>{for(const q of[].concat(m.material||[]))if(q.isMeshStandardMaterial&&!q.userData.hareket){tekneYuz(q);q.userData.hareket=1;q.userData.kup=1;q.needsUpdate=true}});
   scene.add(g);BOAT=g;HULL=hull;g.userData.len=L;g.userData.wid=W;g.userData.anim=anim;g.userData.top=Math.max(cabTop,P.dk+1.2)}
 
 /* tekne suyun üstünde: dalgaya göre yükselir, baş-kıç ve yan yatar (yaylı hareket). Yalnızca görüntü; oyunun kuralları değişmez */
@@ -207,7 +209,7 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   if(dt>0){BD.vy+=((tY-BD.y)*40-BD.vy*7.5)*dt;BD.y+=BD.vy*dt;BD.vp+=((tP-BD.p)*34-BD.vp*8)*dt;BD.p+=BD.vp*dt;BD.vr+=((tR-BD.r)*36-BD.vr*8.5)*dt;BD.r+=BD.vr*dt}else{BD.y=tY;BD.p=tP;BD.r=tR}
   const pu=1+.12*Math.max(0,Math.sin(Math.min(1,pulseT)*Math.PI));
   BOAT.position.set(boat.x,BD.y-.12,boat.y);BOAT.rotation.set(0,-boat.a,0);HULL.rotation.set(BD.r,0,BD.p);BOAT.scale.setScalar(pu);
-  for(const f of BOAT.userData.anim)f(time);
+  for(const f of BOAT.userData.anim)f(time);izle3(HULL,OU3.uHero.value);
   if(BOAT.userData.night){const k=clamp((getDayFactor()-.55)/.15,0,1);for(const f of BOAT.userData.night)f(k)}
   shadowOnWater(boat.x,boat.y,boat.a,L,Wd);
   if(BEAM.visible){const k=clamp((getDayFactor()-.62)/.2,0,1),fd=L*.5+15;ringOnWater(boat.x+ca*fd,boat.y+sa*fd,19,'#fff0c0',.34*k,-1000)}
@@ -231,8 +233,3 @@ function syncBoat(dt){const key=boatKey3();if(key!==boatKey){boatKey=key;buildBo
   S.g.attributes.position.needsUpdate=S.g.attributes.a.needsUpdate=S.g.attributes.s.needsUpdate=true}
 
 /* gökyüzü haritası: parlak gövde ve camlar gökyüzünü yansıtsın (birkaç saniyede bir yenilenir) */
-const ENV={rt:null,key:'',t:0,pm:null,sc:null};
-function envStep(dt,day){ENV.t-=dt;const key=Math.round(day*16)+'|'+WX.kind+Math.round((WX.k||0)*3);if(key===ENV.key||ENV.t>0)return;ENV.key=key;ENV.t=2.5;
-  if(!ENV.pm){ENV.pm=new THREE.PMREMGenerator(renderer);ENV.sc=new THREE.Scene();const m=new THREE.Mesh(sky.geometry,sky.material);m.frustumCulled=false;ENV.sc.add(m)}
-  const rt=ENV.pm.fromScene(ENV.sc,0,1,5000);if(ENV.rt)ENV.rt.dispose();ENV.rt=rt;scene.environment=rt.texture;scene.environmentIntensity=.4;
-  for(const m of[GLASS(),CHROME(),CABGL()]){const first=!m.envMap;m.envMap=rt.texture;if(first)m.needsUpdate=true}} // cam ve krom gökyüzünü tam yansıtır

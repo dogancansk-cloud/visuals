@@ -134,6 +134,10 @@ rep("  if(a==='lang')setLang(b.dataset.v);","  if(a==='cam'){CAMD=+b.dataset.v;t
 rep("let ECO=false;","let ECO=false;let GPS=true;try{GPS=localStorage.getItem('bt3d-gps')!=='0'}catch(_){}")
 rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   <div class="ns-row"><span>${t('GPS oku','GPS arrow')}</span><button class="ns-sw" type="button" data-s="gps" aria-pressed="${GPS}" aria-label="${t('GPS oku','GPS arrow')}"><i></i></button></div>
    <div class="ns-row"><span>${t('Müzik','Music')}</span>""")
+rep("let ECO=false;","let ECO=false;let MBLUR=true;try{MBLUR=localStorage.getItem('bt3d-mb')!=='0'}catch(_){}")
+rep("""   <div class="ns-row"><span>${t('Müzik','Music')}</span>""","""   ${matchMedia('(pointer:coarse)').matches?'':`<div class="ns-row"><span>${t('Hareket bulanıklığı','Motion blur')}</span><button class="ns-sw" type="button" data-s="mb" aria-pressed="${MBLUR}" aria-label="${t('Hareket bulanıklığı','Motion blur')}"><i></i></button></div>`}
+   <div class="ns-row"><span>${t('Müzik','Music')}</span>""")
+rep("  if(a==='eco'){","  if(a==='mb'){MBLUR=!MBLUR;try{localStorage.setItem('bt3d-mb',MBLUR?'1':'0')}catch(_){}renderSet();return}\n  if(a==='eco'){")
 rep("  if(a==='eco'){","  if(a==='gps'){GPS=!GPS;try{localStorage.setItem('bt3d-gps',GPS?'1':'0')}catch(_){}renderSet();return}\n  if(a==='eco'){")
 # çizim: 2B harita yerine 3B
 rep("function draw(){\n  const day=getDayFactor();","function draw(){if(V3)V3.draw()}\nfunction draw2D(){\n  const day=getDayFactor();")
@@ -141,9 +145,11 @@ rep("function drawRP(){if(!rp)return draw();","function drawRP(){if(V3)V3.draw()
 rep("if(WIDE&&sheetMini)setMini(false)}","if(WIDE&&sheetMini)setMini(false);if(V3)V3.resize()}")
 rep("/* ---------- Boot ---------- */",V3+"\n/* ---------- Boot ---------- */")
 rep("_startWhenFontsReady()\n})();","""_startWhenFontsReady();
-function v3go(){if(V3)return;try{V3=makeV3(window.THREE);V3.resize();V3.snap()}catch(e){console.error(e);$('fail3').hidden=false}const l=$('load3');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),600)}}
+async function v3go(){if(V3)return;try{/*O:basla*/await doku3Yukle();/*O:doku*/if(V3)return;const v=makeV3(window.THREE);v.resize();v.snap();/*O:kuruldu*/await v.hazirla();/*O:derlendi*/V3=v}catch(e){console.error(e);$('fail3').hidden=false}const l=$('load3');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),600)}}
 if(window.THREE)setTimeout(v3go,30);else addEventListener('three-ready',()=>setTimeout(v3go,30),{once:true});
 window.__bt3={st,boat,PIERS,NPCS,moor:i=>moor(i),get V3(){return V3},get rp(){return rp},WX,DOL,setTime:v=>{time=v},step:dt=>step(dt)};/*TESTHOOK*/
 })();""")
+s=s.replace('og/k/bogaz-taksi.jpg','og/k/bogaz-taksi-3b.jpg') # paylaşım resmi
+import re as _re;s=_re.sub(r'/\*O:(\w+)\*/',(lambda m:"(window.__sure=window.__sure||[]).push(['"+m[1]+"',performance.now()|0]);") if TEST else '',s) # açılış ölçümü (yalnız deneme)
 s=s.replace('/*TESTHOOK*/','window.__ev=s=>eval(s);' if TEST else '')
 open(out,'w',encoding='utf-8').write(s);print('ok',len(s))

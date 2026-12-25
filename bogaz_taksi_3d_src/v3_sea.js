@@ -3,22 +3,22 @@ const SEAV={};
 function buildSea(){
   // denize düşen: can simidi, el sallayan kollar
   {const g=new THREE.Group(),K=TKit();{const t=new THREE.TorusGeometry(1.05,.3,8,18);t.rotateX(Math.PI/2);K.add(t,'#ff6a2a',0,.12,0)}for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;K.box(.66,.64,.5,'#ffffff',Math.cos(a)*1.05,.12,Math.sin(a)*1.05,0,0,-a)}
-    K.sph(.46,'#f0c19a',0,1.05,0,0,10,8);K.sph(.48,'#3a2a20',-.06,1.2,0,0,10,6);K.cyl(.42,.5,.8,'#e0312b',0,.35,0,8);const m=new THREE.Mesh(K.geo(),TINTMAT);g.add(m);
-    const arm=()=>{const A=TKit();A.cyl(.13,.15,1.3,'#f0c19a',0,.65,0,6);A.sph(.2,'#f0c19a',0,1.35,0);return new THREE.Mesh(A.geo(),TINTMAT)};const L=arm(),R=arm();L.position.set(0,.6,.42);R.position.set(0,.6,-.42);g.add(L,R);g.userData={L,R};g.visible=false;g.scale.setScalar(1.25);scene.add(g);SEAV.sos=g}
+    K.sph(.46,'#f0c19a',0,1.05,0,0,10,8);K.sph(.48,'#3a2a20',-.06,1.2,0,0,10,6);K.cyl(.42,.5,.8,'#e0312b',0,.35,0,8);const m=new THREE.Mesh(K.geo(),TINTH);g.add(m);
+    const arm=()=>{const A=TKit();A.cyl(.13,.15,1.3,'#f0c19a',0,.65,0,6);A.sph(.2,'#f0c19a',0,1.35,0);return new THREE.Mesh(A.geo(),TINTH)};const L=arm(),R=arm();L.position.set(0,.6,.42);R.position.set(0,.6,-.42);g.add(L,R);g.userData={L,R};g.visible=false;g.scale.setScalar(1.25);scene.add(g);SEAV.sos=g}
   // arızalı tekne: küçük beyaz-mavi motorbot, turuncu bayrak, el sallayan kaptan, duman
   {const K=Kit(),add=(geo,c,x=0,y=0,z=0)=>K.add(geo,c,x,y,z),box=(w,h,d,c,x,y,z=0)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
     shipHull(add,11,4.1,{dk:1.3,rise:.9,draft:.6,b0:-.1,stem:.78,s0:.9,ns:36},[[()=>-.7,()=>.15,'#23384c',2],[()=>.15,()=>.85,'#f6f4ee',3],[()=>.85,yt=>yt,'#2f7fb5',2]],'#d8c7a2');
     box(3.4,1.7,2.7,'#f6f4ee',-.4,2.1);box(3.5,.75,2.8,'#28404f',-.4,2.45);box(4,.2,3.1,'#2f7fb5',-.4,3.05);box(1,.9,1.2,'#22292e',-5.2,1.2);box(.12,2.8,.12,'#c9ced1',-1.6,4.3);
     const g=new THREE.Group();g.add(K.mesh());const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1),new THREE.MeshBasicMaterial({color:'#ff7a1a',side:THREE.DoubleSide}));fl.position.set(-.85,5.1,0);g.add(fl);
-    const P=TKit();P.cyl(.3,.36,1.1,'#ffffff',0,.75,0,8,1);P.sph(.32,'#f0c19a',0,1.6,0,0,8,6);const man=new THREE.Mesh(P.geo(),TINTMAT);man.position.set(-3.1,1.2,0);man.scale.setScalar(1.3);g.add(man);
-    const A=TKit();A.cyl(.1,.11,.95,'#f0c19a',0,.47,0,6);const arm=new THREE.Mesh(A.geo(),TINTMAT);arm.position.set(-3.1,2.7,.4);arm.scale.setScalar(1.3);g.add(arm);g.userData={fl,arm};g.visible=false;scene.add(g);SEAV.tow=g}
+    const P=TKit();P.cyl(.3,.36,1.1,'#ffffff',0,.75,0,8,1);P.sph(.32,'#f0c19a',0,1.6,0,0,8,6);const man=new THREE.Mesh(P.geo(),TINTH);man.position.set(-3.1,1.2,0);man.scale.setScalar(1.3);g.add(man);
+    const A=TKit();A.cyl(.1,.11,.95,'#f0c19a',0,.47,0,6);const arm=new THREE.Mesh(A.geo(),TINTH);arm.position.set(-3.1,2.7,.4);arm.scale.setScalar(1.3);g.add(arm);g.userData={fl,arm};g.visible=false;scene.add(g);SEAV.tow=g}
   // balıkçı: yeşil-kırmızı ahşap gırgır teknesi, ağ yığını, lamba
   {const K=Kit(),add=(geo,c,x=0,y=0,z=0)=>K.add(geo,c,x,y,z),box=(w,h,d,c,x,y,z=0)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
     shipHull(add,15,5.2,{dk:1.6,rise:1.7,srise:.8,draft:.9,b0:-.05,stem:.76,s0:.45,ns:40},[[()=>-1,()=>.2,'#7a2a20',2],[()=>.2,()=>1.05,'#f4efe2',3],[()=>1.05,yt=>yt,'#1f7a5a',2]],'#b98d5c');
     box(3.6,3,3,'#f4efe2',-3.2,3.1);box(3.7,1,3.1,'#28404f',-3.2,3.7);box(4.2,.25,3.6,'#1f7a5a',-3.2,4.7);box(.2,6,.2,'#c08a4a',1,4.8);{const b=new THREE.CylinderGeometry(.09,.12,6,5);b.rotateZ(1.05);add(b,'#c08a4a',3.5,4.7,0)}
     for(let i=0;i<7;i++)add(new THREE.IcosahedronGeometry(.75,0),i%2?'#d98a2b':'#c9772a',1.2+hsh(i,1)*3.4,1.9+hsh(i,2)*.5,(hsh(i,3)-.5)*2.6);for(let i=0;i<8;i++)add(new THREE.SphereGeometry(.22,6,4),'#ffffff',1+hsh(i,5)*3.8,2.5+hsh(i,6)*.4,(hsh(i,7)-.5)*2.8);
     for(const z of[-1.3,0,1.3])box(1,.7,1,'#3b7fc4',-6,2.1,z);const g=new THREE.Group();g.add(K.mesh());const lt=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:'#ffe9a8'}));lt.position.set(1,7.9,0);g.add(lt);
-    const P=TKit();P.cyl(.34,.4,1.2,'#e2a62b',0,.8,0,8);P.sph(.34,'#e8b48c',0,1.72,0,0,8,6);P.cyl(.36,.4,.2,'#2b3a55',0,1.98,0,8);const man=new THREE.Mesh(P.geo(),TINTMAT);man.position.set(-.6,1.5,.9);man.scale.setScalar(1.35);g.add(man);g.userData={man,lt};g.visible=false;scene.add(g);SEAV.mal=g}
+    const P=TKit();P.cyl(.34,.4,1.2,'#e2a62b',0,.8,0,8);P.sph(.34,'#e8b48c',0,1.72,0,0,8,6);P.cyl(.36,.4,.2,'#2b3a55',0,1.98,0,8);const man=new THREE.Mesh(P.geo(),TINTH);man.position.set(-.6,1.5,.9);man.scale.setScalar(1.35);g.add(man);g.userData={man,lt};g.visible=false;scene.add(g);SEAV.mal=g}
   {const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#e9dcc0',side:THREE.DoubleSide}));m.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(14*2*3),3));const ix=[];for(let i=0;i<13;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}m.geometry.setIndex(ix);m.frustumCulled=false;m.visible=false;m.layers.set(1);scene.add(m);SEAV.rope=m}
   // duman: arızalı motordan yükselir
   SEAV.smoke=Array.from({length:7},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#5b6066',transparent:true,opacity:0,depthWrite:false}));s.visible=false;s.layers.set(1);scene.add(s);return{s,p:i/7}})}

@@ -22,7 +22,7 @@ function fuelIcon(){const c=document.createElement('canvas'),x=c.getContext('2d'
   x.lineWidth=7;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#ffffff';x.beginPath();x.moveTo(76,56);x.lineTo(90,56);x.lineTo(96,62);x.lineTo(96,86);x.stroke();x.beginPath();x.moveTo(90,40);x.lineTo(98,48);x.lineTo(98,62);x.stroke();
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 function buildFuel(){const tex=fuelIcon(),lamp=new THREE.MeshBasicMaterial({color:'#ff3b30'});
-  PIERS.forEach((p,i)=>{if(!p.fuel||!p.f3)return;const sp=noMir(new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false})));sp.position.set(p.f3[0],15.2,p.f3[1]);sp.scale.setScalar(5);scene.add(sp);
+  PIERS.forEach((p,i)=>{if(!p.fuel||!p.f3)return;const sp=uiYap(new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false})));sp.position.set(p.f3[0],15.2,p.f3[1]);sp.scale.setScalar(5);scene.add(sp);
     const bx=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,1.1),lamp);bx.position.set(p.f3[0],12.2,p.f3[1]);scene.add(bx);FUEL3.push({i,sp,bx})})}
 function fuelStep(dt,day){const low=fuelLow();for(const f of FUEL3){const p=PIERS[f.i],d=Math.hypot(p.wx-cam3.x,p.wy-cam3.z),near=d<900||low;f.sp.visible=near&&f.i!==moored;f.bx.visible=d<500;if(!f.sp.visible)continue;
     const pulse=low?1+.22*Math.sin(time*6):1;f.sp.scale.setScalar(clamp(d/55,3.6,low?15:9)*pulse);f.sp.position.y=15.2+f.sp.scale.y*.32;f.sp.material.opacity=low?1:clamp((900-d)/250,0,1)*.95}}
@@ -75,7 +75,7 @@ function followGulls(dt,day){const want=moored<0&&!rp&&!PH.on&&Math.abs(boat.v)>
 
 /* fotoğraf modu: oyun durur, arayüz gizlenir, kamera teknenin çevresinde serbestçe döner; kare kaydedilir ya da paylaşılır */
 const PH={on:false,yaw:0,pit:.3,dist:40,el:null,ptr:new Map(),pd:0};
-function photoCam(){const cx=boat.x,cz=boat.y,d=PH.dist,cp=Math.cos(PH.pit),x=cx+Math.cos(PH.yaw)*cp*d,z=cz+Math.sin(PH.yaw)*cp*d,y=Math.max(2.2+Math.sin(PH.pit)*d,hgt(x,z)+2.5,1.3);
+function photoCam(){POST.dofT=.6;POST.dofF=PH.dist;POST.dofU=5;const cx=boat.x,cz=boat.y,d=PH.dist,cp=Math.cos(PH.pit),x=cx+Math.cos(PH.yaw)*cp*d,z=cz+Math.sin(PH.yaw)*cp*d,y=Math.max(2.2+Math.sin(PH.pit)*d,hgt(x,z)+2.5,1.3);
   camera.position.set(x,y,z);camera.lookAt(cx,2+d*.05,cz);camera.clearViewOffset();cam3.x=x;cam3.y=y;cam3.z=z;cam3.lx=cx;cam3.ly=2;cam3.lz=cz}
 function photoOn(){if(PH.on)return;PH.on=true;window.__photo=1;paused=true;joy=null;PH.yaw=Math.atan2(camera.position.z-boat.y,camera.position.x-boat.x);PH.dist=clamp(Math.hypot(camera.position.x-boat.x,camera.position.z-boat.y)*1.05,14,60);PH.pit=.28;
   const ui=$('ui');if(ui)ui.style.visibility='hidden';const el=document.createElement('div');el.id='photo3';el.style.cssText='position:fixed;inset:0;z-index:45;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none';
@@ -91,10 +91,10 @@ function photoOn(){if(PH.on)return;PH.on=true;window.__photo=1;paused=true;joy=n
   el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.p==='x')photoOff();else photoSave()});
   document.body.appendChild(el);PH.el=el}
 function photoOff(){if(!PH.on)return;PH.on=false;window.__photo=0;PH.ptr.clear();if(PH.el)PH.el.remove();PH.el=null;const ui=$('ui');if(ui)ui.style.visibility='';camStep(0,true);openSet('pause')}
-function photoSave(){try{const pr0=renderer.getPixelRatio(),pr=Math.max(pr0,Math.min(3,1100/Math.max(1,cw))),sc=pr/pr0,US=[SPRAY.mat.uniforms.uScale];if(XM.mat)US.push(XM.mat.uniforms.uScale);if(XM.snow)US.push(XM.snow.m.material.uniforms.uScale);if(LED)US.push(LED.material.uniforms.uScale);
-    renderer.setPixelRatio(pr);for(const u of US)u.value*=sc;renderer.render(scene,camera);
+function photoSave(){try{const pr0=renderer.getPixelRatio(),pr=Math.max(pr0,Math.min(devicePixelRatio>1?devicePixelRatio:2,Math.sqrt(6e6/Math.max(1,cw*ch))),Math.min(3,1100/Math.max(1,cw))),ih0=GFX.mrt?POST.ih:pr0,US=[SPRAY.mat.uniforms.uScale];if(XM.mat)US.push(XM.mat.uniforms.uScale);const UU=[SNOWU.uScale];if(XM.snow)UU.push(XM.snow.m.material.uniforms.uScale);if(LED)US.push(LED.material.uniforms.uScale);
+    POST.foto=1;renderer.setPixelRatio(pr);postSize();const sc=(GFX.mrt?POST.ih:pr)/ih0;for(const u of US)u.value*=sc;for(const u of UU)u.value*=pr/pr0;for(let i=0,n=GFX.mrt?28:1;i<n;i++){GFX.frame++;postRender(1/60)}
     const src=renderer.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.drawImage(src,0,0);
-    renderer.setPixelRatio(pr0);for(const u of US)u.value/=sc;
+    POST.foto=0;renderer.setPixelRatio(pr0);postSize();for(const u of US)u.value/=sc;for(const u of UU)u.value*=pr0/pr;
     const fs=Math.round(c.height*.02);x.font='700 '+fs+'px system-ui,-apple-system,sans-serif';x.textAlign='right';x.textBaseline='bottom';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=fs*.45;x.fillStyle='rgba(255,255,255,.92)';x.fillText('Boğaz Taksi 3B',c.width-fs,c.height-fs*.9);
     c.toBlob(b=>{if(!b)return;let f=null;try{f=new File([b],'bogaz-taksi-3b.jpg',{type:'image/jpeg'})}catch(_){}
       if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Boğaz Taksi 3B'}).catch(()=>{});return}

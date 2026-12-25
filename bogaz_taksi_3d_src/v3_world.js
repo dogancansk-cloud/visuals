@@ -37,7 +37,7 @@ function buildBridges(){const K=Kit(),HG=[],steel='#c9cbc8',dark='#6b6862',road=
         for(const k of[-.16,-.11,-.06,.06,.11,.16])for(const s of[-1,1])line(x,TP-2-Math.abs(k)*30,s*2.2,L*(t+k),H+1,s*4.3)}
       for(const s of[-ext+8,L+ext-8]){const [wx,wz]=W2L(s,0),gy=hgt(wx,wz)-3;if(H>gy)box(4,H-gy,5,s,(H+gy)/2,0,'#cfd4d6')}
       // metro treni: dört vagon, yaklaşık 18 saniyede bir geçer
-      const T=new THREE.Group(),wh=lam('#f4f6f6'),rd=lam('#d61f2c'),gl=new THREE.MeshLambertMaterial({color:'#31485a',emissive:'#ffe9a0',emissiveIntensity:0});
+      const T=new THREE.Group(),wh=lam('#f4f6f6'),rd=lam('#d61f2c'),gl=new LAMB3({color:'#31485a',emissive:'#ffe9a0',emissiveIntensity:0});
       for(let k=0;k<4;k++){const c=new THREE.Mesh(new THREE.BoxGeometry(9.6,3,3.2),wh);c.position.set(-15.75+k*10.5,1.9,0);T.add(c);
         const s2=new THREE.Mesh(new THREE.BoxGeometry(9.7,.5,3.3),rd);s2.position.set(-15.75+k*10.5,1.2,0);T.add(s2);
         const w2=new THREE.Mesh(new THREE.BoxGeometry(8,1,3.3),gl);w2.position.set(-15.75+k*10.5,2.4,0);T.add(w2)}
@@ -63,11 +63,11 @@ function bridgeStep(day){
     if(T.g.visible){let f=tt/9;if(dir<0)f=1-f;const s=-42+(T.L+84)*f;T.g.position.set(T.x0+T.ux*s,T.H,T.z0+T.uz*s);T.gl.emissiveIntensity=day>.6?1.4:0}}}
 
 /* İskeleler: 2B'deki düzenle aynı — kıyıdan denize uzanan parmak iskele; bir yanına vapur, öbür yanına taksi paralel yanaşır */
-const SIGNS=[];
+const SIGNS=[],SIGNM=[];const signMat=t=>{const m=new LAMB3({map:t,side:THREE.DoubleSide,roughness:.45,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:0});SIGNM.push(m);return m}; // gece içten ışıklı tabela
 function pierSign(name){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=112;x.fillStyle='#ffffff';x.fillRect(0,0,512,112);x.fillStyle='#d22630';x.fillRect(0,0,512,14);x.fillRect(0,98,512,14);x.fillStyle='#14283c';x.fillRect(0,14,512,3);
   const tx=name.toLocaleUpperCase('tr');let fs=58;x.textAlign='center';x.textBaseline='middle';do{x.font='800 '+fs+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';fs-=3}while(x.measureText(tx).width>470&&fs>20);x.fillText(tx,256,59);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-function buildSigns(){const g=new THREE.PlaneGeometry(8.3,1.82);for(const s of SIGNS){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pierSign(s.p.name),side:THREE.DoubleSide}));m.position.set(s.x,s.y,s.z);m.rotation.y=s.ry;scene.add(m)}}
+function buildSigns(){const g=new THREE.PlaneGeometry(8.3,1.82);for(const s of SIGNS){const m=new THREE.Mesh(g,signMat(pierSign(s.p.name)));m.position.set(s.x,s.y,s.z);m.rotation.y=s.ry;scene.add(m)}}
 function buildPiers3(){
   const K=Kit(),KB=Kit(),wood='#84705a',wood2='#6e5c48',post='#4b4035',kiosk='#ebe3d2',roof='#66747f',dk='#3b4652';
   const beamG=new THREE.CylinderGeometry(9,9,160,20,1,true);beamG.translate(0,80,0);
@@ -96,6 +96,6 @@ function buildPiers3(){
       cyl(.18,.24,11,'#dfe3e6',JL+.6,6.9,-ts*2.9);const[fx,fz2]=at(JL+.6,-ts*2.9);p.f3=[fx,fz2]}
     if(p.yard){box(1.4,22,1.4,'#f2b705',-3,kh+10,9);box(18,1.2,1.2,'#f2b705',3,kh+20.5,9);box(.25,9,.25,'#39424a',10,kh+15.5,9);box(2.2,1.6,2.2,'#39424a',10,kh+10.5,9)}
     const lb=noMir(label((p.fuel?'⛽ ':'')+(p.yard?'⚓ ':'')+p.name,'pier'));lb.position.set(p.x+p.dx*4,kh+17,p.y+p.dy*4);lb.visible=false;scene.add(lb);PLAB.push(lb);
-    const bm=noMir(new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false})));bm.position.set(p.wx,0,p.wy);bm.visible=false;scene.add(bm);BEAMS.push(bm);
+    const bm=uiYap(new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false})));bm.position.set(p.wx,0,p.wy);bm.visible=false;scene.add(bm);BEAMS.push(bm);
   });
-  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m);const m2=KB.mesh(LMATF);m2.castShadow=m2.receiveShadow=SHADOWS;scene.add(m2);buildSigns()}
+  const m=K.mesh();m.castShadow=SHADOWS;m.receiveShadow=SHADOWS;scene.add(m);const m2=KB.mesh(LMATF);m2.castShadow=m2.receiveShadow=SHADOWS;scene.add(m2);YER.list.push([m2,0]);buildSigns()}

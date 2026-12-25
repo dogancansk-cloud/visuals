@@ -8,10 +8,10 @@
 const TAXI_TQ='#1fd0d4'; // başlangıç teknesinin rengi (3B'de sarı değil turkuaz)
 const PM2={},mat2=(k,mk)=>PM2[k]||(PM2[k]=mk());
 const CABGL=()=>mat2('cabgl',()=>new THREE.MeshStandardMaterial({color:'#0a1d28',roughness:.05,metalness:.5,transparent:true,opacity:.74,envMapIntensity:1.7}));
-const lamb=c=>mat2('lm'+c,()=>new THREE.MeshLambertMaterial({color:c}));
+const lamb=c=>mat2('lm'+c,()=>new LAMB3({color:c}));
 const basicM=c=>mat2('bs'+c,()=>new THREE.MeshBasicMaterial({color:c}));
-const teakTex=()=>BTEX.teak||(BTEX.teak=(()=>{const t=canvasTex(64,64,x=>{x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='rgba(60,35,12,.32)';for(let y=0;y<64;y+=8)x.fillRect(0,y,64,1.5)});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
-const teakM=c=>mat2('teak'+c,()=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(.84),roughness:.72,map:teakTex()}));
+const teakTex=()=>BTEX.teak||(BTEX.teak=(()=>{const t=canvasTex(4,4,x=>{x.fillStyle='#fff';x.fillRect(0,0,4,4)}); /* tahtalar ve damar gölgelendiricide (TEKNE.teak) */t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
+const teakM=c=>mat2('teak'+c,()=>{const m=new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(.84),roughness:.72,map:teakTex()});m.userData.teak=1;return m});
 const TXF=px=>'800 '+px+'px Archivo,"Bricolage Grotesque",system-ui,sans-serif';
 function textTex(key,w,h,draw){if(BTEX[key])return BTEX[key];const t=BTEX[key]=canvasTex(w,h,draw);
   try{const f='800 20px Archivo';if(document.fonts&&!document.fonts.check(f))document.fonts.load(f).then(()=>{const c=t.image.getContext('2d');c.setTransform(1,0,0,1,0,0);draw(c,w,h);t.needsUpdate=true}).catch(()=>{})}catch(_){}return t}
@@ -156,7 +156,7 @@ function BKit(d,B,id,L,W,P,hull,g,anim,HO){
   const k={d,B,id,L,W,P,H,K,hl,has,h0,h1,ch,night,lum,yd,ySole,wd,wsl,lip,clampY,quad,duv,wood,rope,bw,yb,g,hull,anim,beltM:null};
   night.push(q=>{const gl=CABGL();gl.emissive.set('#ffbe6b');gl.emissiveIntensity=q*.45}); // gece kamara camları içeriden aydınlanır
   // gövde kabuğu (desen dokusuyla)
-  k.shell=(o={})=>{const hk='n|'+id+'|'+h0+h1+d.p,hm=mat2(hk,()=>new THREE.MeshStandardMaterial({color:new THREE.Color('#fff').multiplyScalar(.84),map:hullTex(hk,d,H,2),roughness:o.rough??.27}));K.add(H.hull,hm)};
+  k.shell=(o={})=>{const hk='n|'+id+'|'+h0+h1+d.p,hm=mat2(hk,()=>new THREE.MeshStandardMaterial({color:new THREE.Color('#fff').multiplyScalar(.72),map:hullTex(hk,d,H,2),roughness:o.rough??.27}));K.add(H.hull,hm)};
   // güverte ve küpeşte içi kaplaması: u0..u1 arasında, yf yüksekliğinde, wf yarı eninde
   k.deck=(u0,u1,yf,wf,mat)=>K.add(H.strip(u0,u1,u=>[[yf(u),wf(u)],[yf(u),0]],duv),mat);
   k.liner=(u0,u1,yf,wf,mat)=>K.add(H.strip(u0,u1,u=>[[H.ys(u)+.04,lip(u)],[yf(u),wf(u)]]),mat);
@@ -171,7 +171,7 @@ function BKit(d,B,id,L,W,P,hull,g,anim,HO){
   // borda kuşağı: damalı (taksi), kenar rengi ya da ince koyu şerit; altın şerit
   k.belt=()=>{const dark=lum(h1)<.35,c1=dark?'#ffffff':h1,c2=dark?h1:'#141b22';
     if(d.p==='check'){const rep=Math.round(L/bw),t=BTEX['chk'+c1+c2]||(BTEX['chk'+c1+c2]=(()=>{const q=canvasTex(32,32,x=>{x.fillStyle=c1;x.fillRect(0,0,32,32);x.fillStyle=c2;x.fillRect(0,0,16,16);x.fillRect(16,16,16,16)});q.wrapS=THREE.RepeatWrapping;q.magFilter=THREE.NearestFilter;return q})());
-      k.beltM=mat2('chk'+c1+c2,()=>new THREE.MeshStandardMaterial({color:new THREE.Color('#fff').multiplyScalar(.84),map:t,roughness:.35}));K.add(band(u=>yb(u)-bw,yb,.014,(u,j)=>[(u+1)/2*rep,j/2]),k.beltM)}
+      k.beltM=mat2('chk'+c1+c2,()=>new THREE.MeshStandardMaterial({color:new THREE.Color('#fff').multiplyScalar(.72),map:t,roughness:.35}));K.add(band(u=>yb(u)-bw,yb,.014,(u,j)=>[(u+1)/2*rep,j/2]),k.beltM)}
     else K.add(band(u=>yb(u)-bw,yb,.014),k.beltM=std(d.p==='rim'?h1:'#14283c',.33));
     if(has('gold'))K.add(band(u=>yb(u)-bw-.11,u=>yb(u)-bw-.035,.016),std('#d4a017',.25,1))};
   // ayna kıç: kuşağın devamı, lastik, tekne adı
@@ -212,7 +212,7 @@ function BKit(d,B,id,L,W,P,hull,g,anim,HO){
   k.coil=(u,z,yf=yd)=>{for(const r of[.19,.12])K.add(new THREE.TorusGeometry(r,.04,5,14),rope,hl*u,yf(u)+.05+(r<.15?.06:0),z,Math.PI/2)};
   k.buoy=(x,y,z,ry=0)=>{K.add(new THREE.TorusGeometry(.24,.075,7,18),std('#f25c1e',.6),x,y,z,0,ry,0);for(let q=0;q<4;q++){const gq=new THREE.TorusGeometry(.24,.079,5,4,.42);gq.rotateZ(q*Math.PI/2+.58);K.add(gq,std('#f7f7f2',.6),x,y,z,0,ry,0)}};
   // oturan/ayakta kişi (kaptan)
-  k.person=(x,y,z,o={})=>{const g=figGeo({sit:o.sit,helm:!o.sit,col:o.col||'#1c2f4a',skin:o.skin,fez:o.fez,hat:o.fez||o.hat===false?0:1,hatC:o.hatC}),m=new THREE.Mesh(g,FIGMAT);m.position.set(x,y+(o.sit?.02:.02),z);m.scale.setScalar(1.04);hull.add(m)};
+  k.person=(x,y,z,o={})=>{const g=figGeo({sit:o.sit,helm:!o.sit,col:o.col||'#1c2f4a',skin:o.skin,fez:o.fez,hat:o.fez||o.hat===false?0:1,hatC:o.hatC}),m=new THREE.Mesh(g,FIGB);m.position.set(x,y+(o.sit?.02:.02),z);m.scale.setScalar(1.04);hull.add(m)};
   // dümen konsolu + dümen simidi
   k.helm=(cx,y0,yT,hw,hz,col)=>{K.add(rbox(.62,.16,hw*1.7,.1),std('#22303c',.5),cx,yT-.2,0);K.add(new THREE.BoxGeometry(.5,Math.max(.05,yT-.2-y0),hw*1.6),std(col,.5),cx+.02,(yT-.2+y0)/2,0);k.wheel(cx-.36,yT+.02,hz,cx-.1,yT-.08)};
   k.wheel=(x,y,z,xc,yc2,r=.2)=>{K.add(new THREE.TorusGeometry(r,.03,6,16),std('#7a4a21',.4),x,y,z,0,Math.PI/2,0);K.add(rodGeo([xc,yc2,z],[x,y,z],.025),ch)};
