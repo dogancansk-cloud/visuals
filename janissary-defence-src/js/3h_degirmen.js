@@ -79,7 +79,7 @@ return{id:'degirmen',flag:238,kayar:1,ways:[{way:YOL,d0:[-60,164],s0:[-220,159]}
    ['cyp',416,122,.7],['cyp',398,114,.56],['bush',404,120,.7],['bush',320,112,.8],['plane',270,116,.7],['plane',120,110,.74],['bush',170,116,.7],['cyp',30,108,.8],['bush',-20,112,.8],
    ['aycicek',1300,300,1,0],['aycicek',1318,336,1,1],['cyp',1296,380,.95],['cyp',1316,394,.8],['plane',1310,470,1,1],['bush',1250,440,.9],['balya',1212,462,.85],['cuval',1206,424,.8],
    ['house',1212,600,.94,2],['cyp',1268,604,.95],['cyp',1152,612,.8],['aycicek',1120,618,.9,0],['aycicek',1078,630,.9,1],['cart',1130,566,.9],['balya',1030,600,.8],['bush',1280,540,.9],
-   ['house',832,630,.9,1],['plane',884,622,.8,1],['bush',776,592,.8],['aycicek',756,622,.9,0],['kaz',892,592,.85],['rock',640,628,.01],
+   ['house',832,630,.9,1],['plane',884,622,.8,1],['bush',776,592,.8],['aycicek',756,622,.9,0],['kaz',892,592,.85],
    ['house',400,634,.9,0],['aycicek',346,618,.95,1],['aycicek',308,628,.9,0],['bush',452,604,.8],['cuval',452,636,.8],['kaz',296,582,.8],['balya',244,600,.9],['plane',180,560,.9,1],['cyp',100,540,.8],
    ['mill',1226,150,.62],['cyp',1262,152,.6],['mill',1310,132,.5]].forEach(a=>A(...a));
   const r=rng(23),far=(x,y)=>nearPath(x,y).d>76&&Math.abs(x-nx(y))>64&&SLOTS.every(s=>hyp(s[0]-x,s[1]-y)>72);for(let i=0;i<620;i++){const x=-430+r()*2140,y=-60+r()*1040;if(!(y>694||x<-80||x>1376)||y<96||!far(x,y)||DEC.some(d=>hyp(d.x-x,(d.y-y)*1.500)<44))continue;const q=r();A(q<.3?'plane':q<.5?'aycicek':q<.7?'cyp':q<.86?'bush':'balya',x,y,.8+r()*.35,q<.5?r()*2|0:0)}},
@@ -123,7 +123,7 @@ return{id:'degirmen',flag:238,kayar:1,ways:[{way:YOL,d0:[-60,164],s0:[-220,159]}
   // bendin kapağı
   const u=S.t<0?0:clamp(S.t/.25,0,1)*clamp((2.300-S.t)/.5,0,1);if(u>0){pth(c,new Path2D(`M585 92 L627 92 L632 ${126} L580 ${126}Z`),'#5cc6d6');c.lineWidth=3;c.strokeStyle='#fff';c.beginPath();for(let i=0;i<6;i++){const x=588+i*7.500,k=((tm*3+i*.31)%1)*16;c.moveTo(x,94+k);c.lineTo(x-1+i*.4,106+k)}c.stroke()}low_(c,u);
   if(QL>0){for(let i=0;i<3;i++){const q=(tm*13+i*110)%330,x=462+q,y=62+Math.sin(tm*.5+i*2)*7+i*7,f=1;c.globalAlpha=.6;ln(c,[x-14,y+2,x-30,y+3],'#fff',1.500);c.globalAlpha=Math.min(1,q/20,(330-q)/20);at(c,x,y+Math.sin(tm*2.400+i)*.8,0,c=>{pth(c,'M-11 0 Q-14 -5 -9 -5 Q-2 -8 4 -5 Q9 -4 8 0 Q0 5 -11 0Z',i===1?'#fffaf0':'#a8703f',1.500);pth(c,'M3 -5 Q3 -12 8 -12 Q13 -11 12 -7 Q10 -3 6 -3Z',i===1?'#fffaf0':'#2f7a4a',1.500);pth(c,'M12 -9 L17 -7.500 L12 -6Z','#f3a93a',.9);ell(c,9.500,-9,.9,1,INK)},.8);c.globalAlpha=1}
-   for(const[k,x,y]of[[0,470,300],[1,746,456]]){}if(QL>1)fishJump(c,612,274,tm,8.500)}},
+   if(QL>1)fishJump(c,612,274,tm,8.500)}},
  act(D,tm){D.push([98,9,c=>balikci(c,466,116,tm,56,-36,8)])},
  hi(c,tm){if(QL>0){flock(c,tm,{k:'leylek',n:5,y:54,v:44,t:24,s:.85});if(QL>1){for(const[x,y,f]of[[380,430,0],[830,290,1],[300,300,2],[1130,560,3]])flutter(c,x,y,tm+f,f);for(let i=0;i<9;i++){const x=((i*163+tm*(16+i%3*5))%1420)-70,y=150+(i*97)%430+Math.sin(tm*.8+i)*18;c.globalAlpha=.8;ell(c,x,y,1.300,1.300,'#fff');for(let k=0;k<5;k++){const a=k*1.257+tm*.3;ln(c,[x,y,x+Math.cos(a)*3.600,y+Math.sin(a)*3.600],'#fff',.7)}}c.globalAlpha=1}}}};
 // kapak çerçevesi: u açıklık (0 kapalı, 1 açık)

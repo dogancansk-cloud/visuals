@@ -1,6 +1,6 @@
 // ---- ses: hepsi tarayıcıda üretilir, dosya yok ----
 const AU={c:null,on:store.get('snd',true),mu:store.get('mus',true),last:{},nt:0,st:0};
-function auInit(){if(AU.c){if(AU.c.state==='suspended')AU.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{const c=AU.c=new A(),cp=c.createDynamicsCompressor();cp.connect(c.destination);AU.m=c.createGain();AU.m.gain.value=AU.on?.8:0;AU.m.connect(cp);AU.g=c.createGain();AU.g.gain.value=AU.mu?.3:0;AU.g.connect(cp);
+function auInit(){if(AU.c){if(AU.c.state!=='running')AU.c.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{const c=AU.c=new A(),cp=c.createDynamicsCompressor();cp.connect(c.destination);AU.m=c.createGain();AU.m.gain.value=AU.on?.8:0;AU.m.connect(cp);AU.g=c.createGain();AU.g.gain.value=AU.mu?.3:0;AU.g.connect(cp);
  const n=AU.nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nt=c.currentTime+.2}catch(e){AU.c=null}}
 function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
 function osc(ty,f0,f1,t,d,p,out,a){const c=AU.c,o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+d);env(g,t,a||.004,p,d);o.connect(g).connect(out||AU.m);o.start(t);o.stop(t+d+.1)}
@@ -9,7 +9,7 @@ const GAP={sem:.09,arrow:.05,hit:.05,clang:.08,thud:.09,bite:.12,gold:.1,die:.05
 const SF={
  arrow:t=>noi('bandpass',2600,900,2,t,.09,.16),hit:t=>{noi('lowpass',1400,300,1,t,.06,.18)},
  clang:t=>{const f=rnd(1500,2300);osc('triangle',f,f*.97,t,.14,.1);osc('square',f*1.51,f*1.48,t,.07,.025);noi('highpass',4000,3000,1,t,.04,.08)},
- thud:t=>{osc('sine',150,70,t,.1,.25);noi('lowpass',700,200,1,t,.08,.14)},bite:t=>noi('bandpass',900,380,4,t,.13,.3),
+ thud:t=>{osc('sine',150,70,t,.1,.25);noi('lowpass',700,200,1,t,.08,.14)},
  boom:t=>{osc('sine',150,42,t,.38,.65);noi('lowpass',1500,160,.8,t,.34,.5)},blast:t=>{osc('sine',95,34,t,.4,.5);noi('lowpass',900,90,.8,t,.45,.42)},
  drum:t=>{osc('sine',120,52,t,.3,.55);noi('lowpass',420,120,1,t,.1,.25);osc('sine',150,64,t+.16,.2,.32)},
  die:t=>{osc('square',300,90,t,.11,.05);noi('lowpass',900,200,1,t,.1,.12)},coin:t=>{osc('sine',1320,1320,t,.08,.07);osc('sine',1760,1760,t+.06,.14,.07)},gold:t=>SF.coin(t),

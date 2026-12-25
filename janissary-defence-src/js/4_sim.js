@@ -87,11 +87,11 @@ function abil1(){const h=G.hero;if(G.cd.a1>0||h.dead||G.over)return false;if(h.k
 function abil2(x,y){if(G.cd.a2>0||G.over)return false;if(KH==='kos'){const p=nearPath(x,y);if(p.d>64)return false;G.cd.a2=AB.a2.cd;gocuk(p);return true}G.cd.a2=AB.a2.cd;for(let i=0;i<AB.a2.n;i++){const a=rnd(0,TAU),r=Math.sqrt(Math.random())*AB.a2.r*.85;G.rain.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*YR,t:.35+i*.075})}fx('aim',x,y,2.4,{r:AB.a2.r});ev('rain');return true}
 // --- yakın dövüşçü (yeniçeri ve kahraman)
 function melee(s,dt,o){s.cd-=dt;s.calm+=dt;if(s.at>=0){s.at+=dt/o.at;if(s.at>=.5&&!s.done){s.done=1;const e=s.tg;if(e&&!e.dead){hurt(e,rnd(...o.d)*(1+(s.bf||0)),'p');fx('hit',(s.x+e.x)/2+s.face*4,e.y-e.b.h*.4,.2,{});ev('clang')}}if(s.at>=1)s.at=-1}
- let tx,ty,mv=false;const e=s.tg;if(e){if(e.dead||e.gone){drop(s);s.tg=null}else{const i=Math.max(0,e.bl.indexOf(s)),side=s.x<=e.x?-1:1;if(!s.sd)s.sd=side;tx=e.x+s.sd*(e.b.r+15)+(i>1?-s.sd*4:0);ty=e.y+[1,-9,11,5][i%4];const d=hyp(tx-s.x,ty-s.y);if(d>5)mv=true;else{s.face=e.x>=s.x?1:-1;s.lock=1;if(s.cd<=0&&s.at<0){s.at=0;s.av=s.av?0:1;s.done=0;s.cd=o.cd*rnd(.9,1.15)}}}}
+ let tx,ty,mv=false;const e=s.tg;if(e){if(e.dead||e.gone||o.ip&&!s.lock&&hyp(s.x-o.hx,s.y-o.hy)>o.ip){drop(s);s.tg=null}else{const i=Math.max(0,e.bl.indexOf(s)),side=s.x<=e.x?-1:1;if(!s.sd)s.sd=side;tx=e.x+s.sd*(e.b.r+15)+(i>1?-s.sd*4:0);ty=e.y+[1,-9,11,5][i%4];const d=hyp(tx-s.x,ty-s.y);if(d>5)mv=true;else{s.face=e.x>=s.x?1:-1;s.lock=1;if(s.cd<=0&&s.at<0){s.at=0;s.av=s.av?0:1;s.done=0;s.cd=o.cd*rnd(.9,1.15)}}}}
  if(!s.tg){s.sd=0;s.lock=0;tx=o.hx;ty=o.hy;if(hyp(tx-s.x,ty-s.y)>4)mv=true}
  if(mv&&s.at<0){const d=hyp(tx-s.x,ty-s.y),v=Math.min(d,o.v*dt*slide(s,iceAt(s.x,s.y),dt));s.x+=(tx-s.x)/d*v;s.y+=(ty-s.y)/d*v;if(Math.abs(tx-s.x)>1)s.face=tx>s.x?1:-1;s.ph=(s.ph+dt*o.v/52)%1;s.walk=1}else{s.walk=0;if(!s.tg)s.idle=(s.idle||0)+dt;else s.idle=0}
  if(s.calm>5&&s.hp<o.mx)s.hp=Math.min(o.mx,s.hp+o.mx*.06*dt)}
-function seek(s,cx,cy,r){let b=null,bs=-1e9;for(const e of G.en){if(e.dead||e.b.gemi||e.tk>0||e.it>0||e.yer>0||e.yg>0||e.d<e.R.d0||e.d>e.R.len-22||e.bl.length>=(e.b.boss?5:3))continue;const d=hyp(e.x-cx,(e.y-cy)/.8);if(d>r)continue;const q=-e.bl.length*400-d;if(q>bs){bs=q;b=e}}if(b){s.tg=b;b.bl.push(s);s.sd=0}}
+function seek(s,cx,cy,r){let b=null,bs=-1e9;for(const e of G.en){if(e.dead||e.b.gemi||e.tk>0||e.it>0||e.yer>0||e.yg>0||e.d<e.R.d0||e.d>e.R.len-22||e.bl.length>=(e.b.boss?5:3))continue;const d=hyp(e.x-cx,(e.y-cy)/.8);if(d>r)continue;const q=-e.bl.length*400-d;if(q>bs){bs=q;b=e}}if(b){s.tg=b;b.bl.push(s);s.sd=0;s.lock=0}}
 function hitMan(s,d,ar){s.hp-=d*(1-(ar||0));s.calm=0;s.hit=.1;if(s.hp<=0){drop(s);s.dead=1;s.at=-1;if(s.hero){s.yg=s.yer=s.yc=0}fx('fall',s.x,s.y,s.hero?FT.aga:FT.yen,{kk:s.hero?s.kd:'yen'+s.tw.l,face:s.face});ev(s.hero?'hdead':'sdead')}}
 // --- ana adım
 function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
@@ -135,7 +135,7 @@ function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
  // kuleler
  for(const t of g.tw)if(t.k)t.bf=0;for(const m of g.tw)if(m.k==='meh'&&m.stun<=0)for(const t of g.tw)if(t.k&&t!==m&&inR(t.x-m.x,t.y-m.y,TOW.meh.rng[m.l-1]))t.bf=Math.max(t.bf,TOW.meh.buff[m.l-1]);
  for(const t of g.tw){if(!t.k)continue;const D=TOW[t.k],l=t.l-1;if(t.pop>0)t.pop-=dt;if(t.con>0)t.con-=dt;if(t.door>0)t.door-=dt;t.beat+=dt;if(t.at>=0){t.at+=dt/(t.k==='can'?.7:.42);if(t.at>=1)t.at=-1}
-  if(t.sd)for(const s of t.sd){if(s.hit>0)s.hit-=dt;if(s.dead){s.dead+=dt;if(s.dead>D.re[l]){Object.assign(s,mkS(t,s.j));t.door=.7}continue}s.bf=t.bf;const p=ralPos(t,s.j);if(!s.tg&&s.at<0)seek(s,t.ral.x,t.ral.y,72);melee(s,dt,{at:.5,cd:1.05,d:D.dmg[l],v:78,mx:D.hp[l],hx:p.x,hy:p.y})}
+  if(t.sd)for(const s of t.sd){if(s.hit>0)s.hit-=dt;if(s.dead){s.dead+=dt;if(s.dead>D.re[l]){Object.assign(s,mkS(t,s.j));t.door=.7}continue}s.bf=t.bf;const p=ralPos(t,s.j);if(!s.tg&&s.at<0)seek(s,t.ral.x,t.ral.y,72);melee(s,dt,{at:.5,cd:1.05,d:D.dmg[l],v:78,mx:D.hp[l],hx:p.x,hy:p.y,ip:135})}
   if(t.stun>0){t.stun-=dt;continue}
   if(t.k==='barr')continue;t.cd-=dt;const top=t.k==='arch'?[-84,-92,-100][l]:t.k==='can'?-44:0;
   let b=null;for(const e of g.en)if(gorur(e,t)&&inR(e.x-t.x,e.y-t.y,D.rng[l]*g.rk)&&(!b||kal(e)<kal(b)))b=e;if(b)t.al=g.t;

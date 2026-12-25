@@ -36,7 +36,7 @@ function warmTick(){if(!WARM.length)return;const t=performance.now();while(WARM.
 const shd=(c,x,y,r)=>{c.fillStyle=L.sd||'rgba(30,28,20,.27)';c.beginPath();c.ellipse(x+r*.22,y+1.5,r*1.08,r*.36,0,0,TAU);c.fill()};
 // gece: can çubukları ışık katmanından sonra çizilsin diye biriktirilir
 const BQ=[];let BQf=false;
-function bar(c,x,y,w,f,col){if(f>=1)return;if(L.night&&!BQf){BQ.push([x,y,w,f,col]);return}box(c,x-w/2-1.6,y-1.6,w+3.2,6.8,2.6,INK);c.fillStyle='#7d1c17';c.fillRect(x-w/2,y,w,3.6);c.fillStyle=col||'#7ed957';c.fillRect(x-w/2,y,w*clamp(f,0,1),3.6);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(x-w/2,y,w*clamp(f,0,1),1.2)}
+function bar(c,x,y,w,f,col){if(f>=1||CUT&&L.night)return;if(L.night&&!BQf){BQ.push([x,y,w,f,col]);return}box(c,x-w/2-1.6,y-1.6,w+3.2,6.8,2.6,INK);c.fillStyle='#7d1c17';c.fillRect(x-w/2,y,w,3.6);c.fillStyle=col||'#7ed957';c.fillRect(x-w/2,y,w*clamp(f,0,1),3.6);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(x-w/2,y,w*clamp(f,0,1),1.2)}
 let SEL={slot:-1,prev:null,mode:null,hero:0};// arayüzün seçimi
 function ringD(c,x,y,r,col,fill){c.beginPath();c.ellipse(x,y,r,r*YR,0,0,TAU);if(fill){c.fillStyle=fill;c.fill()}c.lineWidth=5;c.strokeStyle='rgba(25,12,8,.35)';c.stroke();c.lineWidth=2.6;c.setLineDash([12,8]);c.lineDashOffset=-performance.now()/60;c.strokeStyle=col;c.stroke();c.setLineDash([])}
 // ---- canlı çevre parçaları

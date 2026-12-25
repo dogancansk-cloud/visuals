@@ -2,7 +2,6 @@
 const KAR='#f8fcff',KAR2='#d3e3f2',KAR3='#a9c4de',KMU='#3c5070',KGO='rgba(60,92,140,.26)';
 const KS={a:'#cbd3df',b:'#a9b4c5',d:'#8390a6',l:'#e8edf4',kar:KAR,kc:KMU};
 // kar örtüsü: üst kenarı verilen noktalardan geçer, alt kenarı dalgalıdır
-function ortu(c,top,n,th,dip,sh){const P=u=>{const t=u*(top.length-1),i=Math.min(top.length-2,t|0),k=t-i;return[lerp(top[i][0],top[i+1][0],k),lerp(top[i][1],top[i+1][1],k)]};let d='M'+top.map(q=>q.join(' ')).join('L');for(let i=0;i<n;i++){const a=P(1-i/n),b=P(1-(i+1)/n);d+=(i?'':`L${a[0]} ${a[1]+th*.7}`)+`Q${(a[0]+b[0])/2} ${(a[1]+b[1])/2+th+dip*[1.5,.5,2,.8,1.7,.4][i%6]} ${b[0]} ${b[1]+th*.7}`}d+='Z';pth(c,d,KAR,LW*.9,KMU);if(sh)clip(c,d,()=>{const A=P(sh),B=top[top.length-1];pth(c,new Path2D(`M${A[0]} ${A[1]+th*.35} L${B[0]+4} ${B[1]+th*.2} L${B[0]+4} ${B[1]+th*3+dip*3} L${A[0]-6} ${A[1]+th*3+dip*3}Z`),KAR2)});return d}
 const saçak=(c,x,y,h,w)=>pth(c,new Path2D(`M${x-w} ${y} L${x+w} ${y} Q${x+w*.4} ${y+h*.5} ${x} ${y+h} Q${x-w*.4} ${y+h*.5} ${x-w} ${y}Z`),'#d9f1fb',1,'#6f9dc0');
 const yigin=(c,x,y,w,h)=>{const g=c.createLinearGradient(0,y-h,0,y+h*.3);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#cfe0f0');pth(c,new Path2D(`M${x-w} ${y} Q${x-w*.5} ${y-h*1.1} ${x-w*.05} ${y-h*.72} Q${x+w*.35} ${y-h*.95} ${x+w*.55} ${y-h*.4} Q${x+w*.8} ${y-h*.3} ${x+w} ${y} Q${x} ${y+h*.34} ${x-w} ${y}Z`),g);pth(c,new Path2D(`M${x-w} ${y+1} Q${x} ${y+h*.36} ${x+w} ${y+1}`),'',2,'rgba(110,148,192,.5)')};
 Object.assign(DR,{
@@ -45,7 +44,7 @@ function tilki(c,q,m){const F='#f08a3c',F2='#c9622a',W='#fffaf0',s=Math.sin(q*TA
 const GOL=[[478,376],[498,336],[560,306],[640,314],[712,300],[786,316],[830,354],[836,410],[802,456],[736,480],[650,482],[572,478],[506,452],[474,416]];
 const KRT=(()=>{const r=rng(5);return Array.from({length:160},()=>[r(),r(),r(),r()])})();
 LV.karli=(()=>{let GP=null,IP=null;const gol=()=>GP||(GP=smooth(GOL,1)),YB=[[300,197,64,23,-.12],[1128,546,60,22,-.1]];
- return{id:'karli',cold:1,flag:48,fx:470,sd:'rgba(50,82,130,.28)',smk:'#e3e8f0',ice:[[654,392,176,86],[300,197,64,24],[1128,546,60,23]],
+ return{id:'karli',cold:1,flag:48,wx:470,sd:'rgba(50,82,130,.28)',smk:'#e3e8f0',ice:[[654,392,176,86],[300,197,64,24],[1128,546,60,23]],
  get iceP(){if(!IP){IP=new Path2D(gol());for(const q of YB){IP.moveTo(q[0]+q[2]*Math.cos(q[4]),q[1]+q[2]*Math.sin(q[4]));IP.ellipse(q[0],q[1],q[2],q[3],q[4],0,TAU)}}return IP},
  ways:[{way:[[470,-420],[470,-240],[470,-90],[464,20],[438,112],[360,176],[248,206],[158,262],[148,350],[222,414],[334,420],[430,396],[540,374],[652,394],[770,404],[858,424],[934,474],[1004,540],[1096,558],[1172,520],[1198,440],[1190,372],[1186,316]],d0:[466,0],s0:[470,-130]}],
  gate:[1186,312],cs:.84,hero:[1156,468],gold:390,mul:.85,boss:.85,introD:268,
@@ -75,7 +74,7 @@ LV.karli=(()=>{let GP=null,IP=null;const gol=()=>GP||(GP=smooth(GOL,1)),YB=[[300
    ['kev',470,650,.95,0],['kardan',548,612,.95],['odun',404,628,.8],['kev',616,664,.95,1],['ates',556,570,.95],['kcam',772,646,1],['kcam',800,656,.8],['kangal',516,628,.95,0],['kizak',676,600,.85],['kcam',380,640,.9],
    ['kkaya',648,560,.7],['buzsar',846,470,.8],['kcam',898,566,.95],['kkaya',934,570,.8],['kev',1000,654,.92,0],['kcam',1070,646,1],['kcam',1098,656,.8],['kkaya',1040,612,.7],['kcit',900,652,.9],['kcit',842,650,.9],['kardan',1230,612,.85],['kcam',1276,600,1.05],['kcam',1304,612,.85],['kuru',1250,500,1],['kkaya',1262,440,.9],['kcam',1300,456,1],['kcam',1326,470,.8],['kkaya',1062,500,.6],
    ['kcam',196,612,1],['kcam',54,480,1],['kcam',84,492,.8],['kuru',14,448,.9],['kkaya',116,456,.8],['kcam',-20,470,.85],['kkaya',420,470,.8],['kcam',468,520,.85],['kcam',424,560,.8]].forEach(a=>A(...a));
-  const r=rng(51),far=(x,y)=>nearPath(x,y).d>74&&SLOTS.every(s=>hyp(s[0]-x,s[1]-y)>72);for(let i=0;i<1000;i++){const x=-420+r()*2120,y=-300+r()*1260;if(y>-34&&y<118&&x>-70&&x<1345||y>-34&&y<132)continue;if(!(y<-30||y>690||x<-70||x>1350)||!far(x,y)||DEC.some(d=>hyp(d.x-x,(d.y-y)*1.5)<40)||x>400&&x<548&&y<100)continue;const q=r();A(q<.66?'kcam':q<.82?'kuru':'kkaya',x,y,.75+r()*.45)}},
+  const r=rng(51),far=(x,y)=>nearPath(x,y).d>74&&SLOTS.every(s=>hyp(s[0]-x,s[1]-y)>72);for(let i=0;i<1000;i++){const x=-420+r()*2120,y=-300+r()*1260;if(y>-34&&y<118&&x>-70&&x<1345||y>-34&&y<132)continue;if(!(y<-30||y>690||x<-70||x>1350)||!far(x,y)||DEC.some(d=>hyp(d.x-x,(d.y-y)*1.5)<40)||x>400&&x<548&&y<100)continue;const q=r(),z=.75+r()*.45;if(x>664&&x<796&&y<20)continue;A(q<.66?'kcam':q<.82?'kuru':'kkaya',x,y,z)}},
  ground(c){const r=rng(29),g=c.createLinearGradient(0,-60,0,780);g.addColorStop(0,'#f5faff');g.addColorStop(.4,'#e9f2fa');g.addColorStop(.75,'#dae7f4');g.addColorStop(1,'#bcd1e8');c.fillStyle=g;c.fillRect(-520,-700,2340,1900);
   patches(c,r,56,['#ffffff','#f6fbff'],.65,46,96);patches(c,r,52,['#cfdff0','#c6d8ec'],.4,34,84);patches(c,r,16,['#fff1d8'],.3,40,80);
   for(let i=0;i<120;i++){const x=-360+r()*2000,y=110+r()*720,w=26+r()*54;if(nearPath(x,y).d<w+30||SLOTS.some(s=>hyp(s[0]-x,s[1]-y)<w+30))continue;yigin(c,x,y,w,w*.22+r()*4)}
