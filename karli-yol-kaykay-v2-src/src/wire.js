@@ -47,7 +47,7 @@ async function tabs() {
     } else write(data.o, false);
   };
   line.postMessage({ ask: 1 });
-  await new Promise((r) => setTimeout(r, 120));
+  for (let i = 0; i < 20 && !asked; i++) await new Promise((r) => setTimeout(r, 120)); // a busy tab may take its time to answer
   asked = true;
   const clear = () => {
     if (gone.size) write(Object.fromEntries([...gone].map((p) => [p, null])));

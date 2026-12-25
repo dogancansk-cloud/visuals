@@ -292,7 +292,8 @@ export function makeBoard({ ui, against, begin }) {
       // the lines that already carry the old name
       const maps = Object.keys(MAPS).filter((m) => {
         try {
-          return JSON.parse(store.get('kayit.' + m) || 'null')?.s;
+          const o = JSON.parse(store.get('kayit.' + m) || 'null');
+          return o?.s && o.v === RULES; // a line written under older rules stays as it is
         } catch {
           return false;
         }

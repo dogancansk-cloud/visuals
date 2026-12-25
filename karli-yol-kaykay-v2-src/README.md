@@ -12,8 +12,8 @@ Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ik
 
 ```
 npm install
-npm run build        # ../karli-yol-kaykay-v2/ içindeki index.html ve game.js yenilenir, assets/ yerinde kalır
-ONLINE=1 npm run build   # süre tablosu ve canlı yarış da açık (veritabanında kuralları yayınlanmış olmalı)
+npm run build        # ../karli-yol-kaykay-v2/ içindeki index.html, game.js ve giris.js yenilenir, assets/ yerinde kalır
+ONLINE=0 npm run build   # süre tablosu ve canlı yarış kapalı sürüm
 node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 ```
 
@@ -47,8 +47,8 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/skater.js`, `src/pose.js` | Kaykaycı: duruşlar, iskelet, önceden hesaplanmış kumaş (35 duruş ve ara biçim, düşmeler için 12 biçim) |
 | `src/effects.js` | Kar taneleri, tekerlekten ve düşen gövdeden kalkan kar, düşmenin sonunu örten savrulan kar, tekerlek izleri |
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; telefonun ayrı basamakları var (en küçüğü de yetmezse saniyede 30 kare); tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
-| `src/ghost.js`, `src/rival.js`, `src/board.js`, `src/net.js`, `src/signin.js`, `src/names.js` | Hayalet yarışı ve süre tablosu (Firebase Realtime Database, `ky/`). Şimdilik yalnız kendi en iyi sürüşünün hayaleti açık |
-| `src/live.js`, `src/wire.js`, `src/stream.js` | Canlı yarış odaları (en çok dört kişi). Şimdilik kapalı |
+| `src/ghost.js`, `src/rival.js`, `src/board.js`, `src/net.js`, `src/signin.js`, `src/names.js` | Hayalet yarışı ve süre tablosu (Firebase Realtime Database, `ky/<kural>/<harita>/`). Okumak girişsiz, yazmak adsız girişle; Firebase'in kendi kodu (`giris.js`) yalnız süre yazılırken ya da oda açılırken iner |
+| `src/live.js`, `src/wire.js`, `src/stream.js` | Canlı yarış odaları (`ky/oda/<kod>/`, en çok dört kişi): dört harfli kod ya da `?oda=KOD` bağlantısı, sunucu saatiyle ortak kalkış, saniyede 10 konum. `?net=local` aynı tarayıcının sekmeleri arasında sunucusuz deneme |
 | `src/sound.js` | Sesler: hazır ses dosyalarını sürüşe göre karıştırır (`assets/ses/`, Batı Fiyortları'nda ayrıca `assets/h3/deniz.mp3`). Rüzgâr, asfalttaki teker sesi, adımlar ve düşüş sesleri kamu malı (CC0) gerçek kayıtlar, ötekiler hesaplanmış seslerdir; kaynakları `lisanslar.txt` içinde. Üç ses düzeyi (açık, az, kapalı; `M` tuşu), sekme gizlenince susar |
 
 ## Telefon
@@ -73,6 +73,8 @@ En iyi süreler tarayıcıda harita ve kural sürümü başına saklanır (`karl
 Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
 
 Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç 150, İzlanda haritaları 240 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 3): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
+
+**Veritabanı kuralları.** `kural-ky.json`, ortak Firebase projesinin (`bogaz-taksi-bda1d`) Realtime Database kurallarındaki `ky` bölümünün aynısıdır (25 Aralık 2026'da yayınlandı). Dosyayı değiştirmek yetmez: Firebase konsolu → Realtime Database → Rules'ta yalnız `ky` bölümü yenilenir, öbür oyunların bölümlerine dokunulmaz. `RULES` artınca yeni sürümün en kısa süreleri buraya eklenir; eklenmezse tablo yine çalışır ama 20 saniyeye kadar her süreyi kabul eder.
 
 Ses dosyalarının hazırlanışı (kayıtların kesilmesi, hesaplanan sesler, ölçümler) bu depoda değil; arşivi `Developer/karli-yol-kaykay/ses-atolyesi.zip`.
 

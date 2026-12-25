@@ -104,7 +104,7 @@ export async function unpack(text) {
     const rows = new Int32Array(n * N);
     for (let c = 0; c < N; c++) for (let i = 0, v = 0; i < n; i++) rows[i * N + c] = v += get();
     for (let i = 1; i < n; i++) if (rows[i * N] < rows[i * N - N]) return null; // nobody rides backwards
-    return rows[(n - 1) * N] / COLS[0][1] > FINISH - 3 ? { t, rows, falls } : null;
+    return rows[(n - 1) * N] / COLS[0][1] > FINISH - 5 ? { t, rows, falls } : null; // the last note may lie a tenth of a second before the line: more than 3 m at full speed
   } catch {
     return null;
   }

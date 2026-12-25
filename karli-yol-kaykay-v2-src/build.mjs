@@ -8,8 +8,8 @@ import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 process.chdir(here);
 fs.mkdirSync('out', { recursive: true });
-// the leaderboard and the live races open with this (their database needs its rules first)
-const OPEN = process.env.ONLINE === '1';
+// the leaderboard and the live races are open (their rules stand in the database: kural-ky.json); ONLINE=0 builds the site without them
+const OPEN = process.env.ONLINE !== '0';
 const SITE = process.argv[2] === 'site' ? path.resolve(process.argv[3] || '../karli-yol-kaykay-v2') : null,
   AS = fs.existsSync('assets') ? 'assets' : '../karli-yol-kaykay-v2/assets';
 await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.env.DEV, format: 'iife', outfile: 'out/game.js', target: 'es2022', legalComments: 'none' });
