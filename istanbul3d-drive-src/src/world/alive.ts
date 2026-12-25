@@ -97,7 +97,7 @@ export class Leaves {
         l.y = l.g + (v > 0.6 ? Math.abs(Math.sin(l.ph * 2)) * 0.12 * Math.min(1, v) : 0);
         this.e.set(v > 0.6 ? l.ph * 2 : 0.05, l.ph, 0);
       }
-      { const d2 = (l.x - cam.x) ** 2 + (l.z - cam.z) ** 2; if (d2 > 55 * 55 || d2 + (l.y - cam.y) ** 2 < 6) continue; } // kameranın burnunda kocaman görünmesin
+      { const d2 = (l.x - cam.x) ** 2 + (l.z - cam.z) ** 2; if (d2 > 55 * 55 || d2 + (l.y - cam.y) ** 2 < 20) continue; } /* 4,5 m'den yakın yaprak çizilmez: ekranda sarı baklava gibi belirip kayboluyordu */ // kameranın burnunda kocaman görünmesin
       this.q.setFromEuler(this.e); this.P.set(l.x, l.y, l.z); this.M.compose(this.P, this.q, this.S.setScalar(Math.min(1, l.life * 2)));
       this.mesh.setMatrixAt(n, this.M); n++;
     }

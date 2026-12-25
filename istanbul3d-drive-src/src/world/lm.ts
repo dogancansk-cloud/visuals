@@ -99,7 +99,7 @@ export class LandmarkTiles {
       let o = 16; const pos = new Uint16Array(buf, o, nv * 3); o += nv * 6; const col = new Uint8Array(buf, o, nv * 3); o += nv * 3; o += (4 - (o % 4)) % 4;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); const ix = nv < 65536 ? new Uint16Array(buf, o, ni) : new Uint32Array(buf, o, ni); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setAttribute('aN', new THREE.BufferAttribute(yumusakNormal(pos, ix, nv), 4, true));
-      const m = new THREE.Mesh(g, t.i >= 910 ? this.matStone : t.i > 780 && t.i < 820 ? this.matHist : t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, t.i === 960 ? this.matLit /* fotoğraftan modellenen anıtlar (tools/harita.py) */ : t.i === 970 ? this.matHist /* İstanbul haritasından gelen yapılar */ : t.i >= 910 ? this.matStone : t.i > 780 && t.i < 820 ? this.matHist : t.i >= 500 && t.i <= 900 ? this.matLit : this.mat); m.scale.setScalar(0.05); m.position.set(ox, -60, oz); m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(); g.computeBoundingSphere();
       m.castShadow = m.receiveShadow = true; this.group.add(m); t.mesh = m; t.state = 2;
     } catch (e) { console.warn('simge yapı', t.i, t.j, e); t.state = 0; t.wait = performance.now() + RETRY; }
     this.busy--;
