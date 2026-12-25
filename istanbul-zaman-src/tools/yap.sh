@@ -14,6 +14,8 @@ node "$T/zkur.mjs"          # yapilar.js'teki her yapıyı dener; ayak izleri ve
 python3 "$T/zengel.py"      # evlerin yapılamayacağı yerler
 python3 "$T/zev.py"         # üç ev takımı (Bizans, Osmanlı, bugün) + yerleşim yoğunluğu → ev_*.bin, kent.bin
 python3 "$T/zduzelt.py"     # elle verilen ev düzeltmeleri (Sur-ı Sultani içi, Çamlıca Kulesi) → ev_*.bin, kent.bin
+python3 "$T/zyol.py"        # yollar, raylar, yüksek yollar ve yapıldıkları yıllar → yol.bin, yolust.bin (evlerin kesilmemiş hâlini okur)
+python3 "$T/zyolev.py"      # evleri yollardan çeker → ev_*.bin, kent.bin
 python3 "$T/zmeta.py"
 python3 "$T/zagac.py"        # ağaçlar: yer, tür, boy, yaşadığı yıllar → agac.bin
 python3 "$T/zpaket.py"      # .bin → .binz (gzip)

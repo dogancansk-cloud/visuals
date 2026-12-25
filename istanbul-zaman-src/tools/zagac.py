@@ -108,7 +108,7 @@ for P, y in (([(-2225, 1470), (-2730, 950), (-3425, 505), (-4325, 105)], 1958), 
         L_ = math.hypot(bx - ax, bz - az); ux, uz = (bx - ax) / L_, (bz - az) / L_
         for s in np.arange(6, L_, 12.5):
             for o in (-19, 19) if y < 1950 else (-24, -3.5, 3.5, 24): X.append((ax + ux * s - uz * o + rng.uniform(-0.8, 0.8), az + uz * s + ux * o + rng.uniform(-0.8, 0.8)))
-    X = np.array(X); ekle(3, X[:, 0], X[:, 1], np.where(rng.random(len(X)) < 0.93, 0, 2), rng.uniform(0.6, 0.85, len(X)), y + rng.integers(0, 8, len(X)))
+    X = np.array(X); ekle(3, X[:, 0], X[:, 1], np.where(rng.random(len(X)) < 0.93, 0, 2), rng.uniform(0.6, 0.85, len(X)), y + rng.integers(0, 8, len(X)), 0)      # 24.12.2026'da elle çizilen sıralar: ömürleri boş (yerlerini aşağıda gerçek yol kenarındakiler aldı); yalnız öteki ağaçların rastgele yeri değişmesin diye duruyor
 
 # ========== O: bostan ve meyve bahçeleri ==========
 sys.path.insert(0, ROOT + '/istanbul1453-src/tools'); import geo1453 as G1
@@ -159,6 +159,17 @@ ob = (rng.random(len(x)) < 0.9 * sst(0.22, 0.6, P)) & (c != 4) & (dk > 25); q = 
 cam = np.hypot(x - 7546, z + 453) < 420; q = np.where(cam & (rng.random(len(x)) < 0.75), 2, q)                                                                                                       # Çamlıca tepesi
 ekleO(6, x, z, q, np.where(q > 7, rng.uniform(0.95, 1.4, len(x)), rng.uniform(0.7, 1.2, len(x))), o)
 
+# ========== S: cadde ağaçları, yolun gerçek kenarında (zyol.py: gen/bulvar.json) ==========
+rg2 = np.random.default_rng(1957); X = []
+for q in json.load(open(GEN + '/bulvar.json')):
+    P = np.array(q['P']); L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; eski = q['yil'] < 1900
+    for yan in (-1, 1):
+        t = np.arange(rg2.uniform(3, 10), L_[-1] - 3, 12.6); t = t + rg2.uniform(-1.1, 1.1, len(t))
+        if not len(t): continue
+        a, b = (np.column_stack([np.interp(np.clip(t + e, 0, L_[-1]), L_, P[:, j]) for j in (0, 1)]) for e in (-2.0, 2.0)); u = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]; m = (a + b) / 2 + np.column_stack([-u[:, 1], u[:, 0]]) * yan * (q['hw'] + 1.25)
+        X.append(np.column_stack([m, np.where(rg2.random(len(t)) < 0.94, 0, 2), rg2.uniform(0.95, 1.25, len(t)) if eski else rg2.uniform(0.62, 0.9, len(t)), q['yil'] + rg2.integers(0, 6, len(t))]))
+nS = sum(((a['x'] > X0 + 6) & (a['x'] < X1 - 6) & (a['z'] > Z0 + 6) & (a['z'] < Z1 - 6)).sum() for a in AG); X = np.vstack(X); X = X[(X[:, 0] > X0 + 7) & (X[:, 0] < X1 - 7) & (X[:, 1] > Z0 + 7) & (X[:, 1] < Z1 - 7)]; ekle(3, X[:, 0], X[:, 1], X[:, 2], X[:, 3], X[:, 4]); print('cadde ağacı adayı', len(X))
+
 # ========== birleştir, engelleri çıkar ==========
 A = {k: np.concatenate([a[k] for a in AG]) for k in AG[0]}; ic = (A['x'] > X0 + 6) & (A['x'] < X1 - 6) & (A['z'] > Z0 + 6) & (A['z'] < Z1 - 6); A = {k: v[ic] for k, v in A.items()}; n = len(A['x']); print('aday', n, 'takıma göre', np.bincount(A['on'].astype(int)).tolist())
 KT = cKDTree(np.column_stack([A['x'], A['z']])); yari = YARI[A['tur']] * A['boy']; EI, EB, ED = [], [], []                                                                                       # engel çiftleri: (ağaç, ilk yıl, son yıl)
@@ -173,6 +184,15 @@ for ad in ('biz', 'osm', 'mod'):
         ti = np.concatenate([np.asarray(v, np.int64) for v in nb if len(v)]); hi = np.repeat(np.arange(s, s + len(nb)), ln); dx = A['x'][ti] - hx[hi]; dz = A['z'][ti] - hz[hi]; ca, sa = np.cos(ha[hi]), np.sin(ha[hi]); U = np.abs(dx * ca + dz * sa); Q = np.abs(-dx * sa + dz * ca); m = (U < hw[hi] / 2 + pay[ti]) & (Q < hd[hi] / 2 + pay[ti]); ti, hi = ti[m], hi[m]; top += len(ti)
         for k in (0, 2, 4): g = LF[hi, k] < YOK; engel(ti[g], LF[hi[g], k], LF[hi[g], k + 1])
     print('  ev engeli', ad, len(hx), 'ev,', top, 'çakışma')
+YL = np.load(GEN + '/yol.npz'); rc = np.repeat(np.arange(len(YL['bas']) - 1), np.diff(YL['bas'])); i0 = np.nonzero(rc[:-1] == rc[1:])[0]; ry = rc[i0]                                  # yollar: üstüne yol gelen ağaç o yıl kesilir, kenarındaki kalır
+PA, PB, WY, TY, KTY = YL['P'][i0].astype(float), YL['P'][i0 + 1].astype(float), YL['hw'][ry].astype(float), YL['tur'][ry], YL['kat'][ry]; WY = np.where(KTY == 7, np.where(TY == 5, 2.6, 0.0), WY) + np.select([KTY == 8, KTY == 7, TY == 0, TY == 1], [1.0, 0.6, 0.2, 0.35], 0.65); top = 0
+payY = np.where(A['tur'] > 7, 0.5 * yari, np.where(A['kor'] > 0, 0.0, 0.1))
+for s0 in range(0, len(PA), 40000):
+    e_ = slice(s0, s0 + 40000); a, b = PA[e_], PB[e_]; ab = b - a; l2 = np.maximum((ab ** 2).sum(1), 1e-6); nb = KT.query_ball_point((a + b) / 2, np.sqrt(l2) / 2 + WY[e_] + 4.4, workers=-1); ln = np.array([len(v) for v in nb])
+    if not ln.sum(): continue
+    ti = np.concatenate([np.asarray(v, np.int64) for v in nb if len(v)]); h = np.repeat(np.arange(len(nb)), ln); d = np.column_stack([A['x'][ti], A['z'][ti]]) - a[h]; t = np.clip((d * ab[h]).sum(1) / l2[h], 0, 1); m = np.hypot(*(d - t[:, None] * ab[h]).T) < WY[e_][h] + payY[ti]; ti, h, t = ti[m], h[m], t[m]; k0, k1 = i0[e_][h], i0[e_][h] + 1; top += len(ti)
+    engel(ti, np.maximum(-7000, YL['b'][k0] + (YL['b'][k1] - YL['b'][k0]) * t), np.minimum(YOK, YL['g'][k0] + (YL['g'][k1] - YL['g'][k0]) * t))
+print('  yol engeli', len(PA), 'yol parçası,', top, 'çakışma')
 for i, (ex, ez, hu, hv, ea, y0, y1) in enumerate(json.load(open(GEN + '/engel.json'))): dx, dz = A['x'] - ex, A['z'] - ez; c_, s_ = math.cos(ea), math.sin(ea); m = (np.abs(dx * c_ + dz * s_) < hu + pay) & (np.abs(-dx * s_ + dz * c_) < hv + pay) & (A['ic'] != i); engel(np.nonzero(m)[0], y0, min(y1, YOK))
 E_ = np.load(GEN + '/engel.npz'); jj = ((A['z'] - Z0) / 4).astype(int).clip(0, E_['B0'].shape[0] - 1); ii = ((A['x'] - X0) / 4).astype(int).clip(0, E_['B0'].shape[1] - 1); b0 = E_['B0'][jj, ii].astype(int); m = (b0 < YOK) & ~((A['on'] == 0) & (A['b'] > 1940) & (A['b'] < 1950)); engel(np.nonzero(m)[0], b0[m], YOK)      # Mısır Çarşısı bahçesinin ağaçları ızgarada görünür (yerleri modelden): onlar kalır
 EH = np.load(GEN + '/engel_h.npz'); EO = json.load(open(GEN + '/engel_t1.json'))['omur']                                             # sur-ı sultani ızgaraya girmez (içinde bahçe var): duvarının oturduğu gözler ayrıca
@@ -193,7 +213,7 @@ for k in range(len(YK) - 1):                                                    
     a, b = DK[k] - 4.6 - pay, DK[k + 1] - 4.6 - pay; ya, yb = YK[k] - (900 if k == 0 else 0), YK[k + 1]; f = YK[k] + (YK[k + 1] - YK[k]) * np.clip(a / np.where(np.abs(a - b) < 1e-6, 1e-6, a - b), 0, 1)
     m = (a < 0) & (b < 0); engel(np.nonzero(m)[0], ya, yb + 1); m = (a >= 0) & (b < 0); engel(np.nonzero(m)[0], f[m], yb + 1); m = (a < 0) & (b >= 0); engel(np.nonzero(m)[0], ya, f[m] + 1)
 
-EI = np.concatenate(EI); EB = np.concatenate(EB); ED = np.concatenate(ED); s = np.lexsort((EB, EI)); EI, EB, ED = EI[s], EB[s], ED[s]; bas = np.searchsorted(EI, np.arange(n + 1)); rj = rng.random((n, 3))
+EI = np.concatenate(EI); EB = np.concatenate(EB); ED = np.concatenate(ED); s = np.lexsort((EB, EI)); EI, EB, ED = EI[s], EB[s], ED[s]; bas = np.searchsorted(EI, np.arange(n + 1)); rj = np.vstack([rng.random((nS, 3)), rg2.random((n - nS, 3))])
 def cikar(L, i):
     """yaşam aralıklarından engel aralıklarını çıkarır; engel kalkınca ağaç 6–60 yıl sonra yeniden çıkar"""
     for j in range(bas[i], bas[i + 1]):
@@ -212,7 +232,7 @@ for i in range(n):
     if len(L) > 2: L = sorted(sorted(L, key=lambda a: -(ORT(*a) + (a[1] - a[0]) / 1e4))[:2])
     OM[i] = L
 # ========== aynı yıllarda iç içe duran ağaçlar: önceliği düşük olan çekilir ==========
-oncelik = A['on'] * 10 + rng.random(n); pr = KT.query_pairs(13.0, output_type='ndarray'); dd = np.hypot(A['x'][pr[:, 0]] - A['x'][pr[:, 1]], A['z'][pr[:, 0]] - A['z'][pr[:, 1]]); yk = 0.62 * (yari[pr[:, 0]] + yari[pr[:, 1]]); m = dd < np.maximum(2.2, yk); m &= ~((A['kor'][pr[:, 0]] > 0) & (A['kor'][pr[:, 1]] > 0) & (dd > 2.8)); pr = pr[m]; a_, b_ = pr[:, 0], pr[:, 1]; sw = oncelik[a_] > oncelik[b_]; ust = np.where(sw, b_, a_); alt = np.where(sw, a_, b_); kesis = 0
+oncelik = A['on'] * 10 + np.r_[rng.random(nS), rg2.random(n - nS)]; pr = KT.query_pairs(13.0, output_type='ndarray'); dd = np.hypot(A['x'][pr[:, 0]] - A['x'][pr[:, 1]], A['z'][pr[:, 0]] - A['z'][pr[:, 1]]); yk = 0.62 * (yari[pr[:, 0]] + yari[pr[:, 1]]); m = dd < np.maximum(2.2, yk); m &= ~((A['kor'][pr[:, 0]] > 0) & (A['kor'][pr[:, 1]] > 0) & (dd > 2.8)); pr = pr[m]; a_, b_ = pr[:, 0], pr[:, 1]; sw = oncelik[a_] > oncelik[b_]; ust = np.where(sw, b_, a_); alt = np.where(sw, a_, b_); kesis = 0
 for k in np.argsort(oncelik[ust]):
     p, q = ust[k], alt[k]
     if not OM[p] or not OM[q]: continue

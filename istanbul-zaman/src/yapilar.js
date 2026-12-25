@@ -185,7 +185,7 @@ export const yapilar = (D) => { const T = D.hat; return [
   H('stadyum', 'stadyum', [[2013, 'i'], [2016, 't']]),
   H('bogazkoprusu', 'bogazkoprusu', [[1970, 'i'], [1973, 't']]),
   H('halickoprusu', 'halickoprusu', [[1971, 'i'], [1974, 't']]),
-  W('fsm', 'fsm', 'kopru', { a: [6150, -7590], b: [7660, -7430], w: 39, tip: 'asma', y: 64, kule: 107, kuleT: 0.14 }, [[1985, 'i'], [1988, 't']], 107),
+  W('fsm', 'fsm', 'kopru', { a: [6151, -7452], b: [7659, -7542], w: 39, tip: 'asma', y: 64, kule: 107, kuleT: 0.14 }, [[1985, 'i'], [1988, 't']], 107),
   H('metrokoprusu', 'metrokoprusu', [[2009, 'i'], [2014, 't']]),
   K('camlicacami', 'camlica', 7691, -1176, KIBLE, 'cami', { tip: 'S', w: 80, h: 34, r: 17, minare: 6, avlu: 1, yarim: 4, mh: 107, serefe: 3, tas: [236, 232, 222] }, [[2013, 'i'], [2019, 't']], { H: 107 }),
   K('camlicakule', 'camlicakule', 7272.5, 788, 0, 'kuleM', { h: 369, r: 17, tip: 'tv' }, [[2016, 'i'], [2021, 't']], { H: 369 }),

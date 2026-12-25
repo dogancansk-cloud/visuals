@@ -2,7 +2,7 @@
 // 1) Yakın: gövdesi, dalları, kat kat yaprak kümeleri olan sekiz tür (çınar / meşe, servi, fıstık çamı, çam, erguvan, meyve, maki, kavak) ve ormanlar için üç koruluk öbeği. Yalnız kameranın çevresinde çizilir.
 // 2) Uzak: sayfa açılırken aynı modellerin beş ayrı bakış yüksekliğinden (üçüncüsü güneşin yüksekliği) resmi çekilir; uzaktaki her ağaç, kameraya dönük bu resimle (iki üçgen) çizilir. Gölgeler de bu resimden düşer.
 // 3) Zaman: ağaç doğduğu yıl filizlenir, yaşlandıkça büyür; yerine yapı geldiği yıl devrilir. Yıl geri alınınca yeniden doğrulur. (gecis.js'teki olay dokusu)
-import { ZAMAN } from './gorunum.js?v=2';
+import { ZAMAN } from './gorunum.js?v=3';
 
 export const YARI = [5.4, 1.5, 4.8, 3.0, 2.7, 2.6, 1.9, 1.9, 8.6, 7.2, 6.4];                                  // tür → tepe yarıçapı (m), boy çarpanı 1 iken (zagac.py ile aynı)
 const TUR = 11, CES = 2, SIRA = 5, YUK = [4, 22, 39.8, 62, 86], YOK = 32000;                           // resim atlası: tür × çeşit sütun, bakış yüksekliği satır

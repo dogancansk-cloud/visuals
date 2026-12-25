@@ -1,5 +1,6 @@
 // İstanbul zaman haritasının görünümü: gökyüzü, su, arazi, taş ve kurşun yüzeyler, üç dönem ev cephesi, bulut gölgesi, yükselme / çökme kesiti.
 // Hiçbiri doku dosyası değildir: hepsi gölgelendiricide işlemsel çizilir ve uzaklaştıkça kendiliğinden söner. (Efes haritasındaki gorunum.js'ten geliştirildi.)
+import { YOL_BAS, YOL_RENK } from './yol.js?v=1';
 const GURULTU = `
 varying vec3 vWp;
 float eh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -57,12 +58,13 @@ export function gorunumKur({ THREE, SAT, CON, SUN, PHONE, ZU }) {
   const vivid = (m) => yama(m, 'v', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', `float vL_ = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(vL_), gl_FragColor.rgb, ${SAT.toFixed(3)})); gl_FragColor.rgb = max(vec3(0.0), (gl_FragColor.rgb - 0.18) * ${CON.toFixed(3)} + 0.18);\n#include <tonemapping_fragment>`); });
 
   // ---- arazi ----
-  const arazi = (m, o = {}) => yama(m, 'arazi' + (o.duz ? 'd' : ''), (sh) => { dunya(sh); const K = o.duz ? '1.0' : 'smoothstep(-0.02, 0.12, vWp.y)', K2 = o.duz ? '1.0' : 'smoothstep(0.0, 0.4, vWp.y)';
+  const arazi = (m, o = {}) => yama(m, 'arazi' + (o.duz ? 'd' : '') + (o.yol ? 'y' : ''), (sh) => { dunya(sh); if (o.yol) { Object.assign(sh.uniforms, o.yol); sh.fragmentShader = sh.fragmentShader.replace('//GURULTU_SON', YOL_BAS).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += yolIsi;'); } const K = o.duz ? '1.0' : 'smoothstep(-0.02, 0.12, vWp.y)', K2 = o.duz ? '1.0' : 'smoothstep(0.0, 0.4, vWp.y)';
     renkten(sh, `{ vec2 p = vWp.xz; float px = length(fwidth(p)), kara = ${K};
       float n1 = ef(p * 0.018), n2 = ${PHONE ? 'en' : 'ef'}(p * 0.09 + 13.0), yk = 1.0 - smoothstep(0.25, 1.6, px), ince = 0.5; if (yk > 0.0) ince = ${PHONE ? 'en(p * 0.9)' : 'en(p * 0.7) * 0.6 + en(p * 2.3 + 5.0) * 0.4'};
       vec3 c = diffuseColor.rgb * (0.84 + 0.32 * n1) * (0.91 + 0.18 * n2) * mix(vec3(0.95, 1.02, 0.94), vec3(1.09, 0.99, 0.9), smoothstep(0.38, 0.68, n2 * 0.55 + n1 * 0.45)); c *= mix(1.0, 0.85 + 0.3 * ince, yk);
       ${o.duz ? '' : 'c *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.6, vWp.y)) * kara;'}
-      diffuseColor.rgb = mix(diffuseColor.rgb * (0.86 + 0.28 * n2), c, kara); ${golge} }`);
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.86 + 0.28 * n2), c, kara);
+      ${o.yol ? YOL_RENK(PHONE) : ''} ${golge} }`);
     if (!PHONE) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
     { vec2 p = vWp.xz * 0.055; float e = 0.5, h0 = ef(p), hx = ef(p + vec2(e, 0.0)), hz = ef(p + vec2(0.0, e));
       vec3 g = vec3(h0 - hx, 0.0, h0 - hz) * 1.25 * ${K2} * (1.0 - smoothstep(6.0, 40.0, length(fwidth(vWp.xz))));
