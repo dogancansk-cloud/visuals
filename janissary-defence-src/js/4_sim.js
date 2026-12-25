@@ -9,7 +9,8 @@ const EN={
  kok:{hp:62,v:42,ar:0,d:[6,9],cd:1.7,g:11,l:1,r:11,h:60,rg:128},
  cam:{hp:58,v:62,ar:0,d:[4,6],cd:.9,g:9,l:1,r:11,h:58,tak:1},
  lag:{hp:92,v:44,ar:0,d:[4,7],cd:1.1,g:12,l:2,r:12,h:58,yer:1},
- brt:{hp:105,v:35,ar:.1,d:[4,7],cd:1.2,g:14,l:1,r:13,h:62,bom:1}};
+ brt:{hp:105,v:35,ar:.1,d:[4,7],cd:1.2,g:14,l:1,r:13,h:62,bom:1},
+ dav:{hp:128,v:37,ar:.1,d:[4,7],cd:1.3,g:16,l:1,r:14,h:66,dav:1}};
 const TOW={
  arch:{cost:[70,110,170],rng:[172,190,212],dmg:[[5,8],[8,12],[13,19]],cd:[.85,.72,.58]},
  barr:{cost:[70,110,170],rng:[150,155,165],hp:[55,90,140],dmg:[[3,5],[5,9],[9,14]],ar:[0,.2,.35],re:[11,10,9]},
@@ -49,10 +50,14 @@ function serYok(e){if(e.dead)return;e.dead=1;birak(e);fx('serap',e.x,e.y,.7,{kk:
 function patla(b){fx('blast',b.x,b.y-6,.6,{r:74});fx('scar',b.x,b.y,4,{r:74});fx('word',b.x,b.y-46,.7,{});G.shake=Math.max(G.shake,.18);ev('blast');for(const o of G.en)if(!o.dead&&inR(o.x-b.x,o.y-b.y,66))hurt(o,o.b.boss?70:34,'x');for(const t of G.tw)if(t.sd)for(const s of t.sd)if(!s.dead&&inR(s.x-b.x,s.y-b.y,58))hitMan(s,24);const h=G.hero;if(!h.dead&&!h.yer&&inR(h.x-b.x,h.y-b.y,58))hitMan(h,20);let m=null,md=140;for(const t of G.tw)if(t.k&&t.k!=='barr'){const d=hyp(t.x-b.x,t.y-b.y);if(d<md){md=d;m=t}}if(m)m.stun=Math.max(m.stun,3)}
 // haritadaki dokunmalı yardımcılar (L.help): dokun, etkisini gör, dolmasını bekle
 function yardim(i){const h=L.help[i],q=G.yar[i];if(!q||G.over||q.t>0||h.use(q,i)===false)return false;q.t=h.cd;q.on=h.on||0;q.n=(q.n||0)+1;ev(h.ses||'yar');return true}
+const hizli=e=>(e.hz>0&&!(e.slow>0)?1.36:1)*(e.ya>0?1-e.yk:1);
+const yapis=(e,t,k,n)=>{if(e.dead||e.ser||e.yer>0)return;e.ya=t;e.yk=k*(e.b.boss?.5:1);e.yt=n};
 // kule bu düşmanı görebilir mi (sis, karanlık, yer altı)
-const gorur=(e,t)=>!e.dead&&e.d>e.R.d0-30&&!(e.yer>0)&&(!L.gor||L.gor(e,t));
+const gorur=(e,t)=>!e.dead&&e.d>e.R.d0-30&&!(e.yer>0)&&(e.gz!==0||inR(e.x-t.x,e.y-t.y,88));
+// sis ve karanlık (L.gizli): gizli düşmanı kule ancak yanında asker ya da kahraman varsa görür; göremeyen kule işaretlenir (t.kor)
+function gorus(dt){const g=G;g.gt=(g.gt||0)-dt;if(g.gt>0)return;g.gt=.12;const A=[];for(const t of g.tw)if(t.sd)for(const s of t.sd)if(!s.dead)A.push(s);if(!g.hero.dead&&!g.hero.yer)A.push(g.hero);for(const e of g.en)e.gz=L.gizli(e,g)&&!A.some(s=>inR(s.x-e.x,s.y-e.y,s.hero?112:86))?0:1;for(const t of g.tw)if(t.k&&t.k!=='barr'){let v=0,h=0;const R=TOW[t.k].rng[t.l-1]*g.rk;for(const e of g.en)if(!(e.yer>0)&&!e.ser&&e.d>e.R.d0&&inR(e.x-t.x,e.y-t.y,R)){if(gorur(e,t)){v=1;break}h=1}t.kor=!v&&h?1:0}}
 const yakin=e=>{let b=null,bd=1e9;const A=s=>{if(s.dead||s.yer||!inR(s.x-e.x,s.y-e.y,e.b.rg))return;const d=hyp(s.x-e.x,s.y-e.y);if(d<bd){bd=d;b=s}};for(const t of G.tw)if(t.sd)t.sd.forEach(A);A(G.hero);return b};
-const FT={lag:1.2,kok:1.15,cam:1.15,brt:1.3,esk:1.15,atl:1.8,zir:1.25,ota:1.35,peh:1.9,tep:3.6,yen:1.2,aga:1.5};
+const FT={dav:1.35,lag:1.2,kok:1.15,cam:1.15,brt:1.3,esk:1.15,atl:1.8,zir:1.25,ota:1.35,peh:1.9,tep:3.6,yen:1.2,aga:1.5};
 function hurt(e,d,kind){if(e.dead||e.tk>0&&kind==='p'||e.yer>0&&kind!=='d')return;if(e.ser){serYok(e);return}d*=1-e.b.ar*(kind==='p'?1:kind==='x'?.5:0);e.hp-=d;e.calm=0;if(e.hit<-.22)e.hit=.09;if(e.hp<=0)kill(e)}
 function kill(e){e.dead=1;for(const s of e.bl)s.tg=null;e.bl=[];G.kills++;if(e.b.g){G.gold+=e.b.g;fx('coin',e.x,e.y-e.b.h*.6,.8,{s:'+'+e.b.g})}fx('fall',e.x,e.y,FT[e.k],{kk:e.k,face:e.face,no:e.no});if(e.b.bom){const b={x:e.x-e.face*16,y:e.y+3,t:.62};G.bm.push(b);fx('fici',b.x,b.y,.62,{})}if(e.b.boss){G.shake=.3;ev('bossdie')}else ev('die',e.k)}
 const fx=(k,x,y,t,o)=>{G.fx.push(Object.assign({k,x,y,t:0,T:t},o))};
@@ -87,13 +92,16 @@ function seek(s,cx,cy,r){let b=null,bs=-1e9;for(const e of G.en){if(e.dead||e.tk
 function hitMan(s,d,ar){s.hp-=d*(1-(ar||0));s.calm=0;s.hit=.1;if(s.hp<=0){drop(s);s.dead=1;s.at=-1;if(s.hero){s.yg=s.yer=s.yc=0}fx('fall',s.x,s.y,s.hero?FT.aga:FT.yen,{kk:s.hero?s.kd:'yen'+s.tw.l,face:s.face});ev(s.hero?'hdead':'sdead')}}
 // --- ana adım
 function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
- while(g.sp.length&&g.sp[0].t<=g.t){const q=g.sp.shift();q.boat?launch(q.boat):q.uy!=null?(g.pu[q.uy]=g.t+2.6,ev('hisir')):spawn(q.k,q.r,q.x)}
+ while(g.sp.length&&g.sp[0].t<=g.t){const q=g.sp.shift();q.boat?launch(q.boat):q.uy!=null?(g.pu[q.uy]=g.t+2.6,ev(L.pses||'hisir')):spawn(q.k,q.r,q.x)}
  if(L.storm)storm(dt);if(g.bo.length)boats(dt);const wait=g.bo.some(b=>b.load.length);
  if(g.next===-2&&!g.sp.length&&!wait)g.next=NEXT;else if(g.next>0){g.next-=dt;if(g.next<=0)callWave(false);else if(!g.en.length&&g.next>12)g.next-=dt*2}
  for(const k in g.cd)if(g.cd[k]>0)g.cd[k]=Math.max(0,g.cd[k]-dt);for(const q of g.yar){if(q.t>0)q.t=Math.max(0,q.t-dt);if(q.on>0)q.on=Math.max(0,q.on-dt)}if(g.bm.length){for(const b of g.bm){b.t-=dt;if(b.t<=0)patla(b)}g.bm=g.bm.filter(b=>b.t>0)}
  if(g.mn.length){for(const m of g.mn){m.t-=dt;if(m.t<=0&&g.en.some(e=>!e.dead&&!e.ser&&!(e.tk>0)&&inR(e.x-m.x,e.y-m.y,28))){m.off=1;lagimPat(m)}}g.mn=g.mn.filter(m=>!m.off)}if(g.go){g.go.t-=dt;if(g.go.t>0)gocukTut();else g.go=null}
+ if(L.gizli)gorus(dt);
+ // davulcu: çevresindekiler hızlı adım atar (mehter yavaşlatması bunu bozar)
+ for(const e of g.en)if(e.b.dav&&!e.dead&&!e.ser&&!(e.uy>0)&&!(e.it>0)&&e.d>e.R.d0-60){e.dt=(e.dt==null?.3:e.dt)-dt;if(e.dt<=0){e.dt=1.2;e.bt=0;fx('dring',e.x,e.y,.62,{r:112});ev('dav')}e.bt=(e.bt||0)+dt;for(const o of g.en)if(o!==e&&!o.dead&&!o.ser&&!o.b.dav&&inR(o.x-e.x,o.y-e.y,112))o.hz=.25}
  // düşmanlar
- for(const e of g.en){if(e.dead)continue;e.hit-=dt;e.calm+=dt;if(e.j>0)e.j=Math.max(0,e.j-dt*2.6);if(e.slow>0)e.slow-=dt;else e.sf=0;
+ for(const e of g.en){if(e.dead)continue;e.hit-=dt;e.calm+=dt;if(e.hz>0)e.hz-=dt;if(e.ya>0)e.ya-=dt;if(e.j>0)e.j=Math.max(0,e.j-dt*2.6);if(e.slow>0)e.slow-=dt;else e.sf=0;
   if(e.it>0){const p=Math.min(e.it,dt*270);e.it-=p;e.d=Math.max(e.R.s0,e.d-p);pathAt(e.R,e.d,e.off,e);continue}
   if(e.uy>0){e.uy-=dt;continue}
   if(e.tk>0){e.tk=Math.max(0,e.tk-dt/.6);e.d+=dt*170;pathAt(e.R,e.d,e.off,e);if(Math.abs(e.tx)>.15)e.face=e.tx>0?1:-1;continue}
@@ -106,10 +114,10 @@ function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
   e.cd-=dt;if(e.b.boss&&!e.ser&&!e.intro&&e.d>e.R.d0+(L.introD||150)){e.intro=1;ev('intro',e)}if(e.b.boss&&!e.ser&&e.d>e.R.d0+90){e.slam-=dt;if(e.slam<=0){e.slam=8.5;e.at=0;e.av=0;e.done=0;e.slamming=1;continue}}
   if(e.ser&&e.bl.some(s=>s.lock)){serYok(e);continue}
   if(e.b.tak){e.tc=(e.tc||0)-dt;if(e.tc<=0&&e.d>e.R.d0&&e.d<e.R.len-130&&e.bl.some(s=>s.lock||hyp(s.x-e.x,s.y-e.y)<44)){birak(e);e.tk=1;e.tc=5.2;ev('takla');continue}}
-  if(e.b.rg&&!e.ser&&e.d>e.R.d0&&!e.bl.some(s=>s.lock)){const s=yakin(e);e.dur=s?1:0;if(s){e.face=s.x>=e.x?1:-1;if(e.cd<=0){e.at=0;e.av=0;e.done=0;e.hd=s;e.cd=e.b.cd*rnd(.9,1.1)}continue}}else e.dur=0;
+  if(e.yu>0)e.yu-=dt;if(e.b.rg&&!e.ser&&e.d>e.R.d0&&!(e.yu>0)&&!e.bl.some(s=>s.lock)){const s=yakin(e);e.dur=s?1:0;if(s){e.dk=(e.dk||0)+dt;if(e.dk>7){e.dk=0;e.yu=2.200}e.face=s.x>=e.x?1:-1;if(e.cd<=0){e.at=0;e.av=0;e.done=0;e.hd=s;e.cd=e.b.cd*rnd(.9,1.1)}continue}}else e.dur=0;
   const f=e.bl.find(s=>s.lock);if(f){e.face=f.x>=e.x?1:-1;if(e.cd<=0){e.at=0;e.av=e.b.rg?0:e.av?0:1;e.done=0;if(e.b.rg)e.hd=f;e.cd=e.b.cd*rnd(.9,1.1)}continue}
   if(e.bl.some(s=>hyp(s.x-e.x,s.y-e.y)<46)&&!e.b.boss)continue;
-  const fr=slide(e,L.ice&&e.R.ice[Math.min(e.R.ice.length-1,e.d/4|0)],dt),v=e.v*(1-e.sf)*fr;e.d+=v*dt;const PL=e.R.len;pathAt(e.R,e.d,e.off*(e.d>PL-90?Math.max(0,(PL-e.d)/90):1),e);if(e.j>0){e.x+=e.jx*e.j;e.y+=e.jy*e.j-Math.sin(e.j*Math.PI)*26}if(Math.abs(e.tx)>.15)e.face=e.tx>0?1:-1;const p0=e.ph;e.ph=(e.ph+v*(1-(e.sl||0))*dt/(e.k==='atl'?70:e.b.boss?78:e.k==='peh'?52:44))%1;
+  const fr=slide(e,L.ice&&e.R.ice[Math.min(e.R.ice.length-1,e.d/4|0)],dt),v=e.v*(1-e.sf)*fr*hizli(e);e.d+=v*dt;const PL=e.R.len;pathAt(e.R,e.d,e.off*(e.d>PL-90?Math.max(0,(PL-e.d)/90):1),e);if(e.j>0){e.x+=e.jx*e.j;e.y+=e.jy*e.j-Math.sin(e.j*Math.PI)*26}if(Math.abs(e.tx)>.15)e.face=e.tx>0?1:-1;const p0=e.ph;e.ph=(e.ph+v*(1-(e.sl||0))*dt/(e.k==='atl'?70:e.b.boss?78:e.k==='peh'?52:44))%1;
   if(e.b.boss&&!e.ser&&(p0<.25&&e.ph>=.25||p0<.75&&e.ph>=.75)&&e.d>e.R.d0-60){fx('step',e.x+e.face*(e.ph<.5?14:-6),e.y,.5,{r:22});g.shake=Math.max(g.shake,.06);ev('stomp')}
   if(e.d>=PL-3&&e.ser){serYok(e);continue}if(e.d>=PL-3){e.dead=e.gone=1;for(const s of e.bl)s.tg=null;e.bl=[];g.lives=Math.max(0,g.lives-e.b.l);g.shake=.3;fx('leak',e.x,e.y-60,1,{s:'-'+e.b.l});ev('leak');if(g.lives<=0){g.over='lose';ev('lose');return}}}
  g.en=g.en.filter(e=>!e.dead);
@@ -131,7 +139,7 @@ function step(dt){if(!G||G.over)return;G.t+=dt;const g=G;
   if(b&&t.k!=='meh'){const wx=b.x-t.x,wy=b.y-b.b.h*.45-(t.y+top);t.face=wx>=0?1:-1;t.r=clamp(Math.atan2(wy,Math.abs(wx)),t.k==='can'?-.7:-1,t.k==='can'?-.12:1.2)}
   if(!b||t.cd>0)continue;const bf=1+t.bf;t.cd=D.cd[l];
   if(t.k==='meh'){t.beat=0;fx('ring',t.x,t.y,.6,{r:D.rng[l]*g.rk});for(const u of[-1,1])fx('nota',t.x+u*16,t.y-78,1.2,{d:u});for(const e of g.en)if(!e.dead&&inR(e.x-t.x,e.y-t.y,D.rng[l]*g.rk)){if(e.yer>0)e.yd=0;hurt(e,rnd(...D.dmg[l]),'d');e.slow=1.5;e.sf=Math.max(e.sf,D.slow[l]*(e.b.boss?.5:1))}ev('drum')}
-  else{t.at=0;t.n++;const T_=t.k==='can'?.75:.38,c=pathAt(b.R,b.d+(b.bl.some(s=>s.lock)||b.at>=0?0:b.v*(1-b.sf)*(1+(ICE-1)*(b.sl||0))*T_),b.off),sx=t.x+t.face*(t.k==='can'?26:14)+(t.k==='arch'&&t.l>1?(t.n%2?-8:9):0);
+  else{t.at=0;t.n++;const T_=t.k==='can'?.75:.38,c=pathAt(b.R,b.d+(b.bl.some(s=>s.lock)||b.at>=0?0:b.v*(1-b.sf)*(1+(ICE-1)*(b.sl||0))*hizli(b)*T_),b.off),sx=t.x+t.face*(t.k==='can'?26:14)+(t.k==='arch'&&t.l>1?(t.n%2?-8:9):0);
    g.pr.push({k:t.k,x0:sx,y0:t.y+top,x1:c.x,y1:t.k==='can'?c.y:c.y-b.b.h*.45,t:0,T:T_,e:b,d:rnd(...D.dmg[l])*bf,r:D.spl&&D.spl[l],l:t.l});if(t.k==='can')fx('smoke',sx+t.face*14,t.y+top-12,.6,{d:t.face});ev(t.k==='can'?'boom':'arrow')}}
  // mermiler
  for(const p of g.pr){p.t+=dt;if(p.t<p.T)continue;p.off=1;if(p.k==='dok'){if(!p.s.dead&&!p.s.yer){hitMan(p.s,p.d,p.s.hero?.1:TOW.barr.ar[p.s.tw.l-1]);fx('hit',p.s.x,p.s.y-26,.16,{});ev('hit')}}else if(p.k==='arch'){if(!p.e.dead){hurt(p.e,p.d,'p');fx('hit',p.x1,p.y1,.16,{});ev('hit')}}else{for(const e of g.en)if(!e.dead&&inR(e.x-p.x1,e.y-p.y1,p.r))hurt(e,p.d*(hyp(e.x-p.x1,e.y-p.y1)<p.r*.45?1:.65),'x');fx('scar',p.x1,p.y1,4,{r:p.r});fx('blast',p.x1,p.y1,.55,{r:p.r});if(Math.random()<.25)fx('word',p.x1,p.y1-40,.7,{});g.shake=Math.max(g.shake,.08);ev('blast')}}

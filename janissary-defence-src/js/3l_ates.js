@@ -35,7 +35,7 @@ function demirKale(c){const H={a:'#77707e',b:'#544d5c',d:'#3d3745',l:'#978f9c'};
  for(const x of[-68,68]){ln(c,[x,6,x,-24],INK,6);ln(c,[x,6,x,-24],'#6b5146',3);pth(c,`M${x-11} -34 L${x+11} -34 L${x+6} -22 L${x-6} -22Z`,'#4b515b',LW)}
  at(c,-88,10,0,c=>DR.ors[1](c),.7);at(c,92,10,0,c=>{for(const[x,y]of[[-9,0],[2,1],[12,0],[-3,-8],[7,-8],[2,-16]]){ell(c,x,y-3,5.500,5.500,'#3c4149',LW*.8);ell(c,x-1.500,y-5,1.500,1.500,'#9aa2ae')}})}
 const YP=[640,1300];
-return{id:'ates',flag:236,ways:[{way:YOL,d0:[-60,454],s0:[-220,462]}],gate:[1196,386],cs:.86,hero:[1050,560],gold:390,mul:.95,boss:.87,introD:250,
+return{id:'ates',tp:['#54444c','#332830','#7d6872','#1a1216','#2a2026'],flag:236,ways:[{way:YOL,d0:[-60,454],s0:[-220,462]}],gate:[1196,386],cs:.86,hero:[1050,560],gold:390,mul:.95,boss:.87,introD:250,
  slots:[[112,342],[312,298],[408,308],[398,446],[640,440],[716,168],[862,298],[870,526],[1064,444],[584,618],[1188,610]],
  init(g){g.vn=VN.map((v,i)=>({x:v[0],y:v[1],t:15+[0,9,4,13][i],w:0}))},
  adim(dt,g){if(!g.en.length&&!g.vn.some(v=>v.t<2.200))return;for(const v of g.vn){const a=v.t;v.t-=dt;if(a>=2.200&&v.t<2.200)ev('kayna');if(v.t<=0){v.t=rnd(16,21);fx('lav',v.x,v.y,1.250,{});ev('lav');g.shake=Math.max(g.shake,.16);for(const e of g.en)if(!e.dead&&!(e.yer>0)&&inR(e.x-v.x,e.y-v.y,48))hurt(e,rnd(52,74)*(e.b.boss?1.500:1),'x');for(const t of g.tw)if(t.sd)for(const s of t.sd)if(!s.dead&&inR(s.x-v.x,s.y-v.y,42))hitMan(s,44);const h=g.hero;if(!h.dead&&!h.yer&&inR(h.x-v.x,h.y-v.y,42))hitMan(h,44)}}},

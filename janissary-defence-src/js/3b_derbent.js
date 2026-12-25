@@ -16,7 +16,7 @@ LV.derbent={id:'derbent',ways:[{way:WAY1,d0:[-60,200],s0:[-220,204]}],gate:[1180
  [['peh',3,7],['zir',13,1.2,2],['atl',22,.42,12]],
  [['esk',16,.7],['ota',8,1.7,3],['tep',1,1,9],['zir',9,1.6,15],['peh',2,6,22],['atl',14,.5,34]]],
  castle:castleBack,cflags:castleFlags,cbox:[146,186,292,210],sh:['#1d2a12',.2,.5,.3],vg:'radial-gradient(ellipse at 42% 40%,rgba(255,236,170,.12) 0,rgba(255,236,170,0) 45%,rgba(24,44,20,.34) 100%)',dust:'#fff4dc',
- go(h,x,y){if(y<330&&x>1080)y=332;y=Math.max(y,92);const wet=Math.abs(x-riverX(y))<RW+12&&Math.abs(y-BRY)>34;if(wet)x=riverX(y)+(x<riverX(y)?-1:1)*(RW+16);const s1=h.x<riverX(h.y)?-1:1,s2=x<riverX(y)?-1:1,way=[];if(s1!==s2)way.push({x:riverX(BRY)+s1*66,y:BRY},{x:riverX(BRY)+s2*66,y:BRY});way.push({x,y});return{x,y,way}},
+ su:(x,y)=>Math.abs(x-riverX(y))<RW&&Math.abs(y-BRY)>30,go(h,x,y){if(y<330&&x>1080)y=332;y=Math.max(y,92);const wet=Math.abs(x-riverX(y))<RW+12&&Math.abs(y-BRY)>34;if(wet)x=riverX(y)+(x<riverX(y)?-1:1)*(RW+16);const s1=h.x<riverX(h.y)?-1:1,s2=x<riverX(y)?-1:1,way=[];if(s1!==s2)way.push({x:riverX(BRY)+s1*66,y:BRY},{x:riverX(BRY)+s2*66,y:BRY});way.push({x,y});return{x,y,way}},
  folk:[{k:'koy',home:[92,398],pts:[[92,398],[128,420],[150,470],[100,500],[60,482]],v:17,ph:0},{k:'kad',home:[780,614],pts:[[780,614],[748,628],[700,622],[660,606]],v:15,ph:9},{k:'kad',home:[36,474],pts:[[36,474],[66,470],[96,452],[128,428]],v:14,ph:26}],
  decor(A){
   [['house',92,392,1,0],['house',36,470,.92,1],['mill',120,566,1],['cesme',330,592,1],['hay',186,540,1],['hay',208,552,.8],['plane',30,330,1.1,1],['cyp',150,372,1],['cyp',166,382,.8],['well',150,452,.86],
