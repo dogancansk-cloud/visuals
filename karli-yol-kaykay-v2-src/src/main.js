@@ -4,7 +4,7 @@ import { T, num } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
 import { M, LIT, IS_H3, CHOICE } from './maps.js';
 import { farShore, sea, shoreField } from './coast.js';
-import { START, FINISH, FALL, JOINS, PUSH, sceneAt, makeGame } from './game.js';
+import { START, FINISH, FALL, JOINS, PUSH, sceneAt, bestKey, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
 import { makeMaterials } from './matgen.js';
 import { makeGround } from './ground.js';
@@ -656,13 +656,13 @@ function resume() {
   ui.show('hud');
 }
 // Norway's best time carries over from the first version of the game
-const bestTime = () => parseFloat(store.get('best.' + M.id)) || (M.id === 'no' && parseFloat(store.get('best'))) || null;
+const bestTime = () => parseFloat(store.get(bestKey(M.id))) || (M.id === 'no' && parseFloat(store.get('best'))) || null;
 const screenPx = () => Math.round(innerWidth * innerHeight * (devicePixelRatio || 1) ** 2);
 function finish(r) {
   store.set('kalite.' + M.id, JSON.stringify({ ...quality.state, px: screenPx() }));
   const old = bestTime(),
     rec = r.ok && (!old || r.t < old);
-  if (rec) store.set('best.' + M.id, r.t);
+  if (rec) store.set(bestKey(M.id), r.t);
   Sound.finish(r.ok);
   if (METER) ui.meter(smoothness());
   ui.end({ ...r, rec, best: rec ? r.t : old }, live.racing && live.show);

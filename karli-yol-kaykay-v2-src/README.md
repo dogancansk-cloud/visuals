@@ -68,7 +68,7 @@ Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `w
 
 Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). `og.jpg` 1200×630 paylaşım resmidir. Üçü de yayın klasöründe durur.
 
-En iyi süreler tarayıcıda harita başına saklanır (`karliyol.best.no`, `karliyol.best.iz`, `karliyol.best.h3`); Norveç ilk sürümdeki süreyi devralır.
+En iyi süreler tarayıcıda harita ve kural sürümü başına saklanır (`karliyol.best.3.no`, `karliyol.best.3.iz`, `karliyol.best.3.h3`; `src/game.js` `bestKey`): daha hızlı bir kuralla yapılmış süre yeni kuralda geçilemeyeceği için eski kuralın süresi sayılmaz (kaydı silinmez). Norveç ilk sürümdeki süreyi devralır.
 
 Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
 

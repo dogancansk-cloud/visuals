@@ -2,6 +2,7 @@
 import { LANG, T, num, setLang } from './dil.js';
 import { M, MAPS, CHOICE, IS_H3 } from './maps.js';
 import { store } from './util.js';
+import { bestKey } from './game.js';
 import { flip, flipped, fullscreen, standalone, thumbed } from './device.js';
 const $ = (id) => document.getElementById(id),
   SCREENS = ['load', 'menu', 'pause', 'end', 'maps', 'board', 'room'];
@@ -69,7 +70,7 @@ export function makeUI() {
     // no map chosen yet: two cards, each with the best time ridden on it
     choose() {
       for (const id of Object.keys(MAPS)) {
-        const t = parseFloat(store.get('best.' + id)) || (id === 'no' && parseFloat(store.get('best'))) || null;
+        const t = parseFloat(store.get(bestKey(id))) || (id === 'no' && parseFloat(store.get('best'))) || null;
         $('b-' + id).dataset.best = t ? num(t) : '';
       }
       paint();

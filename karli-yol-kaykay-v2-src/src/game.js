@@ -8,6 +8,8 @@ export const { LIMIT, START, FINISH, JOINS } = M,
   PUSH = 9.5, // m/s: slower than this he pushes, faster he tucks
   GRADE = 0.075, // the slope the top speeds below are right for: 7.5 m down in 100 m of road
   SOON = 1.6; // seconds a strong gust is announced ahead
+// where the browser keeps a map's best time: one for every set of rules, since a time ridden under faster rules could never be beaten again
+export const bestKey = (id) => 'best.' + (RULES > 2 ? RULES + '.' : '') + id;
 export const sceneAt = (s) => {
   let k = 0;
   while (k < JOINS.length && s >= JOINS[k]) k++;
