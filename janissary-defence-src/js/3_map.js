@@ -1,6 +1,6 @@
 // ---- yollar, bölüm yapısı, ortak zemin ve dekor ----
 let L=null,ROUTES=[],SLOTS=[],GATE=[0,0],CS=.87,DEC=[],WAVES=[];
-const LV={},LORD=['derbent','kapadokya','bogaz','karli','col','sokak'];
+const LV={},LORD=['derbent','degirmen','sonbahar','mantar','kapadokya','col','ayna','ates','karli','buz','sis','sahmaran','dev','perde','bulut','lale','korsan','bogaz','galata','sokak'];
 const pick2=(r,a)=>a[r()*a.length|0];
 function spline(W){const cr=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t),raw=[],pt=[];
  for(let i=0;i<W.length-1;i++){const a=W[Math.max(0,i-1)],b=W[i],c=W[i+1],d=W[Math.min(W.length-1,i+2)];for(let j=0;j<40;j++)raw.push([cr(a[0],b[0],c[0],d[0],j/40),cr(a[1],b[1],c[1],d[1],j/40)])}raw.push(W[W.length-1]);

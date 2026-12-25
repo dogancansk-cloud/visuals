@@ -125,5 +125,3 @@ LV.sokak=(()=>{const M=[[-460,372],[-300,370],[-60,362],[70,348],[178,300],[268,
   // karanlıkta kedi ve baykuş gözleri
   for(const d of DEC){if(d.k==='kedi'){if(((tm*.8+d.x*.1)%1*10|0)===3)continue;for(const x of[0,6]){c.globalAlpha=.35;ell(c,d.x+x*d.s,d.y-20*d.s,3,3,'#b8ff6a');c.globalAlpha=1;ell(c,d.x+x*d.s,d.y-20*d.s,1.300,1.700,'#e6ffb0')}}else if(d.k==='baykus'&&d.s>.1&&Math.sin(tm*.9+d.x)>-.94){const s=Math.sin(tm*.7+d.x),h=s>.55?.26:s<-.6?-.26:0;for(const x of[-4.300,4.300]){const X=d.x+(x+h*3)*d.s,Y=d.y+(-22+x*h)*d.s;c.globalAlpha=.4;ell(c,X,Y,4,4,'#ffd23c');c.globalAlpha=1;ell(c,X,Y,2.300,2.300,'#ffe98a');ell(c,X,Y,1,1.300,INK)}}}
   if(QL>0){flock(c,tm,{k:'yarasa',n:5,y:24,v:86,t:10,s:.8,p:4});for(let i=0;i<14;i++){const x=(i*197+Math.sin(tm*.31+i)*46)%1300,y=190+(i*89)%430+Math.sin(tm*.47+i*2)*22,f=Math.max(0,Math.sin(tm*1.300+i*1.900));if(f<.1)continue;c.globalAlpha=.35*f;ell(c,x,y,4,4,'#c8ff6a');c.globalAlpha=f;ell(c,x,y,1.400,1.400,'#f4ffc0')}c.globalAlpha=1}}}})();
-// bütün dekor kutularına kenar payı
-for(const k in DR){const b=DR[k][0];if(b[2]>2){b[0]+=4;b[1]+=5;b[2]+=8;b[3]+=11}}
