@@ -72,6 +72,17 @@ https://www.openstreetmap.org/copyright
 
 Yazı tipleri: Barlow, Barlow Condensed (Jeremy Tribby), SIL Open Font License 1.1
 
+SESLER / SOUND
+Rüzgâr, asfalttaki teker sesi, adımlar ve düşüş sesleri gerçek kayıtlardır; hepsini yapanlar kamu malı olarak
+vermiştir (Creative Commons 0). / The wind, the wheels on tar, steps and falls are recordings from life, all
+given to the public domain by their makers (Creative Commons 0):
+"windy mountain plains", dwightsabeast, https://freesound.org/s/321412/
+"BPS-SKATEBOARDING RIDING-City Street-Pushing-Fast-Long Strides-1.wav", bspiller5, https://freesound.org/s/478165/
+"SPRTSkate_Drop-skateboard-ground-concrete_01", nico-audio, https://freesound.org/s/717547/
+"Bodyfall", magnuswaker, https://freesound.org/s/614064/
+Impact Sounds, RPG Audio: Kenney, https://kenney.nl/assets/impact-sounds , https://kenney.nl/assets/rpg-audio
+Öteki sesler oyun için hesaplandı. / The other sounds were computed for the game.
+
 ------------------------------------------------------------
 
 three.js

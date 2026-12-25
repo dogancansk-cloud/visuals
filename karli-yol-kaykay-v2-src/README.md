@@ -24,9 +24,9 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | Dosya | Ne yapar |
 | --- | --- |
 | `page.html` | Ekranlar ve biçim (harita seçimi, menü, süre, duraklatma, sonuç) |
-| `src/maps.js` | Haritaların ayarları: süre, başlangıç ve bitiş, ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
+| `src/maps.js` | Haritaların ayarları: en uzun sürüş süresi, başlangıç ve bitiş, ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
 | `src/main.js` | Yükleme, hava, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
-| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr, süre |
+| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr, hız (ayakta en çok 77, çömelince 104 km/sa), ileri sayan süre |
 | `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; düşerken kamera savrulan gövdeyi izler |
 | `src/motion.js` | Gövdenin yön tuşuna cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma |
 | `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
@@ -49,7 +49,7 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; telefonun ayrı basamakları var (en küçüğü de yetmezse saniyede 30 kare); tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
 | `src/ghost.js`, `src/rival.js`, `src/board.js`, `src/net.js`, `src/signin.js`, `src/names.js` | Hayalet yarışı ve süre tablosu (Firebase Realtime Database, `ky/`). Şimdilik yalnız kendi en iyi sürüşünün hayaleti açık |
 | `src/live.js`, `src/wire.js`, `src/stream.js` | Canlı yarış odaları (en çok dört kişi). Şimdilik kapalı |
-| `src/sound.js` | Sesler (hepsi kodla üretilir); sekme gizlenince susar |
+| `src/sound.js` | Sesler: hazır ses dosyalarını sürüşe göre karıştırır (`assets/ses/`, Batı Fiyortları'nda ayrıca `assets/h3/deniz.mp3`). Rüzgâr, asfalttaki teker sesi, adımlar ve düşüş sesleri kamu malı (CC0) gerçek kayıtlar, ötekiler hesaplanmış seslerdir; kaynakları `lisanslar.txt` içinde. Üç ses düzeyi (açık, az, kapalı; `M` tuşu), sekme gizlenince susar |
 
 ## Telefon
 
@@ -67,6 +67,10 @@ Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyu
 En iyi süreler tarayıcıda harita başına saklanır (`karliyol.best.no`, `karliyol.best.iz`, `karliyol.best.h3`); Norveç ilk sürümdeki süreyi devralır.
 
 Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
+
+Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç 150, İzlanda haritaları 240 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 2): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
+
+Ses dosyalarının hazırlanışı (kayıtların kesilmesi, hesaplanan sesler, ölçümler) bu depoda değil; arşivi `Developer/karli-yol-kaykay/ses-atolyesi.zip`.
 
 Batı Fiyortları'nın telefon dosyaları (`assets/tel/h3/`) büyüklerin yarı boyudur.
 

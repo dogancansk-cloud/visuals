@@ -13,7 +13,7 @@ export function makeUI() {
   const handlers = {},
     wide = [0, 0, 0]; // how wide the names above the others' heads are
   let shown = '',
-    muted = false,
+    loud = 'on', // on, low, off
     best = null,
     endTimer = 0,
     fadeTimer = 0,
@@ -77,10 +77,9 @@ export function makeUI() {
       best = t;
       $('best').textContent = t ? T('best', num(t)) : '';
     },
-    mute(on) {
-      muted = !on;
-      $('snd').textContent = T(on ? 'son' : 'soff');
-      $('snd').setAttribute('aria-pressed', String(!on));
+    sound(level) {
+      loud = level;
+      $('snd').textContent = T('s_' + level);
     },
     toast(text) {
       const e = $('toast');
@@ -99,14 +98,13 @@ export function makeUI() {
       if (text) e.classList.add('pop');
     },
     hud(h) {
-      const t = Math.max(0, h.time),
+      const t = Math.max(0, h.time), // seconds since the start
         k = h.deep > 0.1 ? 'deep' : h.snow > 0.5 ? 'ice' : 'grip',
         put = (id, v) => {
           const e = $(id);
           if (e.textContent !== v) e.textContent = v;
         };
       put('time', num(t));
-      $('time').classList.toggle('low', t < 12);
       put('spd', String(Math.round(h.v)));
       put('grip', T(k === 'deep' && IS_H3 ? 'h3deep' : k));
       put('bu', T(h.push ? 'b_push' : 'b_tuck'));
@@ -177,7 +175,7 @@ export function makeUI() {
       $('ebig').textContent = r.ok ? T('sec', num(r.t, 2)) : T('left', Math.round(r.left));
       $('e1').textContent = Math.round(r.avg) + ' ' + T('kmh');
       $('e2').textContent = String(r.falls);
-      $('e3').textContent = T('pc', Math.round(r.snow * 100));
+      $('e3').textContent = Math.round(r.top) + ' ' + T('kmh');
       $('e4').textContent = r.best ? T('sec', num(r.best, 2)) : '–';
       endTimer = setTimeout(
         () => {
@@ -192,7 +190,7 @@ export function makeUI() {
   const paint = () => {
     document.documentElement.lang = LANG();
     document.title = T('title') + (CHOICE ? ' · ' + T(M.id + '_name') : '');
-    for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t.replace('@', M.id + '_'), M.LIMIT);
+    for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t.replace('@', M.id + '_'));
     for (const e of document.querySelectorAll('[data-best]')) e.textContent = e.dataset.best ? T('bestm', e.dataset.best) : T('nobest');
     $('bp').ariaLabel = T('pause');
     $('bu').textContent = T('b_push');
@@ -202,7 +200,7 @@ export function makeUI() {
       $(id).textContent = T(fullscreen.on ? 'full1' : 'full');
       $(id).hidden = standalone;
     }
-    ui.mute(!muted);
+    ui.sound(loud);
     ui.best(best);
   };
   paint();
@@ -228,6 +226,6 @@ export function makeUI() {
       handlers.lang?.();
       e.currentTarget.blur();
     });
-  $('time').textContent = num(M.LIMIT);
+  $('time').textContent = num(0);
   return ui;
 }

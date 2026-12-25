@@ -57,12 +57,12 @@ export function makeRide() {
     // he slides on ahead of the place the rules keep for him: the camera follows him, lower and looking down a little
     view.back = f(
       view.back,
-      4.75 + 0.55 * clamp(G.v / 18, 0, 1) - 0.25 * G.tuck + (fell ? -0.25 - body.ahead * 0.92 : 0) + (done ? 2 : 0),
+      4.75 + 0.8 * clamp(G.v / 28, 0, 1) - 0.25 * G.tuck + (fell ? -0.25 - body.ahead * 0.92 : 0) + (done ? 2 : 0),
       done ? 1 : fell ? 3.2 : 1.8,
     );
     view.yaw = f(view.yaw, G.psi * 0.55, 3);
     view.roll = f(view.roll, -G.phi * 0.16 * (fell ? 0.7 : 1) - motion.m.low * 0.03, 3);
-    view.fov = f(view.fov, 37 + clamp(G.v - 8, 0, 14) * 0.5, 2);
+    view.fov = f(view.fov, 37 + clamp(G.v - 8, 0, 21) * 0.5, 2); // the faster, the wider: the road rushes past at the edges
     view.low = f(view.low, fell ? 1 : 0, 2.4);
     G.shake = Math.max(0, G.shake - dt * 0.5);
     const t = G.t,

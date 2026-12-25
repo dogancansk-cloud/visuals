@@ -1,7 +1,7 @@
 {
   "name": "Karlı Yol 2 · Snow Road 2",
   "short_name": "Karlı Yol 2",
-  "description": "Karlı dağ yollarında 3B kaykay oyunu: bilgisayarda klavyeyle, telefonda dokunarak. İki harita: Norveç Hemsedal ve alçak güneşli, yerden kar esen İzlanda Vatnaleið. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.",
+  "description": "Karlı dağ yollarında 3B kaykay oyunu: bilgisayarda klavyeyle, telefonda dokunarak. Üç harita: Norveç Hemsedal, alçak güneşli İzlanda Vatnaleið ve deniz kıyısındaki Batı Fiyortları. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

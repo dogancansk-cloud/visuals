@@ -615,9 +615,8 @@ function pause() {
   Sound.quiet();
 }
 function sound() {
-  const on = Sound.toggle();
-  ui.mute(on);
-  ui.toast(T(on ? 'son' : 'soff'));
+  ui.sound(Sound.toggle());
+  ui.toast(T('s_' + Sound.level));
 }
 function resume() {
   if (G.mode !== 'pause') return;
@@ -635,7 +634,7 @@ function finish(r) {
   const old = bestTime(),
     rec = r.ok && (!old || r.t < old);
   if (rec) store.set('best.' + M.id, r.t);
-  if (r.ok) Sound.win();
+  Sound.finish(r.ok);
   if (METER) ui.meter(smoothness());
   ui.end({ ...r, rec, best: rec ? r.t : old }, live.racing && live.show);
   if (live.racing) live.finish(r);
@@ -716,7 +715,8 @@ function listen() {
   ui.on('again', () => begin());
   ui.on('resume', resume);
   ui.on('pause', pause);
-  ui.on('mute', () => ui.mute(Sound.toggle()));
+  ui.sound(Sound.level);
+  ui.on('mute', () => ui.sound(Sound.toggle()));
   addEventListener('resize', refit);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -834,7 +834,7 @@ function tick(now) {
   quality.end();
   if (G.mode !== 'menu')
     ui.hud({
-      time: G.time,
+      time: G.runT,
       v: G.v * 3.6,
       s: (G.s - START) / (FINISH - START),
       joins: JOINS.map((j) => (j - START) / (FINISH - START)),
@@ -847,12 +847,21 @@ function tick(now) {
       gap: apart(),
     });
   Sound.update({
+    on: G.mode === 'run' || G.mode === 'count' || G.mode === 'end',
+    over: G.mode === 'end',
     v: G.v,
-    snow: Math.max(G.snow, G.deep),
-    wind: PAL[sceneAt(G.s)].wind / 12 + U.uAtm.value.y * 0.4 + G.gust * 0.4,
+    snow: G.snow,
+    deep: G.deep,
+    wind: PAL[sceneAt(G.s)].wind / 12,
+    gust: G.gust,
     brake: G.brake,
     fall: G.fall,
-    on: G.mode !== 'menu',
+    push: G.push,
+    ph: G.ph,
+    tuck: G.tuck,
+    steer: G.steer,
+    slip: G.slip,
+    s: G.s,
   });
 }
 
@@ -904,6 +913,7 @@ function tick(now) {
       cam,
       gl,
       SK,
+      Sound,
       get ghost() {
         return crew[0];
       },

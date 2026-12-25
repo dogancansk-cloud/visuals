@@ -11,7 +11,7 @@ const SMALL = /^(sk\.json|sk\.gz|A_(alb|nor)\.jpg|(no|h3)\/bitki\.webp|h3\/(yol|
 function other(n) {
   const tel = n.startsWith('tel/'),
     q = tel ? n.slice(4) : n;
-  return (q.includes('/') && !q.startsWith(M.dir)) || tel !== small(q);
+  return (q.includes('/') && !q.startsWith('ses/') && !q.startsWith(M.dir)) || tel !== small(q);
 }
 const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp' })[n.split('.').pop()] || 'application/octet-stream';
 function b64(s) {

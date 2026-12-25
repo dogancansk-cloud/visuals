@@ -3,7 +3,7 @@ import { clamp, mix, smooth } from './util.js';
 import { M } from './maps.js';
 
 export const { LIMIT, START, FINISH, JOINS } = M,
-  RULES = 1, // goes up whenever a change here makes a ride faster or slower: times of different rules are not compared (leaderboard)
+  RULES = 2, // goes up whenever a change here makes a ride faster or slower: times of different rules are not compared (leaderboard)
   FALL = 1.75, // seconds a fall costs
   PUSH = 9.5; // m/s: slower than this he pushes, faster he tucks
 export const sceneAt = (s) => {
@@ -38,6 +38,7 @@ const FRESH = {
   shake: 0,
   snowT: 0,
   runT: 0,
+  vmax: 0,
 };
 
 // on: { spray(n, burst), thud(), end(result) }
@@ -88,7 +89,7 @@ export function makeGame(W, on) {
       run = G.mode === 'run';
     G.t += dt;
     if (run) {
-      G.time -= dt; // the clock never stops, not even while he lies on the road
+      G.time -= dt; // what is left of the longest ride allowed; the clock he sees counts up and never stops, not even while he lies on the road
       G.runT += dt;
     }
     if (G.inv > 0) G.inv -= dt;
@@ -116,7 +117,7 @@ export function makeGame(W, on) {
     else G.ph = 0.7;
 
     // board heading, then the direction it really travels: asphalt holds, snow lets it slide
-    const maxA = mix(0.42, 0.185, clamp(G.v / 14, 0, 1)) * mix(1, 2.1, snow) * (1 - 0.25 * G.tuck);
+    const maxA = mix(0.42, 0.185, clamp(G.v / 14, 0, 1)) * Math.min(1, 19 / Math.max(G.v, 1)) ** 0.7 * mix(1, 2.1, snow) * (1 - 0.25 * G.tuck); // the faster he goes, the less the board may turn: at 100 km/h a full lean still crosses the road in about two seconds
     const wobble = G.wob > 0 ? Math.sin(G.t * 38) * 0.05 * G.wob : 0;
     G.wob = Math.max(0, G.wob - dt * 1.4);
     G.phi += (G.steer * maxA + wobble - G.phi) * Math.min(1, dt * mix(5.2, 3.0, snow));
@@ -138,7 +139,7 @@ export function makeGame(W, on) {
     G.windV += ((run ? G.gust * mix(M.windPush[0], M.windPush[1], snow) * smooth(0.4, 3.5, G.v) : 0) - G.windV) * Math.min(1, dt * 3); // it carries a rolling board sideways, not one that stands
 
     // speed
-    const top = (mix(17.4, 12.2, snow) + 2.3 * G.tuck) * (1 - 0.7 * deep);
+    const top = (mix(21.5, 13, snow) + mix(7.5, 3, snow) * G.tuck) * (1 - 0.7 * deep); // standing up in the wind he reaches 77 km/h on dry tar, folded up 104
     let a = (top - G.v) * (G.v < top ? 0.075 + 0.05 * G.tuck : 0.42);
     if (!run) a = G.mode === 'end' ? -G.v * 0.55 : 0;
     if (G.push > 0.3) {
@@ -152,6 +153,7 @@ export function makeGame(W, on) {
     G.d += (G.v * Math.sin(G.psi) + G.windV) * dt;
     G.roll += (G.v * dt) / 0.037;
     G.vib = clamp(G.v / 18, 0, 1) * mix(1, 0.35, snow);
+    if (run && G.v > G.vmax) G.vmax = G.v;
 
     // the verge
     if (deep > 0.62 && G.v > 6.5) fall(Math.sign(G.d));
@@ -185,6 +187,7 @@ export function makeGame(W, on) {
       falls: G.falls,
       snow: G.runT ? G.snowT / G.runT : 0,
       avg: ((Math.min(G.s, FINISH) - START) / Math.max(1, t)) * 3.6,
+      top: G.vmax * 3.6,
       left: Math.max(0, FINISH - G.s),
     });
   }

@@ -39,7 +39,7 @@ export function makeStream(d0) {
         t: a[0] / 1000,
         s: clamp(a[1] / 100, 0, 1e4),
         d: clamp(a[2] / 100, -12, 12),
-        v: clamp(a[3] / 50, 0, 30),
+        v: clamp(a[3] / 50, 0, 40),
         phi: clamp(a[4] / 250, -1.5, 1.5),
         psi: clamp(a[5] / 250, -1.5, 1.5),
         steer: clamp(a[6] / 50, -1, 1),

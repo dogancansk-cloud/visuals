@@ -5,7 +5,7 @@ const rgb = (r, g, b) => new V3(r / 255, g / 255, b / 255);
 const NO = {
   id: 'no',
   dir: 'no/',
-  LIMIT: 75,
+  LIMIT: 150, // seconds: a ride that takes longer ends unfinished
   START: 14,
   FINISH: 1056,
   JOINS: [466.6, 846.3],
@@ -123,7 +123,7 @@ const IZ = {
   id: 'iz',
   lit: true,
   dir: 'iz/',
-  LIMIT: 140,
+  LIMIT: 240,
   START: 14,
   FINISH: 1886,
   JOINS: [],
@@ -174,7 +174,7 @@ const H3 = {
   id: 'h3',
   lit: true,
   dir: 'h3/',
-  LIMIT: 135,
+  LIMIT: 240,
   START: 14,
   FINISH: 1824,
   JOINS: [],
