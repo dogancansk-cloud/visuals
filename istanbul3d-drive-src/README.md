@@ -78,3 +78,14 @@ Bu cihazda saklananlar (`drv2_` ön ekli, adı değiştirilmez: oyuncuların kay
 ## Adres parametreleri (test için)
 
 `?spawn=eminonu|karakoy|sultanahmet|taksim|besiktas|uskudar|kadikoy|ortakoy|mecidiyekoy|levent|bebek|rumelihisari`, `?at=x,z,yön,yükseklik`, `?hour=21`, `?weather=yagmur|sis|bulutlu|acik`, `?q=dusuk|orta|yuksek`, `?auto=0` (hava kendiliğinden değişmez), `?fx=0` (kamera efektleri kapalı), `?mb=0` hareket bulanıklığı kapalı, `?olcek=0.67` iç çözünürlük, `?ms=4` ek donanım kenar yumuşatması, `?hafif=0` telefonda kamera hattı kapalı.
+
+## Gerçek ekran kartında deneme (Mac)
+
+Sanal tarayıcıda hız ölçülemez; `tools/deneme/` betikleri Mac'te görünmeyen Chrome'la çalışır (`playwright-core` ister). Site klasörü `site/istanbul3d-drive/` altına kopyalanır, `python3 -m http.server 8766` ile sunulur; canlı sayfa için `OYUN=https://…`.
+
+- `kare.cjs` verilen kameralardan kare · `acilis.cjs` oyuncunun ilk gördüğü kareler (`TEL=1` telefon boyutu) · `tram.cjs` köprüde tramvay
+- `kos.cjs <betik>` betiği oyunun içinde çalıştırır: `yuk.js` akıcılık (saniye saniye), `hiz.js` kare süresi ve üçgen, `ucgen.js` üçgen dökümü, `robot2.js` köprülerden geçiş, `robot3.js` rastgele ana yollar (`"&tohum=5"`)
+- `bellek.cjs` telefon ayarında bellek · `prof.cjs` işlemci profili (küçültülmemiş derleme ister)
+- `ios.cjs` iPhone benzetiminde gerçek Safari motoru: siteyi 8767'de sunar, hataları ve kare hızını yazar, `komut.js`'teki kodu sayfada çalıştırır. `xcrun simctl boot … && xcrun simctl openurl … http://localhost:8767/istanbul3d-drive/`. Aynı anda tek sekme: iki sekme görüntüyü kestirir.
+
+İki deneme aynı anda koşturulmaz: hız yarıya düşük ölçülür.

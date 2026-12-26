@@ -1,0 +1,11 @@
+const { chromium } = require('playwright-core'); const fs = require('fs');
+(async () => {
+  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--hide-scrollbars'] });
+  const p = await b.newPage({ viewport: { width: 1200, height: 720 } }); await p.route(/gc\.zgo\.at|goatcounter/, (r) => r.abort()); p.on('pageerror', (e) => console.log('SAYFA', String(e).slice(0, 300)));
+  await p.goto(process.argv[2] + '?at=-590,586,2.65,6.8&hour=15&weather=acik&auto=0&q=yuksek&mb=0'); await p.waitForFunction(() => window.__drv2 && document.getElementById('loading').classList.contains('done'), null, { timeout: 120000 }); await p.waitForTimeout(3000);
+  console.log(JSON.stringify(await p.evaluate(() => { const D = window.__drv2, o = []; for (const L of D.trams.lines) L.legs.forEach((q, li) => { let b = -1, bd = 1e9; for (let i = 0; i < q.n; i++) { const d = Math.hypot(q.x[i] + 520, q.z[i] - 465); if (d < bd) { bd = d; b = i; } } if (bd < 20) { const t = L.trams.find((t) => t.leg === li) || L.trams[li]; t.leg = li; t.s = (q.len * b) / (q.n - 1); o.push([L.id, li, +bd.toFixed(1), Math.round(t.s)]); } }); return o; })));
+  await p.waitForTimeout(600);
+  const kare = async (ad, cam) => { const u = await p.evaluate(([x, y, z, tx, ty, tz]) => { const D = window.__drv2, c = D.camera, sv = [c.near, c.fov]; c.near = 0.4; c.fov = 50; c.position.set(x, y, z); c.lookAt(tx, ty, tz); c.updateProjectionMatrix(); c.updateMatrixWorld(); for (let i = 0; i < 16; i++) { D.gor.kare++; D.post ? D.post.render(D.scene, c, 1 / 60) : D.renderer.render(D.scene, c); } const u = D.renderer.domElement.toDataURL('image/jpeg', 0.9); [c.near, c.fov] = sv; c.updateProjectionMatrix(); return u; }, cam); fs.writeFileSync(`kare/${ad}_tr.jpg`, Buffer.from(u.split(',')[1], 'base64')); };
+  const yer = await p.evaluate(() => { const n = window.__drv2.trams.nearest(-520, 465); return [n.x, n.z, n.yaw, n.line]; }); console.log(JSON.stringify(yer));
+  const [x, z] = yer; await kare('tr1', [x + 16, 11, z + 14, x, 7.6, z]); await kare('tr2', [x - 2, 9.2, z + 34, x, 8, z]); await kare('tr3', [x + 45, 14, z + 10, x, 6, z]); await b.close();
+})();
