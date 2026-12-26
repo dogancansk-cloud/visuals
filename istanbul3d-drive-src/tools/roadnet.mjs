@@ -54,13 +54,20 @@ function clip(pts, [x0, z0, x1, z1]) {
   return out.map((p) => p.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])).filter((p) => p.length >= 2 && lenOf(p) > 0.3);
 }
 
-/** OSM parçalarını okur, köprü/tünel/kat sınırlarından böler. */
-export function loadPieces(file, bbox) {
+/** çizginin yasak alanda (kes) kalmayan kısımları: sınır, komşu iki nokta arasında ikiye bölerek bulunur */
+function kirp(pts, kes) {
+  const out = []; let cur = null; const sinir = (a, b) => { let u = a, v = b; for (let i = 0; i < 14; i++) { const m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; if (kes(m[0], m[1])) v = m; else u = m; } return [Math.round(u[0] * 10) / 10, Math.round(u[1] * 10) / 10]; };
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], k = kes(p[0], p[1]); if (k) { if (cur) { cur.push(sinir(pts[i - 1], p)); out.push(cur); cur = null; } } else { if (!cur) cur = i ? [sinir(p, pts[i - 1])] : []; cur.push(p); } }
+  if (cur) out.push(cur); return out.filter((q) => q.length >= 2 && lenOf(q) > 0.3);
+}
+
+/** OSM parçalarını okur, köprü/tünel/kat sınırlarından böler. kes(x, z): bbox içinde olup alınmayacak yer */
+export function loadPieces(file, bbox, kes = null) {
   const d = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
   const out = [], portals = []; let tun = 0, closed = 0;
   // ham OSM düğüm derecesi (bütün yol sınıfları, kapalılar dahil): derecesi 1 olan uç OSM'de de çıkmazdır
   const rawDeg = new Map(); for (const s of d.segs) { const xz = s[5], n = xz.length / 2; for (let i = 0; i < n; i++) { const k = `${xz[2 * i]},${xz[2 * i + 1]}`; rawDeg.set(k, (rawDeg.get(k) || 0) + (i === 0 || i === n - 1 ? 1 : 2)); } }
-  const [bx0, bz0, bx1, bz1] = bbox, onEdge = (p) => Math.abs(p[0] - bx0) < 0.2 || Math.abs(p[0] - bx1) < 0.2 || Math.abs(p[1] - bz0) < 0.2 || Math.abs(p[1] - bz1) < 0.2;
+  const [bx0, bz0, bx1, bz1] = bbox, onEdge = (p) => Math.abs(p[0] - bx0) < 0.2 || Math.abs(p[0] - bx1) < 0.2 || Math.abs(p[1] - bz0) < 0.2 || Math.abs(p[1] - bz1) < 0.2 || (!!kes && [[0.5, 0], [0, 0.5], [0, -0.5]].some(([a, b]) => kes(p[0] + a, p[1] + b)));
   const deadEnd = (p) => { const k = `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`, g = rawDeg.get(k); return g === undefined ? onEdge(p) : g === 1; };
   for (const s of d.segs) {
     const [ci, link, one, isClosed, ni, xz, br, tn, lv, osm] = s, cls = d.cls[ci];
@@ -79,7 +86,7 @@ export function loadPieces(file, bbox) {
       // kesilmesin diye aynı kotta kalır, üstünden geçen yolla kavşak olur.
       const tl = lenOf(p0);
       if (isT && tl > (lev < 0 ? 220 : 60)) { tun++; portals.push(p0[0], p0[p0.length - 1]); continue; }
-      for (const p of clip(one < 0 ? p0.slice().reverse() : p0, bbox)) out.push({ cls, link: !!link, oneway: one !== 0, name: ni >= 0 ? d.names[ni] : null, pts: p, bridge: isB, level: isT ? 0 : lev, passage: isT && lev >= 0, underpass: isT && lev < 0, osm, dead: [deadEnd(p[0]), deadEnd(p[p.length - 1])] });
+      for (const p of clip(one < 0 ? p0.slice().reverse() : p0, bbox).flatMap((q) => (kes && q.some((v) => kes(v[0], v[1])) ? kirp(q, kes) : [q]))) out.push({ cls, link: !!link, oneway: one !== 0, name: ni >= 0 ? d.names[ni] : null, pts: p, bridge: isB, level: isT ? 0 : lev, passage: isT && lev >= 0, underpass: isT && lev < 0, osm, dead: [deadEnd(p[0]), deadEnd(p[p.length - 1])] });
     }
   }
   return { pieces: out, tunnels: tun, closed, portals };
@@ -132,7 +139,7 @@ export function frameShiftB(samples, oldPts) {
   return (x, z) => x * (1 - 0.000568 * w(x, z));
 }
 
-export function buildRoadNetwork({ world, V2M, file, bbox, log, oldPts = [], frameSamples = null }) {
+export function buildRoadNetwork({ world, V2M, file, bbox, kes = null, log, oldPts = [], frameSamples = null, frame = null }) {
   const { x0: X0, z0: Z0, w: W, d: D } = V2M;
   // ---- kara maskesi (20 m) ve yakalar: v2 haritasının deniz çokgenlerinden ----
   const MS = 20, mw = Math.ceil(W / MS), mh = Math.ceil(D / MS), sea = new Uint8Array(mw * mh);
@@ -149,8 +156,8 @@ export function buildRoadNetwork({ world, V2M, file, bbox, log, oldPts = [], fra
   const isSea = (x, z) => { const i = Math.floor((x - X0) / MS), j = Math.floor((z - Z0) / MS); return i < 0 || j < 0 || i >= mw || j >= mh ? false : sea[j * mw + i] === 1; };
 
   // ---- 1) OSM parçaları ----
-  const { pieces, tunnels, closed, portals } = loadPieces(file, bbox);
-  const fx = frameSamples ? frameShiftB(frameSamples, oldPts) : frameShift(oldPts); let maxShift = 0;
+  const { pieces, tunnels, closed, portals } = loadPieces(file, bbox, kes);
+  const fx = frame || (frameSamples ? frameShiftB(frameSamples, oldPts) : frameShift(oldPts)); let maxShift = 0;
   for (const p of pieces) for (const q of p.pts) { const nx = Math.round(fx(q[0], q[1]) * 10) / 10; maxShift = Math.max(maxShift, Math.abs(nx - q[0])); q[0] = nx; }
   for (const p of pieces) p.deadXZ = [p.dead[0] ? p.pts[0].slice() : null, p.dead[1] ? p.pts[p.pts.length - 1].slice() : null];
   const P = pieces.filter((p) => !(p.cls === 'service' && lenOf(p.pts) < 12));

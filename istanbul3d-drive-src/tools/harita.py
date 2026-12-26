@@ -2,10 +2,12 @@
 # İstanbul haritasındaki (istanbul3d-v2) güncel yapıları oyunun haritasına işler. lmfix'ten sonra, wallfit'ten önce çalışır.
 #   python3 tools/harita.py [veri klasörü]            -> tools/data/harita/yapilar.bin.gz paketinden uygular
 #   python3 tools/harita.py [veri klasörü] --dok DIR  -> haritanın çalışırken kurduğu yapıların dökümünden paketi yeniden üretir, sonra uygular
+#   … --dok DIR --yalniz ad1,ad2                      -> paketteki yalnız bu yapıları yeniler (öbürleri olduğu gibi kalır, yenileri sona eklenir)
 # Ne yapar:
 #   1) Fotoğraftan modellenen anıtlar (haritanın lm_960_* karoları: Sultanahmet, Süleymaniye, Yeni Cami, Ayasofya, Galata Kulesi, Ortaköy, Dolmabahçe Camii,
 #      Nusretiye, Aya Triada, Sent Antuan, Sveti Stefan, İstiklal cepheleri, Kız Kulesi, Dolmabahçe Saat Kulesi) oyundaki eski modelin yerine konur.
-#   2) Haritada olup oyunda hiç olmayan yapılar eklenir; Dolmabahçe ve Topkapı kendi projelerindeki modelle değişir.
+#   2) Haritada olup oyunda hiç olmayan yapılar eklenir (kuzeydekiler dahil: Rumeli Hisarı, Levent kuleleri, Cevahir, Akmerkez, Adalet Sarayı, Kuleli…);
+#      Dolmabahçe, Topkapı, Haydarpaşa, Sirkeci Garı, Selimiye Kışlası, Haseki Hürrem Hamamı ve Çırağan haritadaki modelle değişir (Doğancan'ın 26 Aralık seçimi).
 #   3) Yeni modelin oturduğu yerdeki sıradan binalar gizlenir, ağaç ve sokak eşyası kalkar.
 # Yeni karolar: 960_N (anıtlar), 970_N (yapılar). Çarpışma kenarları: node tools/haritaduvar.mjs (lm/harita.json'daki kutulardan).
 import sys, os, json, struct, gzip, glob, collections
@@ -14,27 +16,31 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 BURA = os.path.dirname(os.path.abspath(__file__))
-ARG = [a for a in sys.argv[1:] if not a.startswith('--')]
+ARG = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith('--') and sys.argv[i] not in ('--dok', '--yalniz')]
 D = ARG[0].rstrip('/') if ARG else os.path.normpath(BURA + '/../../istanbul3d-drive/data')
-DOK = sys.argv[sys.argv.index('--dok') + 1] if '--dok' in sys.argv else None
+DOK = sys.argv[sys.argv.index('--dok') + 1] if '--dok' in sys.argv else None; YALNIZ = sys.argv[sys.argv.index('--yalniz') + 1].split(',') if '--yalniz' in sys.argv else None
 V2 = os.path.normpath(BURA + '/../../istanbul3d-v2/data')
 PAKET = BURA + '/data/harita/yapilar.bin.gz'
 ADIM = 0.05
 ANIT = {0: 'Sultanahmet Camii', 1: 'Süleymaniye', 2: 'Yeni Cami', 3: 'Ayasofya', 4: 'Galata Kulesi', 5: 'Ortaköy Camii', 6: 'Dolmabahçe Camii', 7: 'Nusretiye', 8: 'Aya Triada', 9: 'Sent Antuan',
-        10: 'Sveti Stefan', 11: 'İstiklal 1', 12: 'İstiklal 2', 13: 'İstiklal 3', 14: 'Kız Kulesi', 15: 'Dolmabahçe Saat Kulesi'}   # 16 harita dışında, 17 (Haliç metro köprüsü) oyunda zaten var
-ATLA = ('sky', 'trees', 'bosphorus-bridge', 'galata-bridge', 'ataturk-bridge', 'sur', 'sur-d', 'rihtim', 'ust')   # oyunun kendi köprüsü, suru, kıyısı var
-ZORLA = ('y-dolmabahce', 'y-topkapi')   # oyundaki eski model silinir, haritadaki konur
+        10: 'Sveti Stefan', 11: 'İstiklal 1', 12: 'İstiklal 2', 13: 'İstiklal 3', 14: 'Kız Kulesi', 15: 'Dolmabahçe Saat Kulesi', 16: 'Perili Köşk'}   # 17 (Haliç metro köprüsü): tools/kopru.mjs
+ATLA = ('sky', 'trees', 'bosphorus-bridge', 'galata-bridge', 'ataturk-bridge', 'sur', 'sur-d', 'rihtim', 'ust')   # sur ve kıyı oyunun kendisinin; köprüler tools/kopru.mjs ile gelir
+ZORLA = ('y-dolmabahce', 'y-topkapi', 'y-haydarpasa', 'y-hurrem', 'selimiye', 'sirkeci', 'ciragan')   # oyundaki eski model silinir, haritadaki konur
+# haritanın kenarındaki kıyı şeridi Rumeli Hisarı modelinin içinde (toprak, iki yeşil, yol, rıhtım): oyunun kendi zemini ve yolu olduğundan alınmaz
+ATILAN = {'y-hisar': [(79, 74, 56), (35, 49, 16), (56, 60, 30), (40, 40, 43), (116, 107, 91)]}
+CERCEVE = 1 - 0.000568   # oyunun doğu-batı ölçeği (prep.mjs, roadnet.mjs: frameShift); haritadan gelen her şey buna getirilir
 
 M = json.load(open(f'{D}/meta.json')); g = M['grid']; NX, NZ = g['nx'], g['nz']
 Hh = np.frombuffer(open(f'{D}/ground.bin', 'rb').read(), '<i2', NX * NZ).reshape(NZ, NX) / 100
 def yer(x, z):
     fx = np.clip((np.asarray(x, float) - g['x0']) / g['step'], 0, NX - 1.001); fz = np.clip((np.asarray(z, float) - g['z0']) / g['step'], 0, NZ - 1.001); i = fx.astype(int); j = fz.astype(int); u = fx - i; v = fz - j
     return Hh[j, i] * (1 - u) * (1 - v) + Hh[j, i + 1] * u * (1 - v) + Hh[j + 1, i] * (1 - u) * v + Hh[j + 1, i + 1] * u * v
-VM = json.load(open(f'{V2}/meta.json')); VT = np.frombuffer(open(f'{V2}/terrain.bin', 'rb').read(), '<i2').reshape(VM['nz'], VM['nx']) / 10
+VM = json.load(open(f'{V2}/meta.json')); KU = VM['north']; VTZ0 = KU['z0']; VTNZ = KU['nz'] + VM['nz']      # arazi: kuzey şeridi + asıl alan
+VT = np.vstack([np.frombuffer(open(f'{V2}/{f}', 'rb').read(), '<i2').reshape(-1, VM['nx']) for f in ('terrain_n.bin', 'terrain.bin')]) / 10
 def v2yer(x, z):
-    fx = np.clip((np.asarray(x, float) - VM['x0']) / VM['step'], 0, VM['nx'] - 1.001); fz = np.clip((np.asarray(z, float) - VM['z0']) / VM['step'], 0, VM['nz'] - 1.001); i = fx.astype(int); j = fz.astype(int); u = fx - i; v = fz - j
+    fx = np.clip((np.asarray(x, float) / CERCEVE - VM['x0']) / VM['step'], 0, VM['nx'] - 1.001); fz = np.clip((np.asarray(z, float) - VTZ0) / VM['step'], 0, VTNZ - 1.001); i = fx.astype(int); j = fz.astype(int); u = fx - i; v = fz - j
     return VT[j, i] * (1 - u) * (1 - v) + VT[j, i + 1] * u * (1 - v) + VT[j + 1, i] * (1 - u) * v + VT[j + 1, i + 1] * u * v
-ICTE = lambda x0, z0, x1, z1: x1 > g['x0'] + 20 and x0 < g['x0'] + (NX - 1) * g['step'] - 20 and z1 > g['z0'] + 20 and z0 < g['z0'] + (NZ - 1) * g['step'] - 20 and z0 > VM['z0'] and x0 > VM['x0']
+ICTE = lambda x0, z0, x1, z1: x1 > g['x0'] + 20 and x0 < g['x0'] + (NX - 1) * g['step'] - 20 and z1 > g['z0'] + 20 and z0 < g['z0'] + (NZ - 1) * g['step'] - 20 and z0 > VTZ0 and x0 > VM['x0']
 
 # ---------- karo okuma / yazma ----------
 def karo_oku(f, adim=ADIM):
@@ -103,16 +109,21 @@ def yol_maskesi():
     return yol
 
 # ---------- kaynak: anıtlar ve paket ----------
+def paket_ham():
+    b = gzip.open(PAKET, 'rb').read(); o = 4; r = []
+    for _ in range(struct.unpack_from('<I', b, 0)[0]): l = b[o]; nt = struct.unpack_from('<I', b, o + 2 + l)[0]; e = o + 18 + l + nt * 27; r.append((b[o + 1:o + 1 + l].decode(), b[o:e])); o = e
+    assert o == len(b); return r
 def paket_uret():
     L = json.load(open(f'{DOK}/liste.json')); G = collections.defaultdict(list); out = []
     for m in L:
-        if m['name'] not in ATLA: G[m['name']].append(m)
+        if m['name'] not in ATLA and (not YALNIZ or m['name'] in YALNIZ): G[m['name']].append(m)
     TC = np.concatenate([K['c'] for K in KARO.values() if K['aile'] != 9]); gor = np.array([not (bb[b[0] + 3] & 128) for b in BIN])
     for ad, ms in sorted(G.items()):
         P = []; C = []
         for m in ms:
             b = open(f"{DOK}/{m['f']}", 'rb').read(); n, ni = struct.unpack_from('<II', b, 0); pos = np.frombuffer(b, '<f4', n * 3, 8).reshape(n, 3); col = np.frombuffer(b, 'u1', n * 3, 8 + n * 12).reshape(n, 3); idx = np.frombuffer(b[8 + n * 15:8 + n * 15 + ni * 4], '<u4').reshape(-1, 3); P.append(pos[idx]); C.append(col[idx])
-        P = np.concatenate(P).astype(np.float64); C = np.concatenate(C)
+        P = np.concatenate(P).astype(np.float64); C = np.concatenate(C); P[:, :, 0] *= CERCEVE
+        if ad in ATILAN: kal = ~np.any([(C[:, 0] == np.array(r)).all(1) for r in ATILAN[ad]], 0); P = P[kal]; C = C[kal]
         if not ICTE(P[:, :, 0].min(), P[:, :, 2].min(), P[:, :, 0].max(), P[:, :, 2].max()): continue
         mk = Maske(P); n, lab = cv2.connectedComponents(cv2.dilate(mk.m, np.ones((5, 5), np.uint8))); mk.m = lab.astype(np.int32); c = P.mean(1); tl = mk.ic(c[:, 0], c[:, 2]); gl = mk.ic(TC[:, 0], TC[:, 2]); gs = np.bincount(gl, minlength=n); ts = np.bincount(tl, minlength=n)
         for k in range(1, n):
@@ -120,13 +131,15 @@ def paket_uret():
             s = tl == k; x0, z0, x1, z1 = P[s][:, :, 0].min(), P[s][:, :, 2].min(), P[s][:, :, 0].max(), P[s][:, :, 2].max()
             if not ICTE(x0, z0, x1, z1): continue
             zor = ad in ZORLA
-            if not zor and gs[k] > max(40, 0.12 * ts[k]): continue      # oyunda bu yapının modeli var
+            if not zor and gs[k] > max(40, 0.12 * ts[k]):      # oyunda bu yapının modeli var
+                if YALNIZ: print('  oyunda var:', ad, round((x0 + x1) / 2), round((z0 + z1) / 2), ts[k], gs[k])
+                continue
             jj, ii = np.nonzero(lab == k); yo = yol_maskesi()[np.clip(((mk.z0 + jj + .5 - g['z0'])).astype(int), 0, NZ * 10 - 1), np.clip(((mk.x0 + ii + .5 - g['x0'])).astype(int), 0, NX * 10 - 1)].mean()
             if not zor and yo > 0.22: print('  atlandı (yolun üstünde):', ad, round((x0 + x1) / 2), round((z0 + z1) / 2), f'%{yo * 100:.0f}'); continue
             out.append((ad, zor, P[s], C[s]))
-    os.makedirs(os.path.dirname(PAKET), exist_ok=True)
+    os.makedirs(os.path.dirname(PAKET), exist_ok=True); ham = [h for ad, h in paket_ham() if ad not in YALNIZ] if YALNIZ else []
     with gzip.open(PAKET, 'wb', 9) as f:
-        f.write(struct.pack('<I', len(out)))
+        f.write(struct.pack('<I', len(ham) + len(out)) + b''.join(ham))
         for ad, zor, P, C in out:
             o = np.floor(P.reshape(-1, 3).min(0)) - 1; q = np.round((P.reshape(-1, 3) - o) / ADIM).astype('<u2'); a = ad.encode(); f.write(struct.pack('<B', len(a)) + a + struct.pack('<BIfff', int(zor), len(P), *o) + q.tobytes() + C.astype('u1').tobytes())
     print(f'paket: {len(out)} yapı parçası, {sum(len(o[2]) for o in out)} üçgen, {os.path.getsize(PAKET) / 1e6:.1f} MB')
@@ -167,7 +180,7 @@ def isle(ad, zor, P, C, karo, kaydir=True):
     yeni[karo][0].append(P); yeni[karo][1].append(C); say['eklenen üçgen'] += len(P)
 
 for n, ad in ANIT.items():
-    K = karo_oku(f'{V2}/lm/lm_960_{n}.bin', 0.02); isle(ad, True, K['pos'][K['idx']], K['col'][K['idx']], (960, n)); say['anıt'] += 1
+    K = karo_oku(f'{V2}/lm/lm_960_{n}.bin', 0.02); isle(ad, True, K['pos'][K['idx']] * np.array([CERCEVE, 1, 1]), K['col'][K['idx']], (960, n)); say['anıt'] += 1
 sira = {}
 for ad, zor, P, C in paket_oku():
     c = P.reshape(-1, 3).mean(0); k = (ad, int(c[0] // 900), int(c[2] // 900))      # aynı yapı kümesi, 900 m'lik gözlerde ayrı karo

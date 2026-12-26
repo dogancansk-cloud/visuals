@@ -1,5 +1,5 @@
 // Gökyüzü, güneş, gün/gece döngüsü ve hava durumu (açık, bulutlu, yağmur, sis).
-// Gökyüzü ve ortam ışığı gerçek HDRI fotoğraflardan gelir (tools/gok.py): açık gün, alçak güneş, gün batımı, bulutlu, yağmurlu, gece, bulutlu gece.
+// Görünen açık gök İstanbul haritasınınkidir (gok.ts): saate göre renk geçişi ve ince bulutlar. Kapalı hava, yağmur ve sahneyi aydınlatan ortam ışığı gerçek HDRI fotoğraflardan gelir (tools/gok.py): açık gün, alçak güneş, gün batımı, bulutlu, yağmurlu, gece, bulutlu gece.
 // Saat ve havaya göre en çok üç kubbe karışır, hepsi oyunun güneşine göre döner. Sahnedeki her şeyin aldığı gök ışığı ve yansıma bu görüntüden üretilir.
 // Fotoğraflar gelene kadar (yavaş ağ) aynı renklerde sade bir gökyüzü görünür.
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { lampUniform } from './world/props';
 import { nightU, daylit, dimUnlit } from './world/night';
 import { OU, SIS_GLSL, gor } from './ortak';
 import { getJson } from './net';
+import { GOK_GLSL, gokRenk, gokU, gurultu } from './gok';
 
 export type Weather = 'acik' | 'bulutlu' | 'yagmur' | 'sis';
 export const WEATHER_TR: Record<Weather, string> = { acik: 'Açık', bulutlu: 'Bulutlu', yagmur: 'Yağmur', sis: 'Sis' };
@@ -20,6 +21,9 @@ const SUNC = { day: V3(1.0, 0.95, 0.87), low: V3(1.0, 0.6, 0.3) };
 /** gökyüzünü okuyan öbür gölgelendiriciler (deniz) için ortak değerler */
 export const skyU = { uZen: { value: V3(0, 0, 0) }, uHor: { value: V3(0, 0, 0) }, uSunCol: { value: V3(1, 1, 1) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunAmt: { value: 1 }, uGlow: { value: V3(0, 0, 0) }, uMoonDir: { value: new THREE.Vector3(0.42, 0.6, 0.68).normalize() }, uNight: { value: 0 } };
 
+/** ışığı yanan pencere oranı (haritadaki çizelge): akşam artar, gece yarısına doğru azalır, sabaha karşı çok az */
+const YANAN = [[0, 0.2], [2, 0.12], [5, 0.10], [6.5, 0.20], [7.5, 0.10], [17.5, 0.16], [19, 0.40], [20.5, 0.52], [22, 0.46], [23, 0.32], [24, 0.20]];
+const yanan = (s: number) => { for (let i = 0; i < YANAN.length - 1; i++) if (s <= YANAN[i + 1][0]) { const [a, u] = YANAN[i], [b, v] = YANAN[i + 1]; return u + (v - u) * Math.max(0, (s - a) / (b - a)); } return 0.2; };
 /** gökyüzü kubbeleri: E = yatay yüzeye düşen gök ışığı (güneş en çok 4,7 iken), tint = renk düzeltmesi */
 const KUB = { acik: { E: 1.32, t: [1, 1, 1] }, alcak: { E: 0.95, t: [1, 1, 1] }, batim: { E: 1.0, t: [1.05, 1.0, 0.84] }, bulut: { E: 1.85, t: [1, 1, 1] }, yagmur: { E: 1.0, t: [0.95, 1, 1.06] }, gece: { E: 0.15, t: [0.56, 0.76, 1.3] }, gecebulut: { E: 0.17, t: [1.02, 0.88, 0.84] } } as const;
 type KAd = keyof typeof KUB; interface KVeri { ort: number[]; ufuk: number[][]; tepe: number[] }
@@ -73,11 +77,12 @@ export class Env {
     scene.add(this.sun, this.sun.target);
     this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, defines: { ...(phone ? {} : { KESKIN: 1 }) },
-      uniforms: { ...OU, uZen: skyU.uZen, uHor: skyU.uHor, uSunCol: skyU.uSunCol, uGlow: skyU.uGlow, moonDir: skyU.uMoonDir, uNight: skyU.uNight, uTime: { value: 0 }, uDisk: { value: 1 }, uEnv: { value: 0 }, uYer: { value: V3(0.1, 0.1, 0.1) },
+      uniforms: { ...OU, uUfuk: gokU.uUfuk, uOrta: gokU.uOrta, uTepe: gokU.uTepe, uBulut: gokU.uBulut, uPar: gokU.uPar, uYay: gokU.uYay, uHar: gokU.uHar, tGur: { value: gurultu(phone) }, uPus: { value: 1 }, uZen: skyU.uZen, uHor: skyU.uHor, uSunCol: skyU.uSunCol, uGlow: skyU.uGlow, moonDir: skyU.uMoonDir, uNight: skyU.uNight, uTime: { value: 0 }, uDisk: { value: 1 }, uEnv: { value: 0 }, uYer: { value: V3(0.1, 0.1, 0.1) },
         tG0: { value: this.bos }, tG1: { value: this.bos }, tG2: { value: this.bos }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4() }, uG2: { value: new THREE.Vector4() }, uK: { value: 1.6 }, uBoya: { value: 1 }, uRuz: { value: new THREE.Vector2(0.8, 0.6) }, uFlash: { value: V3(0, 0, 0) } },
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
       fragmentShader: `${SIS_GLSL}
-        uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uSunCol; uniform vec3 uGlow; uniform vec3 moonDir; uniform vec3 uYer; uniform vec3 uFlash; uniform float uNight; uniform float uTime; uniform float uDisk; uniform float uEnv; uniform float uK; uniform float uBoya; uniform vec2 uRuz;
+        ${GOK_GLSL}
+        uniform sampler2D tGur; uniform float uPus; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uSunCol; uniform vec3 uGlow; uniform vec3 moonDir; uniform vec3 uYer; uniform vec3 uFlash; uniform float uNight; uniform float uTime; uniform float uDisk; uniform float uEnv; uniform float uK; uniform float uBoya; uniform vec2 uRuz;
         uniform sampler2D tG0; uniform sampler2D tG1; uniform sampler2D tG2; uniform vec4 uG0; uniform vec4 uG1; uniform vec4 uG2; varying vec3 vD;
         #ifdef VERI
         layout(location = 1) out highp vec4 pc_veri;
@@ -91,22 +96,26 @@ export class Env {
         vec3 oku(sampler2D t, vec2 uv){ return texture2D(t, uv).rgb; }
         #endif
         vec3 ac(vec3 y){ return uK * y / max(1.0 - y, 0.015); }
-        vec3 kubbe(vec3 d){ vec2 uv = yon(d); vec3 c = vec3(0.0); if (uG0.w > 0.0) c += ac(oku(tG0, uv)) * uG0.rgb; if (uG1.w > 0.0) c += ac(oku(tG1, uv)) * uG1.rgb; if (uG2.w > 0.0) c += ac(oku(tG2, uv)) * uG2.rgb; return c; }
+        vec3 kubbe(vec3 d){ vec2 uv = yon(d); vec3 c = vec3(0.0); float en = uEnv > 0.5 ? 9.0 : 1.5; /* w = 2: açık gök kubbesi; yalnız ortam ışığında kullanılır, görünen gökte yerini haritanın göğü alır */ if (uG0.w > 0.0 && uG0.w < en) c += ac(oku(tG0, uv)) * uG0.rgb; if (uG1.w > 0.0 && uG1.w < en) c += ac(oku(tG1, uv)) * uG1.rgb; if (uG2.w > 0.0 && uG2.w < en) c += ac(oku(tG2, uv)) * uG2.rgb; return c; }
         void main(){
           vec3 d = normalize(vD); float h = d.y, hc = clamp(h, 0.0, 1.0), t = pow(1.0 - hc, 3.4), mu = max(dot(d, uGunS), 0.0); vec3 c = mix(uZen, uHor, t);
-          if (uBoya < 0.999) { // HDRI kubbeler; bulutlar rüzgârla süzülür (iki evre birbirine karışır)
+          if (uEnv < 0.5) c *= 1.0 - uHar;
+          if (uBoya < 0.999 && (uEnv > 0.5 || uHar < 0.999)) { // HDRI kubbeler; bulutlar rüzgârla süzülür (iki evre birbirine karışır)
             vec3 k;
             #ifdef KESKIN
             if (uEnv < 0.5 && h > 0.02) { vec2 P = d.xz / max(h, 0.04); float a = uTime * 0.022, f1 = fract(a), f2 = fract(a + 0.5); k = mix(kubbe(normalize(vec3(P.x - uRuz.x * (f1 - 0.5) * 0.28, 1.0, P.y - uRuz.y * (f1 - 0.5) * 0.28))), kubbe(normalize(vec3(P.x - uRuz.x * (f2 - 0.5) * 0.28, 1.0, P.y - uRuz.y * (f2 - 0.5) * 0.28))), abs(2.0 * f1 - 1.0)); k = mix(kubbe(d), k, smoothstep(0.02, 0.09, h)); } else
             #endif
             k = kubbe(d);
-            if (uEnv < 0.5) k *= 1.0 - 0.5 * uNight; /* şehirde gece göğü koyu görünür */
+            if (uEnv < 0.5) k *= 1.0 - 0.5 * uNight * (1.0 - uHar); /* şehirde gece göğü koyu görünür */
             c = mix(k, c, uBoya); }
+          if (uEnv < 0.5 && uHar > 0.001) { // haritanın göğü ve ince yüksek bulutları (ufka doğru seyrelir)
+            vec3 g = harGok(d, uGunS); if (h > 0.02) { vec2 q = d.xz / (h + 0.12) * 0.07 + uRuz * uTime * 0.00022; float n = texture2D(tGur, q + vec2(0.31, 0.77)).b * 0.6 + texture2D(tGur, q * 2.9 + 0.5).a * 0.4, b = smoothstep(0.57, 0.86, n) * smoothstep(0.02, 0.22, h) * 0.62; vec3 x = g / (1.0 + g), y = uBulut / (1.0 + uBulut); x = mix(x, y, b); g = x / (1.0 - x); /* karışım ekrandaki tonda yapılır (ince bulut beyaz leke olmaz) */ }
+            c += g * uHar; }
           // güneşin çevresinde saçılan ışık, güneş tekeri, ay ve halesi, ufukta şehir ışığı
           c += uGlow * (pow(mu, 9.0) * 0.07 + pow(mu, 60.0) * 0.28 + pow(mu, 500.0) * 1.1) * (0.4 + 0.6 * t); c += uSunCol * smoothstep(0.99972, 0.9999, mu) * 34.0 * uDisk * smoothstep(-0.015, 0.02, h);
-          float mo = max(dot(d, moonDir), 0.0); c += vec3(0.8, 0.86, 1.0) * (smoothstep(0.99955, 0.9997, mo) * 3.0 * uDisk + pow(mo, 500.0) * 0.10 + pow(mo, 30.0) * 0.010) * uNight; c += vec3(0.055, 0.034, 0.016) * uNight * exp(-max(h, 0.0) * 8.0) + uFlash;
+          float mo = max(dot(d, moonDir), 0.0); c += vec3(0.8, 0.86, 1.0) * (smoothstep(0.99955, 0.9997, mo) * 3.0 * uDisk + pow(mo, 500.0) * 0.10 + pow(mo, 30.0) * 0.010) * uNight; c += vec3(0.055, 0.034, 0.016) * uNight * (1.0 - 0.75 * uHar) * exp(-max(h, 0.0) * 8.0) + uFlash;
           // hava: gökyüzü de yeryüzüyle aynı pusun arkasındadır (ufka doğru yol uzar)
-          { float od = uSis.x * exp(-max(cameraPosition.y - uSisT, 0.0) * uSis.y) / (uSis.y * max(h, 0.0015)); vec3 T = exp(-od * uSisK); c = c * T + (sisUfuk(d) + sisGun(d)) * (1.0 - T); }
+          { float od = uPus * uSis.x * exp(-max(cameraPosition.y - uSisT, 0.0) * uSis.y) / (uSis.y * max(h, 0.0015)); vec3 T = exp(-od * uSisK); c = c * T + (sisUfuk(d) + sisGun(d)) * (1.0 - T); }
           if (uEnv > 0.5) c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.72); // göz gölgedeki maviye alışır: aydınlatan gök, görünen gökten daha az doygundur
           if (uEnv > 0.5) c = mix(c, uYer, smoothstep(0.01, -0.05, h)); // yansıma ortamının altı: güneş alan zemin (yukarı dönen ışık)
           gl_FragColor = vec4(c, 1.0);
@@ -197,16 +206,16 @@ export class Env {
     const ku = this.agirlik().filter((q) => this.kub.get(q.k)?.tex).slice(0, 3); let tw = 0, var_ = 0, Egok = 0; for (const q of ku) tw += q.w; for (const q of this.ku) var_ += q.w;
     const S5 = OU.uSisU.value; for (const v of S5) v.set(0, 0, 0); const slot = [U.uG0.value, U.uG1.value, U.uG2.value] as THREE.Vector4[], ts = [U.tG0, U.tG1, U.tG2]; for (const v of slot) v.set(0, 0, 0, 0);
     if (tw > 0.02) {
-      zen.setRGB(0, 0, 0); hor.setRGB(0, 0, 0);
+      zen.setRGB(0, 0, 0); hor.setRGB(0, 0, 0); let har = 0;
       ku.forEach((q, i) => { const K = KUB[q.k], J = this.kub.get(q.k)!, kis = q.k === 'bulut' || q.k === 'yagmur' ? 1 - 0.62 * low : q.k === 'acik' ? 1 - 0.2 * low : 1, L = (K.E * kis * q.w) / (tw * Math.PI); Egok += L * Math.PI;
-        slot[i].set(L * K.t[0], L * K.t[1], L * K.t[2], 1); ts[i].value = J.tex; zen.r += L * K.t[0] * J.J.tepe[0]; zen.g += L * K.t[1] * J.J.tepe[1]; zen.b += L * K.t[2] * J.J.tepe[2]; hor.r += L * K.t[0] * J.J.ufuk[0][0]; hor.g += L * K.t[1] * J.J.ufuk[0][1]; hor.b += L * K.t[2] * J.J.ufuk[0][2];
+        const acik = q.k === 'acik' || q.k === 'alcak' || q.k === 'batim' || q.k === 'gece'; if (acik) har += q.w / tw; slot[i].set(L * K.t[0], L * K.t[1], L * K.t[2], acik ? 2 : 1); ts[i].value = J.tex; zen.r += L * K.t[0] * J.J.tepe[0]; zen.g += L * K.t[1] * J.J.tepe[1]; zen.b += L * K.t[2] * J.J.tepe[2]; hor.r += L * K.t[0] * J.J.ufuk[0][0]; hor.g += L * K.t[1] * J.J.ufuk[0][1]; hor.b += L * K.t[2] * J.J.ufuk[0][2];
         for (let k = 0; k < 5; k++) { const u = J.J.ufuk[k]; S5[k].x += L * K.t[0] * u[0]; S5[k].y += L * K.t[1] * u[1]; S5[k].z += L * K.t[2] * u[2]; } });
-      this.kGir = Math.min(1, this.kGir + dt * 1.5);
+      this.kGir = Math.min(1, this.kGir + dt * 1.5); har = Math.min(1, har); this.harGok(har, zen, hor, S5);
     } else {
       zen.copy(ZEN.day).lerp(ZEN.low, low).lerp(ZEN.night, N); hor.copy(HOR.day).lerp(HOR.low, low * 0.85).lerp(HOR.night, N).add(A.setRGB(0.22, 0.09, 0.05).multiplyScalar(twi * 0.5));
-      const grey = A.setRGB(0.3, 0.33, 0.37).multiplyScalar(0.12 + 0.88 * dayL).lerp(B.setRGB(0.012, 0.015, 0.024), N); zen.lerp(grey, ov * 0.88); hor.lerp(B.copy(grey).multiplyScalar(1.25), ov * 0.85); S5[0].set(hor.r, hor.g, hor.b); Egok = 1.1 * dayL + 0.2 * N; this.kGir = 0;
+      const grey = A.setRGB(0.3, 0.33, 0.37).multiplyScalar(0.12 + 0.88 * dayL).lerp(B.setRGB(0.012, 0.015, 0.024), N); zen.lerp(grey, ov * 0.88); hor.lerp(B.copy(grey).multiplyScalar(1.25), ov * 0.85); S5[0].set(hor.r, hor.g, hor.b); Egok = 1.1 * dayL + 0.2 * N; this.kGir = 0; this.harGok((1 - ov) * 0.999, zen, hor, S5);
     }
-    U.uBoya.value = 1 - this.kGir; S5[0].x += 0.034 * N; S5[0].y += 0.021 * N; S5[0].z += 0.0105 * N;
+    U.uBoya.value = 1 - this.kGir; { const k = 1 - gokU.uHar.value; S5[0].x += 0.034 * N * k; S5[0].y += 0.021 * N * k; S5[0].z += 0.0105 * N * k; } U.uPus.value = 1 - gokU.uHar.value * (1 - THREE.MathUtils.smoothstep(this.fogAmt, 0.12, 0.42)); gokU.uGece.value = N;
     if (this.fogAmt > 0.3) { const k = (this.fogAmt - 0.3) / 0.7; S5[0].lerp(this.v3.set(0.55, 0.57, 0.6).multiplyScalar(0.07 + 0.93 * dayL), k * 0.7); for (let q = 1; q < 5; q++) S5[q].multiplyScalar(1 - 0.8 * k); } // siste ufuk her yönde aynı
     // şimşek: sağanakta ara ara gök aydınlanır (çoğu kez art arda iki kez)
     if (this.rainAmt > 0.6) { this.flashT -= dt; if (this.flashT <= 0) { this.flashT = 9 + Math.random() * 24; this.flash = 1; this.flash2 = Math.random() < 0.6 ? 0.12 + Math.random() * 0.1 : 0; this.onThunder?.(0.4 + Math.random() * 2.8); } }
@@ -222,9 +231,10 @@ export class Env {
     // sis: ufkun rengi (uzak yapılar gökyüzüne karışır)
     this.fog.color.setRGB(S5[0].x, S5[0].y, S5[0].z);
     this.fog.near = THREE.MathUtils.lerp(60, 15, this.fogAmt) * (1 - this.rainAmt * 0.4);
-    this.fog.far = THREE.MathUtils.lerp(this.farFog * 1.15, 260, this.fogAmt) * (1 - this.rainAmt * 0.35);
+    // açık havada haritadaki kadar ince (5 km'de üçte bir), bulutta ve sabah pusunda koyulaşır, siste 260 m
+    const yog = 0.000042 * Math.pow(250, Math.pow(this.fogAmt, 0.8)) * (1 + 2.2 * this.rainAmt); this.fog.far = Math.min(this.farFog, 2.7 / yog);
     { // havanın yoğunluğu: görüş uzaklığına bağlı; sabah pusu ve sis yere yapışık durur. Açık havada mavi ışık daha çok saçılır
-      const f = this.fogAmt, gri = Math.max(ov * 0.7, Math.min(1, f * 1.4)); OU.uSis.value.x = (THREE.MathUtils.lerp(0.8, 2.7, f) + 0.55 * this.rainAmt) / this.fog.far; OU.uSis.value.y = 1 / THREE.MathUtils.lerp(115, 52, Math.min(1, f * 1.6)); OU.uSisK.value.set(0.8 + 0.2 * gri, 1, 1.28 - 0.28 * gri); OU.uGunS.value.copy(this.sunDir); OU.uSisT.value += (Math.max(0, focus.y - 4) * Math.min(1, f * 1.5) - OU.uSisT.value) * (dt > 0 ? Math.min(1, dt * 0.8) : 1); }
+      const f = this.fogAmt, gri = Math.max(ov * 0.7, Math.min(1, f * 1.4)); OU.uSis.value.x = yog; OU.uSis.value.y = 1 / THREE.MathUtils.lerp(520, 52, Math.min(1, f * 2.2)); OU.uSisK.value.set(0.8 + 0.2 * gri, 1, 1.28 - 0.28 * gri); OU.uGunS.value.copy(this.sunDir); OU.uSisT.value += (Math.max(0, focus.y - 4) * Math.min(1, f * 1.5) - OU.uSisT.value) * (dt > 0 ? Math.min(1, dt * 0.8) : 1); }
     (this.stars.material as THREE.PointsMaterial).opacity = N * (1 - ov) * (1 - this.fogAmt);
     // ışıklar: güneş (alçalınca turuncu ve zayıf), gökyüzünden gelen mavi dolgu, yerden yansıyan sıcak ışık
     this.sun.color.copy(sc); if (low > 0) this.sun.color.lerp(A.setRGB(1.0, 0.5, 0.22), low * 0.35);
@@ -247,7 +257,7 @@ export class Env {
       (U.uYer.value as THREE.Color).setRGB((0.17 * (C.r * yerE * 0.75 + Egok)) / Math.PI + 0.012 * lamba, (0.155 * (C.g * yerE * 0.75 + Egok)) / Math.PI + 0.008 * lamba, (0.135 * (C.b * yerE * 0.75 + Egok)) / Math.PI + 0.005 * lamba); }
     this.sky.position.copy(cam); this.stars.position.copy(cam);
     facadeUniforms.uNight.value = THREE.MathUtils.smoothstep(N + 0.15 * Math.max(this.rainAmt, (this.fogAmt - 0.3) / 0.7, 0), 0.25, 0.8); // yağmurda ve siste ışıklar biraz erken yanar
-    facadeUniforms.uWet.value = this.wet;
+    facadeUniforms.uWet.value = this.wet; facadeUniforms.uLit.value = Math.max(yanan(hh), 0.3 * Math.max(this.rainAmt, this.fogAmt - 0.4, 0));
     facadeUniforms.uSkyZ.value.copy(zen); facadeUniforms.uSkyH.value.copy(hor); facadeUniforms.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity / 4.7); facadeUniforms.uSunA.value = sunAmt * (1 - 0.8 * this.sunOcc); facadeUniforms.uSunDirF.value.copy(lightDir);
     lampUniform.uNight.value = nightU.value = facadeUniforms.uNight.value; dimUnlit(N);
     this.envT -= dt; this.refreshEnv();
@@ -264,6 +274,12 @@ export class Env {
       }
       this.rain.geometry.attributes.position.needsUpdate = true;
     }
+  }
+  /** haritanın göğü: saatten güneşin yüksekliği (batınca ufkun altına iner), renkler, tepe / ufuk ve pus renkleri */
+  private harGok(pay: number, zen: THREE.Color, hor: THREE.Color, S5: THREE.Vector3[]) {
+    const hh = this.hour, f = (hh - 7.2) / 11.6, alt = f >= 0 && f <= 1 ? 50 * Math.sin(Math.PI * f) : f > 1 ? -(hh - 18.8) * 20 : -(7.2 - hh) * 14; gokRenk(Math.max(-16, alt)); gokU.uHar.value = pay;
+    const u = gokU.uUfuk.value, y = gokU.uYay.value; zen.lerp(gokU.uTepe.value, pay); hor.lerp(u, pay); for (const v of S5) v.multiplyScalar(1 - pay); const ek = (v: THREE.Vector3, c: THREE.Color, k: number) => { v.x += c.r * k; v.y += c.g * k; v.z += c.b * k; };
+    ek(S5[0], u, pay); ek(S5[0], y, 0.25 * pay); ek(S5[1], y, 0.42 * pay); ek(S5[3], y, 0.25 * pay);
   }
   hourText() { const h = Math.floor(this.hour), m = Math.floor((this.hour - h) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
 }

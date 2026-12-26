@@ -22,6 +22,16 @@ import zlib from 'node:zlib';
 import polygonClipping from 'polygon-clipping';
 import { execSync } from 'node:child_process';
 
+/** sekiz bitlik ya da daha dar paletli / gri, taramasız PNG (zemin sınıfları) → { w, h, d: piksel başına sınıf no } */
+function pngOku(f) {
+  const b = fs.readFileSync(f), w = b.readUInt32BE(16), h = b.readUInt32BE(20), bit = b[24]; if (b[28]) throw new Error('taramalı png'); const idat = []; let o = 8;
+  while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString('latin1', o + 4, o + 8); if (t === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + n)); o += 12 + n; }
+  const r = zlib.inflateSync(Buffer.concat(idat)), L = Math.ceil(w * bit / 8), d = Buffer.alloc(w * h); let prev = Buffer.alloc(L);
+  for (let y = 0; y < h; y++) { const q = y * (L + 1), ft = r[q], cur = Buffer.from(r.subarray(q + 1, q + 1 + L));
+    for (let i = 0; i < L; i++) { const a = i ? cur[i - 1] : 0, u = prev[i], c = i ? prev[i - 1] : 0; let v = 0; if (ft === 1) v = a; else if (ft === 2) v = u; else if (ft === 3) v = (a + u) >> 1; else if (ft === 4) { const p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c); v = pa <= pb && pa <= pc ? a : pb <= pc ? u : c; } cur[i] = (cur[i] + v) & 255; }
+    for (let x = 0; x < w; x++) d[y * w + x] = bit === 8 ? cur[x] : (cur[(x * bit) >> 3] >> (8 - bit - ((x * bit) & 7))) & ((1 << bit) - 1); prev = cur; }
+  return { w, h, d };
+}
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAP = path.resolve(HERE, '../../istanbul3d/data');
 const DRV = path.join(HERE, 'data'); // yolların ve başlangıç noktalarının ilk hâli
@@ -59,34 +69,39 @@ const V2 = process.env.V2DATA || (() => {
   }
   return `${dir}/istanbul3d-v2/data`;
 })(), V2M = J(`${V2}/meta.json`);
-const V2T = (() => { const b = fs.readFileSync(`${V2}/terrain.bin`); return new Int16Array(b.buffer, b.byteOffset, b.length / 2); })();
+// ---------- güncel İstanbul haritası (istanbul3d-v2, tek kaynak): arazi, kuzey şeridi (Mecidiyeköy–Levent–Rumeli Hisarı), deniz, sıradan binalar, park ve ağaçlar ----------
+// Simge yapıların eski modelleri (camiler, surlar…) sabit sürümden okunmaya devam eder; haritanın sonradan yapılan yapıları tools/harita.py ile girer.
+const Y2 = process.env.HARITA || path.resolve(HERE, '../../istanbul3d-v2/data'), Y2M = J(`${Y2}/meta.json`), KUZ = Y2M.north;
+/** haritanın bütün alanı (kuzey şeridi dahil) */
+const VG = { x0: Y2M.x0, z0: KUZ.z0, w: Y2M.w, d: Y2M.d + KUZ.d, sea: Y2M.sea };
+const V2T = (() => { const oku = (f) => { const b = fs.readFileSync(`${Y2}/${f}`); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, a = oku('terrain_n.bin'), b = oku('terrain.bin'), h = new Int16Array(a.length + b.length); h.set(a); h.set(b, a.length); return h; })(), TNZ = KUZ.nz + Y2M.nz;
 const v2H = (x, z) => {
-  const fx = Math.min(Math.max((x - V2M.x0) / V2M.step, 0), V2M.nx - 1.001), fz = Math.min(Math.max((z - V2M.z0) / V2M.step, 0), V2M.nz - 1.001);
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, n = V2M.nx, a = V2T[j * n + i] / 10, b = V2T[j * n + i + 1] / 10, c = V2T[(j + 1) * n + i] / 10, d = V2T[(j + 1) * n + i + 1] / 10;
+  const fx = Math.min(Math.max((x - VG.x0) / Y2M.step, 0), Y2M.nx - 1.001), fz = Math.min(Math.max((z - VG.z0) / Y2M.step, 0), TNZ - 1.001);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, n = Y2M.nx, a = V2T[j * n + i] / 10, b = V2T[j * n + i + 1] / 10, c = V2T[(j + 1) * n + i] / 10, d = V2T[(j + 1) * n + i + 1] / 10;
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); // haritadaki üçgenlemeyle aynı
 };
 // eski haritanın ek parçaları: Anadolu yakası (bina, park, meydan, ağaç, cami) ve Haydarpaşa
 const asia = J(`${MAP}/wm17_asia.json`), hpasa = J(`${MAP}/wm13_haydarpasa.json`);
 // yol ağı: bütün harita OpenStreetMap'ten (tools/roadnet.mjs; eski drive_world yolları yalnız şerit/genişlik aktarımı için okunur)
 const oldPts = [...scene.buildings, ...bjk.buildings].map((b) => b.p?.[0]?.[0]).filter((e) => e && e.length >= 6).map((e) => [e[0], e[1]]);
-// oyundaki binaların çerçevesi: v2 binası eski haritada eşi varsa eski biçimle (eski çerçeve), yoksa kendi biçimiyle (gerçek çerçeve) gelir.
-// Yollar her yerde o yerdeki binaların çerçevesine kaydırılır (aşağıdaki bina kaynağıyla aynı eşleme, yaklaşık).
-const frameSamples = (() => { const cen = (e) => { let x = 0, z = 0; for (let i = 0; i < e.length; i += 2) { x += e[i]; z += e[i + 1]; } return [x / (e.length / 2), z / (e.length / 2)]; };
-  const OG = new Map(); for (const b of [...scene.buildings, ...bjk.buildings]) { const e = b.p?.[0]?.[0]; if (!e || e.length < 6) continue; const [x, z] = cen(e); const k = `${Math.floor(x / 8)},${Math.floor(z / 8)}`; (OG.get(k) || OG.set(k, []).get(k)).push(x, z); }
-  const out = [];
-  for (const key of V2M.regions) { const [rx, rz] = key.split('_').map(Number), ox = V2M.x0 + rx * V2M.reg - 200, oz = V2M.z0 + rz * V2M.reg - 200;
-    const buf = fs.readFileSync(`${V2}/b_${key}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length), n = dv.getUint32(0, true); let o = 4;
-    for (let k = 0; k < n; k++) { const nv = dv.getUint8(o); o += 8; let x = 0, z = 0; for (let i = 0; i < nv; i++) { x += ox + dv.getUint16(o, true) * 0.04; z += oz + dv.getUint16(o + 2, true) * 0.04; o += 4; } if (nv < 3) continue; x /= nv; z /= nv;
-      let old = 0; for (let a = -1; a <= 1 && !old; a++) for (let c = -1; c <= 1 && !old; c++) { const l = OG.get(`${Math.floor(x / 8) + a},${Math.floor(z / 8) + c}`); if (l) for (let q = 0; q < l.length; q += 2) if (Math.hypot(l[q] - x, l[q + 1] - z) < 3.5) { old = 1; break; } }
-      out.push([x, z, old]); } }
-  return out; })();
-const EXT = buildRoadNetwork({ world, V2M, file: path.join(HERE, 'data/osm_roads.json.gz'), bbox: [-6710, V2M.z0, V2M.x0 + V2M.w - 150, V2M.z0 + V2M.d - 150], log, oldPts, frameSamples });
+// Oyunun çerçevesi: eski haritadan gelen her şey (simge yapılar, surlar, camiler) doğu-batı yönünde %0,0568 kısa ölçekte (roadnet.mjs: frameShift).
+// Haritanın binaları, kuzey şeridi, sonradan yapılan yapıları ve yollar içeri alınırken aynı çerçeveye getirilir: hepsi birbirine tam oturur.
+const CERCEVE = 1 - 0.000568, cx_ = (x) => x * CERCEVE;
+const KUZEY_DOGU = -6130; // bunun kuzeyinde harita doğuda Rumeli Hisarı kıyısına kadar (x = 6600) uzanır
+const EXT = buildRoadNetwork({ world, V2M: VG, file: path.join(HERE, 'data/osm_roads.json.gz'), bbox: [-6710, VG.z0, 6600, VG.z0 + VG.d - 150], kes: (x, z) => x > VG.x0 + VG.w - 150 && z > KUZEY_DOGU, log, oldPts, frame: cx_ });
 fs.mkdirSync(path.join(HERE, '../.cache'), { recursive: true }); fs.writeFileSync(path.join(HERE, '../.cache/deadends.json'), JSON.stringify(EXT.deadEnds)); // yalnız yol denetimi için
-const inV2 = (x, z) => x >= V2M.x0 && z >= V2M.z0 && x <= V2M.x0 + V2M.w && z <= V2M.z0 + V2M.d;
+// Haritanın doğu kenarının ötesi (x > 6500): Boğaz'ın karşı yakası (Vaniköy, Kandilli, Anadolu Hisarı, Kanlıca) yaklaşık kıyı çizgisi ve tepeleriyle sürer; yoksa Bebek'ten bakınca açık deniz görünüyordu.
+// Izgaranın dışını aynı çizgiyle oyun çizer (meta.json `asya`, src/world/uzaksehir.ts). [z, kıyının x'i]
+const ASYA = [[-3900, 6230], [-4300, 6240], [-4500, 6390], [-4700, 6545], [-5000, 6565], [-5300, 6495], [-5500, 6495], [-5650, 6560], [-6080, 7000], [-6470, 7245], [-6800, 7250], [-7533, 7440], [-8420, 7200], [-9535, 8330], [-10260, 9500], [-12155, 10000], [-14900, 11000]];
+/** karşı yakada karanın yüksekliği; denizde ya da haritanın içinde null */
+const asyaH = (x, z) => { if (x <= 6500 || z > ASYA[0][0] || z < -14900) return null; let k = 1; while (z < ASYA[k][0]) k++; const [z0, x0] = ASYA[k - 1], [z1, x1] = ASYA[k], t = x - (x0 + ((x1 - x0) * (z - z0)) / (z1 - z0)); return t < 8 ? null : 2 + 116 * (1 - Math.exp(-Math.max(0, t - 25) / 330)) * (0.86 + 0.14 * Math.sin(z / 310 + x / 700)); };
+const inV2 = (x, z) => x >= VG.x0 && z >= VG.z0 && x <= VG.x0 + VG.w && z <= VG.z0 + VG.d;
 function Hraw(x, z) {
   // v2 haritasının kapsadığı yerde onun arazisi (abartısız); dışında eski arazi, 300 m'de karışır
-  const dv = Math.min(x - V2M.x0, z - V2M.z0, V2M.x0 + V2M.w - x, V2M.z0 + V2M.d - z);
-  if (dv >= 300) return Math.max(0, v2H(x, z));
+  const dv = Math.min(x - VG.x0, z - VG.z0, VG.x0 + VG.w - x, VG.z0 + VG.d - z);
+  const as = asyaH(x, z); if (as !== null) { const h = Math.max(0, v2H(x, z)), t = Math.min(1, (x - 6500) / 120); return h + (as - h) * t * t * (3 - 2 * t); }
+  if (dv >= 300 || z < V2M.z0) { // kuzey şeridi: kenarların ötesinde haritanın son yüksekliği sürer; Rumeli Hisarı'nın kıyısı (x > 6500) denize iner
+    let h = Math.max(0, v2H(x, z)); if (x > 6470 && z < KUZEY_DOGU) { const t = Math.min(1, (x - 6470) / 45); h = Math.max(2, h) + (2 - Math.max(2, h)) * t * t * (3 - 2 * t); } return h; }
   const old = HrawOld(x, z); if (dv <= 0) return old; const k = dv / 300; return old * (1 - k) + Math.max(0, v2H(x, z)) * k;
 }
 function HrawOld(x, z) {
@@ -107,7 +122,7 @@ let bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9;
 for (const w of world.ways) { const c = w[5]; for (let i = 0; i < c.length; i += 2) { bx0 = Math.min(bx0, c[i]); bx1 = Math.max(bx1, c[i]); bz0 = Math.min(bz0, c[i + 1]); bz1 = Math.max(bz1, c[i + 1]); } }
 const STEP = 10, PAD = 400;
 const GX0 = Math.floor((bx0 - PAD) / 100) * 100, GZ0 = Math.floor((bz0 - PAD) / 100) * 100;
-bx1 = Math.min(bx1, V2M.x0 + V2M.w - 150); bz1 = Math.min(bz1, V2M.z0 + V2M.d - 150); // doğu ve güney kenarı: v2 haritasının bittiği yer (ötesinde bina/arazi verisi yok)
+bx1 = Math.min(bx1, VG.x0 + VG.w - 150); bz1 = Math.min(bz1, VG.z0 + VG.d - 150); // doğu ve güney kenarı: v2 haritasının bittiği yer (ötesinde bina/arazi verisi yok)
 const NX = Math.ceil((bx1 + PAD - GX0) / STEP) + 1, NZ = Math.ceil((bz1 + PAD - GZ0) / STEP) + 1;
 const N = NX * NZ;
 const H = new Float32Array(N), KIND = new Uint8Array(N); // 0 kara, 1 su, 2 park, 3 meydan
@@ -160,13 +175,21 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   if (!inScene(x, z) && !inZone(x, z) && !inV2(x, z) && H[k] < 0.4) KIND[k] = 1;
 }
 // eski haritanın ayrıntılı kıyısı olmayan yerlerde (Anadolu yakası, kuzey ve batı kenarlar) kıyı v2 haritasının deniz çokgenlerinden
-for (const p of V2M.sea) raster(p, (k) => { const i = k % NX, j = (k - i) / NX, x = GX0 + i * STEP, z = GZ0 + j * STEP; if (!inScene(x, z) && !inZone(x, z)) KIND[k] = 1; });
+for (const p of V2M.sea) raster(p, (k) => { const i = k % NX, j = (k - i) / NX, x = GX0 + i * STEP, z = GZ0 + j * STEP; if (z >= V2M.z0 && !inScene(x, z) && !inZone(x, z)) KIND[k] = 1; });
+for (const p of VG.sea) raster(p, (k) => { const i = k % NX, j = (k - i) / NX; if (GZ0 + j * STEP < V2M.z0) KIND[k] = 1; });
+for (let j = 0; GZ0 + j * STEP < V2M.z0; j++) for (let i = 0; i < NX; i++) { const x = GX0 + i * STEP, z = GZ0 + j * STEP; if (x > 6700 || (x > 6500 && z >= KUZEY_DOGU - 200 + (6700 - x)) || (z < VG.z0 && x > 6290 + (VG.z0 - z) * 0.2)) KIND[j * NX + i] = asyaH(x, z) === null ? 1 : 2; } // haritanın doğusu ve kuzeydoğusu: Boğaz, ötesinde karşı yakanın yeşili
 for (const p of scene.water) raster(p, (k) => { KIND[k] = 1; });
 { const landZ = new Uint8Array(N); for (const p of bjk.land) raster(p, (k) => { landZ[k] = 1; });
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; if (inZone(GX0 + i * STEP, GZ0 + j * STEP) && !inScene(GX0 + i * STEP, GZ0 + j * STEP)) KIND[k] = landZ[k] ? 0 : 1; } }
 for (const p of [...scene.parks, ...bjk.parks, ...asia.parks]) raster(p, (k) => { if (KIND[k] !== 1) KIND[k] = 2; });
 for (const p of [...scene.plazas, ...bjk.plazas, ...asia.plazas]) raster(p, (k) => { if (KIND[k] !== 1) KIND[k] = 3; });
-log('su/park/meydan boyandı');
+// haritanın zemin sınıfları (istanbul3d-v2-src/tools/zemin_sinif*.png; 3,125 m/piksel): 0 kara, 1 deniz, 2 park, 3 çim, 4 orman, 5 mezarlık, 6 meydan, 7 kum, 8 saha
+const SINIF = (() => { const T = path.resolve(HERE, '../../istanbul3d-v2-src/tools'), a = pngOku(`${T}/zemin_sinif_n.png`), b = pngOku(`${T}/zemin_sinif.png`), w = a.w, m = VG.w / w, d = Buffer.concat([a.d, b.d]), h = a.h + b.h;
+  return (x, z) => { const i = Math.floor((x / CERCEVE - VG.x0) / m), j = Math.floor((z - VG.z0) / m); return i < 0 || j < 0 || i >= w || j >= h ? 0 : d[j * w + i]; }; })();
+const yesil = (c) => c >= 2 && c <= 5 || c === 8;
+/** kuzey ? kuzey şeridi : geri kalan yer. Haritada park, çim, orman, mezarlık olan yer çim olur; meydan döşenir */
+const bahceler = (kuzey) => { let n = 0; for (let j = 0; j < NZ; j++) { const z = GZ0 + j * STEP; if (z < V2M.z0 !== kuzey) continue; for (let i = 0; i < NX; i++) { const k = j * NX + i; if (KIND[k] !== 0) continue; const c = SINIF(GX0 + i * STEP, z); if (yesil(c)) { KIND[k] = 2; n++; } else if (c === 6 && kuzey) { KIND[k] = 3; n++; } } } return n; };
+log(`su/park/meydan boyandı; kuzeyde haritadan ${bahceler(true)} hücre park ve meydan`);
 
 // ---------- yollar: yükseklik profili ----------
 const DRIVE_CODES = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -262,6 +285,7 @@ const QW = 10; // rıhtım genişliği (m)
   }
   log(`kıyı: ${shoreOut.lines.length} çizgi, ${(total / 1000).toFixed(1)} km (taş dolgu ${(natLen / 1000).toFixed(1)} km), yol altı suydu ${roadWater} hücre, karaya ${toLand}, suya ${toWater}, iskele ${shoreOut.piers.map((p) => p.name).join(' ')}`);
 }
+log(`haritadan bahçe ve park: ${bahceler(false)} hücre`);
 const sampleG = (x, z) => { // ham ızgara (düzleştirme öncesi), su üstünde 0
   const fx = Math.min(Math.max((x - GX0) / STEP, 0), NX - 1.001), fz = Math.min(Math.max((z - GZ0) / STEP, 0), NZ - 1.001);
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
@@ -476,7 +500,7 @@ const SP = (() => {
   for (const g of grand) rings.push(rect(g.x - g.qx * g.court / 2, g.z - g.qz * g.court / 2, g.qx, g.qz, (g.D + g.court) / 2 + 2, Math.max(g.W, g.courtW) / 2 + 2));
   return { out, rings, centers: grand.map((g) => [g.x, g.z]) };
 })();
-for (const b of src) {
+const elekle = (list) => { for (const b of list) {
   if (!b.p || !b.p.length || !b.p[0] || !b.p[0][0] || b.p[0][0].length < 6) continue;
   const ext = b.p[0][0];
   if (removePts.some(([x, z]) => pip(ext, x, z))) { dropped++; continue; }
@@ -485,7 +509,7 @@ for (const b of src) {
   { // bina diye kaydedilmiş sur parçaları (ince uzun taban) çizilmez: surun kendi modeli var. Bacak gibi incecik uzayan binaların boyu kısılır.
     let a2 = 0, per = 0, ex = 0, ez = 0; for (let i = 0; i < ext.length; i += 2) { const j = (i + 2) % ext.length; a2 += ext[i] * ext[j + 1] - ext[j] * ext[i + 1]; per += Math.hypot(ext[j] - ext[i], ext[j + 1] - ext[i + 1]); ex += ext[i]; ez += ext[i + 1]; } const A = Math.abs(a2 / 2), wd = (2 * A) / (per || 1); ex /= ext.length / 2; ez /= ext.length / 2;
     if ((A > 250 && wd < 4.2) || (A > 500 && wd < 5.3 && ex < -2900) || Math.hypot(ex + 3230.4, ez + 1144.6) < 6 /* Tekfur Sarayı: kendi modeli var */) { wallDrop++; continue; }
-    if (b.h > 5 * Math.sqrt(A) && b.h > 15) b.h = +(5 * Math.sqrt(A)).toFixed(1); if (ex > -4500 && ex < 700 && ez > 300 && b.h > 26) b.h = 26; }
+    if (b.h > 5 * Math.sqrt(A) && b.h > 15 && !b.kule) b.h = +(5 * Math.sqrt(A)).toFixed(1); if (!b.yeni && ex > -4500 && ex < 700 && ez > 300 && b.h > 26) b.h = 26; }
   if (b.p.some((poly) => onRoad(poly[0]))) { roadDroppedB.push(ext); roadDropO.push(b); roadHit++; let a = 0; for (let i = 0; i < ext.length; i += 2) { const j = (i + 2) % ext.length; a += ext[i] * ext[j + 1] - ext[j] * ext[i + 1]; } roadArea += Math.abs(a / 2); continue; }
   let mn = 1e9, mx = -1e9, cx = 0, cz = 0, n = 0;
   for (const poly of b.p) for (let i = 0; i < poly[0].length; i += 2) { const h = sampleF(poly[0][i], poly[0][i + 1]); mn = Math.min(mn, h); mx = Math.max(mx, h); cx += poly[0][i]; cz += poly[0][i + 1]; n++; }
@@ -496,7 +520,8 @@ for (const b of src) {
   const base = mn - 0.4; // temel zemine gömülür, havada kalmaz
   const eave = Math.max((mn + mx) / 2 + b.h, mx + 2.6); // yokuş üstü tarafta da en az bir kat
   blds.push({ b, cx, cz, base, eave });
-}
+} };
+elekle(src);
 if (process.env.DUMPB) fs.writeFileSync(process.env.DUMPB, JSON.stringify(roadDroppedB.map((e) => e.map((v) => Math.round(v * 10) / 10))));
 log(`binalar: ${blds.length} (elle silinen ${dropped}, gizleme listesi ${hidden}, yol ortasında ${roadHit}, denizde/anıt içinde ${seaDrop}, sur parçası ${wallDrop}, meydan ortasında ${plazaDrop}, ort. alan ${(roadArea / Math.max(1, roadHit)).toFixed(0)} m²)`);
 
@@ -597,18 +622,22 @@ const LMSRC = LMIX.tiles.map((t) => {
   { let hm = 0; for (let q = 0; q < LEN; q += 5) hm = Math.max(hm, TOP - gAt(q)); log(`Bozdoğan Kemeri en yüksek yeri ${hm.toFixed(1)} m`); }
   log(`Bozdoğan Kemeri yeniden kuruldu: ${LEN.toFixed(0)} m, tepe ${TOP.toFixed(1)} m; haritadan ${removed} üçgen çıkarıldı, ${n / 3} üçgen eklendi; ${nRoad} yol gözü, ${nBay} düzenli göz, ${nGap} açıklık`);
 }
-// 15 Temmuz Şehitler Köprüsü: kuleler, halatlar, tabliye kirişi, viyadük ayakları (tools/asia.mjs)
-const BOSB = buildBosphorusBridge({ bridge: EXT.bridge, world, R, LMSRC, sampleF, isWater, log });
-const BOSB_LIGHTS = (BOSB && BOSB.lights) || [];
+// 15 Temmuz Şehitler Köprüsü: ekseni ve viyadük ayakları (tools/asia.mjs); köprülerin kendisi haritadan (tools/kopru.mjs)
+const BOSB = buildBosphorusBridge({ bridge: EXT.bridge, R, LMSRC, sampleF, isWater, log });
 // ---------- mahalle camileri ve kiliseler: kendi taban alanları üzerinde yeniden kurulur (tools/worship.mjs) ----------
 const WSR = [], HISTN = [];
 const inWorship = (x, z) => { for (const w of WSR) if (x >= w[0] && x <= w[2] && z >= w[1] && z <= w[3] && pip(w[4], x, z)) return true; return false; };
+const KUZEY = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(HERE, 'data/osm_kuzey.json.gz')))); // tools/kuzey.py: kuzey şeridinin cami, kilise ve bina kullanımları
+/** kuzeydeki cami ve kiliseler: taban alanı bilinir; kubbe ve minare ölçüsü alandan türetilir (gerçek yer, yaklaşık biçim) */
+const KIB = KUZEY.ibadet.map(([t, n, r0]) => { const r = r0.map((v, i) => (i % 2 ? v : Math.round(cx_(v) * 10) / 10)), m = r.length / 2; let x = 0, z = 0, a = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; x += r[i]; z += r[i + 1]; a += r[i] * r[j + 1] - r[j] * r[i + 1]; } x /= m; z /= m; a = Math.abs(a / 2);
+  let uz = 0, ux = r[0], uy = r[1]; for (let i = 0; i < r.length; i += 2) { const d = Math.hypot(r[i] - x, r[i + 1] - z); if (d > uz) { uz = d; ux = r[i]; uy = r[i + 1]; } } const R0 = +Math.max(2.4, Math.min(8.5, Math.sqrt(a) * 0.24)).toFixed(1);
+  return { t, n, x, z, r: R0, y: +(Math.max(7, Math.min(16, Math.sqrt(a) * 0.5))).toFixed(1), k: 'orth', ring: r, m: [[+(x + (ux - x) * 1.06).toFixed(1), +(z + (uy - z) * 1.06).toFixed(1), Math.round(Math.max(20, Math.min(42, 14 + Math.sqrt(a) * 0.9))), 1.1]] }; }).filter((q) => q.z < V2M.z0 + 30);
 const BLDDATA = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(HERE, 'data/osm_buildings.json.gz')))); // tools/bld_extract.mjs çıktısı: tarihî yapı planları ve bina kullanımları (OpenStreetMap)
 const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * STEP - 40 && z < GZ0 + (NZ - 1) * STEP - 40;
 {
   const v2B = [...blds.map((o) => ({ ring: o.b.p[0][0], ref: o })), ...roadDroppedB.map((ring) => ({ ring, ref: null }))];
-  const res = buildWorship({ mosques: [...J(`${MAP}/mosques.json`).mosques, ...asia.mosques].filter((m) => !CUSTOM_MOSQUES.some((c) => Math.hypot(m.x - c[0], m.z - c[1]) < 6)) /* üçü kendi planıyla kurulur (tools/three.mjs) */, churches: J(`${MAP}/churches.json`).churches, oldB: [...scene.buildings, ...bjk.buildings, ...asia.buildings, ...hpasa.detail_buildings], v2B, LMSRC, sampleF, R, inGrid, isWater, log });
-  const keep = blds.filter((o) => !res.dropV2.has(o)); blds.length = 0; blds.push(...keep);
+  const res = buildWorship({ mosques: [...J(`${MAP}/mosques.json`).mosques, ...asia.mosques, ...KIB.filter((q) => q.t === 'c')].filter((m) => !CUSTOM_MOSQUES.some((c) => Math.hypot(m.x - c[0], m.z - c[1]) < 6)) /* üçü kendi planıyla kurulur (tools/three.mjs) */, churches: [...J(`${MAP}/churches.json`).churches, ...KIB.filter((q) => q.t === 'k')], oldB: [...scene.buildings, ...bjk.buildings, ...asia.buildings, ...hpasa.detail_buildings, ...KIB.map((q) => ({ p: [[q.ring]] }))], v2B, LMSRC, sampleF, R, inGrid, isWater, log });
+  const keep = blds.filter((o) => !res.dropV2.has(o)); blds.length = 0; for (const o of keep) blds.push(o); /* yayma (…) 160 bin öğede yığını taşırıyor */
   // büyük camiler ve Taksim anıtı (tools/grand.mjs): mahalle camilerinden SONRA (onlar, modeli olan yapıya dokunmaz)
   const gr = process.env.NOGRAND ? { rings: [], names: [] } : buildGrand({ grand: SP.out.grand, taksim: JJ(`${MAP}/wm11_landmarks.json`).taksim_anit, palaceDome: process.env.NOHIST ? SP.out.palace.dome : null /* kubbe artık sarayla birlikte kurulur (tools/historic.mjs) */, LMSRC, sampleF, log, custom: [buildOrtakoy, buildSokullu, buildAzapkapi, buildDolmabahceCami] });
   // saraylar, kışlalar, köşkler, medreseler, hamamlar, türbeler + Yedikule, Kız Kulesi (tools/historic.mjs)
@@ -631,7 +660,7 @@ const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * ST
         let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < ring.length; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); z0 = Math.min(z0, ring[i + 1]); z1 = Math.max(z1, ring[i + 1]); } const st = Math.max(1.5, Math.sqrt(A) / 9); let n = 0, bad = 0; for (let x = x0 + st / 2; x < x1; x += st) for (let z = z0 + st / 2; z < z1; z += st) { if (!pip(ring, x, z)) continue; n++; if (inAny(x, z) || lmAt(x, z) || isWater(x, z) || fill.some((f) => pip(f[0], x, z))) bad++; } if (!n || bad > n * 0.12) continue; if (process.env.DBGS && A > 700) console.log('EKSIK', Math.round(cx), Math.round(cz), Math.round(A), h, u); fill.push([ring, Math.min(h, 40), A, u]); add++; area += A; }
       log(`eksik binalar: ${add} bina eklendi (${Math.round(area)} m² taban)`); }
     for (const [ring, h, A] of fill) { const hs = (k) => { const v = Math.sin(ring[0] * 12.9898 + ring[1] * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }, b = { p: [[ring]], h: +h.toFixed(1), m: 0, w: Math.floor(hs(1) * 9), r: Math.floor(hs(2) * 6), g: 0, c: 0, k: 4, hip: null }, q = obbOf(ring); if (q && A > q[5] * 0.72 && q[4] > 3 && ring.length <= 28 && h < 20) { b.k = 2; b.hip = [q[0], q[1], +q[2].toFixed(3), +q[3].toFixed(1), +q[4].toFixed(1), +Math.min(3.4, q[4] * 0.3).toFixed(1)].map((v, i) => (i < 2 ? Math.round(v * 10) / 10 : v)); }
-      let mn = 1e9, mx = -1e9, cx = 0, cz = 0; for (let i = 0; i < ring.length; i += 2) { const y = sampleF(ring[i], ring[i + 1]); mn = Math.min(mn, y); mx = Math.max(mx, y); cx += ring[i]; cz += ring[i + 1]; } blds.push({ b, cx: cx / (ring.length / 2), cz: cz / (ring.length / 2), base: mn - 0.4, eave: Math.max((mn + mx) / 2 + b.h, mx + 2.6) }); }
+      let mn = 1e9, mx = -1e9, cx = 0, cz = 0; for (let i = 0; i < ring.length; i += 2) { const y = sampleF(ring[i], ring[i + 1]); mn = Math.min(mn, y); mx = Math.max(mx, y); cx += ring[i]; cz += ring[i + 1]; } blds.push({ b, ek: true, cx: cx / (ring.length / 2), cz: cz / (ring.length / 2), base: mn - 0.4, eave: Math.max((mn + mx) / 2 + b.h, mx + 2.6) }); }
     if (process.env.STOPS) process.exit(0);
     K.apply();
     if (process.env.DUMP) { fs.writeFileSync(`${process.env.DUMP}/floating.json`, JSON.stringify(fl)); fs.writeFileSync(`${process.env.DUMP}/roadbodies.json`, JSON.stringify(rb)); } }
@@ -646,9 +675,41 @@ const inGrid = (x, z) => x > GX0 + 40 && z > GZ0 + 40 && x < GX0 + (NX - 1) * ST
     const pairs = []; for (let i = 0; i < tall.length; i++) for (let j = i + 1; j < tall.length; j++) { const d = Math.hypot(tall[i][0] - tall[j][0], tall[i][1] - tall[j][1]); if (d >= 22 && d <= 70) pairs.push([Math.min(tall[i][3], tall[j][3]) - d * 0.05, i, j]); }
     pairs.sort((a, b) => b[0] - a[0]); const mahya = [];
     for (const [, i, j] of pairs) { const a = tall[i], b = tall[j], cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2; if (mahya.some((m) => Math.hypot((m[0] + m[2]) / 2 - cx, (m[1] + m[3]) / 2 - cz) < 110)) continue; mahya.push([+a[0].toFixed(1), +a[1].toFixed(1), +b[0].toFixed(1), +b[1].toFixed(1), +(Math.min(a[2], b[2]) - 0.5).toFixed(1)]); }
-    const bl = BOSB_LIGHTS.map((v) => +v.toFixed(1));
-    fs.writeFileSync(`${OUT}/nightlights.json`, JSON.stringify({ note: 'gece ışıkları. minarets: [x, z, şerefe y, yarıçap] dörtlüleri; mahya: [x1, z1, x2, z2, y]; bridge: [x, y, z] üçlüleri (15 Temmuz Şehitler Köprüsü halatları ve kuleleri)', minarets: mins.flatMap((m) => [+m[0].toFixed(1), +m[1].toFixed(1), +m[2].toFixed(1), +m[4].toFixed(1)]), mahya, bridge: bl }));
-    log(`gece ışıkları: ${mins.length} şerefe (${baked.length} hazır model minaresi dahil), ${mahya.length} mahya, köprüde ${bl.length / 3} ışık`); }
+    fs.writeFileSync(`${OUT}/nightlights.json`, JSON.stringify({ note: 'gece ışıkları. minarets: [x, z, şerefe y, yarıçap] dörtlüleri; mahya: [x1, z1, x2, z2, y]; bridge: [x, y, z] üçlüleri (15 Temmuz Şehitler Köprüsü halatları ve kuleleri; tools/kopru.mjs yazar)', minarets: mins.flatMap((m) => [+m[0].toFixed(1), +m[1].toFixed(1), +m[2].toFixed(1), +m[4].toFixed(1)]), mahya, bridge: [] }));
+    log(`gece ışıkları: ${mins.length} şerefe (${baked.length} hazır model minaresi dahil), ${mahya.length} mahya`); }
+}
+// ---------- sıradan binalar güncel haritadan (tek kaynak) ----------
+// Buraya kadarki liste (eski biçimler) yalnız cami, saray, medrese gibi yapıların taban alanını bulmaya yaradı. Oyunda görünen sıradan binalar
+// istanbul3d-v2/data/b_*.bin'den gelir: taban alanı, yükseklik, çatı biçimi, duvar ve çatı rengi haritanınkiyle aynıdır.
+//   k: çatı (1 kırma · 5 eteği eğimli, üstü düz: etek oyunda kurulur · 4 düz) · w, r: haritanın duvar ve çatı renk numarası · c: haritanın bayrakları
+{
+  const areaR = (r) => { let a = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; a += r[i] * r[j + 1] - r[j] * r[i + 1]; } return Math.abs(a / 2); };
+  const yeni = []; let kuleN = 0; const cati = [0, 0, 0];
+  for (const key of Y2M.regions) {
+    const [rx, rz] = key.split('_').map(Number), ox = Y2M.x0 + rx * Y2M.reg - 200, oz = Y2M.z0 + rz * Y2M.reg - 200, buf = fs.readFileSync(`${Y2}/b_${key}.bin`), dv = new DataView(buf.buffer, buf.byteOffset, buf.length), n = dv.getUint32(0, true); let o = 4;
+    for (let k = 0; k < n; k++) {
+      const nv = dv.getUint8(o), fl = dv.getUint8(o + 1), wall = dv.getUint8(o + 2), roof = dv.getUint8(o + 3), h = dv.getUint16(o + 4, true) / 10, by = dv.getInt16(o + 6, true) / 10; o += 8;
+      const ring = []; let cx = 0, cz = 0, g1 = -1e9; for (let i = 0; i < nv; i++) { const x = ox + dv.getUint16(o, true) * 0.04, z = oz + dv.getUint16(o + 2, true) * 0.04; o += 4; g1 = Math.max(g1, v2H(x, z)); cx += x; cz += z; ring.push(Math.round(cx_(x) * 10) / 10, Math.round(z * 10) / 10); }
+      if (nv < 3) continue; cx = cx_(cx / nv); cz /= nv; if (cx < GX0 + 20 || cz < GZ0 + 20 || cx > GX0 + (NX - 1) * STEP - 20 || cz > GZ0 + (NZ - 1) * STEP - 20) continue;
+      const A = areaR(ring); if (A < 6) continue;
+      const kat = by - g1 > 6 ? by - g1 : 0; if (kat) kuleN++; // kaide üstündeki kule parçası: duvarı zemine kadar iner (kaidenin içinde kalır), boyu kaideyle birlikte
+      const b = { p: [[ring]], h: Math.max(3, h) + kat, m: 0, e: 1, w: wall, r: roof, g: 0, c: fl, k: 4, hip: null, yeni: true, kule: kat > 0 || h >= 34 }, t = fl & 7, q = t && b.h < 34 ? obbOf(ring) : null;
+      if (q && q[4] > 2.5) { const oran = A / q[5];
+        if (oran > (t === 1 ? 0.7 : 0.82) && nv <= 16) { b.k = 1; b.hip = [q[0], q[1], +q[2].toFixed(3), +q[3].toFixed(1), +q[4].toFixed(1), +Math.min(t === 1 ? 4.2 : 3.4, q[4] * (t === 1 ? 0.34 : 0.3)).toFixed(1)].map((v, i) => (i < 2 ? Math.round(v * 10) / 10 : v)); cati[0]++; }
+        else { b.k = 5; b.rh = +Math.min(2.8, Math.sqrt(A) * 0.2).toFixed(1); cati[1]++; } } else cati[2]++;
+      yeni.push(b); } }
+  // simge yapıların taban alanları: aynı yapının sıradan kaydı alınmaz (yukarıdaki kuralla aynı)
+  const RC = 40, RG = new Map(); WSR.forEach((w) => { for (let a = Math.floor(w[0] / RC); a <= Math.floor(w[2] / RC); a++) for (let c = Math.floor(w[1] / RC); c <= Math.floor(w[3] / RC); c++) { const k = a * 100003 + c; (RG.get(k) || RG.set(k, []).get(k)).push(w); } });
+  const yapida = (r) => { let cx = 0, cz = 0; for (let q = 0; q < r.length; q += 2) { cx += r[q]; cz += r[q + 1]; } cx /= r.length / 2; cz /= r.length / 2;
+    for (const w of RG.get(Math.floor(cx / RC) * 100003 + Math.floor(cz / RC)) || []) { const g = w[4]; if (pip(g, cx, cz)) return true; let ins = 0; for (let q = 0; q < r.length; q += 2) if (pip(g, r[q], r[q + 1])) ins++; if (ins >= r.length / 4) return true;
+      let gx = 0, gz = 0; for (let q = 0; q < g.length; q += 2) { gx += g[q]; gz += g[q + 1]; } if (Math.hypot(gx / (g.length / 2) - cx, gz / (g.length / 2) - cz) < 7) { const k = areaR(r) / areaR(g); if (k > 0.7 && k < 1.4) return true; } } return false; };
+  const once = blds.length, ekler = blds.filter((o) => o.ek); blds.length = 0; roadDroppedB.length = 0; roadDropO.length = 0; dropped = hidden = roadHit = roadArea = seaDrop = wallDrop = plazaDrop = 0;
+  const kalan = yeni.filter((b) => !yapida(b.p[0][0])); elekle(kalan);
+  // OpenStreetMap'te olup haritada da karşılığı bulunmayan binalar (yukarıda bulunanlardan) kalır
+  const BG = new Map(); for (const o of blds) { const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); } for (let a = Math.floor(x0 / RC); a <= Math.floor(x1 / RC); a++) for (let c = Math.floor(z0 / RC); c <= Math.floor(z1 / RC); c++) { const k = a * 100003 + c; (BG.get(k) || BG.set(k, []).get(k)).push(e); } }
+  const dolu = (x, z) => (BG.get(Math.floor(x / RC) * 100003 + Math.floor(z / RC)) || []).some((e) => pip(e, x, z)); let ekN = 0;
+  for (const o of ekler) { const e = o.b.p[0][0]; let n = 0; for (let i = 0; i < e.length; i += 2) if (dolu(e[i] * 0.7 + o.cx * 0.3, e[i + 1] * 0.7 + o.cz * 0.3)) n++; if (n || dolu(o.cx, o.cz)) continue; const hs = (k) => { const v = Math.sin(e[0] * 12.9898 + e[1] * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }; o.b.w = Math.floor(hs(1) * 9); o.b.r = o.b.hip ? Math.floor(hs(2) * 6) : 7 + Math.floor(hs(2) * 4); o.b.c = Math.floor(hs(3) * 8) << 4; o.b.k = o.b.hip ? 1 : 4; blds.push(o); ekN++; }
+  log(`sıradan binalar güncel haritadan: ${blds.length} bina (eski listede ${once}; haritada ${yeni.length}, simge yapı yerinde ${yeni.length - kalan.length}, gizleme ${hidden + dropped}, yol ortasında ${roadHit}, denizde ${seaDrop}, sur parçası ${wallDrop}, meydanda ${plazaDrop}, OSM'den ${ekN}); çatı: kırma ${cati[0]}, etekli ${cati[1]}, düz ${cati[2]}; kaide üstü kule ${kuleN}`);
 }
 const LMOCC0 = new Uint8Array(LMW * LMH);
 // yapının o noktadaki tepe yüksekliği (zeminden, 0,25 m adım; 2 m'lik ızgara): geniş yolun üstünden geçen yüksek yapıyı (su kemeri) ayırt etmek için
@@ -881,7 +942,7 @@ log(`simge yapılar okundu: ${LMSRC.length} karo, ${LMSRC.reduce((a, T) => a + T
           cross: r.cross ? (() => { const c = new Set(); for (const i of r.cross) if (i >= a && i <= b) c.add(i - a); return c.size ? c : null; })() : null }); } }
     R.length = 0; R.push(...out); }
   log(`kavşak düğümleri: ${snapped} yol noktası ortak düğüme çekildi (en çok ${snapMax.toFixed(1)} m); ${defold} yolda katlanma temizlendi; yollar kavşaklarda ayrıldı → ${R.length} parça (${tiny} çok yakın kavşak birleştirildi)`);
-  const before = blds.length; const keep = blds.filter((_, i) => !kill.has(i)); blds.length = 0; blds.push(...keep);
+  const before = blds.length; const keep = blds.filter((_, i) => !kill.has(i)); blds.length = 0; for (const o of keep) blds.push(o); /* yayma (…) 160 bin öğede yığını taşırıyor */
   { const top = R.filter((r) => r.cross).map((r) => [r.cross.size, world.names[String(world.ways.indexOf(r.w))] || '?', Math.round(r.pts[0][0]), Math.round(r.pts[0][1])]).sort((a, b) => b[0] - a[0]).slice(0, 14); log(`simge yapı–yol: ${lmE} kenar; ${lmNarrow} noktada yol yapıya göre daraldı, ${lmCross} noktada yapı yolun içinde (geçit). En çok: ${JSON.stringify(top)}`); }
   { const sites = []; for (const r of R) if (r.cross) { const ids = [...r.cross].sort((a, b) => a - b); let st = ids[0], pv = ids[0]; const flush = (a, b) => { const m = Math.round((a + b) / 2), q = Math.max(0, a - 5), P = r.pts; sites.push([Math.round(P[q][0]), Math.round(P[q][1]), +Math.atan2(P[Math.min(P.length - 1, q + 1)][0] - P[q][0], P[Math.min(P.length - 1, q + 1)][1] - P[q][1]).toFixed(2), b - a + 1, r.w[0], Math.round(P[m][0]), Math.round(P[m][1])]); }; for (const i of ids.slice(1)) { if (i > pv + 2) { flush(st, pv); st = i; } pv = i; } flush(st, pv); }
     if (process.env.SITES) fs.writeFileSync(process.env.SITES, JSON.stringify(sites)); }
@@ -900,7 +961,7 @@ R.forEach((r, ri) => r.pts.forEach(([x, z], i) => { const j = Math.min(i + 1, r.
 const roadNear = (x, z, max = 14) => { let bd = max, out = null; const m = max + 5; for (let a = Math.floor((x - m) / RHC); a <= Math.floor((x + m) / RHC); a++) for (let c = Math.floor((z - m) / RHC); c <= Math.floor((z + m) / RHC); c++) { const l = RH.get(`${a},${c}`); if (!l) continue;
   for (let i = 0; i < l.length; i += 9) { const ax = l[i], az = l[i + 1], dx = l[i + 6] - ax, dz = l[i + 7] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9))), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; out = [d, l[i + 2] + (l[i + 8] - l[i + 2]) * t, l[i + 3], l[i + 4], px, pz]; } } } return out; };
 // ---------- dükkân ve kullanım: vitrin yalnız işlek caddeye bakan binada; okul, hastane, otel, fabrika… OpenStreetMap'ten ----------
-{ const UG = new Map(), U = BLDDATA.use, CLS = 40; blds.forEach((o, bi) => { const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); } for (let a = Math.floor(x0 / CLS); a <= Math.floor(x1 / CLS); a++) for (let c = Math.floor(z0 / CLS); c <= Math.floor(z1 / CLS); c++) { const k = a * 100003 + c; (UG.get(k) || UG.set(k, []).get(k)).push(bi); } });
+{ const UG = new Map(), U = [...BLDDATA.use, ...KUZEY.use], CLS = 40; blds.forEach((o, bi) => { const e = o.b.p[0][0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < e.length; i += 2) { x0 = Math.min(x0, e[i]); x1 = Math.max(x1, e[i]); z0 = Math.min(z0, e[i + 1]); z1 = Math.max(z1, e[i + 1]); } for (let a = Math.floor(x0 / CLS); a <= Math.floor(x1 / CLS); a++) for (let c = Math.floor(z0 / CLS); c <= Math.floor(z1 / CLS); c++) { const k = a * 100003 + c; (UG.get(k) || UG.set(k, []).get(k)).push(bi); } });
   let nu = 0, ns = 0; for (let i = 0; i < U.length; i += 3) { const x = EXT.fx(U[i], U[i + 1]), z = U[i + 1]; for (const bi of UG.get(Math.floor(x / CLS) * 100003 + Math.floor(z / CLS)) || []) if (pip(blds[bi].b.p[0][0], x, z)) { if (!blds[bi].use) nu++; blds[bi].use = U[i + 2]; break; } }
   for (const o of blds) { const e = o.b.p[0][0]; let shop = false; const hh = Math.abs(Math.sin(o.cx * 12.9898 + o.cz * 78.233) * 43758.5453) % 1;
     for (let i = 0; i < e.length && !shop; i += 2) { const j = (i + 2) % e.length, L = Math.hypot(e[j] - e[i], e[j + 1] - e[i + 1]); if (L < 4) continue; const m = Math.max(1, Math.round(L / 18)); for (let k = 0; k < m && !shop; k++) { const t = (k + 0.5) / m, q = roadNear(e[i] + (e[j] - e[i]) * t, e[i + 1] + (e[j + 1] - e[i + 1]) * t, 16); if (!q || q[3] || q[0] - q[1] > 6.5) continue; const c = q[2]; shop = c <= 1 ? hh < 0.25 : c <= 5 ? hh < 0.88 : c === 7 ? hh < 0.6 : c === 6 ? hh < 0.3 : false; } }
@@ -1214,9 +1275,14 @@ log(`roads.json ${(fs.statSync(`${OUT}/roads.json`).size / 1e6).toFixed(2)} MB`)
 // ---------- ağaçlar ----------
 {
   const inG = (t) => t[0] > GX0 + 5 && t[1] > GZ0 + 5 && t[0] < GX0 + (NX - 1) * STEP - 5 && t[1] < GZ0 + (NZ - 1) * STEP - 5;
-  const T0 = [...scene.trees, ...bjk.trees, ...asia.trees.filter(inG)]; let tSea = 0, tRoad = 0, tBld = 0;
+  const T0 = [...scene.trees, ...bjk.trees, ...asia.trees.filter(inG)]; let tSea = 0, tRoad = 0, tBld = 0, tHar = 0;
+  { // haritanın ağaçları: kuzeyin tamamı; geri kalan yerde yalnız oyunda ağaç bulunmayan park ve bahçelere (Beylerbeyi, Yıldız, koru…). Biçimler oyununki.
+    const C = 9, G0 = new Set(), k = (x, z) => Math.floor(x / C) * 100003 + Math.floor(z / C); for (const t of T0) G0.add(k(t[0], t[1]));
+    for (const f of ['trees_n.bin', 'trees.bin']) { const b = fs.readFileSync(`${Y2}/${f}`), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+      for (let i = 0; i < a.length; i += 4) { const x = cx_(a[i]), z = a[i + 2], v = a[i + 3], tur = v >= 8 ? Math.floor(v / 8) - 1 : 0, ol = v >= 8 ? v % 8 : v; if (!inG([x, z])) continue; if (z >= V2M.z0) { if (!yesil(SINIF(x, z))) continue; let var_ = false; for (let p = -1; p <= 1 && !var_; p++) for (let q = -1; q <= 1; q++) if (G0.has(k(x + p * C, z + q * C))) { var_ = true; break; } if (var_) continue; }
+        T0.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, Math.max(0.6, Math.min(1.6, ol)), tur === 1 || tur === 3 ? 2 : (i >> 2) % 2 ? 0 : 1]); tHar++; } } }
   const T = T0.filter((t) => { if (isWater(t[0], t[1]) || (SD[Math.round((t[1] - GZ0) / STEP) * NX + Math.round((t[0] - GX0) / STEP)] ?? 99) < 1.5) { tSea++; return false; } const nr = roadNear(t[0], t[1], 12); if (nr && nr[0] < nr[1] + 0.6) { tRoad++; return false; } if (inBuilding(t[0], t[1]) || lmAt(t[0], t[1], 1) || cityLots.some((f) => f(t[0], t[1]))) { tBld++; return false; } return true; });
-  audit.agaclar = { toplam: T0.length, denizdeVeyaRihtimda: tSea, yolda: tRoad, binaIcinde: tBld, kalan: T.length };
+  audit.agaclar = { toplam: T0.length, denizdeVeyaRihtimda: tSea, yolda: tRoad, binaIcinde: tBld, haritadan: tHar, kalan: T.length };
   const buf = Buffer.alloc(T.length * 10);
   T.forEach((t, i) => { buf.writeFloatLE(t[0], i * 10); buf.writeFloatLE(t[1], i * 10 + 4); buf.writeUInt8(Math.min(255, Math.round((t[2] ?? 1) * 100)), i * 10 + 8); buf.writeUInt8(t[3] ?? 0, i * 10 + 9); });
   fs.writeFileSync(`${OUT}/trees.bin`, buf);
@@ -1236,7 +1302,7 @@ for (const id of LM) {
 // ---------- ek anıtlar: eski haritanın hazır verisinden (kubbeler, minareler, Süleymaniye, surlar, su kemeri) ----------
 {
   const yap = J(`${MAP}/yapilar.json`), w11 = J(`${MAP}/wm11_landmarks.json`), w15 = J(`${MAP}/wm15.json`), aq = J(`${MAP}/aqueduct.json`), wallsJ = J(`${MAP}/walls.json`), kap = J(`${MAP}/kapalicarsi.json`), dol = J(`${MAP}/dolmabahce_fix.json`);
-  const inMap = (x, z) => inScene(x, z) || inZone(x, z) || EXT.side(x, z) === 2 || (x > 3250 && z < -1700 && inV2(x, z));
+  const inMap = (x, z) => inScene(x, z) || inZone(x, z) || EXT.side(x, z) === 2 || (x > 3250 && z < -1700 && inV2(x, z)) || z < V2M.z0;
   const r1 = (v) => Math.round(v * 10) / 10;
   // camiler: kubbe + minareler (büyük modeli olanların yanındakiler hariç)
   const sul = scene.landmarks.find((l) => l.id === 'suleymaniye');
@@ -1273,13 +1339,18 @@ for (const id of LM) {
     ['kizkulesi', 'Kız Kulesi', 'Kız Kulesi', [2344, 214], 90] /* kule denizde: Salacak kıyı yolundan görülür */, ['mihrimahuskudar', 'Mihrimah Sultan Camii (Üsküdar)', 'Mihrimah Sultan', [3108, -376], 95], ['semsipasa', 'Şemsi Paşa Camii', 'Şemsi Paşa Camii', [2719, -272], 75],
     ['selimiyecami', 'Selimiye Camii', 'Selimiye Camii', [3133, 1537], 90], ['selimiyekisla', 'Selimiye Kışlası', 'Selimiye Kışlası', [3099, 1736], 210], ['karacaahmet', 'Karacaahmet Mezarlığı', 'Karacaahmet Mezarlığı', [3304, 930], 200],
     ['sakirin', 'Şakirin Camii', 'Şakirin Camii', [3803, 1157], 90], ['haydarpasa', 'Haydarpaşa Garı', 'Haydarpaşa Garı', [3318, 3030], 150],
+    // kuzey (yerler haritanın etiketlerinden; son alan bilgi metni)
+    ['rumelihisari', 'Rumeli Hisarı', '', [cx_(6480), -6780], 170, "Fatih Sultan Mehmed, Boğaz'ı denetlemek için 1452'de yaklaşık dört ayda yaptırdı."], ['perilikosk', 'Perili Köşk', '', [cx_(6518), -7251], 80, "Yusuf Ziya Paşa Köşkü; kırmızı tuğlalı cephesi ve kulesiyle Rumeli Hisarı kıyısının simgesi."],
+    ['bogaziciuni', 'Boğaziçi Üniversitesi', '', [cx_(5950), -6850], 190, "1863'te Robert Kolej olarak kuruldu, 1971'de üniversite oldu."], ['misirkons', 'Hidiva Sarayı', '', [cx_(5468), -5629], 90, "Bebek kıyısında, 1902'de Art Nouveau üslubunda yapıldı; bugün Mısır Başkonsolosluğu."],
+    ['sapphire', 'İstanbul Sapphire', '', [cx_(2265), -6797], 150, "261 metrelik kule; 2011'de açıldığında Türkiye'nin en yüksek binasıydı."], ['adliye', 'İstanbul Adalet Sarayı', '', [cx_(115), -5027], 190, "Çağlayan'da 2011'de açıldı; Avrupa'nın en büyük adliye binalarından."],
+    ['santral', 'Silahtarağa Elektrik Santrali', '', [cx_(-2760), -4900], 170, "Osmanlı'nın kent ölçeğindeki ilk elektrik santrali (1914); bugün enerji müzesi."], ['kuleli', 'Kuleli Askerî Lisesi', '', [cx_(6349), -3860], 150, "19. yüzyılda süvari kışlası olarak yapıldı; adını iki yanındaki kulelerden alır."],
     ['dolmabahce', 'Dolmabahçe Sarayı', 'Dolmabahçe', cen(dol.platform.ring), 170], ['ciragan', 'Çırağan Sarayı', 'Çırağan Sarayı', bjk.poi?.['Çırağan Sarayı'] || [w11.ciragan.x, w11.ciragan.z], 110], // eski verideki nokta 200 m içeride, yamaçtaydı; saray kıyıda
   ];
   const added = [];
-  for (const [id, name, key, pos, r] of EX) {
+  for (const [id, name, key, pos, r, bilgi] of EX) {
     if (!pos || !inMap(pos[0], pos[1])) continue; let ok = false; for (let a = 0; a < 16 && !ok; a++) for (const d of [0, r * 0.5, r * 0.9]) { if (roadNear(pos[0] + Math.cos(a * 0.39) * d, pos[1] + Math.sin(a * 0.39) * d, 14)) { ok = true; break; } }
     if (!ok) continue; // arabayla yaklaşılamıyor
-    landmarks.push({ id, name, model: null, x: +pos[0].toFixed(1), z: +pos[1].toFixed(1), y: +sampleF(pos[0], pos[1]).toFixed(2), ry: 0, s: 1, r, fact: fact(key) }); added.push(id);
+    landmarks.push({ id, name, model: null, x: +pos[0].toFixed(1), z: +pos[1].toFixed(1), y: +sampleF(pos[0], pos[1]).toFixed(2), ry: 0, s: 1, r, fact: bilgi || fact(key) }); added.push(id);
   }
   log(`ek anıtlar: ${mosques.length} cami (${mosques.reduce((a, m) => a + m[4].length, 0)} minare), sur ${boxes.length} parça (${cut} parça yol için açıldı), ${towers.length} burç; keşif +${added.length}: ${added.join(' ')}`);
 }
@@ -1292,7 +1363,7 @@ for (const id of LM) {
   audit.baslangic = spawns.spawns.map((sp) => { const nr = roadNear(sp.x, sp.z, 20); return [sp.id, nr ? +nr[0].toFixed(1) : 'yol yok', isWater(sp.x, sp.z) ? 'SU' : 'kara', inBuilding(sp.x, sp.z) ? 'BİNA' : 'açık']; });
 }
 // yeni başlangıç noktaları: hedefe en yakın cadde noktası
-for (const [id, tx, tz, label] of [['uskudar', 2850, -255, 'Üsküdar'], ['kadikoy', 3780, 3500, 'Kadıköy'], ['ortakoy', 4000, -2668, 'Ortaköy']]) {
+for (const [id, tx, tz, label] of [['uskudar', 2850, -255, 'Üsküdar'], ['kadikoy', 3780, 3500, 'Kadıköy'], ['ortakoy', 4000, -2668, 'Ortaköy'], ['mecidiyekoy', 1420, -4900, 'Mecidiyeköy'], ['levent', 2700, -6480, 'Levent'], ['bebek', 5446, -5640, 'Bebek'], ['rumelihisari', 6535, -6800, 'Rumeli Hisarı']]) {
   let best = null, bd = 300; for (const r of R) { if (r.bridge || r.w[0] < 2 || r.w[0] > 6) continue; for (let i = 1; i + 1 < r.pts.length; i++) { const d = Math.hypot(r.pts[i][0] - tx, r.pts[i][1] - tz); if (d < bd && !inBuilding(r.pts[i][0], r.pts[i][1])) { bd = d; best = [r, i]; } } }
   if (best) { const [r, i] = best; spawns.spawns.push({ id, x: +r.pts[i][0].toFixed(1), z: +r.pts[i][1].toFixed(1), yaw: +Math.atan2(r.pts[i + 1][0] - r.pts[i - 1][0], r.pts[i + 1][1] - r.pts[i - 1][1]).toFixed(3), road: label }); }
 }
@@ -1316,7 +1387,7 @@ fs.writeFileSync(`${OUT}/meta.json`, JSON.stringify({
   grid: { x0: GX0, z0: GZ0, step: STEP, nx: NX, nz: NZ },
   palette: scene.palette,
   chunk: CH, chunks: index,
-  spawns: spawns.spawns,
+  spawns: spawns.spawns, asya: ASYA,
   carferry,
   landmarks,
   // eski haritanın görünüm kuralları için: tarihî yarımada sınırı (z), Sultanahmet ve Galata merkezleri

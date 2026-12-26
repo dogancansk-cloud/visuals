@@ -5,6 +5,7 @@
 //  · kamera verisi (ikinci çıktı): nesnenin kendi hareketi, doğrudan ışığın ve ortam ışığının payı → temas gölgesi, zamansal yumuşatma ve hareket bulanıklığı bunları okur
 // Kütüphanenin gölgelendirici parçaları (ShaderChunk) burada bir kez değiştirilir; malzemelere tek tek dokunulmaz.
 import * as THREE from 'three';
+import { VERI } from './net';
 
 /** post: kamera efektleri açık (ikinci çıktı yazılır, sis güneşi hacimsel) · gurultu: gölge örnekleri her karede döner (zamansal yumuşatma varken) */
 export const gor = { post: false, gurultu: false, /** kaçıncı kare (nesnelerin hareketini izlemek için) */ kare: 0 };
@@ -208,7 +209,7 @@ C.aomap_fragment += `
 export async function sehirYukle(base: string, small: boolean, grid: { nx: number; nz: number; x0: number; z0: number; step: number }, h: Float32Array): Promise<ImageData | null> {
   const oku = async (n: string, k = 1) => { const b = await (await fetch(base + n)).blob(), im = await createImageBitmap(b), w = Math.round(im.width * k), q = Math.round(im.height * k), c = document.createElement('canvas'); c.width = w; c.height = q; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, q); const d = g.getImageData(0, 0, w, q); im.close(); c.width = c.height = 0; return d; };
   try {
-    const J = await (await fetch(base + 'sehir.json')).json() as { x0: number; z0: number; w: number; h: number; yuk: number; cat: number }, [gk, ct, yk] = await Promise.all([oku('sehir_gok.webp', small ? 0.5 : 1), oku('sehir_cat.webp'), oku('sehir_yuk.webp', small ? 0.5 : 1)]);
+    const J = await (await fetch(base + 'sehir.json?v=' + VERI)).json() as { x0: number; z0: number; w: number; h: number; yuk: number; cat: number }, [gk, ct, yk] = await Promise.all([oku('sehir_gok.webp?v=' + VERI, small ? 0.5 : 1), oku('sehir_cat.webp?v=' + VERI), oku('sehir_yuk.webp?v=' + VERI, small ? 0.5 : 1)]);
     const R = (d: ImageData) => { const o = new Uint8Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = d.data[i * 4]; const t = new THREE.DataTexture(o, d.width, d.height, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
     // zemin yüksekliği + çevredeki binaların boyu: 20 m'lik ızgara
     const w = Math.ceil(J.w / 20), q = Math.ceil(J.h / 20), o = new Uint8Array(w * q * 2);

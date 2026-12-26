@@ -10,7 +10,7 @@ import { pbr, Y } from './yuzey';
 
 /** bridge: yüzeyi zeminden bağımsız, kendi yüksekliğinde (ys) çizilen yol; solid: bunun altı dolu olanı (yamaçta yan yana farklı yükseklikte giden otoyol şeridi, kavşak kolu; tools/roadsteps.mjs).
  *  lanes: haritadaki şerit sayısı; nl, lw: bir gidiş yönündeki şerit sayısı ve genişliği; park: kenarına araç park edilen yol (0 yok, 1 sağ, 2 iki yan). Boyanan çizgiler ve araçlar aynı düzeni kullanır */
-export interface Way { i: number; code: number; width: number; lanes: number; nl: number; lw: number; park: 0 | 1 | 2; oneway: boolean; bridge: boolean; solid: boolean; pts: Float32Array; ys: Float32Array | null; hw: Float32Array | null; /** en dar yerinin yarı genişliği */ mh: number; /** iki arabanın yan yana geçemediği çift yönlü sokak */ alley: boolean; len: number; cum: Float32Array; /** her noktada yolun sağına bakan birim vektör (köşede iki parçanın ortalaması) */ nv: Float32Array; /** haritadaki yolun ortası (kalıcı anahtar: explore.ts) */ mid: [number, number]; name?: string; a: number; b: number }
+export interface Way { i: number; code: number; width: number; lanes: number; nl: number; lw: number; park: 0 | 1 | 2; oneway: boolean; bridge: boolean; solid: boolean; /** köprünün hazır modelle kaplı kesimi [baş m, son m] (tools/kopru.mjs): tabliye, korkuluk ve ayak modelden gelir, burada yalnız asfalt ve çizgiler çizilir */ model: [number, number] | null; pts: Float32Array; ys: Float32Array | null; hw: Float32Array | null; /** en dar yerinin yarı genişliği */ mh: number; /** iki arabanın yan yana geçemediği çift yönlü sokak */ alley: boolean; len: number; cum: Float32Array; /** her noktada yolun sağına bakan birim vektör (köşede iki parçanın ortalaması) */ nv: Float32Array; /** haritadaki yolun ortası (kalıcı anahtar: explore.ts) */ mid: [number, number]; name?: string; a: number; b: number }
 export interface Node { id: number; x: number; z: number; ways: { w: number; end: 0 | 1 }[] }
 
 /** park şeridinin genişliği */
@@ -29,10 +29,10 @@ export class Roads {
   readonly asphalt: THREE.MeshStandardMaterial;
   private chunks: { mesh: THREE.Group; cx: number; cz: number }[] = [];
   names: Record<string, string>;
-  lamps: number[][];
+  lamps: number[][]; private duvar: number[];
 
-  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }, private G: Ground, private noMark: (x: number, z: number) => boolean = () => false) {
-    this.names = data.names; this.lamps = data.lamps;
+  constructor(data: { ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][]; /** köprü modellerindeki bariyerler: [x0, z0, x1, z1, alt y, üst y]… */ duvar?: number[] }, private G: Ground, private noMark: (x: number, z: number) => boolean = () => false) {
+    this.names = data.names; this.lamps = data.lamps; this.duvar = data.duvar || [];
     const nodeKey = new Map<string, number>();
     const nodeOf = (x: number, z: number) => {
       const k = `${Math.round(x * 2)},${Math.round(z * 2)}`;
@@ -49,7 +49,7 @@ export class Roads {
       if (fork) { pts = new Float32Array(bend(arr, fork[0], fork[1])); cum = run(pts); } // çatalda uçları yana kayan yol (bend.ts)
       const code = w[0] as number, width = w[1] as number, lanes = w[2] as number, oneway = w[3] === 1, side = oneway ? width : width / 2, fit = Math.max(1, Math.min(oneway ? lanes : lanes >> 1, Math.floor(side / 2.6)));
       const park = w[4] === 1 || code < 4 || code > 6 || cum[n - 1] < 30 ? 0 : (oneway ? width >= 8 : width >= 10) ? 2 : oneway && width >= 6 ? 1 : 0;
-      const nl = park ? 1 : fit, way: Way = { i, code, width, lanes, nl, lw: side / nl, park, oneway, bridge: w[4] === 1, solid: w[8] === 1, pts, ys: w[6] ? new Float32Array(w[6] as number[]) : null, hw: hw && new Float32Array(hw), mh: hw ? Math.min(...hw) : width / 2, alley: !!hw && !oneway && Math.min(...hw) < 1.85, len: cum[n - 1], cum, nv: new Float32Array(2 * n), mid, name: data.names[i], a: 0, b: 0 };
+      const nl = park ? 1 : fit, way: Way = { i, code, width, lanes, nl, lw: side / nl, park, oneway, bridge: w[4] === 1, solid: w[8] === 1, model: Array.isArray(w[10]) ? w[10] as [number, number] : null, pts, ys: w[6] ? new Float32Array(w[6] as number[]) : null, hw: hw && new Float32Array(hw), mh: hw ? Math.min(...hw) : width / 2, alley: !!hw && !oneway && Math.min(...hw) < 1.85, len: cum[n - 1], cum, nv: new Float32Array(2 * n), mid, name: data.names[i], a: 0, b: 0 };
       for (let k = 0; k < n; k++) { const i = Math.max(0, k - 1), j = Math.min(n - 1, k + 1), dx = pts[2 * j] - pts[2 * i], dz = pts[2 * j + 1] - pts[2 * i + 1], l = Math.hypot(dx, dz) || 1; way.nv[2 * k] = -dz / l; way.nv[2 * k + 1] = dx / l; }
       way.a = nodeOf(raw[0], raw[1]); way.b = nodeOf(raw[raw.length - 2], raw[raw.length - 1]);
       this.nodes[way.a].ways.push({ w: i, end: 0 }); this.nodes[way.b].ways.push({ w: i, end: 1 });
@@ -235,7 +235,7 @@ export class Roads {
       const hw = w.width / 2;
       // köprü: güverte, korkuluk ve asfalt geometri olarak (zemindeki yollar zemin dokusuna boyanır: roadpaint.ts)
       if (w.bridge) {
-        strip(w, 0, w.width + 1.6, 0.02, deckC, 'deck');
+        const M = w.model; if (!M) strip(w, 0, w.width + 1.6, 0.02, deckC, 'deck'); else { if (M[0] > 0.4) strip(w, 0, w.width + 1.6, 0.02, deckC, 'deck', 0, M[0]); if (w.len - M[1] > 0.4) strip(w, 0, w.width + 1.6, 0.02, deckC, 'deck', M[1], w.len); }
         this.bridgeSides(w, bucket, railC, asph);
         strip(w, 0, w.width, 0.06, asph, 'road');
       }
@@ -250,6 +250,7 @@ export class Roads {
       for (let q = 1; q < w.nl; q++) for (const sg of w.oneway ? [1] : [1, -1]) strip(w, sg * (hw - q * w.lw), 0.13, l, markC, 'mark', s0, s1, 4, 1);
       if (w.park) for (const sg of w.park === 2 ? [1, -1] : [1]) strip(w, sg * (hw - PARKW - 0.1), 0.09, l, markC, 'mark', Math.max(s0, 10), Math.min(s1, w.len - 10), 0, 2);
     }
+    for (let q = 0; q + 5 < this.duvar.length; q += 6) { const [a, b, c, e, lo, hi] = this.duvar.slice(q, q + 6); this.wall(a, b, c, e, lo, hi); }
     this.rails = { s: new Float32Array(this.rail.s), lo: new Float32Array(this.rail.lo), hi: new Float32Array(this.rail.hi) }; this.rail = { s: [], lo: [], hi: [] };
     const mk = (a: Packer, mat: THREE.Material, order: number, shadow = false) => {
       if (!a.m) return null;
@@ -271,7 +272,7 @@ export class Roads {
     return this.around(x, z, 14, (o, d, h, end) => o !== w && !end && d < o.width / 2 + 0.2 && Math.abs(h - y) < 1.2) ? null : y - this.G.H(x + nx * 1.2, z + nz * 1.2);
   }
   private bridgeSides(w: Way, bucket: (x: number, z: number) => { deck: Packer; road: Packer }, c: THREE.Color, asph: THREE.Color) {
-    const n = w.pts.length / 2, P = w.pts, hw = w.width / 2 + 0.8;
+    const n = w.pts.length / 2, P = w.pts, hw = w.width / 2 + 0.8, M = w.model, own = (s: number) => M !== null && s > M[0] - 0.2 && s < M[1] + 0.2; // own: modelin çizdiği yer
     for (const s of [-1, 1]) {
       // kenar 2,5 m'lik parçalarla: rail 1 korkuluk, 0 açık (zemin güverteyle bir ya da başka yol katılıyor), 2 alçak beton bordür
       const Q: { arr: Packer; road: Packer; A: number[]; B: number[]; a: number[]; b: number[]; nx: number; nz: number; rail: number; join: boolean; deep: boolean }[] = [];
@@ -279,6 +280,7 @@ export class Roads {
         const dx = P[2 * k + 2] - P[2 * k], dz = P[2 * k + 3] - P[2 * k + 1], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * s, nz = (dx / l) * s, ya = this.yAt(w, k), yb = this.yAt(w, k + 1), { deck: arr, road } = bucket(P[2 * k], P[2 * k + 1]), m = Math.max(1, Math.round(l / 2.5));
         const N = w.nv, at = (u: number, out = hw) => { const h = s * out; return [P[2 * k] + dx * u + (N[2 * k] + (N[2 * k + 2] - N[2 * k]) * u) * h, ya + (yb - ya) * u, P[2 * k + 1] + dz * u + (N[2 * k + 1] + (N[2 * k + 3] - N[2 * k + 1]) * u) * h]; }; // güvertenin kenarıyla aynı çizgi: köşelerde boşluk kalmaz
         for (let q = 0; q < m; q++) {
+          if (own(w.cum[k] + (l * (q + 0.5)) / m)) continue;
           const A = at(q / m), B = at((q + 1) / m), mx = (A[0] + B[0]) / 2 + nx, mz = (A[2] + B[2]) / 2 + nz, low = this.noMark(mx, mz) || this.noMark(mx + nx, mz + nz); // ortada tramvay varsa (Galata Köprüsü) o yanda yüksek korkuluk yerine alçak bordür olur
           const D = low ? [] : [0.1, 0.5, 0.9].map((u) => { const e = at((q + u) / m); return this.drop(w, e[0], e[2], nx, nz, e[1]); }), join = D.includes(null), h = D as number[];
           Q.push({ arr, road, A, B, a: at(q / m, hw - 0.85), b: at((q + 1) / m, hw - 0.85), nx, nz, rail: low ? 2 : join || Math.min(...h) < 0.7 ? 0 : 1, join, deep: !low && !join && Math.max(...h) > 1.6 });
@@ -300,7 +302,7 @@ export class Roads {
     }
     // ayak: her ~45 m'de bir, zemine kadar. Altından yol geçiyorsa güverte boyunca en çok 20 m kayar; orada da yer yoksa konmaz
     if (!w.solid) for (let m = 1; m * 45 < w.len; m++) for (const o of [0, 5, -5, 10, -10, 15, -15, 20, -20]) {
-      const s = m * 45 + o; if (s < 4 || s > w.len - 4) continue; const p = this.pose(w, s, 1, 0), g = this.G.H(p.x, p.z), y = p.y - 1, bot = g - 3; if (y - bot < 2.5 || y - Math.max(g, 0) > 22) break; // çok yüksek güverte (otoyol viyadüğü, asma köprü): taşıyıcıları köprü modelinde
+      const s = m * 45 + o; if (s < 4 || s > w.len - 4) continue; if (own(s)) break; const p = this.pose(w, s, 1, 0), g = this.G.H(p.x, p.z), y = p.y - 1, bot = g - 3; if (y - bot < 2.5 || y - Math.max(g, 0) > 22) break; // çok yüksek güverte (otoyol viyadüğü, asma köprü): taşıyıcıları köprü modelinde
       const nx = -p.dz, nz = p.dx, hs = 0.35 * w.width, at = (u: number, v: number) => [p.x + nx * hs * u + p.dx * 1.4 * v, p.z + nz * hs * u + p.dz * 1.4 * v]; let busy = false;
       for (let u = -1; u <= 1 && !busy; u += 0.5) for (let v = -1; v <= 1 && !busy; v++) { const [x, z] = at(u, v); busy = this.around(x, z, 14, (q, d, h) => q !== w && h < p.y - 1.5 && d < q.width / 2 + 0.6); } if (busy) continue;
       const arr = bucket(p.x, p.z).deck, C4 = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];

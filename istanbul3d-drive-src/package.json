@@ -6,7 +6,7 @@
   "scripts": {
     "prep": "node tools/prep.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && rm -rf ../istanbul3d-drive/assets ../istanbul3d-drive/index.html && vite build"
+    "build": "node tools/gz.mjs && tsc --noEmit && rm -rf ../istanbul3d-drive/assets ../istanbul3d-drive/index.html && vite build"
   },
   "devDependencies": {
     "polygon-clipping": "^0.15.7",

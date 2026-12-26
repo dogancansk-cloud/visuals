@@ -1,4 +1,4 @@
-// Yol maskesi: her zemin karosu için yollar bir tuvale çizilir (R = asfalt, G = kaldırım, B = yaya taşı).
+// Yol maskesi: her zemin karosu için yollar bir tuvale çizilir (R = asfalt, G = kaldırım, B = yaya taşı; B'nin 0,72 değeri park yolu).
 // Tuval çizgileri yuvarlak uçlu ve birleşimli olduğundan kavşaklar, virajlar ve genişlik değişimleri kendiliğinden temiz birleşir.
 import * as THREE from 'three';
 import type { Roads, Way } from './roads';
@@ -8,8 +8,15 @@ const WALK = 2.3; // kaldırım genişliği (m)
 const SCR = new Map<number, HTMLCanvasElement>();
 const scratch = (n: number) => { let c = SCR.get(n); if (!c) { c = document.createElement('canvas'); c.width = c.height = n; SCR.set(n, c); } return c; };
 
+/** park, bahçe ve kıyı patikaları (tools/patika.py → data/patika.bin): yarı genişlik ve [x, z, …] */
+export interface Patika { h: number; p: Float32Array }
+export function patikaOku(buf: ArrayBuffer): Patika[] {
+  if (buf.byteLength < 4) return []; const dv = new DataView(buf), n = dv.getUint32(0, true), out: Patika[] = []; let o = 4;
+  for (let i = 0; i < n; i++) { const k = dv.getUint8(o), h = dv.getUint8(o + 1) / 50, p = new Float32Array(k * 2); o += 2; for (let q = 0; q < k * 2; q++) { p[q] = dv.getInt16(o, true) / 4; o += 2; } out.push({ h, p }); }
+  return out;
+}
 /** lots: yol gibi asfalt boyanacak alanlar (benzinlik), her biri [x, z, x, z, …] çokgeni */
-export function makeRoadPainter(R: Roads, maxAniso: number, lots: number[][] = []): MaskPainter {
+export function makeRoadPainter(R: Roads, maxAniso: number, lots: number[][] = [], patika: Patika[] = []): MaskPainter {
   // karo başına yol listesi için kaba ızgara
   const CELL = 160, grid = new Map<number, number[]>();
   const key = (i: number, j: number) => i * 100003 + j;
@@ -20,6 +27,7 @@ export function makeRoadPainter(R: Roads, maxAniso: number, lots: number[][] = [
     const m = w.width / 2 + WALK + 2;
     for (let i = Math.floor((x0 - m) / CELL); i <= Math.floor((x1 + m) / CELL); i++) for (let j = Math.floor((z0 - m) / CELL); j <= Math.floor((z1 + m) / CELL); j++) { const k = key(i, j); let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(w.i); }
   }
+  const pg = new Map<number, number[]>(); patika.forEach((q, n) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < q.p.length; k += 2) { x0 = Math.min(x0, q.p[k]); x1 = Math.max(x1, q.p[k]); z0 = Math.min(z0, q.p[k + 1]); z1 = Math.max(z1, q.p[k + 1]); } for (let i = Math.floor((x0 - 2) / CELL); i <= Math.floor((x1 + 2) / CELL); i++) for (let j = Math.floor((z0 - 2) / CELL); j <= Math.floor((z1 + 2) / CELL); j++) { const k = key(i, j); let l = pg.get(k); if (!l) pg.set(k, (l = [])); l.push(n); } });
   const stroke = (c: CanvasRenderingContext2D, w: Way, extra: number, sx: number, x0: number, z0: number, onlyFull: boolean) => {
     const P = w.pts, n = P.length / 2;
     if (!w.hw) { // sabit genişlik: tek çizgi
@@ -52,6 +60,9 @@ export function makeRoadPainter(R: Roads, maxAniso: number, lots: number[][] = [
     // kaldırım (yeşil kanal): cadde ve sokakların iki yanında
     c.strokeStyle = c.fillStyle = '#00ff00';
     for (const w of list) if (w.code >= 2 && w.code <= 6) stroke(c, w, WALK, sx, x0, z0, true);
+    // park yolları: mavi kanalın ara değeri (üst üste binen patikalar yaya taşına dönüşmesin diye toplanmaz, büyüğü kalır)
+    if (pg.size) { const g = new Set<number>(); for (let i = Math.floor(x0 / CELL); i <= Math.floor((x0 + size) / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor((z0 + size) / CELL); j++) for (const q of pg.get(key(i, j)) || []) g.add(q);
+      if (g.size) { c.globalCompositeOperation = 'lighten'; c.strokeStyle = '#0000b8'; for (const q of g) { const { h, p } = patika[q]; c.lineWidth = 2 * h * sx; c.beginPath(); for (let k = 0; k < p.length; k += 2) { const x = (p[k] - x0) * sx, y = (p[k + 1] - z0) * sx; if (k) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); } c.globalCompositeOperation = 'lighter'; } }
     // yaya yolları (mavi kanal)
     c.strokeStyle = c.fillStyle = '#0000ff';
     for (const w of list) if (w.code === 7) stroke(c, w, 0, sx, x0, z0, false);

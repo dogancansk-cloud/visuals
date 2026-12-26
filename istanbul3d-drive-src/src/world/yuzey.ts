@@ -60,12 +60,25 @@ export function yuzeyYama(sh: THREE.WebGLProgramParametersWithUniforms, yz: numb
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gYt * gYz.n.x + gYb * gYz.n.y, 0.0)).xyz);');
 }
 
+/** ETC2 dokuyu kabul edip simsiyah okuyan sürücü var (Apple'ın iPhone benzetiminde bütün zemin ve binalar kararıyordu). İlk doku küçük bir deneme çizimiyle sınanır; okunmuyorsa bütün dokular sıkıştırmasız açılır */
+export const dokuFx = { etcYok: false };
+export function ktxKur(basis: string, isci: number, r: THREE.WebGLRenderer): KTX2Loader {
+  const k = new KTX2Loader().setTranscoderPath(basis).setWorkerLimit(isci).detectSupport(r); if (dokuFx.etcYok) Object.assign((k as unknown as { workerConfig: Record<string, boolean> }).workerConfig, { etc1Supported: false, etc2Supported: false, pvrtcSupported: false }); return k;
+}
+/** dizideki katmanların çoğu siyahtan farklı bir renk veriyor mu */
+function okunuyor(r: THREE.WebGLRenderer, t: THREE.Texture, n = 17): boolean {
+  try {
+    const rt = new THREE.WebGLRenderTarget(n, 1, { depthBuffer: false }), m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: t } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'precision highp sampler2DArray; uniform sampler2DArray t; out vec4 o; void main(){ o = vec4(sqrt(textureLod(t, vec3(0.5, 0.5, floor(gl_FragCoord.x)), 6.0).rgb), 1.0); }' });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), eski = r.getRenderTarget(), p = new Uint8Array(n * 4); q.frustumCulled = false; s.add(q); r.setRenderTarget(rt); r.render(s, new THREE.Camera()); r.readRenderTargetPixels(rt, 0, 0, n, 1, p); r.setRenderTarget(eski); rt.dispose(); m.dispose(); q.geometry.dispose();
+    let dolu = 0; for (let i = 0; i < n; i++) if (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] > 24) dolu++; return dolu > n / 2;
+  } catch { return true; }
+}
 /** doku dizilerini yükler: katmanlar tek dosyada art arda gelir, her biri ekran kartının kendi sıkışık biçimine çevrilip tek diziye dizilir */
 /** renk: 512 ya da 1024 piksel, kabartma: ayrı seçilir (en büyük dosya odur) */
 export async function loadSurfaces(base: string, basis: string, renderer: THREE.WebGLRenderer, renk: 512 | 1024, kab: 512 | 1024): Promise<boolean> {
   const small = renk < 1024;
   try {
-    const ktx = new KTX2Loader().setTranscoderPath(basis).setWorkerLimit(small ? 1 : 3).detectSupport(renderer);
+    let ktx = ktxKur(basis, small ? 1 : 3, renderer);
     const dizi = async (k: 'r' | 'n', S: number) => {
       const b = await getBin(`${base}${k}_${S}.bin`), dv = new DataView(b), n = dv.getUint32(0, true), par: ArrayBuffer[] = []; let o = 4 + 4 * n; for (let i = 0; i < n; i++) { const l = dv.getUint32(4 + 4 * i, true); par.push(b.slice(o, o + l)); o += l; }
       const T = await Promise.all(par.map((p) => new Promise<THREE.CompressedTexture>((ok, no) => (ktx as unknown as { parse: (b: ArrayBuffer, ok: (t: THREE.CompressedTexture) => void, no: (e: unknown) => void) => void }).parse(p, ok, no)))), f = T[0].format;
@@ -76,7 +89,9 @@ export async function loadSurfaces(base: string, basis: string, renderer: THREE.
       else t = new THREE.CompressedArrayTexture(mips as unknown as ImageData[], S, S, n, f as THREE.CompressedPixelFormat, T[0].type);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(small ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); t.colorSpace = k === 'r' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; T.forEach((q) => q.dispose()); renderer.initTexture(t); return t;
     };
-    const [r, n] = await Promise.all([dizi('r', renk), dizi('n', Math.min(kab, 512))]); yuzU.tYr.value = r; yuzU.tYn.value = n; yuzU.uYz.value = 1;
+    let [r, n] = await Promise.all([dizi('r', renk), dizi('n', Math.min(kab, 512))]);
+    if (!okunuyor(renderer, r)) { dokuFx.etcYok = true; console.warn('ETC2 doku okunmuyor, sıkıştırmasız açılıyor'); r.dispose(); n.dispose(); ktx.dispose(); ktx = ktxKur(basis, 1, renderer); kab = 512; [r, n] = await Promise.all([dizi('r', 512), dizi('n', 512)]); }
+    yuzU.tYr.value = r; yuzU.tYn.value = n; yuzU.uYz.value = 1;
     if (kab > 512) setTimeout(() => { dizi('n', kab).then((q) => { yuzU.tYn.value = q; n.dispose(); }).catch(() => { /* küçük boy kalır */ }).finally(() => ktx.dispose()); }, 2500); else ktx.dispose(); // ayrıntılı kabartma, oyun açıldıktan sonra arka planda gelir
     return true;
   } catch (e) { console.warn('yüzey dokuları yüklenemedi, düz renk kullanılıyor', e); return false; }

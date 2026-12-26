@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Ground } from './ground';
 import type { Roads } from './roads';
 import { figures } from '../game/spots';
+import { galataY, type GalataBilgi } from './galata';
 import { pbr, Y } from './yuzey';
 
 // ---------- martılar ----------
@@ -84,21 +85,15 @@ export function simitCarts(spots: number[][]) {
 
 // ---------- canlı noktalar: köprüde oltacılar, iskelelerde çay bahçesi, meydanlarda güvercinler ----------
 const paintG = (g: THREE.BufferGeometry, hex: string) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-/** Galata Köprüsü'nün iki yanında oltasını denize sarkıtmış balıkçılar (tek parça, sabit) */
-export function anglers(R: Roads, G: Ground, at: { x: number; z: number } | undefined) {
-  const parts: THREE.BufferGeometry[] = []; if (!at) return new THREE.Group();
-  let n = 0; const h = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-  for (const w of R.ways) {
-    if (!w.bridge || !w.ys || w.code > 3) continue; let near = false; for (let k = 0; k < w.pts.length; k += 2) if (Math.hypot(w.pts[k] - at.x, w.pts[k + 1] - at.z) < 230) { near = true; break; } if (!near) continue;
-    for (let k = 1; k < w.pts.length / 2 - 1 && n < 40; k++) {
-      const x = w.pts[2 * k], z = w.pts[2 * k + 1]; if (G.kindAt(x, z) !== 1 || Math.hypot(x - at.x, z - at.z) > 230) continue;
-      let dx = w.pts[2 * k + 2] - w.pts[2 * k - 2], dz = w.pts[2 * k + 3] - w.pts[2 * k - 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      for (const s of [-1, 1]) {
-        if (h(x + s, z) > 0.42 || n >= 40) continue; const off = w.width / 2 + 0.45, px = x - dz * s * off + dx * (h(z, x) - 0.5) * 3, pz = z + dx * s * off + dz * (h(z, x) - 0.5) * 3, yaw = Math.atan2(-dz * s, dx * s), y = w.ys[k] + 0.08;
-        const one = paintG(new THREE.BoxGeometry(0.28, 0.3, 0.2).translate(0.45, 0.15, 0.1), n % 2 ? '#2e6f9e' : '#c9ccd0'); figures.push({ x: px, y, z: pz, yaw, pose: 'fish', key: 6e6 + n });
-        parts.push(one.rotateY(yaw).translate(px, y, pz)); n++;
-      }
-    }
+/** Galata Köprüsü'nün iki kaldırımında, denize bakan korkuluğun önünde oltasını sarkıtmış balıkçılar ve manzaraya bakanlar (yeri köprünün modelinden: meta.json `kopru.galata`) */
+export function anglers(K: GalataBilgi | undefined) {
+  const parts: THREE.BufferGeometry[] = []; if (!K) return new THREE.Group();
+  let n = 0; const h = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }, [dx, dz] = K.u;
+  for (const s of [-1, 1]) for (let d = K.d0 + 6; d < K.d1 - 6; d += 2.3 + 2.2 * h(d, s)) {
+    const r = h(s * 7.1, d), nx = -dz * s, nz = dx * s, yaw = Math.atan2(nx, nz), y = galataY(K, d) + 0.18, at = (o: number, e = 0): [number, number] => [K.a[0] + dx * (d + e) + nx * o, K.a[1] + dz * (d + e) + nz * o]; if (r > 0.62) continue;
+    if (r > 0.5) { const [x, z] = at(K.hw - 0.75); figures.push({ x, y, z, yaw: yaw + (r - 0.56) * 6, pose: 'stand', key: 62e5 + n++ }); continue; }
+    const [x, z] = at(K.hw - 0.72); figures.push({ x, y, z, yaw, pose: 'fish', key: 6e6 + n });
+    parts.push(paintG(new THREE.BoxGeometry(0.28, 0.3, 0.2).translate(0.5, 0.15, 0.1), n % 3 ? (n % 2 ? '#2e6f9e' : '#c9ccd0') : '#b5562e').rotateY(yaw).translate(x, y, z)); n++;
   }
   const m = new THREE.Mesh(parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); m.castShadow = true; return m;
 }

@@ -64,6 +64,6 @@ export class NightLights {
   night(n: number, t: number) {
     this.group.visible = n > 0.05; if (!this.group.visible) return;
     this.ringMat.opacity = n; for (const m of this.mahyaMats) m.opacity = n * 0.95;
-    this.bridgeMat.opacity = n; this.bridgeMat.color.setHSL((t / 48) % 1, 0.9, 0.62);
+    this.bridgeMat.opacity = n; this.bridgeMat.color.setHSL((0.94 + 0.05 * Math.sin(t / 9) + 1) % 1, 0.95, 0.6);
   }
 }

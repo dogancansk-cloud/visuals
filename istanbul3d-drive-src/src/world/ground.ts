@@ -4,6 +4,7 @@
 // zemin gölgelendiricisi de o dokuya göre fotoğraf yüzeylerini (yuzey.ts) yerleştirir. Kavşaklar kendiliğinden birleşir; üst üste binme, boşluk ya da titreme olmaz.
 import * as THREE from 'three';
 import { YUZ_GLSL, yuzFx, yuzU } from './yuzey';
+import { nightU } from './night';
 
 export interface GridMeta { x0: number; z0: number; step: number; nx: number; nz: number }
 export const KIND_LAND = 0, KIND_WATER = 1, KIND_PARK = 2, KIND_PLAZA = 3;
@@ -59,7 +60,7 @@ export const ZEMIN = `
 varying vec3 vWP; uniform float uWet; uniform float uTime; uniform float uRain; uniform vec3 uTas[2];
 ${NOISE}
 ${YUZ_GLSL}
-Yuz gZ = Yuz(vec3(0.3), 1.0, vec2(0.0), 0.85, 0.5); float gPz = 1.0; /* parlama payı */
+uniform float uGeceY; Yuz gZ = Yuz(vec3(0.3), 1.0, vec2(0.0), 0.85, 0.5); float gPz = 1.0; /* parlama payı */ float gYol = 0.0; /* gece lambayla aydınlanan yol payı */
 /* asfalt: fotoğraf dokusu üstünde lekeler, onarım yamaları (kenarı ziftli), kılcal çatlaklar */
 Yuz asfaltY(vec2 p, vec2 dx, vec2 dy, float px){
   Yuz a = yuzN(0, p, dx, dy, vn(p * 0.23)); a.n *= 0.55; float k = 0.72 + 0.2 * vn(p * 0.11) + 0.12 * vn(p * 0.9), leke = smoothstep(0.6, 0.82, vn(p * 0.31 + 11.0)); k *= 1.0 - 0.18 * leke; a.r -= 0.1 * leke;
@@ -82,11 +83,15 @@ void islat(inout Yuz y, float su, vec2 p, float px){ if (uWet < 0.01) return; y.
 `;
 /** zemin yüzeyini (gZ) ışık hesabına bağlar: pürüz, kabartma, oyuk gölgesi, ekran yansıması işareti (gIs: 0-1) */
 export function zeminBagla(sh: THREE.WebGLProgramParametersWithUniforms) {
-  Object.assign(sh.uniforms, yuzU, groundUniforms);
+  Object.assign(sh.uniforms, yuzU, groundUniforms); sh.uniforms.uGeceY = nightU;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n\n#ifdef USE_INSTANCING\n vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n');
   sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${ZEMIN}\nfloat gIs = 0.0;`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(gZ.r, 0.025, 1.0); gOyuk = gZ.ao; gPar = mix(gPz, 1.0, uWet); gYansi = clamp(gIs, 0.0, 1.0) * uWet;')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gZ.n.x, 0.0, -gZ.n.y, 0.0)).xyz);');
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gZ.n.x, 0.0, -gZ.n.y, 0.0)).xyz);')
+    // gece: caddeler lamba ışığıyla ısınır (haritadaki 'yol' aydınlatması): 31 m'de bir öbek, uzakta ortalaması. Arabanın çevresini gerçek lambalar aydınlatır (isik.ts), orada payı azdır
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  if (uGeceY > 0.004 && gYol > 0.004) { vec2 q = vWP.xz / 31.0, qi = floor(q), qf = q - qi - 0.5, qo = fract(sin(vec2(dot(qi, vec2(127.1, 311.7)), dot(qi, vec2(269.5, 183.3)))) * 43758.5453) * 0.44 - 0.22; float qw = length(fwidth(q)), yk = 1.0 - smoothstep(70.0, 170.0, distance(vWP.xz, cameraPosition.xz));
+    totalEmissiveRadiance += gZ.c * (0.15 / max(gZ.c.g, 0.12)) * vec3(1.0, 0.62, 0.32) * (uGeceY * gYol * (1.15 - 0.75 * yk) * mix(0.35 + 2.6 * exp(-dot(qf - qo, qf - qo) * 15.0), 0.88, smoothstep(0.3, 0.9, qw))); }`);
 }
 const FXDEF = () => ({ ...(groundFx.on ? { GROUND_FX: 1 } : {}), ...(yuzFx.hafif ? { HAFIF: 1 } : {}) });
 /** köprü asfaltı ve yol çizgileri (roads.ts): zemindekiyle aynı doku ve ıslaklık. mark: çizgi boyası (aşınmış, asfaltın kabartması altından görünür) */
@@ -97,22 +102,22 @@ export function roadPatch(m: THREE.MeshStandardMaterial, mark: boolean) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   { vec2 p = vWP.xz, dx = dFdx(p), dy = dFdy(p); float px = max(length(dx), length(dy)); Yuz a = asfaltY(p, dx, dy, px); float su = birikinti(p, a.h);
 ` + (mark ? `    float worn = smoothstep(0.35, 0.75, vn(p * 1.9) * 0.6 + vn(p * 7.0) * 0.4 + (0.45 - a.h) * 0.5 * (1.0 - smoothstep(0.01, 0.05, px))); Yuz b = a; b.c = diffuseColor.rgb * (0.94 + 0.1 * vn(p * 0.7)); b.r = 0.58; b.n *= 0.55; gZ = yzKar(b, a, worn * 0.34); islat(gZ, su * 0.7, p, px); gIs = mix(0.45, 1.0, su); }`
-      : `    islat(a, su, p, px); gZ = a; gIs = mix(0.62, 1.0, su); }`) + '\n  diffuseColor.rgb = gZ.c;');
+      : `    islat(a, su, p, px); gZ = a; gIs = mix(0.62, 1.0, su); }`) + '\n  gYol = 1.0; diffuseColor.rgb = gZ.c;');
   };
-  m.customProgramCacheKey = () => 'yol-p1' + (mark ? 'm' : '') + (groundFx.on ? 'fx' : '') + (yuzFx.hafif ? 'h' : '');
+  m.customProgramCacheKey = () => 'yol-p2' + (mark ? 'm' : '') + (groundFx.on ? 'fx' : '') + (yuzFx.hafif ? 'h' : '');
 }
 
 function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   zeminBagla(sh);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kw;\nvarying vec3 vKw;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvKw = kw;');
-  // doku renk değil maske: R = asfalta uzaklık, G = kaldırım, B = yaya taşı
+  // doku renk değil maske: R = asfalta uzaklık, G = kaldırım, B = yaya taşı (1) ya da park yolu (0,72)
   sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>').replace('uniform float roughness;', 'varying vec3 vKw;\nuniform float roughness;')
     .replace('#include <map_fragment>', '')
     .replace('#include <color_fragment>', `#include <color_fragment>
   vec4 rm = texture2D(map, vMapUv); vec2 p = vWP.xz, dx = dFdx(p), dy = dFdy(p); float px = max(length(dx), length(dy));
   // kenar keskinliği doku örnekleme sıklığına göre: yakında keskin, uzakta yumuşak; böylece kenar tırtıklanmaz
   float tpp = length(fwidth(vMapUv)) * float(textureSize(map, 0).x), es = clamp(tpp * 0.6, 0.12, 0.5);
-  float sw = smoothstep(0.5 - es, 0.5 + es, rm.g), pv = smoothstep(0.5 - es, 0.5 + es, rm.b);
+  float sw = smoothstep(0.5 - es, 0.5 + es, rm.g), pv = smoothstep(0.36 - es * 0.72, 0.36 + es * 0.72, rm.b), pat = 1.0 - smoothstep(0.78, 0.9, rm.b);
   // asfalt: kırmızı kanal yol kenarına uzaklığı taşır (0,5 = kenar). dA = metre cinsinden işaretli uzaklık (içeride artı)
   float texm = 320.0 / float(textureSize(map, 0).x), dA = (rm.r - 0.5) * (texm < 1.0 ? 3.008 : 1.128) * texm, eA = max(px * 0.9, texm * 0.1), as = smoothstep(-eA, eA, dA);
   float wB = (1.0 - pv) * (1.0 - sw) * (1.0 - as), wP = pv * (1.0 - sw) * (1.0 - as), wS = sw * (1.0 - as);
@@ -135,7 +140,8 @@ function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
     y.c += b.c * wB; y.ao += (b.ao - 1.0) * wB; y.n += b.n * wB; y.r += (b.r - 0.85) * wB; y.h += (b.h - 0.5) * wB;
   }
   // ---- yaya yolu: arnavut kaldırımı ----
-  if (wP > 0.003) { Yuz b = yuz(2, p, dx, dy); b.c *= vec3(1.18, 1.12, 1.04) * (0.84 + 0.24 * vn(p * 0.21) + 0.12 * vn(p * 1.3)); y.c += b.c * wP; y.ao += (b.ao - 1.0) * wP; y.n += b.n * wP; y.r += (b.r - 0.85) * wP; y.h += (b.h - 0.5) * wP; }
+  if (wP > 0.003) { Yuz b = yuz(2, p, dx, dy); b.c *= vec3(1.18, 1.12, 1.04) * (0.84 + 0.24 * vn(p * 0.21) + 0.12 * vn(p * 1.3));
+    if (pat > 0.01) { Yuz t = yuz(1, p, dx, dy); t.c = mix(vec3(yzL(t.c)), t.c, 0.5) * vec3(1.42, 1.32, 1.12) * (0.86 + 0.2 * vn(p * 0.4) + 0.12 * vn(p * 2.1)); b = yzKar(b, t, pat); } /* park yolu: açık renk taş, kumlu */ y.c += b.c * wP; y.ao += (b.ao - 1.0) * wP; y.n += b.n * wP; y.r += (b.r - 0.85) * wP; y.h += (b.h - 0.5) * wP; }
   // ---- kaldırım: kilit parke; bölüm bölüm kırmızımsı ----
   if (wS > 0.003) { Yuz b = yuz(1, p, dx, dy); b.c *= vec3(0.98, 0.965, 0.94) * (0.84 + 0.2 * vn(p * 0.6) + 0.14 * vn(p * 0.09)); b.c = mix(b.c, b.c * vec3(1.2, 0.84, 0.75), smoothstep(0.66, 0.7, vn(p * 0.045 + 31.0)) * 0.6); b.c *= 1.0 - 0.2 * smoothstep(0.58, 0.8, vn(p * 0.43 + 17.0)); y.c += b.c * wS; y.ao += (b.ao - 1.0) * wS; y.n += b.n * wS; y.r += (b.r - 0.85) * wS; y.h += (b.h - 0.5) * wS; }
   if (as > 0.003) { Yuz b = asfaltY(p, dx, dy, px); { float tz = 0.0; for (int i = 0; i < 2; i++) tz = max(tz, uTas[i].z > 1.0 ? 1.0 - smoothstep(uTas[i].z - 30.0, uTas[i].z, distance(vWP.xz, uTas[i].xy)) : 0.0); if (tz > 0.01) { Yuz t2 = yuz(2, p, dx, dy); t2.c *= vec3(0.80, 0.78, 0.76) * (0.86 + 0.22 * vn(p * 0.23)); b = yzKar(b, t2, tz); } } y.c += b.c * as; y.ao += (b.ao - 1.0) * as; y.n += b.n * as; y.r += (b.r - 0.85) * as; y.h += (b.h - 0.5) * as; }
@@ -154,14 +160,14 @@ function compile(sh: THREE.WebGLProgramParametersWithUniforms) {
   }
   float su = birikinti(p, y.h) * max(as, max(sw, pv)); islat(y, su, p, px); y.c *= 1.0 - 0.06 * uWet * (1.0 - as);
   gIs = mix(mix(0.14, 0.62, max(as, sw)), 1.0, su); y.n *= 1.0 - 0.4 * smoothstep(0.05, 0.3, px); gZ = y;
-  diffuseColor.rgb = y.c;`);
+  gYol = max(as, 0.7 * max(sw, pv)); diffuseColor.rgb = y.c;`);
 }
 
 /** karo malzemesi: hepsi aynı programı paylaşır, yalnız yol maskesi dokusu farklıdır */
 function tileMaterial(mask: THREE.Texture | null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: mask || blank, roughness: 0.85, metalness: 0 });
   m.defines = { ...(m.defines || {}), ...FXDEF() };
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'zemin-p1' + (groundFx.on ? 'fx' : '') + (yuzFx.hafif ? 'h' : '');
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'zemin-p3' + (groundFx.on ? 'fx' : '') + (yuzFx.hafif ? 'h' : '');
   return m;
 }
 

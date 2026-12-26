@@ -32,6 +32,7 @@ for top, base, P in polys:
 # simge yapılar (camiler, surlar, kuleler…): üçgenler alçaktan yükseğe boyanır
 T = []
 for f in glob.glob(f'{D}/lm/lm_*.bin'):
+    if os.path.basename(f).split('_')[1] in ('901', '985'): continue      # köprü ve viyadük: altı boş, dolu yapı gibi gölge vermesin
     b = open(f, 'rb').read(); nv, ni, ox, oz = struct.unpack_from('<IIff', b, 0); o = 16; pos = np.frombuffer(b, '<u2', nv * 3, o).reshape(nv, 3) * .05 + np.array([ox, -60, oz]); o += nv * 9; o += (4 - o % 4) % 4
     ix = np.frombuffer(b, '<u2' if nv < 65536 else '<u4', ni, o).reshape(-1, 3); t = pos[ix]; u, v = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; T.append(t[np.abs(u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]) > .05])
 T = np.concatenate(T); h = T[:, :, 1].mean(1); s = np.argsort(h); T = T[s]; h = h[s]; print('simge yapı üçgeni', len(T)); L = np.full_like(B, -999); q = px(T[:, :, [0, 2]])

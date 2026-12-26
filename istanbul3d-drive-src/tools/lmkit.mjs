@@ -23,7 +23,7 @@ export const merge = (Q) => { let T = tile(Q.t[0], Q.t[1]); if (!T) TL.set(`${Q.
 export const save = (T) => { // aynı köşe bir kez, silinen üçgenler ve kullanılmayan köşeler atılır
   const map = new Map(), vp = [], vc = [], vi = []; for (let k = 0; k < T.ni; k += 3) { const q = [T.idx[k], T.idx[k + 1], T.idx[k + 2]]; if (q[0] === q[1] || q[1] === q[2] || q[0] === q[2]) continue; for (const v of q) { const s = `${T.pos[3 * v]},${T.pos[3 * v + 1]},${T.pos[3 * v + 2]},${rgb(T, v)}`; let id = map.get(s); if (id === undefined) { id = vp.length / 3; map.set(s, id); vp.push(T.pos[3 * v], T.pos[3 * v + 1], T.pos[3 * v + 2]); vc.push(T.col[3 * v], T.col[3 * v + 1], T.col[3 * v + 2]); } vi.push(id); } }
   const n = vp.length / 3, w16 = n < 65536; let s = 16 + n * 9; s += (4 - (s % 4)) % 4; const b = Buffer.alloc(s + vi.length * (w16 ? 2 : 4)); b.writeUInt32LE(n, 0); b.writeUInt32LE(vi.length, 4); b.writeFloatLE(T.ox, 8); b.writeFloatLE(T.oz, 12); vp.forEach((v, k) => b.writeUInt16LE(v, 16 + k * 2)); vc.forEach((v, k) => (b[16 + n * 6 + k] = v)); vi.forEach((v, k) => (w16 ? b.writeUInt16LE(v, s + k * 2) : b.writeUInt32LE(v, s + k * 4)));
-  fs.writeFileSync(`${L}lm_${T.t[0]}_${T.t[1]}.bin`, b); const e = IX.tiles.find((q) => q[0] === T.t[0] && q[1] === T.t[1]); if (e) e[4] = n; else IX.tiles.push([T.t[0], T.t[1], T.t[2], T.t[3], n]); };
+  fs.writeFileSync(`${L}lm_${T.t[0]}_${T.t[1]}.bin`, b); const e = IX.tiles.find((q) => q[0] === T.t[0] && q[1] === T.t[1]); if (e) { e[2] = T.t[2]; e[3] = T.t[3]; e[4] = n; } else IX.tiles.push([T.t[0], T.t[1], T.t[2], T.t[3], n]); };
 
 // ---- sıradan binalar ----
 export const bb = fs.readFileSync(D + 'buildings.bin'), blds = [];

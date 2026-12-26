@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { OU, SIS_GLSL } from './ortak';
+import { TON_GLSL } from './ton';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const DEPTH = `uniform highp sampler2D tDepth; uniform vec4 uProj; /* x: tan(fov/2)*en-boy, y: tan(fov/2), z: yakın, w: uzak */ uniform vec2 uFull; /* iç çözünürlük (piksel) */
@@ -140,7 +141,7 @@ export class Post {
     // çıkış
     M.out = mat(`${LUM} ${SAFE} uniform sampler2D tC; uniform sampler2D tBloom; uniform sampler2D tPoz; uniform vec2 uOut; uniform vec4 uAmt; /* ışıma, köşe kararması, keskinlik, göz uyumu */ uniform float uKare; uniform float uGece; varying vec2 vUv;
       vec3 sik(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); } vec3 ac(vec3 c){ return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.004); }
-      vec3 aces(vec3 c){ const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777), O = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602); c = I * (c / 0.6); c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081); return clamp(O * c, 0.0, 1.0); }
+      ${TON_GLSL}
       void main(){ vec2 e = 1.0 / uOut; vec3 c = sik(safe(texture2D(tC, vUv).rgb, 60.0));
         if (uAmt.z > 0.0) { // keskinleştirme (yerel karşıtlığa göre; parlak kenarda hale yapmaz)
           vec3 a = sik(safe(texture2D(tC, vUv + vec2(0.0, -e.y)).rgb, 60.0)), b = sik(safe(texture2D(tC, vUv + vec2(-e.x, 0.0)).rgb, 60.0)), d = sik(safe(texture2D(tC, vUv + vec2(e.x, 0.0)).rgb, 60.0)), f = sik(safe(texture2D(tC, vUv + vec2(0.0, e.y)).rgb, 60.0)); float mn = min(c.g, min(min(a.g, b.g), min(d.g, f.g))), mx = max(c.g, max(max(a.g, b.g), max(d.g, f.g))), w = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-3), 0.0, 1.0)) * -0.2 * uAmt.z; c = clamp((c + (a + b + d + f) * w) / (1.0 + 4.0 * w), vec3(0.0), vec3(0.996)); }
@@ -149,9 +150,7 @@ export class Post {
         c += texture2D(tBloom, vUv).rgb * uAmt.x;
         #endif
         if (uAmt.w > 0.0) c *= clamp(exp2((-2.15 - texelFetch(tPoz, ivec2(0), 0).r) * uAmt.w), 0.72, 1.85);
-        { float lk = max(dot(max(c, vec3(0.0)), LW), 1e-4); c *= pow(lk / 0.19, lk < 0.19 ? 0.17 : -0.07); } /* orta gri çevresinde: gölge koyulaşır; güneş alan açık duvar ise biraz kısılır, sıvanın dokusu ve pencere kenarı beyaza boğulmaz */
-        { float lg = dot(c, LW); c = mix(vec3(lg), c, 1.1) * mix(vec3(0.975, 1.0, 1.035), vec3(1.03, 1.0, 0.965), smoothstep(0.04, 1.4, lg)); c = max(c, vec3(0.0)); } // fotoğraf gibi: gölgeler hafif soğuk, aydınlıklar sıcak
-        vec2 q = vUv - 0.5; c *= 1.0 - uAmt.y * smoothstep(0.18, 0.75, dot(q, q) * 2.0); c = aces(c);
+        vec2 q = vUv - 0.5; c *= 1.0 - uAmt.y * smoothstep(0.18, 0.75, dot(q, q) * 2.0); c = ton(c); // eğri: ton.ts
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
         vec3 h3 = fract(vec3((gl_FragCoord.xy + mod(uKare, 61.0) * vec2(37.0, 17.0)).xyx) * vec3(0.1031, 0.1030, 0.0973)); h3 += dot(h3, h3.yxz + 33.33); c += (fract((h3.x + h3.y) * h3.z) - 0.5) * mix(1.0, 2.4, 1.0 - dot(c, LW)) / 255.0; // çok hafif film grenı: renk geçişleri basamaklanmasın
         gl_FragColor = vec4(c, 1.0); }`, { tC: T(), tBloom: T(), tPoz: T(), uOut: { value: this.out }, uAmt: { value: new THREE.Vector4() }, uKare: K, uGece: { value: 0 } }, { defines: { LEVEL: 3 } });

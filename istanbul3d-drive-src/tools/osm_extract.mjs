@@ -1,7 +1,8 @@
 // OSM yol verisinin oyun için sıkıştırılmış kopyası: tools/data/osm_roads.json.gz
 // Kaynak: Overture Maps ulaşım katmanı (segments.geojsonl, 2026-11-18 sürümü; içeriği OpenStreetMap, ODbL).
-// Doğancan'ın Mac'inde ~/Developer/ist3d_osm/segments.geojsonl. Bu dosya bir kez çevrilir, prep.mjs yalnız çıktıyı okur.
-// Kullanım: node tools/osm_extract.mjs <segments.geojsonl>
+// Doğancan'ın Mac'inde ~/Developer/ist3d_osm/segments.geojsonl (41,0570 enlemine kadar) ve ~/Developer/ist3d_osm/north/segment.geojsonl (kuzeyi: Levent'e kadar).
+// Bu dosyalar bir kez çevrilir, prep.mjs yalnız çıktıyı okur. İki dosyada birden bulunan parça (sınırdan geçen yol) kimliğinden tanınır, bir kez yazılır.
+// Kullanım: node tools/osm_extract.mjs <segments.geojsonl> [north/segment.geojsonl]
 // Çıktı: { note, cls: [sınıf adları], names: [adlar], segs: [[sınıf, bağlantı yolu, tek yön, kapalı, ad sırası, [x,z ×10 tamsayı],
 //          köprü aralıkları [[t0,t1]...], tünel aralıkları, kat [[t0,t1,kat]...], osm kimliği]] }  (t: parça boyunca 0–1)
 import fs from 'node:fs';
@@ -11,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { loadSegments } from './overture.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const src = process.argv[2] || '/mnt/user-data/uploads/ist3d_osm/segments.geojsonl';
+const src = process.argv.length > 2 ? process.argv.slice(2) : ['/mnt/user-data/uploads/ist3d_osm/segments.geojsonl'];
 const KEEP = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'service']);
-const S = loadSegments(src).filter((s) => KEEP.has(s.cls));
+const seen = new Set(), S = src.flatMap((f) => loadSegments(f)).filter((s) => KEEP.has(s.cls) && !seen.has(s.id) && seen.add(s.id));
 const cls = [...KEEP], names = [], nameIx = new Map();
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const segs = S.map((s) => {

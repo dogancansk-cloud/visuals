@@ -2,11 +2,11 @@
 import type { Roads } from '../world/roads';
 import type { Ground } from '../world/ground';
 
-const MPP = 4; // metre / piksel (arka plan)
+let MPP = 4; // metre / piksel (arka plan); telefonda 5: harita kuzeye büyüdü, resim bellekte 50 yerine 32 MB tutar
 export class Minimap {
   private bg: HTMLCanvasElement; private ctx: CanvasRenderingContext2D; private x0: number; private z0: number;
-  constructor(private cv: HTMLCanvasElement, R: Roads, G: Ground, ponds: { p: number[] }[] = []) {
-    const [bx0, bz0, bx1, bz1] = G.bounds; this.x0 = bx0; this.z0 = bz0;
+  constructor(private cv: HTMLCanvasElement, R: Roads, G: Ground, ponds: { p: number[] }[] = [], phone = false) {
+    if (phone) MPP = 5; const [bx0, bz0, bx1, bz1] = G.bounds; this.x0 = bx0; this.z0 = bz0;
     const W = Math.ceil((bx1 - bx0) / MPP), H = Math.ceil((bz1 - bz0) / MPP);
     this.bg = document.createElement('canvas'); this.bg.width = W; this.bg.height = H;
     const g = this.bg.getContext('2d')!;
@@ -26,7 +26,7 @@ export class Minimap {
   draw(car: { x: number; z: number; yaw: number }, traffic: { dots(): number[][] }, marks: { x: number; z: number; found: boolean; name: string }[] = [], pins: { x: number; z: number; icon: string; name: string }[] = []) {
     const cv = this.cv, c = this.ctx, big = cv.classList.contains('big');
     const size = big ? 600 : 300; if (cv.width !== size) { cv.width = cv.height = size; }
-    const zoom = big ? 0.5 : 1.15; // ekran pikseli / arka plan pikseli
+    const zoom = ((big ? 0.5 : 1.15) * MPP) / 4; // ekran pikseli / arka plan pikseli
     c.save(); c.fillStyle = '#26292e'; c.fillRect(0, 0, size, size);
     c.translate(size / 2, size / 2);
     if (!big) c.rotate(Math.PI + car.yaw); // araba yukarı baksın (ileri = +z = ekranda aşağı → 180°)

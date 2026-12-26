@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { gor, OU, sehirYukle, UzakGolge } from './ortak'; // bütün malzemelerden önce gelmeli
 import './style.css';
 import { Ground, GroundView, groundUniforms, groundFx, KIND_PLAZA } from './world/ground';
-import { makeRoadPainter } from './world/roadpaint';
+import { makeRoadPainter, patikaOku } from './world/roadpaint';
 import { Roads } from './world/roads';
 import { Buildings } from './world/buildings';
+import { UzakSehir } from './world/uzaksehir';
 import { loadSurfaces, yuzFx } from './world/yuzey';
 import { Props, windU } from './world/props';
 import { Post, postSupported } from './post';
@@ -34,7 +35,7 @@ import { CarFerry, type Terminal } from './game/carferry';
 import { CityLife, fuelLots, type CityData } from './world/citylife';
 import { TramLine, bedIndex, type TramData } from './world/tramline';
 import { TramFleet } from './game/trams';
-import { galataLower } from './world/galata';
+import { galataLower, type KopruBilgi } from './world/galata';
 import { NightLights, type NightData } from './world/nightlights';
 import { Sea } from './world/sea';
 import { Ferries } from './world/ferries';
@@ -45,7 +46,7 @@ import { Ponds, type PondData } from './world/ponds';
 import { Gulls, simitCarts, anglers, teaGardens, Pigeons, type Spread } from './world/life';
 import { BirdFlocks, Leaves, Splashes, Airliner, flagPoles } from './world/alive';
 import { LandmarkTiles } from './world/lm';
-import { getBin, getJson, wait } from './net';
+import { getBin, getBinGz, getJson, wait } from './net';
 import { IsikHaritasi } from './world/isik';
 import { nightU } from './world/night';
 
@@ -58,10 +59,10 @@ const MAP = new URL('../istanbul3d/', location.href).href; // modeller haritanı
 // ---------- kalite ----------
 const PHONE = (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820) || innerWidth < 700;
 type QName = 'dusuk' | 'orta' | 'yuksek';
-const QUAL: Record<QName, { pr: number; shadows: boolean; near: number; far: number; groundNear: number; fog: number; trees: number; lamps: number; detail: number; mask: number; park: number; cars: number; peds: number; lights: boolean }> = {
-  dusuk: { park: 50, mask: 512, detail: 90, pr: 1.25, shadows: true, near: 330, far: 900, groundNear: 500, fog: 900, trees: 600, lamps: 120, cars: 24, peds: 45, lights: false },
-  orta: { park: 90, mask: 1024, detail: 160, pr: 1.5, shadows: true, near: 450, far: 1300, groundNear: 700, fog: 1300, trees: 1400, lamps: 220, cars: 42, peds: 90, lights: true },
-  yuksek: { park: 150, mask: 1024, detail: 280, pr: 2, shadows: true, near: 650, far: 1900, groundNear: 950, fog: 1900, trees: 2600, lamps: 360, cars: 70, peds: 150, lights: true },
+const QUAL: Record<QName, { pr: number; shadows: boolean; near: number; far: number; groundNear: number; /** şehrin göründüğü en uzak nokta (m): yakın binaların ötesi uzaksehir.ts */ fog: number; trees: number; lamps: number; detail: number; mask: number; park: number; cars: number; peds: number; lights: boolean }> = {
+  dusuk: { park: 50, mask: 512, detail: 90, pr: 1.25, shadows: true, near: 330, far: 900, groundNear: 500, fog: 3500, trees: 600, lamps: 120, cars: 24, peds: 45, lights: false },
+  orta: { park: 90, mask: 1024, detail: 160, pr: 1.5, shadows: true, near: 450, far: 1300, groundNear: 700, fog: 6500, trees: 1400, lamps: 220, cars: 42, peds: 90, lights: true },
+  yuksek: { park: 150, mask: 1024, detail: 280, pr: 2, shadows: true, near: 650, far: 1900, groundNear: 950, fog: 10000, trees: 2600, lamps: 360, cars: 70, peds: 150, lights: true },
 };
 /** sayfa yeniden açılınca kalınan yer (kalite değişince, görüntü kesilince): x,z,yön,yükseklik,saat,hava. Bir kez kullanılır */
 const resume = (() => { try { const v = sessionStorage.getItem('drv2_yer'); sessionStorage.removeItem('drv2_yer'); return v || ''; } catch { return ''; } })();
@@ -85,15 +86,15 @@ const lbar = $('lbar'), ltext = $('ltext');
 let loaded = 0, failed = false; const TOTAL = 8;
 const tick = (t: string) => { if (failed) return; loaded++; lbar.style.width = `${(loaded / (TOTAL + 1)) * 100}%`; ltext.textContent = t; }; // açılış başarısızsa hata yazısının üstüne yazılmaz
 /** veri dosyası. label yoksa dosya isteğe bağlıdır (sayaca girmez) */
-async function get<T>(name: string, kind: 'json' | 'bin', label = ''): Promise<T> { const v = await (kind === 'json' ? getJson(DATA + name) : getBin(DATA + name)); if (label) tick(label); return v as T; }
+async function get<T>(name: string, kind: 'json' | 'bin' | 'gz', label = ''): Promise<T> { const v = await (kind === 'json' ? getJson(DATA + name) : kind === 'gz' ? getBinGz(DATA + name) : getBin(DATA + name)); if (label) tick(label); return v as T; }
 
 async function main() {
   const figs = loadFigures(DATA + 'people/figures.bin'); // araçların içindeki insanlar
-  let treeBuf: ArrayBuffer; const [meta, groundBuf, roadsData, bldBuf, treeBuf0, shoreData, furnData, cityData, nightData, tramData, pondData] = await Promise.all([
+  let treeBuf: ArrayBuffer; const [meta, groundBuf, roadsData, bldBuf, treeBuf0, shoreData, furnData, cityData, nightData, tramData, pondData, patikaBuf] = await Promise.all([
     get<{ grid: { x0: number; z0: number; step: number; nx: number; nz: number }; look: { oldZ: number; sa: number[]; gk: number[] }; chunk: number; chunks: number[][]; spawns: { id: string; x: number; z: number; yaw: number; road: string }[]; landmarks: LM[] }>('meta.json', 'json', 'Bilgiler'),
-    get<ArrayBuffer>('ground.bin', 'bin', 'Zemin'),
+    get<ArrayBuffer>('ground.bin', 'gz', 'Zemin'),
     get<{ ways: (number | number[])[][]; names: Record<string, string>; lamps: number[][] }>('roads.json', 'json', 'Yollar'),
-    get<ArrayBuffer>('buildings.bin', 'bin', 'Binalar'),
+    get<ArrayBuffer>('buildings.bin', 'gz', 'Binalar'),
     get<ArrayBuffer>('trees.bin', 'bin', 'Ağaçlar'),
     get<ShoreData>('shore.json', 'json', 'Kıyı'),
     get<{ items: number[] }>('furniture.json', 'json', 'Sokaklar').catch(() => ({ items: [] as number[] })),
@@ -101,6 +102,7 @@ async function main() {
     get<NightData>('nightlights.json', 'json').catch(() => ({ minarets: [], mahya: [], bridge: [] }) as unknown as NightData),
     get<TramData>('trams.json', 'json', 'Tramvay'),
     get<PondData>('ponds.json', 'json').catch(() => ({ ponds: [] })),
+    get<ArrayBuffer>('patika.bin', 'bin').catch(() => new ArrayBuffer(0)),
   ]);
   treeBuf = treeBuf0; ltext.textContent = 'Şehir kuruluyor…';
   await Promise.all([figs, wait(30)]);
@@ -116,7 +118,7 @@ async function main() {
   { // o an hiç örneği olmayan toplu çizimler (boş koni, kuş, yalnız gölge için duran araç…) ekran kartına hiç gönderilmez
     const go = renderer.renderBufferDirect; renderer.renderBufferDirect = (c, s, g, m, o, gr) => { if ((o as THREE.InstancedMesh).count === 0 || g.drawRange.count === 0) return; go.call(renderer, c, s, g, m, o, gr); }; }
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 6000);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 14000);
   const post = FXP ? new Post(renderer, { samples: +(QS.get('ms') || 0), hafif: PHONE }) : null; let olcek = parseFloat(QS.get('olcek') || '') || OLCEK0; if (post) post.olcek = olcek;
   const draw = (dt = 1 / 60) => { if (post) post.render(scene, camera, dt); else renderer.render(scene, camera); };
   /** kalite basamakları: [ekran çözünürlüğü payı, sahnenin iç çözünürlüğü]. Sık pikselli ekranda ikisi birlikte, sıradan ekranda yalnız iç çözünürlük azalır */
@@ -132,15 +134,16 @@ async function main() {
   const groundView = new GroundView(G); scene.add(groundView.group);
   const onTram = bedIndex(tramData); // ray yatağı ve peronlar: çizgi, ağaç, lamba, mobilya konmaz
   const roads = new Roads(roadsData, G, (x, z) => onTram(x, z, 0.15)); scene.add(roads.group);
-  groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy()), fuelLots(cityData.fuel)); groundView.res = [Q.mask, 192];
+  groundView.painter = makeRoadPainter(roads, Math.min(8, renderer.capabilities.getMaxAnisotropy()), fuelLots(cityData.fuel), patikaOku(patikaBuf)); groundView.res = [Q.mask, 192];
   const blds = new Buildings(bldBuf, meta.chunks, meta.look, meta.chunk, { grid: meta.grid, gh: groundBuf.slice(0, meta.grid.nx * meta.grid.nz * 2) }, (meta as unknown as { zones?: (string | number)[][] }).zones); scene.add(blds.group); blds.prepass = !PHONE;
+  const uzakS = new UzakSehir(G, PHONE || qName === 'dusuk', PHONE ? Math.min(Q.fog, 5000) : Q.fog, blds.dolu, (meta as unknown as { asya?: [number, number][] }).asya); scene.add(uzakS.group);
   // köprü lambaları (yalnız ışık noktası): 35 m'de bir, iki yanda
-  const bridgeLights: number[] = [];
-  for (const w of roads.ways) { if (!w.bridge || w.solid || !w.ys || w.code > 6) continue; for (let k = 3; k < w.pts.length / 2 - 1; k += 7) { const dx = w.pts[2 * k + 2] - w.pts[2 * k], dz = w.pts[2 * k + 3] - w.pts[2 * k + 1], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) bridgeLights.push(w.pts[2 * k] - dz / l * (w.width / 2 + 0.6) * s, w.ys[k] + 6.5, w.pts[2 * k + 1] + dx / l * (w.width / 2 + 0.6) * s); } }
+  const kopru = (meta as unknown as { kopru?: KopruBilgi }).kopru || {}, bridgeLights: number[] = [...(kopru.lamba || [])]; // köprü modellerinin kendi lambaları
+  for (const w of roads.ways) { if (!w.bridge || w.solid || !w.ys || w.code > 6) continue; for (let k = 3; k < w.pts.length / 2 - 1; k += 7) { if (w.model && w.cum[k] > w.model[0] && w.cum[k] < w.model[1]) continue; const dx = w.pts[2 * k + 2] - w.pts[2 * k], dz = w.pts[2 * k + 3] - w.pts[2 * k + 1], l = Math.hypot(dx, dz) || 1; for (const s of [-1, 1]) bridgeLights.push(w.pts[2 * k] - dz / l * (w.width / 2 + 0.6) * s, w.ys[k] + 6.5, w.pts[2 * k + 1] + dx / l * (w.width / 2 + 0.6) * s); } }
   { const dv = new DataView(treeBuf); let w = 0; const n = treeBuf.byteLength / 10, u8 = new Uint8Array(treeBuf); for (let i = 0; i < n; i++) { if (onTram(dv.getFloat32(i * 10, true), dv.getFloat32(i * 10 + 4, true), 1.3)) continue; if (w !== i) u8.copyWithin(w * 10, i * 10, i * 10 + 10); w++; } if (w < n) treeBuf = treeBuf.slice(0, w * 10); }
   roads.lamps = roads.lamps.filter((q) => !onTram(q[0], q[1], 0.9)); { const it = furnData.items, o: number[] = []; for (let i = 0; i < it.length; i += 5) if (!onTram(it[i + 1] / 10, it[i + 2] / 10, 0.8)) for (let q = 0; q < 5; q++) o.push(it[i + q]); furnData.items = o; }
   const props = new Props(treeBuf, roads.lamps, G, Q.trees, Q.lamps, bridgeLights, FX || (PHONE && qName !== 'dusuk')); scene.add(props.group);
-  const sea = new Sea(PHONE); scene.add(sea.mesh);
+  const sea = new Sea(PHONE, DOKU); scene.add(sea.mesh);
   const ponds = new Ponds(pondData, G, sea.still); scene.add(ponds.group);
   const cfTerms = (meta as unknown as { carferry?: Terminal[] }).carferry || []; // arabalı vapur iskeleleri
   const shore = new Shore(shoreData, G, Math.min(8, renderer.capabilities.getMaxAnisotropy()), cfTerms.map((q) => ({ x: q.x, z: q.z }))); scene.add(shore.group);
@@ -148,7 +151,7 @@ async function main() {
   const seaTraffic = new SeaTraffic(G, ferries.nav, shoreData.piers, Q.cars > 50 ? 1.3 : Q.cars > 30 ? 1 : 0.6); scene.add(seaTraffic.group);
   const furniture = new Furniture(furnData.items, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }, Q.cars > 50 ? 330 : Q.cars > 30 ? 260 : 190); scene.add(furniture.group);
   const city = new CityLife(cityData, (x, z) => { const g = G.H(x, z); return g < 4 ? Math.max(g, shore.topAt(x, z)) : g; }); scene.add(city.group);
-  const galata = galataLower(roads); if (galata) scene.add(galata.group);
+  const galata = galataLower(kopru.galata); if (galata) scene.add(galata.group);
   const nightLights = new NightLights(nightData); scene.add(nightLights.group); // şerefe kandilleri, mahya, boğaz köprüsü ışıkları
   const env = new Env(scene, Q.shadows, Q.fog, PHONE, renderer, { shadowMap: HI ? 4096 : PHONE ? 1024 : 2048, shadowExt: HI ? 150 : 90 }); // yansımalar gökyüzünden üretilir
   const walls = new Walls(); blds.onCollidersChanged = () => { wallsDirty = true; }; let wallsDirty = false;
@@ -162,11 +165,11 @@ async function main() {
   const signals = new Signals(roads, G, scene); signals.solid = (x, z) => blds.solidAt(x, z);
   const traffic = new Traffic(roads, G, signals, scene, Q.cars, Q.peds, Q.park, HI, fleetRemote(DATA + 'people/figures.bin')); traffic.cam = camera;
   const texReady = loadSurfaces(DOKU, MAP + 'basis/', renderer, PHONE ? 512 : 1024, HI ? 1024 : 512);
-  const skyReady = env.loadSky(DOKU); let uzak: UzakGolge | null = null; const sehirReady = sehirYukle(DOKU, PHONE, meta.grid, G.h).then((y) => { if (y && QS.get('uzak') !== '0') uzak = new UzakGolge(renderer, y, { x0: -7200, z0: -4300, w: 13948, h: 10348 }, PHONE); });
+  const skyReady = env.loadSky(DOKU); let uzak: UzakGolge | null = null; const sehirReady = sehirYukle(DOKU, PHONE, meta.grid, G.h).then((y) => { if (y && QS.get('uzak') !== '0') { const k = OU.uGokK.value; uzak = new UzakGolge(renderer, y, { x0: k.x, z0: k.y, w: 1 / k.z, h: 1 / k.w }, PHONE); } });
   // insanlar: iskeletli gerçekçi modeller. Yürüyenler trafikte, yerinde duranlar (satıcı, oltacı, oturan) spots'ta
   const seatN = PHONE ? 22 : qName === 'dusuk' ? 26 : HI ? 80 : 50, crowd = new Crowd({ phone: PHONE, low: !PHONE && qName === 'dusuk', hi: HI, base: DATA + 'people/', basis: MAP + 'basis/', after: texReady, rows: Q.peds + seatN + 8 }, renderer), spots = new Spots(crowd, seatN, HI ? 170 : PHONE ? 90 : 130); spots.solid = (x, z) => blds.solidAt(x, z); scene.add(crowd.group);
   traffic.folk = crowd; spots.sources.push((x, z, r, out) => furniture.people(x, z, r, out)); const crowdFar = HI ? 230 : PHONE ? 130 : 180;
-  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G, pondData.ponds); car.dash.setNav($<HTMLCanvasElement>('minimap'));
+  const minimap = new Minimap($<HTMLCanvasElement>('minimap'), roads, G, pondData.ponds, PHONE); car.dash.setNav($<HTMLCanvasElement>('minimap'));
   const toast = (t: string, ms = 1800) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout((toast as unknown as { h: number }).h); (toast as unknown as { h: number }).h = window.setTimeout(() => el.classList.remove('on'), ms); };
   const carFerry = new CarFerry(cfTerms, ferries, (x, z) => Math.max(G.H(x, z), shore.topAt(x, z))); scene.add(carFerry.group);
   carFerry.onToast = toast; carFerry.onHorn = () => audio.ferryHorn(0.9);
@@ -233,7 +236,7 @@ async function main() {
     spreads.push(simitCarts(spots)); scene.add(flagPoles(flagSpots, windU));
     // çay bahçeleri (iskelelerin öbür yanında) ve Galata Köprüsü'nde oltacılar
     spreads.push(teaGardens(shoreData.piers.map((p) => { const x = p.x + p.ox * (QW - 6.5) + p.oz * 19, z = p.z + p.oz * (QW - 6.5) - p.ox * 19; return [x, Math.max(G.H(x, z), shore.topAt(x, z)), z, Math.atan2(-p.oz, p.ox)]; })));
-    scene.add(anglers(roads, G, (meta.landmarks as { id: string; x: number; z: number }[]).find((l) => l.id === 'galatakoprusu'))); for (const q of spreads) scene.add(q.mesh); }
+    scene.add(anglers(kopru.galata)); for (const q of spreads) scene.add(q.mesh); }
   const pigeons = new Pigeons(G, roads); scene.add(pigeons.mesh); pigeons.onFlush = () => audio.flutter(1);
   const pigeons2 = new Pigeons(G, roads, true); scene.add(pigeons2.mesh); pigeons2.onFlush = () => audio.flutter(0.8);
   // yaşayan dünya: sokak üstünden geçen kuş sürüleri, dökülen yapraklar, yağmur sıçraması, gökte uçak
@@ -262,7 +265,7 @@ async function main() {
 
   // landmark modelleri arka planda
   // simge yapılar: İstanbul 3D v2 haritasının modelleri (yakındaki karolar)
-  const monuments = new LandmarkTiles(DATA + 'lm/', Q.far + 500, (x, z) => roads.deckOver(x, z, 2.5)); scene.add(monuments.group); monuments.onWalls = () => { wallsDirty = true; };
+  const monuments = new LandmarkTiles(DATA + 'lm/', Q.far + 500, PHONE ? 3600 : qName === 'dusuk' ? 2600 : 7000, (x, z) => roads.deckOver(x, z, 2.5)); scene.add(monuments.group); monuments.onWalls = () => { wallsDirty = true; };
 
   // ---------- arayüz ----------
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -315,9 +318,9 @@ async function main() {
   { const w = (resume.split(',')[5] || QS.get('weather')) as Weather; if (weathers.includes(w)) { env.setWeather(w); env.rainAmt = w === 'yagmur' ? 1 : 0; $('b-weather').textContent = wIcon[w]; } }
 
   // sisin ötesinde kalan parça zaten seçilmez: hiç çizilmez (açık havada 1-2 km, siste 260 m)
-  const box = new THREE.Box3(), farAway = (o: THREE.Object3D, x: number, z: number, r: number) => { o.visible = Math.hypot(x - camera.position.x, z - camera.position.z) - r < env.fog.far; };
+  const box = new THREE.Box3(), farAway = (o: THREE.Object3D, x: number, z: number, r: number, m = 1e9) => { o.visible = Math.hypot(x - camera.position.x, z - camera.position.z) - r < Math.min(m, env.fog.far); };
   const cullFar = () => {
-    for (const g of [shore.group, blds.group]) for (const o of g.children) if (!(o as THREE.InstancedMesh).isInstancedMesh) { const s: THREE.Sphere = (o.userData.far ??= box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); farAway(o, s.center.x, s.center.z, s.radius); }
+    for (const g of [shore.group, blds.group]) for (const o of g.children) if (!(o as THREE.InstancedMesh).isInstancedMesh) { const s: THREE.Sphere = (o.userData.far ??= box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); farAway(o, s.center.x, s.center.z, s.radius, Q.far + 700); }
     for (const g of [ferries.group, seaTraffic.group, carFerry.group]) for (const o of g.children) if (!(o as THREE.InstancedMesh).isInstancedMesh) farAway(o, o.position.x, o.position.z, 70);
   };
   // ---------- ilk yükleme: çevre hazır olana kadar bekle ----------
@@ -338,7 +341,7 @@ async function main() {
   };
   await warm(); await Promise.race([Promise.all([texReady, skyReady, sehirReady, prepare()]), wait(9000)]);
   props.update(car.x, car.z, 260, 300); furniture.update(car.x, car.z); tramLine.update(car.x, car.z, Q.far, renderer); for (const q of spreads) q.update(car.x, car.z);
-  $('loading').classList.add('done');
+  $('loading').classList.add('done'); void blds.uzak().then((k) => uzakS.kur(k));
   toast(PHONE || document.body.classList.contains('touch') ? 'Sağda gaz/fren, solda sürükle: direksiyon' : 'W A S D ile sür', 3500);
 
   // ---------- kamera ----------
@@ -463,7 +466,7 @@ async function main() {
     explore.update(dt, car, riding);
     updateCamera(dt);
     // dünya parçaları (her karede biraz)
-    lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); tramLine.update(car.x, car.z, Q.far, renderer); for (const q of spreads) q.update(car.x, car.z); cullFar(); }
+    lodT += dt; if (lodT > 0.15) { lodT = 0; groundView.update(car.x, car.z, Q.groundNear, Q.far + 400, 3); blds.update(car.x, car.z, Q.near, Q.far, Q.detail); uzakS.update(car.x, car.z, Q.far + 400, env.fog.far); roads.update(car.x, car.z, Q.far); props.update(car.x, car.z, Q.trees > 1000 ? 380 : 260, Q.lamps > 200 ? 320 : 230); furniture.update(car.x, car.z); monuments.update(car.x, car.z); tramLine.update(car.x, car.z, Q.far, renderer); for (const q of spreads) q.update(car.x, car.z); cullFar(); }
     roads.asphalt.color.setScalar(1 - env.wet * 0.3); groundUniforms.uWet.value = env.wet; groundUniforms.uTime.value = t; carU.uWet.value = env.wet; carU.uTime.value = t;
     audio.update({ rpm: car.rpm, throttle: ctl.throttle, load: Math.max(0, Math.min(1, ctl.throttle * (0.45 + car.aLong * 0.12))), scrape: riding ? 0 : car.scrape, speed: car.speed, slip: car.slip, horn: input.c.horn, rain: env.rainAmt, sea: G.kindAt(car.x + car.fwd[0] * 30, car.z + car.fwd[1] * 30) === 1 ? 1 : 0, t });
     hudT += dt; if (hudT > 0.1) {

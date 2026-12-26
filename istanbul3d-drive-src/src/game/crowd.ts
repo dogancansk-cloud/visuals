@@ -3,7 +3,8 @@
 // aynı modelden herkes tek çağrıda çizilir. Modeller oyun açıldıktan sonra arka planda, birer birer gelir.
 import { getBin, getJson, retry } from '../net';
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { ktxKur } from '../world/yuzey';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 
 export const NB = 28;
@@ -110,7 +111,7 @@ export class Crowd {
     this.data = d;
     const want = this.o.phone || this.o.low ? 18 : CAST.length;
     this.avs = CAST.slice(0, want).filter(([n]) => aj[n]).map(([name, role, w, tints, old]) => ({ name, role, sex: /Female/.test(name) ? 'f' : 'm', w, meta: aj[name], ready: false, loading: false, tints, bp: new Float32Array(NB * 3), bq: new Float32Array(NB * 4), off: new Float32Array(NB * 3), hip: 0, leg: 1, hipK: 1, geo: [], mat: null, mesh: [null, null, null, null], n: [0, 0, 0, 0], old: old || 0, vest: 0 } as Avatar));
-    await this.o.after; this.queue = [...this.avs]; this.ktx = new KTX2Loader().setTranscoderPath(this.o.basis).setWorkerLimit(this.o.phone ? 1 : 2).detectSupport(this.renderer);
+    await this.o.after; this.queue = [...this.avs]; this.ktx = ktxKur(this.o.basis, this.o.phone ? 1 : 2, this.renderer);
     for (let i = 0; i < 3; i++) void this.pump();
   }
   private async pump() {
