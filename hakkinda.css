@@ -1,0 +1,21 @@
+/* 3D sayfalardaki "Hakkında" düğmesi ve metni (metinler: seo-src/hakkinda.json, yazan: seo-src/seo.py) */
+#dsk-hk{position:fixed;right:0;top:50%;z-index:40;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d1a16}
+#dsk-hk[data-ad=kariye_3d_serbest]:not([open]){top:40%}
+#dsk-hk>summary{list-style:none;cursor:pointer;writing-mode:vertical-rl;transform:translateY(-50%);background:rgba(255,252,246,.9);color:#1d1a16;font:600 12.5px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.03em;padding:13px 8px;border-radius:10px 0 0 10px;box-shadow:0 1px 6px rgba(0,0,0,.28);-webkit-user-select:none;user-select:none}
+#dsk-hk>summary::-webkit-details-marker{display:none}
+#dsk-hk>summary:focus-visible{outline:2px solid #b4532a;outline-offset:2px}
+#dsk-hk[open]{inset:0;top:0;z-index:2147483600;background:rgba(15,12,8,.45);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+#dsk-hk[open]>summary{position:absolute;inset:0;transform:none;background:none;box-shadow:none;color:transparent;padding:0;border-radius:0}
+#dsk-hk .k{position:relative;box-sizing:border-box;width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;background:#fffcf6;border-radius:18px;padding:22px 22px 18px;box-shadow:0 12px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;text-align:left}
+#dsk-hk .k h1,#dsk-hk .k h2{font:700 21px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;color:#1d1a16;margin:0 34px 8px 0;padding:0}
+#dsk-hk .k p{margin:0;font-size:15px;line-height:1.6;color:#3a342c}
+#dsk-hk .k section{padding:0;margin:0;order:1}
+#dsk-hk .k section+section{margin-top:18px;padding-top:16px;border-top:1px solid #e6dfd2}
+html[lang=en] #dsk-hk .k section[lang=en]{order:0;margin-top:0;padding-top:0;border-top:0}
+html[lang=en] #dsk-hk .k section[lang=tr]{margin-top:18px;padding-top:16px;border-top:1px solid #e6dfd2}
+#dsk-hk .k footer{order:2;position:static;width:auto;background:none;border-top:1px solid #e6dfd2;margin-top:18px;padding:12px 0 0;font-size:13px;color:#6b6256;display:flex;flex-wrap:wrap;gap:4px 14px}
+#dsk-hk .k footer a{color:#8a4021;text-decoration:underline}
+#dsk-hk .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:#efe8db;color:#1d1a16;font:600 20px/1 system-ui;cursor:pointer;z-index:1}
+#dsk-hk i.e{display:none;font-style:normal}html[lang=en] #dsk-hk i.t{display:none}html[lang=en] #dsk-hk i.e{display:inline}#dsk-hk i.t{font-style:normal}
+body.clean #dsk-hk{display:none}
+@media print{#dsk-hk{display:none}}

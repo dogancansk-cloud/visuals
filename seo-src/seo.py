@@ -6,6 +6,7 @@ Yayındaki sayfanın elle tutulan kaynağı varsa (KAYNAK) aynı bilgiler oraya 
 """
 import json, os, re, subprocess, html
 S = 'https://dogancansk.com'
+HV = '20261227b'  # hakkinda.css / hakkinda.js değişince artır
 KISI = {'@id': S + '/#dogancan'}
 # dosya: (başlık | None = aynı kalsın, İngilizce ek açıklama, tür, konu)
 Y = lambda ad, en, yer='İstanbul': {'@type': 'LandmarksOrHistoricalBuildings', 'name': ad, 'alternateName': en, 'address': yer}
@@ -33,7 +34,7 @@ SAYFA = {
  'todaiji_daibutsu_casting.html': ('Tōdai-ji Büyük Buda nasıl döküldü? 2D · Nara Great Buddha · 東大寺', 'How the Great Buddha of Nara was cast, explained in 2D.', 'model', Y('Tōdai-ji Büyük Buda', 'Great Buddha of Nara', 'Nara')),
  'kiyomizu.html': ('Kiyomizu-dera 3D, Kyoto · sonbahar dioraması · Autumn diorama', '', 'model', Y('Kiyomizu-dera', 'Kiyomizu-dera', 'Kyoto')),
  'bogaz_taksi.html': ('Boğaz Taksi · İstanbul deniz taksisi oyunu', 'Sea taxi game set on the Bosphorus, Istanbul.', 'oyun', 'https://apps.apple.com/app/id6835652898'),
- 'bogaz_taksi_3d.html': ('Boğaz Taksi 3B · İstanbul Boğazı’nda 3D tekne oyunu', '3D sea taxi game on the Bosphorus, Istanbul.', 'oyun', 'https://apps.apple.com/app/id6846250979'),
+ 'bogaz_taksi_3d.html': ('Boğaz Taksi 3B · İstanbul Boğazı’nda 3D tekne oyunu', '3D sea taxi game on the Bosphorus, Istanbul.', 'oyun', None),
  'bogaz_filosu.html': ('Boğaz Filosu · İstanbul deniz taşımacılığı oyunu', 'Build your own ferry company on the Bosphorus.', 'oyun', None),
  'bosphorus-drift/index.html': ('Bosphorus Drift · İstanbul’da 3D kart yarışı oyunu', 'Kart racing game set in Istanbul.', 'oyun', 'https://apps.apple.com/app/id6840533985'),
  'istanbul_kart/index.html': ('İstanbul Kart · İstanbul sokaklarında kart yarışı', 'Kart racing through the streets of Istanbul.', 'oyun', None),
@@ -51,13 +52,29 @@ KAPALI = ['bogaz_filosu_yeni.html', 'istanbul_1786_3d_v4.9.html', 'test/1786_kuz
 def adres(f):
     return S + '/visuals/' + re.sub(r'(^|/)index\.html$', r'\1', f).removesuffix('.html')
 
+HAKKINDA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hakkinda.json'), encoding='utf-8'))
+
+def hakkinda(s, f):
+    """3D sayfaya "Hakkında" düğmesini ve metnini koyar (hakkinda.json: Türkçe ad, İngilizce ad, Türkçe metin, İngilizce metin)."""
+    s = re.sub(r'<!-- hakkinda -->.*?<!-- /hakkinda -->\n?', '', s, flags=re.S)
+    if f not in HAKKINDA: return s
+    a, b, t, e = (html.escape(x, quote=False) for x in HAKKINDA[f])
+    h = 'h2' if '<h1' in s else 'h1'; kok = '../' * f.count('/'); ad = re.sub(r'/index\.html$|\.html$', '', f).split('/')[-1]
+    k = (f'<!-- hakkinda --><link rel="stylesheet" href="{kok}hakkinda.css?v={HV}"><details id="dsk-hk" data-ad="{ad}" data-baslik="{html.escape(HAKKINDA[f][0])}">'
+         f'<summary><i class="t">Hakkında</i><i class="e">About</i></summary><div class="k"><button class="x" type="button" aria-label="Kapat / Close">×</button>'
+         f'<section lang="tr"><{h}>{a}</{h}><p>{t}</p></section><section lang="en"><h2>{b}</h2><p>{e}</p></section>'
+         f'<footer><span>© <a href="{S}/">Doğancan Işık</a></span><a href="{S}/visuals/"><i class="t">Bütün projeler</i><i class="e">All projects</i></a></footer></div></details>'
+         f'<script src="{kok}hakkinda.js?v={HV}"></script><!-- /hakkinda -->\n')
+    i = s.rindex('</body>') if '</body>' in s else s.rindex('</html>')
+    return s[:i] + k + s[i:]
+
 def al(s, p):
     m = re.search(p, s); return html.unescape(m[1]) if m else ''
 
 def ld(o):
     return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + '</script>'
 
-def yaz(f, bilgi, u):
+def yaz(f, bilgi, u, kaynak=None):
     tit, en, tur, konu = bilgi
     s = open(f, encoding='utf-8').read(); ilk = s
     if tit: s = re.sub(r'<title>[^<]*</title>', lambda m: f'<title>{html.escape(tit, quote=False)}</title>', s, count=1)
@@ -86,6 +103,7 @@ def yaz(f, bilgi, u):
         # GoatCounter asıl adresi yol sayar; ?b=tarih, ?auto gibi ayrımlar kaybolmasın diye gerçek adres verilir
         ek = f'<link rel="canonical" href="{u}">' + ek + '<script>window.goatcounter={path:function(){return location.pathname+location.search}}</script>'
     s = re.sub(r'</title>', lambda m: '</title>\n<!-- seo -->' + ek + '<!-- /seo -->', s, count=1)
+    s = hakkinda(s, kaynak or f)
     if s != ilk: open(f, 'w', encoding='utf-8').write(s)
 
 def tarih(f):
@@ -95,7 +113,7 @@ def tarih(f):
 if __name__ == '__main__':
     for f, b in SAYFA.items():
         yaz(f, b, adres(f))
-        if f in KAYNAK: yaz(KAYNAK[f], b, adres(f))
+        if f in KAYNAK: yaz(KAYNAK[f], b, adres(f), f)
     for f in KAPALI:
         s = open(f, encoding='utf-8').read()
         if 'name="robots"' not in s:
