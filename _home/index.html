@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Doğancan Işık · Exploring the Past. Creating the Future.</title>
+<title>Doğancan Işık · İstanbul turist rehberi ve 3D tarih projeleri</title>
 <meta name="description" content="Doğancan Işık: İstanbul'da lisanslı turist rehberi ve dijital üretici. Tarihî yapıların 3B modelleri, oyunlar, Türkçe ve İngilizce turlar.">
 <link rel="canonical" href="https://dogancansk.com/">
+<link rel="alternate" hreflang="tr" href="https://dogancansk.com/"><link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"><link rel="alternate" hreflang="x-default" href="https://dogancansk.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dogancansk.com/#site","url":"https://dogancansk.com/","name":"Doğancan Işık","alternateName":["dogancansk","dogancansk.com"],"inLanguage":["tr","en"],"publisher":{"@id":"https://dogancansk.com/#dogancan"}},{"@type":"ProfilePage","url":"https://dogancansk.com/","mainEntity":{"@id":"https://dogancansk.com/#dogancan"}},{"@type":"Person","@id":"https://dogancansk.com/#dogancan","name":"Doğancan Işık","alternateName":["Dogancan Isik","dogancansk"],"url":"https://dogancansk.com/","jobTitle":["Lisanslı turist rehberi","Licensed tour guide","Dijital üretici"],"homeLocation":{"@type":"City","name":"İstanbul"},"knowsLanguage":["tr","en"],"knowsAbout":["İstanbul tarihi","History of Istanbul","Ayasofya","Topkapı Sarayı","3D reconstruction","Interactive maps"],"sameAs":["https://www.instagram.com/dogancansk/","https://www.youtube.com/@dogncansk","https://github.com/dogancansk-cloud"]}]}</script>
 <meta property="og:title" content="Doğancan Işık · Exploring the Past. Creating the Future.">
 <meta property="og:description" content="Lisanslı turist rehberi ve dijital üretici: 3B tarih projeleri, oyunlar, Türkçe ve İngilizce İstanbul turları.">
 <meta property="og:type" content="website">
@@ -55,9 +57,11 @@ h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute
 .btn.o{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5)}
 footer{margin-top:64px;padding:22px 0 calc(28px + env(safe-area-inset-bottom));border-top:1.5px solid var(--line);font-size:13px;color:var(--mute)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+#oneri{display:block;background:var(--gold);color:var(--navy);text-align:center;font-weight:700;font-size:14px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;text-decoration:none}#oneri[hidden]{display:none}
 </style>
 </head>
 <body>
+<a id="oneri" href="/en/" lang="en" hidden data-goatcounter-click="dil-onerisi" data-goatcounter-title="İngilizce sayfa önerisi">View this page in English →</a>
 <header class="hero">
   <div class="wrap">
     <nav class="top">
@@ -122,15 +126,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
 </footer>
 
 <script>
+/* Türkçe "/" ve İngilizce "/en/" ayrı adreslerdir (/en/ sayfasını build sırasında _home/en.mjs bu dosyadan üretir). */
 (function(){
-  var KEY='dsk-lang',b=document.getElementById('lang'),lang;
-  try{lang=localStorage.getItem(KEY)}catch(e){}
-  if(!lang)lang=(navigator.language||'tr').toLowerCase().indexOf('tr')===0?'tr':'en';
-  function set(l){lang=l;document.documentElement.lang=l;
-    document.querySelectorAll('[data-tr]').forEach(function(e){e.textContent=e.getAttribute('data-'+l)});
-    b.textContent=l==='tr'?'EN':'TR';try{localStorage.setItem(KEY,l)}catch(e){}}
-  b.onclick=function(){set(lang==='tr'?'en':'tr')};
-  set(lang);
+  var KEY='dsk-lang',b=document.getElementById('lang'),L=document.documentElement.lang,o=L==='tr'?'en':'tr',s;
+  var url=(o==='en'?'/en/':'/');
+  try{s=localStorage.getItem(KEY)}catch(e){}
+  if(L==='tr'&&s==='en'){
+    var q=new URLSearchParams(location.search),r=document.referrer.split('/')[2];
+    if(r===location.host)r='';
+    if(r&&!q.has('ref'))q.set('ref',r);
+    if(document.referrer.indexOf(location.origin+'/en/')!==0){q=q.toString();location.replace('/en/'+(q?'?'+q:'')+location.hash);return}
+  }
+  b.onclick=function(){try{localStorage.setItem(KEY,o)}catch(e){}location.href=url};
+  var n=document.getElementById('oneri');
+  if(n&&!s&&(navigator.language||'tr').toLowerCase().indexOf('tr')!==0){n.hidden=false;n.onclick=function(){try{localStorage.setItem(KEY,'en')}catch(e){}}}
 })();
 </script>
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

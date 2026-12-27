@@ -1,31 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://dogancansk.com/</loc><lastmod>2026-12-05</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul3d/</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/efes/</loc><lastmod>2026-12-22</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://dogancansk.com/</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
+<url><loc>https://dogancansk.com/en/</loc><lastmod>2026-12-24</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
+<url><loc>https://dogancansk.com/visuals/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul3d-v2/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul3d/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul1453/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul1786/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul_1786_3d</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul-zaman/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/efes/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/dolmabahce/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/topkapi/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/sultanahmet/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/sultanahmet-insaat/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/dolmabahce/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/topkapi/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul-zaman/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/dikilitas_3d.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul_1786_3d.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/hagia_sophia.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/test/kariye_3d.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/kariye_3d_serbest.html</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/yerebatan/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/basilica_cistern_3d.html</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/todaiji_daibutsu_casting_3d.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/todaiji_daibutsu_casting.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/kiyomizu.html</loc><lastmod>2026-11-27</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/dikilitas_3d</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/hagia_sophia</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/test/kariye_3d</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/kariye_3d_serbest</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/yerebatan/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/basilica_cistern_3d</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/todaiji_daibutsu_casting_3d</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/todaiji_daibutsu_casting</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/kiyomizu</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/bogaz_taksi</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/bogaz_taksi_3d</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/bogaz_filosu</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/bosphorus-drift/</loc><lastmod>2026-12-25</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul_kart/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul3d-drive/</loc><lastmod>2026-12-26</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/rehberin_gunu</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/vapur-hatti/</loc><lastmod>2026-12-24</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/fenerli-kadin/</loc><lastmod>2026-12-24</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/karli-yol-kaykay-v2/</loc><lastmod>2026-12-25</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/karli-yol-kaykay/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/fenerli-kadin/</loc><lastmod>2026-12-23</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/bosphorus-drift/</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul_kart/</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul3d-drive/</loc><lastmod>2026-12-24</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/bogaz_filosu.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/bogaz_taksi_3d.html</loc><lastmod>2026-11-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/bogaz_taksi.html</loc><lastmod>2026-11-27</lastmod></url>
 </urlset>

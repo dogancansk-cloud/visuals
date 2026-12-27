@@ -8,6 +8,9 @@ rm -rf _site
 mkdir -p _site/visuals
 tar --exclude=./.git --exclude=./_site --exclude=./_home -cf - . | tar -C _site/visuals -xf -
 cp _home/index.html _site/index.html
+# İngilizce ana sayfa, Türkçesinden üretilir
+mkdir -p _site/en && { node _home/en.mjs _home/index.html > _site/en/index.html || { echo "UYARI: /en/ üretilemedi"; rm -rf _site/en; }; }
+cp _home/3ac041d6cce8aa8d96cfed71099558c3.txt _site/   # IndexNow (Bing, Yandex) anahtarı, gizli değildir
 [ -f _home/robots.txt ] && cp _home/robots.txt _site/robots.txt
 [ -f _home/app-ads.txt ] && cp _home/app-ads.txt _site/app-ads.txt
 [ -f _home/404.html ] && cp _home/404.html _site/404.html

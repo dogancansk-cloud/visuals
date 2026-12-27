@@ -110,7 +110,7 @@ let gecA=0,gecB=0,gecT=1; const DUR=24, GEC=7; let bek=0;
 function isikSec(i){ gecA=gecT<.5?gecA:gecB; gecB=i; gecT=0; bek=0; }
 function isikAdim(dt){ if(gecT<1){gecT=Math.min(1,gecT+dt/(secili<0?GEC:1.6)); const s=gecT*gecT*(3-2*gecT); kur(gecA,gecB,s);} else if(secili<0){bek+=dt; if(bek>DUR) isikSec((gecB+1)%ISIKLAR.length);} }
 kur(0,0,0); gecB=0;
-function dugme(){ $('isik').innerHTML='<i></i>'+(secili<0?(EN?'Light: changing':'Işık: değişen'):ISIKLAR[secili].ad[EN?1:0]); $('dil').textContent=EN?'TR':'EN'; document.documentElement.lang=EN?'en':'tr'; document.title=EN?'Basilica Cistern · Walk inside':'Yerebatan Sarnıcı · İçeride gez'; $('ipucu').textContent=TEL?(EN?'Left: walk · Right: look':'Sol: yürü · Sağ: bak'):(EN?'WASD: walk · Drag: look':'WASD: yürü · Sürükle: bak'); }
+function dugme(){ $('isik').innerHTML='<i></i>'+(secili<0?(EN?'Light: changing':'Işık: değişen'):ISIKLAR[secili].ad[EN?1:0]); $('dil').textContent=EN?'TR':'EN'; document.documentElement.lang=EN?'en':'tr'; document.title=EN?'Basilica Cistern 3D · Walk inside · Istanbul':'Yerebatan Sarnıcı 3D · İçeride gez · Basilica Cistern 3D'; $('ipucu').textContent=TEL?(EN?'Left: walk · Right: look':'Sol: yürü · Sağ: bak'):(EN?'WASD: walk · Drag: look':'WASD: yürü · Sürükle: bak'); }
 $('isik').onclick=()=>{secili=secili>=ISIKLAR.length-1?-1:secili+1; if(secili>=0)isikSec(secili); else bek=0; dugme();};
 $('dil').onclick=()=>{EN=!EN;yazK('yb-dil',EN?'en':'tr');dugme();}; dugme();
 

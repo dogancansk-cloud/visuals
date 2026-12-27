@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<title>Yerebatan Sarnıcı · Basilica Cistern</title>
-<meta name="description" content="Yerebatan Sarnıcı kil dioraması: sütunlar, Ağlayan Sütun ve Medusa başları.">
+<title>Yerebatan Sarnıcı 3D diorama · Basilica Cistern Diorama</title>
+<!-- seo --><link rel="canonical" href="https://dogancansk.com/visuals/basilica_cistern_3d"><script type="application/ld+json">{"@context":"https://schema.org","name":"Yerebatan Sarnıcı 3D diorama","url":"https://dogancansk.com/visuals/basilica_cistern_3d","description":"Yerebatan Sarnıcı kil dioraması: sütunlar, Ağlayan Sütun ve Medusa başları. Clay-style 3D diorama of the Basilica Cistern.","author":{"@id":"https://dogancansk.com/#dogancan","@type":"Person","name":"Doğancan Işık","url":"https://dogancansk.com/"},"isAccessibleForFree":true,"image":"https://dogancansk.com/visuals/og/k/yerebatan-tarih.jpg","@type":["CreativeWork","LearningResource"],"learningResourceType":"Interactive model","genre":"History","about":{"@type":"LandmarksOrHistoricalBuildings","name":"Yerebatan Sarnıcı","alternateName":"Basilica Cistern","address":"İstanbul"}}</script><script>window.goatcounter={path:function(){return location.pathname+location.search}}</script><!-- /seo -->
+<meta name="description" content="Yerebatan Sarnıcı kil dioraması: sütunlar, Ağlayan Sütun ve Medusa başları. Clay-style 3D diorama of the Basilica Cistern.">
 <meta property="og:title" content="Yerebatan Sarnıcı · Basilica Cistern">
 <meta property="og:description" content="Yerebatan Sarnıcı kil dioraması: sütunlar, Ağlayan Sütun ve Medusa başları.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://dogancansk.com/visuals/basilica_cistern_3d.html">
+<meta property="og:url" content="https://dogancansk.com/visuals/basilica_cistern_3d">
 <meta property="og:image" content="https://dogancansk.com/visuals/og/k/yerebatan-tarih.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1143,7 +1144,7 @@ function buildSources(){
   $('foot').innerHTML=Lx(UIC.foot)+' <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">© Doğancan Işık, CC BY 4.0</a>';$('closeBtn').textContent=Lx(UI.close);}
 $('srcBtn').onclick=()=>{$('sheet').hidden=false;};$('closeBtn').onclick=()=>{$('sheet').hidden=true;};$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').hidden=true;};
 function applyLang(l){LANG=l;localStorage.setItem('yb2-lang',l);document.documentElement.lang=l;$('lTR').setAttribute('aria-pressed',l==='tr');$('lEN').setAttribute('aria-pressed',l==='en');
-  $('brand').textContent=Lx(UI.brand);document.title=Lx(UI.title);$('srcBtn').textContent=Lx(UI.sources);$('dragHint').textContent=Lx(UI.drag);$('osm').innerHTML=Lx(UI.osm)+' · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit;pointer-events:auto">© Doğancan Işık, CC BY 4.0</a>';
+  $('brand').textContent=Lx(UI.brand);document.title=Lx(UI.title)+' · Yerebatan 3D · Basilica Cistern';$('srcBtn').textContent=Lx(UI.sources);$('dragHint').textContent=Lx(UI.drag);$('osm').innerHTML=Lx(UI.osm)+' · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit;pointer-events:auto">© Doğancan Işık, CC BY 4.0</a>';
   $('prevBtn').title=Lx(UI.prev);$('nextBtn').title=Lx(UI.next);$('resetBtn').title=Lx(UI.reset);$('kbd').textContent='← →';
   buildSources();updButtons();buildTicks();updCard(t,true);lblEls.forEach(e=>e._t='');}
 $('lTR').onclick=()=>applyLang('tr');$('lEN').onclick=()=>applyLang('en');
