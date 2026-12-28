@@ -43,11 +43,10 @@ SAYFA = {
  'vapur-hatti/index.html': ('Vapur Hattı · İstanbul Boğazı vapur oyunu', 'Draw ferry lines across the Bosphorus.', 'oyun', None),
  'fenerli-kadin/index.html': (None, '', 'oyun', None),
  'karli-yol-kaykay-v2/index.html': (None, '', 'oyun', None),
- 'karli-yol-kaykay/index.html': (None, '', 'oyun', None),
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
 # Aramada çıkmayacak eski / deneme sayfaları
-KAPALI = ['bogaz_filosu_yeni.html', 'istanbul_1786_3d_v4.9.html', 'test/1786_kuzey_3d.html', 'bot_office.html', 'bot_office_pixel.html']
+KAPALI = ['bogaz_filosu_yeni.html', 'istanbul_1786_3d_v4.9.html', 'test/1786_kuzey_3d.html', 'bot_office.html', 'bot_office_pixel.html', 'karli-yol-kaykay/index.html']
 
 def adres(f):
     return S + '/visuals/' + re.sub(r'(^|/)index\.html$', r'\1', f).removesuffix('.html')
