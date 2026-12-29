@@ -27,7 +27,7 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/maps.js` | Haritaların ayarları: en uzun sürüş süresi, başlangıç ve bitiş, yolun eğimi (`LIFT`), ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
 | `src/main.js` | Yükleme, hava, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
 | `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr ve birazdan gelecek esintinin haberi, yokuşa bağlı hız (%7,5 eğimde ayakta en çok 77, çömelince 104 km/sa; dik yerde daha çok, yatık yerde daha az), ileri sayan süre |
-| `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri; hızlandıkça kamera yaklaşır, alçalır ve görüş açısı 37°'den 54°'ye açılır; düşerken kamera savrulan gövdeyi izler |
+| `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri. Kamera dönüşü gecikmeyle izler: virajda içe doğru savrulur ve virajla birlikte yatar; frende, kaymada ve düşüşte yaklaşır, alçalır ve yana geçer; hızlandıkça görüş açısı 40°'den 60°'ye (Norveç'te 55°) açılır; menüde sabit durur (kapak resimleriyle aynı görüntü), geri sayımda kaykaycının arkasına iner. Ne kadar savrulacağı haritaya göre `maps.js` içindeki `cam` ile ayarlanır |
 | `src/motion.js` | Gövdenin yön tuşuna cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma |
 | `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
 | `src/device.js` | Telefon mu bilgisayar mı (bir kez, indirme başlamadan karar verilir); telefonda resmin maliyeti (`COST`), yan çevirme, tam ekran, akıcılık ölçümü |

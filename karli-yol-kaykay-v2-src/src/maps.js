@@ -125,6 +125,7 @@ const NO = {
   gustHud: (s) => s > 800,
   snowy: (s, sm) => 0.35 + 0.6 * sm(500, 1000, s),
   ghost: [0.12, 0.42, 1.9, 1], // the other rider’s jacket: colour, and how much of it
+  cam: [0.17, 0.13, 55], // the camera: how far it may swing round him (radians), how much of that when he brakes or slides, the widest lens (degrees). The far land here only lies ahead
 };
 
 const IZ = {
@@ -189,6 +190,7 @@ const IZ = {
   gustHud: () => true,
   snowy: () => 0.25,
   ghost: [0.12, 0.42, 1.9, 1],
+  cam: [0.45, 0.36, 60],
 };
 
 // Iceland again: road 60 in the Westfjords, late in February. Hardly any snow on the land, thin powder on the tar and thick on its edges; the sea on the right.
@@ -283,6 +285,7 @@ const H3 = {
   gustHud: () => false,
   snowy: () => 0.06,
   ghost: [0.12, 0.42, 1.9, 1],
+  cam: [0.45, 0.36, 60],
 };
 
 export const MAPS = { no: NO, iz: IZ, h3: H3 };
