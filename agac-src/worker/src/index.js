@@ -1,7 +1,7 @@
 // Yilbasi agacim: dogancansk.com/agac  (Worker + D1 + statik dosyalar)
 import {SORU,koy} from '../../web/src/metin.js';
 import SUSLER from './susler.json';
-const HEDEF=5,EN_COK=300,ISIK=['renkli','sicak','buz','seker'];
+const HEDEF=5,EN_COK=500,ISIK=['renkli','sicak','buz','seker'];
 const KOK='/agac';
 const J=(o,s=200)=>new Response(s===204?null:JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const H=(s,m)=>J({hata:m},s);
@@ -31,8 +31,8 @@ async function api(r,env,yol){
   }
   const id=p[1];if(!/^[a-z0-9]{5,12}$/.test(id))return H(404,'yok');if(m==='POST'&&!await sinir(env,r,p[2]==='coz'?'COZ':'AS'))return H(429,'cok');const a=await bul(env,id);if(!a)return H(404,'yok');const S=JSON.parse(a.sorular);
   if(p.length===2){
-    if(m==='GET'){const n=new URL(r.url).searchParams.get('n');if(n!==null&&+n===a.n)return J(null,204);const sahip=await sahipMi(a,r);const {results}=await env.DB.prepare('SELECT i,ad,sus,x,y,puan,mesaj FROM sus WHERE agac=? ORDER BY i DESC LIMIT ?').bind(id,EN_COK).all();
-      return J({ad:a.ad,isik:a.isik,yandi:!!a.yandi,q:S.map(q=>q[0]),n:a.n,sahip,s:results.reverse().map(s=>({i:s.i,ad:s.ad,sus:s.sus,x:s.x,y:s.y,puan:s.puan,...(sahip&&s.mesaj?{not:s.mesaj}:{})}))});}
+    if(m==='GET'){const n=new URL(r.url).searchParams.get('n');if(n!==null&&+n===a.n)return J(null,204);const sahip=await sahipMi(a,r);const {results}=await env.DB.prepare('SELECT i,ad,sus,x,y,puan,mesaj,cevap FROM sus WHERE agac=? ORDER BY i DESC LIMIT ?').bind(id,EN_COK).all();
+      return J({ad:a.ad,isik:a.isik,yandi:!!a.yandi,q:S.map(q=>q[0]),n:a.n,sahip,s:results.reverse().map(s=>({i:s.i,ad:s.ad,sus:s.sus,x:s.x,y:s.y,puan:s.puan,...(sahip&&s.mesaj?{not:s.mesaj}:{}),...(sahip&&s.cevap?{c:[...s.cevap].map(Number)}:{})})),...(sahip?{cv:S.map(q=>q[1])}:{})});}
     if(m!=='PATCH'&&m!=='DELETE')return H(405,'yontem');if(!await sahipMi(a,r))return H(403,'yetki');
     if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM sus WHERE agac=?').bind(id),env.DB.prepare('DELETE FROM agac WHERE id=?').bind(id)]);return J({});}
     const b=await govde(r);if(!b||!ISIK.includes(b.isik))return H(400,'veri');if(!a.yandi)return H(403,'kilit');const u=await env.DB.prepare('UPDATE agac SET isik=?,n=n+1 WHERE id=? RETURNING n').bind(b.isik,id).first();return J({n:u.n});
@@ -40,16 +40,16 @@ async function api(r,env,yol){
   if(p[2]==='coz'&&p.length===3){
     if(m!=='POST')return H(405,'yontem');
     const b=await govde(r),c=b&&b.c;if(!Array.isArray(c)||c.length!==10||!c.every(v=>Number.isInteger(v)&&v>=0&&v<4))return H(400,'veri');
-    const d=S.map((q,i)=>q[1]===c[i]?1:0),pu=d.reduce((x,y)=>x+y,0),g=pu+'.'+Date.now().toString(36)+'.'+rast(12);return J({p:pu,d,c:S.map(q=>q[1]),j:g+'.'+await imza(a.gizli,g)});
+    const d=S.map((q,i)=>q[1]===c[i]?1:0),pu=d.reduce((x,y)=>x+y,0),g=pu+'.'+Date.now().toString(36)+'.'+rast(12)+'.'+c.join('');return J({p:pu,d,c:S.map(q=>q[1]),j:g+'.'+await imza(a.gizli,g)});
   }
   if(p[2]==='sus'){
     if(p.length===3){
       if(m!=='POST')return H(405,'yontem');
-      const b=await govde(r);if(!b||typeof b.j!=='string'||b.j.length>90)return H(400,'veri');const [pu,za,ra,im]=b.j.split('.');if(!im||!esit(await imza(a.gizli,[pu,za,ra].join('.')),im))return H(403,'jeton');if(Date.now()-parseInt(za,36)>864e5)return H(403,'eski');
+      const b=await govde(r);if(!b||typeof b.j!=='string'||b.j.length>90)return H(400,'veri');const P=b.j.split('.'),im=P.pop(),[pu,za,ra,cv='']=P;if(P.length<3||P.length>4||!esit(await imza(a.gizli,P.join('.')),im))return H(403,'jeton'); // 3 parcali: 29 Aralik 22:30 oncesi jetonlarif(Date.now()-parseInt(za,36)>864e5)return H(403,'eski');
       const ad=temiz(b.ad,20);if(!ad||!SUSLER.includes(b.sus)||!say(b.x,-3.6,3.6)||!say(b.y,0,7))return H(400,'veri');
       const say_=await env.DB.prepare('SELECT COUNT(*) c FROM sus WHERE agac=?').bind(id).first();if(say_.c>=EN_COK)return H(409,'dolu');
       try{const [,u]=await env.DB.batch([
-        env.DB.prepare('INSERT INTO sus (agac,i,ad,sus,x,y,puan,mesaj,jeton,olustu) SELECT ?,COALESCE(MAX(i),0)+1,?,?,?,?,?,?,?,? FROM sus WHERE agac=?').bind(id,ad,b.sus,Math.round(b.x*1000)/1000,Math.round(b.y*1000)/1000,+pu,temiz(b.not,140),ra,Date.now(),id),
+        env.DB.prepare('INSERT INTO sus (agac,i,ad,sus,x,y,puan,mesaj,jeton,olustu,cevap) SELECT ?,COALESCE(MAX(i),0)+1,?,?,?,?,?,?,?,?,? FROM sus WHERE agac=?').bind(id,ad,b.sus,Math.round(b.x*1000)/1000,Math.round(b.y*1000)/1000,+pu,temiz(b.not,140),ra,Date.now(),/^[0-3]{10}$/.test(cv)?cv:'',id),
         env.DB.prepare(`UPDATE agac SET n=n+1,yandi=CASE WHEN yandi=1 OR (SELECT COUNT(*) FROM sus WHERE agac=?1)>=${HEDEF} THEN 1 ELSE 0 END WHERE id=?1 RETURNING n,yandi`).bind(id)]);
         const s=await env.DB.prepare('SELECT i FROM sus WHERE jeton=?').bind(ra).first();return J({i:s.i,n:u.results[0].n,yandi:!!u.results[0].yandi},201);}
       catch(e){if(/UNIQUE/i.test(String(e&&e.message)))return H(409,'jeton');throw e;}

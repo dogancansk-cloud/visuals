@@ -21,5 +21,6 @@ CREATE TABLE IF NOT EXISTS sus (
   mesaj TEXT NOT NULL DEFAULT '',
   jeton TEXT NOT NULL UNIQUE,
   olustu INTEGER NOT NULL,
+  cevap TEXT NOT NULL DEFAULT '', -- tahmin edenin 10 cevabi (yalniz sahibi gorur); 29 Aralik 22:30'da eklendi
   PRIMARY KEY (agac, i)
 ) WITHOUT ROWID;
