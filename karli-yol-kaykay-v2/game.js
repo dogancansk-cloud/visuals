@@ -4603,8 +4603,11 @@ void main() {
   if (vW.y < uLake + .12 && n.y > .995) {
     // the lake: the sky lies on it, and it darkens where one looks down into it
     vec3 v = normalize(vW - uCam); float fr = pow(1. - max(-v.y, 0.), 5.);
-    vec3 sky = lin(textureLod(uPano, panoUV(vec3(v.x, max(-v.y, .02) + (n3 - .5) * .02, v.z)), 0.).rgb);
-    col = mix(lin(vec3(.085, .115, .125)), sky, .06 + .94 * fr);
+    float up = max(-v.y, .02) + (n3 - .5) * .02;      // how steeply the mirrored ray climbs
+    vec3 sky = lin(textureLod(uPano, panoUV(vec3(v.x, up, v.z)), 0.).rgb);
+    // the mountains across the water stand in it, dark; only a steep look down finds the sky
+    vec3 hills = lin(mix(vec3(.15, .15, .145), vec3(.22, .205, .19), fbm(vec2(atan(v.z, v.x) * 5., up * 8.)))), mirror = mix(hills, sky, smoothstep(.2, .42, up));
+    col = mix(lin(vec3(.085, .115, .125)), mirror, .06 + .94 * fr);
   }
   gl_FragColor = vec4(air(col, vW, 1.), 1.);
 }`,QM=ft+`
