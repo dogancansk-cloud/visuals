@@ -145,7 +145,8 @@ export function makeRide() {
 
   // want: the steering key as it is held now (-1..1). Returns what the skater needs to know to move his body.
   function place(G, S, want, dt, custom) {
-    motion.step(G, want, S.kappa(G.s), dt);
+    const far = clamp(G.v * 1.1, 8, 26); // where his eyes are: about a second down the road
+    motion.step(G, want, S.kappa(G.s), dt, ((S.kappa(G.s + far * 0.33) + S.kappa(G.s + far * 0.66) + S.kappa(G.s + far)) / 3) * far);
     if (G.fall > 0 && falls) {
       if (!rec) {
         rec = falls.begin(G);

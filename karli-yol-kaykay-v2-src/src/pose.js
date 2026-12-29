@@ -515,14 +515,30 @@ export function makeSolver(bones) {
     out.br = br;
     calmHead.copy(cu.H);
     if (add) {
+      if (add.k) {
+        kn_[0] += add.k[0];
+        kn_[1] += add.k[1];
+      }
       cu.hip.add(add.hip);
       cu.P.premultiply(add.P);
       cu.C.premultiply(add.C);
       cu.H.premultiply(add.H);
       calmHead.premultiply(add.C);
+      if (add.yaw) {
+        // the feet go round with a board that turns a little more or less across
+        q1.setFromAxisAngle(p1.set(0, 1, 0), -add.yaw * D2R);
+        for (const [f, q, j] of [
+          [cu.fL, cu.qL, 0],
+          [cu.fR, cu.qR, 1],
+        ]) {
+          if (on_[j] < 0.5) continue;
+          f.applyQuaternion(q1);
+          q.premultiply(q1);
+        }
+      }
       if (add.deck) {
         // the feet tip with the board, about its long axis
-        const a = by * D2R;
+        const a = (by + (add.yaw || 0)) * D2R;
         for (const [f, q, j] of [
           [cu.fL, cu.qL, 0],
           [cu.fR, cu.qR, 1],
@@ -600,8 +616,21 @@ export function makeSolver(bones) {
       X[i].copy(rest[i]).sub(rest[par[i]]).applyQuaternion(stem.copy(cu.C).slerp(calmHead, 0.5)).add(X[par[i]]);
       set[i] = true;
       raise(h);
-      // live offsets swing the whole arm but never change how far it is bent, or the sleeve would no longer fit
-      const reach = h.distanceTo(X[iu]);
+      // live offsets swing the whole arm but never change how far it is bent, or the sleeve would no longer fit.
+      // And between two poses the hand goes round the shoulder: the arm is as long as the poses have it, where a straight line from hand to hand would fold the elbow on the way
+      let reach = 0;
+      for (let i = 0; i < Kp.length; i++) {
+        const x = wu[i];
+        if (x < 1e-4) continue;
+        const q = sx > 0 ? Kp[i].hL : Kp[i].hR;
+        p2.copy(q);
+        if (!(sx > 0 ? Kp[i].wL : Kp[i].wR)) {
+          if (add) p2.applyQuaternion(add.C);
+          p2.add(ch);
+        }
+        reach += x * p2.distanceTo(X[iu]);
+      }
+      reach /= Wu;
       if (add) raise(h.add(sx > 0 ? add.hL : add.hR));
       limb(s + '_UpperArm', s + '_Forearm', s + '_Hand', s + '_Clavicle', h, Bk, e, reach);
       const f = I(s + '_Forearm'),
@@ -686,7 +715,8 @@ export function makeSolver(bones) {
 }
 
 // ---- what the skater is doing -> how much of every key pose is active
-const ix = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+const ix = Object.fromEntries(NAMES.map((n, i) => [n, i])),
+  PACE = [0.4, 1.3, 0.6, 0.95]; // how fast the pushing foot passes each of its four keys (1: steadily)
 export function poseWeights(s, w) {
   w.fill(0);
   let r = 1;
@@ -700,7 +730,11 @@ export function poseWeights(s, w) {
     let i = 0;
     const x = q < 0.05 ? q + 1 : q;
     while (i < 3 && x >= at[i + 1]) i++;
-    const u = sm(0, 1, (x - at[i]) / (at[i + 1] - at[i]));
+    // the foot does not stop at every key: it only slows where it turns round (far forward, far back) and is quickest on the ground
+    const f = (x - at[i]) / (at[i + 1] - at[i]),
+      s0 = PACE[i],
+      s1 = PACE[(i + 1) % 4],
+      u = Math.min(1, Math.max(0, (f * f * f - 2 * f * f + f) * s0 + (3 - 2 * f) * f * f + (f * f * f - f * f) * s1));
     w[ix['push' + i]] += r * P * (1 - u);
     w[ix['push' + ((i + 1) % 4)]] += r * P * u;
     r *= 1 - P;
@@ -709,23 +743,33 @@ export function poseWeights(s, w) {
   r *= 1 - s.stand;
   // how far into the turn (straight, turning, crouched, board across) against how folded he is (upright, half, tuck): only neighbours are ever mixed.
   // busy: just out of a turn, arms still out
-  const L = Math.min(1, Math.abs(s.lean)),
-    X = s.lean > 0 ? 'R' : 'L',
-    c = 0.6 * L + 0.4 * sm(0, 1, L),
+  // the turning pose itself is the hardest turn there is: what he usually rides is on the way to it. And passing from one side to the other he does not stop in the middle:
+  // close to upright a little of both sides is in him, so the way through is a curve and not a corner
+  const part = (x) => {
+      const L = Math.min(1, (0.5 * (x + Math.sqrt(x * x + 0.012))) / 1.12);
+      return 0.62 * L + 0.38 * sm(0, 1, L);
+    },
+    cR = part(s.lean),
+    cL = part(-s.lean),
+    c0 = Math.max(0, 1 - cR - cL),
     T = s.tuck,
     h = 1 - Math.abs(2 * T - 1),
     tu = Math.max(0, 2 * T - 1),
     ri = Math.max(0, 1 - 2 * T),
-    dp = s.deep || 0,
-    dr = Math.min(1, Math.max(0, (s.drift || 0) * (s.lean > 0 ? 1 : -1)));
-  w[ix.ride] = r * ri * (1 - c) * (1 - s.busy);
-  w[ix.cross] = r * ri * (1 - c) * s.busy;
-  w[ix.half] = r * h * (1 - c);
-  w[ix.tuck] = r * tu * (1 - c);
-  w[ix['half' + X]] = r * h * c;
-  w[ix['tuck' + X]] = r * tu * c;
-  w[ix['carve' + X]] = r * ri * c * (1 - dp);
-  w[ix['low' + X]] = r * ri * c * dp * (1 - dr);
-  w[ix['drift' + X]] = r * ri * c * dp * dr;
+    dp = s.deep || 0;
+  w[ix.ride] = r * ri * c0 * (1 - s.busy);
+  w[ix.cross] = r * ri * c0 * s.busy;
+  w[ix.half] = r * h * c0;
+  w[ix.tuck] = r * tu * c0;
+  for (const [X, c, dr] of [
+    ['R', cR, Math.min(1, Math.max(0, s.drift || 0))],
+    ['L', cL, Math.min(1, Math.max(0, -(s.drift || 0)))],
+  ]) {
+    w[ix['half' + X]] = r * h * c;
+    w[ix['tuck' + X]] = r * tu * c;
+    w[ix['carve' + X]] = r * ri * c * (1 - dp);
+    w[ix['low' + X]] = r * ri * c * dp * (1 - dr);
+    w[ix['drift' + X]] = r * ri * c * dp * dr;
+  }
   return w;
 }

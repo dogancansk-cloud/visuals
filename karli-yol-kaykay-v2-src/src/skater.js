@@ -2,7 +2,7 @@
 // each vertex carries an offset from the plain skeleton, a normal and how much sky and snow it sees. The vertex shader blends those shapes over the live skeleton.
 import * as THREE from 'three';
 import { json, buf } from './assets.js';
-import { makeSolver, NAMES, poseWeights } from './pose.js';
+import { makeSolver, NAMES, KEYS, poseWeights } from './pose.js';
 import { makeFalls } from './fall.js';
 import { balance } from './denge.js';
 import { smooth } from './util.js';
@@ -148,6 +148,7 @@ export async function makeSkater(tex, common) {
     layer = NAMES.map((q) => m.keys.indexOf(q)),
     folded = ['tuck', 'tuckL', 'tuckR'].map((q) => NAMES.indexOf(q)),
     upright = ['ride', 'cross'].map((q) => NAMES.indexOf(q)),
+    grounded = ['hL', 'hR'].map((h) => NAMES.map((q) => (KEYS[q][h][3] === 'w' ? 1 : 0))), // the poses in which this hand lies on the road
     halfway = m.keys.flatMap((k, l) => (k.includes('+') ? [[...k.split('+').map((q) => NAMES.indexOf(q)), l]] : []));
 
   // One figure on the road. Mesh, cloth and pictures are the same for all; pose, place and look are his own.
@@ -235,7 +236,7 @@ export async function makeSkater(tex, common) {
       shape = [new Float32Array(nk), new Float32Array(nk)];
     let first = true,
       last = 0;
-    const add = { hip: V(), P: new THREE.Quaternion(), C: new THREE.Quaternion(), H: new THREE.Quaternion(), hL: V(), hR: V(), deck: 0 },
+    const add = { hip: V(), P: new THREE.Quaternion(), C: new THREE.Quaternion(), H: new THREE.Quaternion(), hL: V(), hR: V(), k: [0, 0], deck: 0, yaw: 0 },
       E = new THREE.Euler(0, 0, 0, 'YXZ'),
       M1 = new THREE.Matrix4(),
       M2 = new THREE.Matrix4(),
@@ -285,7 +286,10 @@ export async function makeSkater(tex, common) {
       last = s.t;
       for (let j = 0; j < 2; j++) {
         const n = now[j];
-        poseWeights({ ...s, lean: j ? B.up : B.low, tuck: B.tuck, deep: B.deep, drift: B.drift, busy: B.busy }, aim);
+        poseWeights(
+          { ...s, lean: j ? B.up : B.low, tuck: j ? B.tuckU : B.tuckL, brake: j ? B.brakeU : B.brakeL, push: B.push, stand: B.stand, deep: B.deep, drift: B.drift, busy: B.busy },
+          aim,
+        );
         if (s.force) {
           aim.fill(0);
           for (const [k, w] of Object.entries(s.force)) aim[NAMES.indexOf(k)] = w;
@@ -299,23 +303,62 @@ export async function makeSkater(tex, common) {
         for (let i = 0; i < n.length; i++) n[i] /= sum;
       }
       first = false;
-      // never quite still: the balance of real riders (denge.js), breathing, the road's vibration
-      const bump = s.vib * (Math.sin(t * 58) * 0.22 + Math.sin(t * 31 + 1) * 0.3 + Math.sin(t * 11.3) * 0.5),
-        lead = (B.up - B.low) * calm, // the shoulders open before the hips turn
-        fold = Math.min(1, folded.reduce((a, k) => a + now[1][k], 0)), // hands resting on the back keep still
+      // never quite still: the balance of real riders (denge.js), breathing, the road's vibration, and all that motion.js knows of his weight
+      const bump = s.vib * (Math.sin(t * 58) * 0.22 + Math.sin(t * 31 + 1) * 0.3 + Math.sin(t * 11.3) * 0.5) + s.brake * v * (Math.sin(t * 47) * 0.35 + Math.sin(t * 29 + 1) * 0.5), // a slide chatters
+        lead = Math.max(-0.6, Math.min(0.6, B.up - B.low)) * calm, // the shoulders open before the hips turn
+        fold = Math.min(
+          1,
+          folded.reduce((a, k) => a + now[1][k], 0),
+        ), // hands resting on the back keep still
         up = upright.reduce((a, k) => a + now[0][k], 0), // only the plain riding stance is pressed down by speed
-        fast = smooth(9, 29, s.speed) * (1 - fold) * calm, // the faster, the lower he goes and the further he leans into the wind
-        k = (0.22 + 0.6 * Math.min(1, s.speed / 14)) * (1 - 0.62 * fold) * (1 - 0.35 * Math.min(1, Math.abs(B.low))) * (1 - 0.8 * (s.stand || 0)) * (1 - 0.7 * (s.push || 0)) * calm,
-        q = balance(t + (look.beat || 0), sway);
-      add.hip.set(q[3] * k * 0.8, q[4] * k * 0.8 + (noise(t, 1.35, 2.9, 2) * 0.5 + bump + B.rise) * calm - 6 * fast * up, noise(t, 1.1, 2.3, 4) * 1.2 * v + 2 * fast);
-      add.P.setFromEuler(E.set((noise(t, 1.5, 3.3, 1) - q[2] * k * 0.3) * D2R, 0, -q[0] * k * 0.55 * D2R));
-      add.C.setFromEuler(E.set((noise(t, 1.4, 3.1, 5) + bump * 0.5 - q[2] * k * 0.6 - 8 * fast * up) * D2R, (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16) * D2R, -(q[0] + q[1] * 0.6) * k * D2R));
-      add.H.setFromEuler(E.set((noise(t, 0.8, 1.9, 2) * 1.2 - q[2] * k * 0.15) * D2R, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R * calm, -q[0] * k * 0.25 * D2R)); // the head stays level while the body works under it
+        fast = smooth(9, 29, s.speed) * (1 - fold) * (1 - 0.8 * B.sail) * calm, // the faster, the lower he goes and the further he leans into the wind
+        tall = Math.min(1.5, 1 - smooth(3.5, 12, s.speed) + 1.3 * B.sail) * (1 - fold) * (1 - (s.stand || 0)) * (1 - (s.push || 0)) * calm, // rolling slowly he stands easy; braking with his body in the wind he stands tall
+        k =
+          (0.3 + 0.85 * Math.min(1, s.speed / 14)) * (1 - 0.62 * fold) * (1 - 0.35 * Math.min(1, Math.abs(B.low))) * (1 - 0.8 * (s.stand || 0)) * (1 - 0.7 * (s.push || 0)) * calm,
+        q = balance(t + (look.beat || 0), sway),
+        breath = Math.sin(t * 1.9 + 0.6 * Math.sin(t * 0.23)) * calm, // slower when he stands, but it never stops
+        still = (s.stand || 0) * calm,
+        [onL, onR] = grounded.map((g) =>
+          Math.min(
+            1,
+            g.reduce((a, x, i) => a + x * now[1][i], 0),
+          ),
+        );
+      add.hip.set(
+        q[3] * k * 0.8 + B.sway * calm,
+        q[4] * k * 0.8 + (noise(t, 1.35, 2.9, 2) * 0.5 + bump + B.rise + B.bob + breath * 0.35) * calm - (6 * fast - 4.5 * tall) * up,
+        noise(t, 1.1, 2.3, 4) * 1.2 * v + 2 * fast + B.fore * calm,
+      );
+      add.P.setFromEuler(
+        E.set((noise(t, 1.5, 3.3, 1) - q[2] * k * 0.3 - B.pitch * 0.3 * calm) * D2R, -B.twist * 0.3 * calm * D2R, (-q[0] * k * 0.55 + B.sway * 0.45 * calm) * D2R),
+      );
+      add.C.setFromEuler(
+        E.set(
+          (noise(t, 1.4, 3.1, 5) + bump * 0.5 - q[2] * k * 0.6 - (8 * fast - 7 * tall) * up - (B.pitch + breath * 0.7 * (1 - fold)) * calm) * D2R,
+          (noise(t, 0.9, 2.1, 1) * 2.2 - lead * 16 - B.twist * calm) * D2R,
+          (-(q[0] + q[1] * 0.6) * k - B.roll * calm) * D2R,
+        ),
+      );
+      // the head stays level while the body works under it, and looks where the road goes
+      add.H.setFromEuler(
+        E.set(
+          (noise(t, 0.8, 1.9, 2) * 1.2 - q[2] * k * 0.15 - B.nod * calm) * D2R,
+          Math.max(-0.66, Math.min(0.66, (noise(t, 0.5, 1.3, 8) * 3 - B.look * 20) * D2R - B.gaze)) * calm,
+          (-q[0] * k * 0.25 + B.roll * 0.4 * calm) * D2R,
+        ),
+      );
       add.deck = B.deck * TILT * calm + q[3] * k * 0.22;
-      const free = 1 - 0.8 * fold,
-        late = B.arm * calm;
-      add.hL.set(q[5] * k * 0.85 + late, q[6] * k * 0.85 + bump + Math.abs(late) * 0.35, noise(t, 1.3, 3.8, 3) * 2.2).multiplyScalar(free);
-      add.hR.set(q[7] * k * 0.85 + late, q[8] * k * 0.85 + bump + Math.abs(late) * 0.35, noise(t, 1.5, 3.4, 9) * 2.2).multiplyScalar(free);
+      add.yaw = B.yaw * calm;
+      add.k[0] = B.kL * calm;
+      add.k[1] = B.kR * calm;
+      // the hands: a hand lying on the road stays there
+      const free = (1 - 0.8 * fold) * calm;
+      add.hL
+        .set(q[5] * k * 0.85 + B.hL[0], (q[6] * k * 0.85 + bump + B.hL[1]) * (1 - onL), noise(t, 1.3, 3.8, 3) * 2.2 + B.hL[2] + still * breath * 0.6)
+        .multiplyScalar(free * (1 - 0.7 * onL));
+      add.hR
+        .set(q[7] * k * 0.85 + B.hR[0], (q[8] * k * 0.85 + bump + B.hR[1]) * (1 - onR), noise(t, 1.5, 3.4, 9) * 2.2 + B.hR[2] - still * breath * 0.6)
+        .multiplyScalar(free * (1 - 0.7 * onR));
       const o = calm > 0 ? S.solve(now[0], add, now[1]) : S.out;
       if (rec) {
         // out of the pose he was in into the recorded motion
@@ -335,7 +378,7 @@ export async function makeSkater(tex, common) {
       const flat = Mf.copy(root)
         .invert()
         .multiply(board)
-        .multiply(M1.makeRotationY(-o.by * calm * D2R));
+        .multiply(M1.makeRotationY(-(o.by * calm + add.yaw) * D2R));
       M1.makeTranslation(0, 6.5, 0)
         .multiply(M2.makeRotationZ(-(o.br * calm + add.deck) * D2R))
         .multiply(M3.makeTranslation(0, -6.5, 0));
