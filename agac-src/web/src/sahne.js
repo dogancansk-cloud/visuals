@@ -144,7 +144,7 @@ export class Sahne{
   }
   // ---- sus kuresi
   _hedefK(s){const K=this.kure,i=s.i,N=K.S.length,m=K.mod,a=K.a;
-    if(m==='agac'){const u=(i+.5)/N,f=i*2.399+a*1.3,r=2.35*Math.pow(1-u,.85)+.04;return [r*Math.cos(f),-2.75+u*5.5,r*Math.sin(f)];}
+    if(m==='agac'){const u=(i+.5)/N,f=i*2.399+a*1.3,r=2.25*Math.pow(1-u,.85)+.04;return [r*Math.cos(f),-2.30+u*5.15,r*Math.sin(f)];}
     if(m==='kalp'){const u=(i%42)/42*PI2,k=i<42?1:.60,x=16*Math.sin(u)**3,y=13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u),b=1+.05*Math.sin(this.t*4.2);const X=x*k*.158*b,Z=(i%2?.35:-.35)*(k<1?1.6:1),c=Math.cos(Math.sin(a*.8)*.7),q=Math.sin(Math.sin(a*.8)*.7);return [X*c-Z*q,(y*k+2.5)*.158*b,X*q+Z*c];}
     if(m==='yildiz'){const u=i/N*5,j=Math.floor(u),f=u-j,k=i%3===0?.52:1,p=q=>{const A=PI/2+q*PI/5,r=(q%2?1.18:2.9)*k;return [r*Math.cos(A),r*Math.sin(A)];};const h=f*2,q=j*2+Math.floor(h),[x1,y1]=p(q),[x2,y2]=p(q+1),e=h%1;const X=ara(x1,x2,e),Z=(i%2?.3:-.3),A=Math.sin(a*.9)*.6;return [X*Math.cos(A)-Z*Math.sin(A),ara(y1,y2,e)-.1,X*Math.sin(A)+Z*Math.cos(A)];}
     const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),f=i*2.399963+a,R=2.62;return [R*r*Math.cos(f),R*y,R*r*Math.sin(f)];}
