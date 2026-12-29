@@ -210,7 +210,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.id&&D.a
 async function basla(){
   basTr();const yk=$('#yuk');yk.querySelector('p').textContent=t.yukle;
   try{S=new Sahne($('#sahne'),{azHareket:az});}catch(e){console.error(e);yk.innerHTML=`<p>${t.webgl}</p>`;return;}
-  window.__S=S;window.__D=D;
+  window.__S=S;window.__D=D;D.ses=ses;
   S.olay={asildi:()=>{arpej([5,7,9],.07,.16);puf(.14,1400,.3);},sus:s=>{can(NOTA[3+Math.floor(Math.random()*6)],.16);const f=D.ag&&D.ag.s.find(q=>q.i===s.i);if(f&&['sahip','ziyaret','bitti','odul'].includes(D.ekran)){const [x,y]=S.px(s.x,s.y-.4),k={getBoundingClientRect:()=>({left:x-24,top:y-24,width:48,height:48,right:x+24,bottom:y+24})};setTimeout(()=>susKart({...f,friend:1},k),az?0:260);}},yildiz:()=>arpej([9,7,5,4],.08,.14),agac:()=>puf(.16,700,.35),kedi:()=>can(1318,.08,0,.4),patladi:()=>puf(.10,420,.5),hediye:()=>arpej([6,8],.06,.12),kizak:()=>{for(let i=0;i<7;i++)can(2093+(i%2)*260,.018,i*.16,.35);},kizakDokun:()=>arpej([5,7,8,9],.06,.14),kure:()=>can(1200+Math.random()*700,.10,0,.8)};
   try{await Promise.all([S.yukle('',p=>yk.style.setProperty('--p',p)),document.fonts.load('700 28px "Albert Sans"','ağ').catch(()=>{}),document.fonts.load('700 40px "DynaPuff"','ağ').catch(()=>{}),document.fonts.load('600 24px "Caveat"','ağ').catch(()=>{})]);}catch(e){console.error(e);yk.innerHTML=`<p>${t.h_ag}</p><button class="sari" data-e="tazele">${t.h_dene}</button>`;return;}
   S.boyut(innerWidth,innerHeight);S.asama(0,true);S.cy=S.hcy=GOKY;S.basla();const {id,k}=adresOku();if(id)await ac(id,k);else git('giris');olc(!id);yk.classList.add('git');setTimeout(()=>yk.remove(),700);

@@ -2,7 +2,7 @@
 
 Kişi 10 soruyu yanıtlayıp ağacını kurar, linkini gönderir; arkadaşları cevapları tahmin eder ve ağaca süs asar. 5. süste ağacın ışıkları yanar. Türkçe ve İngilizce.
 
-- `web/`: arayüz. `src/uygulama.js` ekranlar, `src/sahne.js` ve `src/gl.js` hareketli sahne (WebGL2), `src/alan.js` süs dizilişleri, `src/metin.js` bütün yazılar ve 27 soruluk havuz, `src/api.js` sunucuyla konuşma. `sh yap.sh` canlı sürümü `public/` içine, `sh yap.sh onizleme` sunucusuz denemeyi `onizleme/` içine derler (önce `npm i`).
+- `web/`: arayüz. `src/uygulama.js` ekranlar, `src/sahne.js` ve `src/gl.js` hareketli sahne (WebGL2), `src/alan.js` süs dizilişleri, `src/metin.js` bütün yazılar ve 27 soruluk havuz, `src/api.js` sunucuyla konuşma, `src/ses.js` ses efektleri, `src/muzik.js` müzik (Boğaz Taksi'nin yılbaşı modu şarkısının aynısı; dosya yok, kodla üretilir; ilk dokunuşta başlar, hoparlör düğmesi ikisini birden kapatır). `sh yap.sh` canlı sürümü `public/` içine, `sh yap.sh onizleme` sunucusuz denemeyi `onizleme/` içine derler (önce `npm i`).
 - `worker/`: sunucu. Cloudflare Worker `yilbasi-agaci`, D1 veritabanı `yilbasi-agaci` (`schema.sql`). Sayfa ve kayıtlar aynı Worker'dan çıkar; ana sitenin (Cloudflare Pages) ayarına dokunmaz.
 - `art/`: çizimler. Blender (`pip install bpy`) ile üretilir; `out/` hazır çizimler, `pack.py` bunları `web/public/g/` ve `web/src/meta.json` yapar. Süs eklemek: `orn.py` içine çiz, `sira.txt` ve `web/src/metin.js` (ad ve tür) listelerine ekle, `python3 pack.py out`, sonra derle ve yayınla.
 
