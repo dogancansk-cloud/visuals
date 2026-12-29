@@ -122,5 +122,6 @@ if __name__ == '__main__':
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for p in ('/', '/en/'): x.append(f'<url><loc>{S}{p}</loc><lastmod>{tarih("_home/index.html")}</lastmod>{alt}</url>')
     x += [f'<url><loc>{adres(f)}</loc><lastmod>{tarih(f)}</lastmod></url>' for f in SAYFA]
+    x.append(f'<url><loc>{S}/agac/</loc><lastmod>{tarih("agac-src")}</lastmod></url>')  # yılbaşı ağacı: ayrı Worker'da (agac-src/OKU.md)
     open('sitemap.xml', 'w', encoding='utf-8').write('\n'.join(x + ['</urlset>', '']))
-    print(len(SAYFA) + 2, 'adres')
+    print(len(SAYFA) + 3, 'adres')

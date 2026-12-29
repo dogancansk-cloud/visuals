@@ -1,0 +1,8 @@
+/agac/app.js
+  Cache-Control: public, max-age=31536000, immutable
+/agac/stil.css
+  Cache-Control: public, max-age=31536000, immutable
+/agac/g/*
+  Cache-Control: public, max-age=604800
+/agac/f/*
+  Cache-Control: public, max-age=2592000

@@ -1,0 +1,18 @@
+{
+  "name": "yilbasi-agaci",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "dogancansk.com/agac", "zone_name": "dogancansk.com" },
+    { "pattern": "dogancansk.com/agac/*", "zone_name": "dogancansk.com" }
+  ],
+  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/agac", "/agac/", "/agac/index.html", "/agac/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "yilbasi-agaci", "database_id": "46684dad-eda4-4164-ac78-0873b6eadf9c" }],
+  "ratelimits": [
+    { "name": "KUR", "namespace_id": "7101", "simple": { "limit": 20, "period": 60 } },
+    { "name": "COZ", "namespace_id": "7102", "simple": { "limit": 40, "period": 60 } },
+    { "name": "AS", "namespace_id": "7103", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
