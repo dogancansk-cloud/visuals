@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS agac (
   id TEXT PRIMARY KEY,
   ad TEXT NOT NULL,
   dil TEXT NOT NULL DEFAULT 'tr',
-  sorular TEXT NOT NULL,      -- [["soru", cevapNo], ...10]
+  sorular TEXT NOT NULL,      -- [[soru, cevapNo], ...10]; soru: "gece" (4 secenek), "gece:6" ya da {"m":"kendi sorusu","o":["secenek",...]}
   isik TEXT NOT NULL DEFAULT 'renkli',
   yandi INTEGER NOT NULL DEFAULT 0,
   n INTEGER NOT NULL DEFAULT 0, -- her degisiklikte artar

@@ -6,7 +6,7 @@ export const CANLI=location.pathname.startsWith('/agac');
 const TABAN='/agac/api/';
 async function ist(yol,o={}){
   let r;try{r=await fetch(TABAN+yol,{method:o.m||'GET',headers:{...(o.b?{'content-type':'application/json'}:{}),...(o.k?{'x-anahtar':o.k}:{})},body:o.b?JSON.stringify(o.b):undefined,cache:'no-store'});}catch(_){throw new Hata('ag');}
-  if(r.status===204)return null;if(r.status===404)throw new Hata('yok');if(r.status===429)throw new Hata('cok');if(!r.ok)throw new Hata('gen');return r.json();
+  if(r.status===204)return null;if(r.status===404)throw new Hata('yok');if(r.status===429)throw new Hata('cok');if(r.status===422){const j=await r.json().catch(()=>({}));throw Object.assign(new Hata('kufur'),{yer:j.yer,i:j.i});}if(!r.ok)throw new Hata('gen');return r.json();
 }
 const gercek={
   kur:b=>ist('agac',{m:'POST',b}),
@@ -37,5 +37,7 @@ const deneme={
   async denemeSusu(id){oku();const a=D.a[id],i=a.s.length,f=arkadas(i,SUSLER[(i*7+3)%SUSLER.length]);a.s.push({i:++a.n,...f,c:a.c.map((v,q)=>(q*7+i)%10<f.puan?v:(v+1)%4)});if(a.s.length>=5)a.yandi=true;yaz();}
 };
 export const API=CANLI?gercek:deneme;
-export const soruSec=(haric=[],n=10)=>{const A=Object.keys(SORU).filter(k=>!haric.includes(k));for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A.slice(0,n);};
+const YIL=['gece','sofra','oyun','hediye','ikramiye','dilek','kar','karar','sayim','cam']; // yilbasi sorulari: her agacta en az 3 tane cikar
+const karis=A=>{for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A;};
+export const soruSec=(haric=[],n=10)=>{const A=karis(Object.keys(SORU).filter(k=>!haric.includes(k+':6')));if(n<10)return A.slice(0,n).map(k=>k+':6');const y=A.filter(k=>YIL.includes(k)).slice(0,3);return karis(y.concat(A.filter(k=>!y.includes(k)).slice(0,n-y.length))).map(k=>k+':6');};
 export {SUSLER};
