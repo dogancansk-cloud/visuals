@@ -1,0 +1,8 @@
+{
+  "name": "yilbasi-agaci-web",
+  "private": true,
+  "description": "Yılbaşı ağacım: arayüz (dogancansk.com/agac)",
+  "dependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

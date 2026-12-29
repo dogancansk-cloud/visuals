@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+worker/dist/
+web/onizleme/
+art/prev/
+__pycache__/
+*.log
