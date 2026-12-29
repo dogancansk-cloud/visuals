@@ -249,13 +249,20 @@ export class Sahne{
     const govde=S.map(q=>{const m=META[q.sus]||META.top;return {q,x:q.x,w:m.b[2]*o*.40,y0:q.y-m.b[3]*o*.80,y1:q.y-.10};});
     // puan her etikette yazar: once tam ad, sigmazsa kisa ad, o da sigmazsa yalniz puan
     const KAY=[[0,0],[-.28,0],[.28,0],[0,.12],[-.5,.05],[.5,.05],[0,.14],[-.4,.1],[.4,.1]],h=42;
+    const yaz=(s,{ad,kx,ky,w,W,H,K,wp,pu})=>{const m=META[s.sus]||META.top,X=(n%4)*256+2,Y=Math.floor(n/4)*56+4;n++;kutu.push(K);g.fillStyle=s.ben?'#ffd23f':'#2a1a86';g.beginPath();g.roundRect(X,Y,w,h,21);g.fill();if(ad){g.fillStyle=s.ben?'#3a0a5e':'#ffffff';g.font=F1;g.fillText(ad,X+15,Y+h/2+1.5,250-(wp+38));}g.fillStyle=s.ben?'#3a0a5e':'#ffd23f';g.font=F2;g.fillText(pu,X+w-wp-13,Y+h/2+1.5);
+      s.et={t:'etk',u:[X/1024,Y/1024,(X+w)/1024,(Y+h)/1024],b:[-W/2+kx,-H,W,H],dy:-m.b[3]*o+ky};};
+    const etiketli=K=>kutu.some(q=>K[0]<q[0]+q[2]&&K[0]+K[2]>q[0]&&K[1]<q[1]+q[3]&&K[1]+K[3]>q[1]);
+    const ort=(s,K)=>govde.reduce((t,q)=>q.q===s?t:t+Math.max(0,Math.min(K[0]+K[2],q.x+q.w)-Math.max(K[0],q.x-q.w))*Math.max(0,Math.min(K[1]+K[3],q.y1)-Math.max(K[1],q.y0)),0);
+    const yok=[];
     for(const s of dizi){s.et=null;if(n>=72)continue;const m=META[s.sus]||META.top,pu=s.puan+'/10';g.font=F2;const wp=g.measureText(pu).width;let sc=null;
       for(const ad of new Set([kisalt(s.ad,12),kisalt(s.ad,6),''])){g.font=F1;const wa=ad?g.measureText(ad).width:0,w=Math.min(250,wp+(ad?wa+38:26)),W=w*olc,H=h*olc;
-        for(const [kx,ky] of KAY){const K=[s.x+kx-W/2-.02,s.y-m.b[3]*o-H+ky-.01,W+.04,H+.02];
-          if(kutu.some(q=>K[0]<q[0]+q[2]&&K[0]+K[2]>q[0]&&K[1]<q[1]+q[3]&&K[1]+K[3]>q[1]))continue;if(govde.some(q=>q.q!==s&&K[0]<q.x+q.w&&K[0]+K[2]>q.x-q.w&&K[1]<q.y1&&K[1]+K[3]>q.y0))continue;sc={ad,kx,ky,w,W,H,K};break;}
+        for(const [kx,ky] of KAY){const K=[s.x+kx-W/2-.02,s.y-m.b[3]*o-H+ky-.01,W+.04,H+.02];if(etiketli(K)||ort(s,K)>0)continue;sc={ad,kx,ky,w,W,H,K,wp,pu};break;}
         if(sc)break;}
-      if(!sc)continue;kutu.push(sc.K);const {ad,w,W,H}=sc,X=(n%4)*256+2,Y=Math.floor(n/4)*56+4;n++;g.fillStyle=s.ben?'#ffd23f':'#2a1a86';g.beginPath();g.roundRect(X,Y,w,h,21);g.fill();if(ad){g.fillStyle=s.ben?'#3a0a5e':'#ffffff';g.font=F1;g.fillText(ad,X+15,Y+h/2+1.5,250-(wp+38));}g.fillStyle=s.ben?'#3a0a5e':'#ffd23f';g.font=F2;g.fillText(pu,X+w-wp-13,Y+h/2+1.5);
-      s.et={t:'etk',u:[X/1024,Y/1024,(X+w)/1024,(Y+h)/1024],b:[-W/2+sc.kx,-H,W,H],dy:-m.b[3]*o+sc.ky};}
+      if(sc)yaz(s,sc);else yok.push(s);}
+    // agac tenhaysa puansiz sus kalmasin: komsusunu en az orten yere yalniz puan
+    if(S.length<=24)for(const s of yok){const m=META[s.sus]||META.top,pu=s.puan+'/10';g.font=F2;const wp=g.measureText(pu).width,w=wp+26,W=w*olc,H=h*olc,b=m.b[3]*o,yan=m.b[2]*o*.42;let en=null;
+      for(const [kx,ky] of [...KAY,[0,.24],[-yan,.2],[yan,.2],[-yan,.34],[yan,.34]]){const K=[s.x+kx-W/2-.02,s.y-b-H+ky-.01,W+.04,H+.02];if(etiketli(K))continue;const a=ort(s,K)+Math.abs(kx)*.004;if(!en||a<en.a)en={a,ad:'',kx,ky,w,W,H,K,wp,pu};}
+      if(en)yaz(s,en);}
     this.g.dokuYukle('etk',c,true);
   }
   _etiket(s,al=1){if(!s.et||s.gec>0||s.dus||s.ax===undefined||this.elde||this.p[s.kat+1].v<.9)return;s.ea=Math.min(1,(s.ea||0)+.05);const d=s.et.dy;this.g.resim(s.et,s.ax+Math.sin(s.th)*-d*.9,s.ay+d,1,{a:s.ea*al,aci:s.th*.35});}
