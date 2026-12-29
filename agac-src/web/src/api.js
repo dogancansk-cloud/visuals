@@ -28,13 +28,13 @@ function ornek(){ // 4 suslu ornek: 5. susu ziyaretci asar, isiklar yanar
 const bekle=ms=>new Promise(r=>setTimeout(r,ms));const rid=()=>Math.random().toString(36).slice(2,9);
 const deneme={
   async kur(b){oku();await bekle(350);const id=rid(),k=rid()+rid();D.a[id]={ad:b.ad,isik:'renkli',yandi:false,q:b.s.map(x=>x[0]),c:b.s.map(x=>x[1]),k,s:[],n:0};yaz();return {id,k};},
-  async getir(id,k,n){oku();const a=D.a[id];if(!a)throw new Hata('yok');if(n!=null&&n===a.n)return null;const sahip=!!k&&k===a.k;return {ad:a.ad,isik:a.isik,yandi:a.yandi,q:a.q,n:a.n,sahip,s:a.s.map(s=>({...s,not:sahip?s.not:undefined}))};},
-  async coz(id,c){oku();await bekle(250);const a=D.a[id];if(!a)throw new Hata('yok');const d=a.c.map((v,i)=>v===c[i]?1:0);const p=d.reduce((x,y)=>x+y,0);return {p,d,c:a.c,j:'d.'+p};},
-  async as(id,b){oku();await bekle(300);const a=D.a[id];if(!a)throw new Hata('yok');const s={i:++a.n,ad:b.ad,sus:b.sus,x:b.x,y:b.y,puan:+b.j.slice(2),not:b.not||''};a.s.push(s);const yak=!a.yandi&&a.s.length>=5;if(yak)a.yandi=true;yaz();return {i:s.i,n:a.n,yandi:a.yandi};},
+  async getir(id,k,n){oku();const a=D.a[id];if(!a)throw new Hata('yok');if(n!=null&&n===a.n)return null;const sahip=!!k&&k===a.k;return {ad:a.ad,isik:a.isik,yandi:a.yandi,q:a.q,n:a.n,sahip,s:a.s.map(s=>({...s,not:sahip?s.not:undefined,c:sahip?s.c:undefined})),cv:sahip?a.c:undefined};},
+  async coz(id,c){oku();await bekle(250);const a=D.a[id];if(!a)throw new Hata('yok');const d=a.c.map((v,i)=>v===c[i]?1:0);const p=d.reduce((x,y)=>x+y,0);return {p,d,c:a.c,j:'d.'+p+'.'+c.join('')};},
+  async as(id,b){oku();await bekle(300);const a=D.a[id];if(!a)throw new Hata('yok');const s={i:++a.n,ad:b.ad,sus:b.sus,x:b.x,y:b.y,puan:+b.j.split('.')[1],c:[...b.j.split('.')[2]].map(Number),not:b.not||''};a.s.push(s);const yak=!a.yandi&&a.s.length>=5;if(yak)a.yandi=true;yaz();return {i:s.i,n:a.n,yandi:a.yandi};},
   async kaldir(id,i){oku();const a=D.a[id];a.s=a.s.filter(s=>s.i!==i);a.n++;yaz();return {n:a.n};},
   async guncelle(id,b){oku();Object.assign(D.a[id],b);D.a[id].n++;yaz();return {n:D.a[id].n};},
   async sil(id){oku();delete D.a[id];yaz();return {};},
-  async denemeSusu(id){oku();const a=D.a[id],i=a.s.length;a.s.push({i:++a.n,...arkadas(i,SUSLER[(i*7+3)%SUSLER.length])});if(a.s.length>=5)a.yandi=true;yaz();}
+  async denemeSusu(id){oku();const a=D.a[id],i=a.s.length,f=arkadas(i,SUSLER[(i*7+3)%SUSLER.length]);a.s.push({i:++a.n,...f,c:a.c.map((v,q)=>(q*7+i)%10<f.puan?v:(v+1)%4)});if(a.s.length>=5)a.yandi=true;yaz();}
 };
 export const API=CANLI?gercek:deneme;
 export const soruSec=(haric=[],n=10)=>{const A=Object.keys(SORU).filter(k=>!haric.includes(k));for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]];}return A.slice(0,n);};
