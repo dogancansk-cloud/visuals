@@ -127,7 +127,7 @@ async function make(path, query, init) {
     t = tree[r]?.[m]?.t?.[u],
     g = tree[r]?.[m]?.g?.[u],
     was = old[r]?.[m]?.t?.[u];
-  if (t && (t.t !== g?.t || t.t > (was?.t ?? 6e5) || t.t < 20000 || g.k.length > 14000 || g.k.length < 200)) throw new Error('board 401');
+  if (t && (t.t !== g?.t || t.t > (was?.t ?? 6e5) || t.t < 20000 || g.k.length > 30000 || g.k.length < 200)) throw new Error('board 401');
   store.set('sahte', JSON.stringify(tree));
   return {};
 }

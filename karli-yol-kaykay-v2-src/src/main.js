@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { bitmap, preload } from './assets.js';
 import { T, num } from './dil.js';
 import { clamp, mix, smooth, store } from './util.js';
-import { M, LIT, IS_H3, CHOICE } from './maps.js';
+import { M, LIT, IS_H3, IS_FV, CHOICE } from './maps.js';
+import { loadFv, makeFv } from './fv.js';
 import { farShore, sea, shoreField } from './coast.js';
 import { START, FINISH, FALL, JOINS, PUSH, sceneAt, bestKey, makeGame } from './game.js';
 import { loadWorld, farGeometry } from './world.js';
@@ -106,6 +107,7 @@ async function load() {
     uFog: val(new THREE.Vector4(0, 0.12, 0.03, 10)),
     uWind: val(new THREE.Vector2(1, 0)),
     uPix: val(0.001),
+    uDim: val(new V3(1, 1, 1)),
   };
   if (LIT) {
     shade = {
@@ -134,7 +136,7 @@ async function load() {
     tick();
     return t;
   };
-  W = await loadWorld();
+  W = IS_FV ? await loadFv() : await loadWorld();
   if (IS_H3) all = 16 + ['yol', 'yrn', 'yan', 'rnk'].reduce((n, k) => n + W.meta[k].n, 4);
   game = makeGame(W, {
     // b: he loses the board here - in deep snow a cloud, on asphalt a little dust. Once he is down, his body tears up the snow (tumble)
@@ -171,56 +173,70 @@ async function load() {
     ];
     land = { light: sideL, colour: sideC };
     ground = makeGround(W, U, makeMaterials(gl), { light, colour, fine }, land);
-  } else ground = makeGround(W, U, makeMaterials(gl), await pictures('yol', meta.tiles, tick, aniso));
+  } else if (!IS_FV) ground = makeGround(W, U, makeMaterials(gl), await pictures('yol', meta.tiles, tick, aniso));
   tick();
   const rock = await tex('rock.jpg', true),
     photos = await Promise.all(M.photos.map((n) => tex(M.dir + n))),
     limit = M.photoLimit,
     shore = IS_H3 ? await tex(M.dir + 'uzak.webp') : null,
     cliff = IS_H3 ? await tex(M.dir + 'ucurum.webp') : null,
-    leaves = LIT && !IS_H3 ? null : await tex(M.dir + 'bitki.webp'),
+    leaves = (LIT && !IS_H3) || IS_FV ? null : await tex(M.dir + 'bitki.webp'),
     last = W.scenes.length - 1;
+  if (IS_FV) {
+    const [tar, slate, moss, grass] = [
+      await tex(M.dir + 'asfalt.jpg', true),
+      await tex(M.dir + 'kaya.jpg', true),
+      await tex(M.dir + 'yosun.jpg', true),
+      await tex(M.dir + 'ot.jpg', true),
+    ];
+    ground = makeFv(W, U, { tar, rock: slate, moss, grass, trees: await tex(M.dir + 'agac.webp') });
+  } // the real road above Vassbygdevatnet: its land, road and tunnels are its own (fv.js)
   W.scenes.forEach((S, k) => {
-    const g = ground.scenes[k].group,
-      C = S.cam || { x: 0, y: 0, z: 0, yaw: 0, hy: 0, f: 1, roll: 0 },
-      mesh = shore
-        ? farShore(U, farGeometry(S), shore, cliff, W.meta.uzak, W.meta.ucurum)
-        : new THREE.Mesh(
-            farGeometry(S),
-            new THREE.ShaderMaterial({
-              vertexShader: SH.farVS,
-              fragmentShader: SH.farFS,
-              side: THREE.DoubleSide,
-              uniforms: {
-                ...U,
-                uRock: val(rock),
-                uPhoto: val(photos[k] || null),
-                uPC: val(new THREE.Vector4(C.x, C.y, C.z, C.yaw)),
-                uPQ: val(new THREE.Vector4(C.hy, C.f, C.roll, (limit?.[k] || 0) / 2048)),
-                uScene: val(k),
-              },
-            }),
-          );
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 3;
-    plants[k] = leaves ? makePlants(W, S, U, leaves, land) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
-    S.props = buildProps(W, S, U);
-    g.add(mesh, S.props, plants[k].group);
-    if (shore) {
-      // the wind over the water, in the world's directions: as against the road at its middle (maps.js)
-      const p = S.path((START + FINISH) / 2),
-        [wa, wl] = M.windDir;
-      g.add(
-        sea(
-          U,
-          shore,
-          W.meta.uzak,
-          W.meta.sea,
-          S.meta.far.slice(3),
-          shoreField(S, W.meta),
-          new THREE.Vector2(Math.cos(p.th) * wa + Math.sin(p.th) * wl, Math.sin(p.th) * wa - Math.cos(p.th) * wl).normalize(),
-        ),
-      );
+    const g = ground.scenes[k].group;
+    if (IS_FV) {
+      plants[k] = { group: new THREE.Group(), update() {} };
+      S.props = new THREE.Group();
+    } else {
+      const C = S.cam || { x: 0, y: 0, z: 0, yaw: 0, hy: 0, f: 1, roll: 0 },
+        mesh = shore
+          ? farShore(U, farGeometry(S), shore, cliff, W.meta.uzak, W.meta.ucurum)
+          : new THREE.Mesh(
+              farGeometry(S),
+              new THREE.ShaderMaterial({
+                vertexShader: SH.farVS,
+                fragmentShader: SH.farFS,
+                side: THREE.DoubleSide,
+                uniforms: {
+                  ...U,
+                  uRock: val(rock),
+                  uPhoto: val(photos[k] || null),
+                  uPC: val(new THREE.Vector4(C.x, C.y, C.z, C.yaw)),
+                  uPQ: val(new THREE.Vector4(C.hy, C.f, C.roll, (limit?.[k] || 0) / 2048)),
+                  uScene: val(k),
+                },
+              }),
+            );
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 3;
+      plants[k] = leaves ? makePlants(W, S, U, leaves, land) : { group: new THREE.Group(), update() {} }; // nothing grows through the Icelandic snow
+      S.props = buildProps(W, S, U);
+      g.add(mesh, S.props, plants[k].group);
+      if (shore) {
+        // the wind over the water, in the world's directions: as against the road at its middle (maps.js)
+        const p = S.path((START + FINISH) / 2),
+          [wa, wl] = M.windDir;
+        g.add(
+          sea(
+            U,
+            shore,
+            W.meta.uzak,
+            W.meta.sea,
+            S.meta.far.slice(3),
+            shoreField(S, W.meta),
+            new THREE.Vector2(Math.cos(p.th) * wa + Math.sin(p.th) * wl, Math.sin(p.th) * wa - Math.cos(p.th) * wl).normalize(),
+          ),
+        );
+      }
     }
     for (const [at, key, on] of [
       [START + 9, 'start', k === 0],
@@ -488,6 +504,12 @@ function frame(dt, rehearse = false) {
   game.setBack(view.back);
   ride.camera(cam, G, S, dt, pipe.width / pipe.height, custom);
   placeSkater(S, dt);
+  if (IS_FV) {
+    // in the tunnels the eye opens up, and the riders stand in the lamps' light
+    const q = ground.late(cam, G.s, G.v, dt);
+    pipe.expose(q.expo);
+    U.uDim.value.copy(q.dim);
+  }
   for (const q of crew) q.step(foeT, G, S, dt, groundLight);
   ui.tags(
     crew
@@ -835,7 +857,10 @@ function tick(now) {
       gust: G.mode === 'run' && M.gustHud(G.s) ? G.gust : 0,
       gustSoon: G.mode === 'run' && M.gustHud(G.s + G.v * 1.6) ? G.gustSoon : 0,
       windAng: WIND_ANG,
-      scene: M.id + sceneAt(G.s),
+      scene: M.place ? M.place(G.s) : M.id + sceneAt(G.s),
+      bend: G.mode === 'run' && !(G.fall > 0) ? G.bend : 0,
+      bendV: G.bendV * 3.6,
+      over: G.over,
       others: crew.filter((q) => q.player).map((q) => ({ s: (q.R.s - START) / (FINISH - START) })),
       gap: apart(),
     });
@@ -846,6 +871,7 @@ function tick(now) {
     snow: G.snow,
     deep: G.deep,
     wind: PAL[sceneAt(G.s)].wind / 12,
+    inside: IS_FV ? 1 - W.fv.dayAt(G.s) : 0,
     gust: G.gust,
     brake: G.brake,
     fall: G.fall,
@@ -923,6 +949,7 @@ function tick(now) {
       notes,
       fx,
       ground,
+      ride,
       set: (c) => {
         custom = c;
       },

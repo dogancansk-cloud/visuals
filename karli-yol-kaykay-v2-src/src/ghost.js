@@ -2,8 +2,9 @@
 // kept and sent, and enough to have the same body ride it again (rival.js). Knows nothing about drawing.
 import { mix } from './util.js';
 import { FINISH } from './game.js';
+import { M } from './maps.js';
 
-const RATE = 10, // notes a second
+const RATE = M.ghostRate || 10, // notes a second (a road that takes minutes is noted more sparsely, so its ride stays as small)
   COLS = [
     ['s', 100],
     ['d', 100],

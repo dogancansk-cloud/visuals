@@ -288,9 +288,69 @@ const H3 = {
   cam: [0.45, 0.36, 60],
 };
 
-export const MAPS = { no: NO, iz: IZ, h3: H3 };
+// Norway, Fv50 above Vassbygdevatnet (Aurland): the real road, 6.9 km down through four hairpins and five tunnels (fv.js)
+const FV = {
+  id: 'fv',
+  dir: 'fv/',
+  LIMIT: 600,
+  START: 116,
+  FINISH: 7040,
+  JOINS: [],
+  menu: [4640, 0.6],
+  view: [1],
+  far: 30000,
+  exposure: 1,
+  bloom: 0.045,
+  knee: 0.82,
+  grade: [1.04, 0.14, 0.22],
+  // a bright overcast day at the end of March, blue between the clouds; colours from the road authority's pictures
+  PAL: [
+    {
+      top: rgb(132, 170, 214),
+      mid: rgb(186, 205, 228),
+      low: rgb(226, 231, 236),
+      cloud: rgb(238, 240, 242),
+      lit: rgb(236, 238, 240),
+      shade: rgb(176, 188, 204),
+      near: rgb(196, 202, 210),
+      sun: new V3(0.35, 0.8, -0.3),
+      cl: [0.74, 0.3, 0.16, 150],
+      fog: 1 / 26000,
+      drift: 0,
+      hide: 0,
+      flakes: 0,
+      wind: 2,
+    },
+  ],
+  ASP: [[0.31, 0.315, 0.325]],
+  photos: [],
+  HOUSES: [[]],
+  tongues: [],
+  WARP: [null],
+  wind: () => 0,
+  windPush: [0, 0],
+  windDir: [0.987, 0.159],
+  snow: [0, 0.1, 0, 5],
+  gustHud: () => false,
+  snowy: () => 0,
+  ghost: [0.12, 0.42, 1.9, 1],
+  cam: [0.8, 0.4, 60],
+  ghostRate: 5, // a ride here takes five to ten minutes: noted five times a second it is as small as a minute on the other maps noted ten times
+  hold: [8.4, 3.0], // metres a second squared the wheels hold sideways in a bend: on dry tar, on ice (game.js)
+  // what the display calls the place: from each of these metres on, the name under it (A to E are the tunnels)
+  placeAt: [0, 105, 2369, 2625, 3226, 4564, 4662, 4926, 5170, 5574, 6319, 7001],
+  placeName: 'fvA fv0 fvB fv1 fvC fv1 fvD fv1 fvB fv2 fvE fv3'.split(' '),
+  place: (s) => {
+    let k = 0;
+    while (k < FV.placeAt.length - 1 && s >= FV.placeAt[k + 1]) k++;
+    return FV.placeName[k];
+  },
+};
+
+export const MAPS = { no: NO, iz: IZ, h3: H3, fv: FV };
 export const CHOICE = new URLSearchParams(location.search).get('h'); // null: nothing chosen yet
 export const M = MAPS[CHOICE] || NO;
 export const LIT = !!M.lit, // drawn in light from the start, under a filmed sky (both Icelandic maps)
   IS_IZ = M.id === 'iz',
-  IS_H3 = M.id === 'h3';
+  IS_H3 = M.id === 'h3',
+  IS_FV = M.id === 'fv';
