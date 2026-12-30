@@ -48,7 +48,9 @@ const PARLA = `#include <lights_fragment_end>
   totalEmissiveRadiance += S_ * gor * (pow(nh, 30.0) * vParla * smoothstep(0.0, 0.25, nl) * 0.06 + (diffuseColor.rgb + 0.02) * pow(nh, 6.0) * vTuy * 0.085);
   float fr = pow(1.0 - max(dot(normal, V_), 0.0), 3.0); vec3 kn = diffuseColor.rgb * 0.8 + 0.055; totalEmissiveRadiance += kn * fr * S_ * gor * 0.24 * smoothstep(0.0, 0.5, nl);
   #if NUM_HEMI_LIGHTS > 0
-  totalEmissiveRadiance += kn * fr * hemisphereLights[0].skyColor * 0.28 * (0.55 + 0.45 * dot(normal, hemisphereLights[0].direction));
+  float gk = 0.5 + 0.5 * dot(normal, hemisphereLights[0].direction); totalEmissiveRadiance += kn * fr * hemisphereLights[0].skyColor * 0.28 * (0.1 + 0.9 * gk);
+  /* gölgede kalan koyu tüy de gökyüzünü yansıtır: siyah at tek leke gibi görünmesin */
+  vec3 gr_ = mix(vec3(dot(hemisphereLights[0].skyColor, vec3(0.3, 0.59, 0.11))), hemisphereLights[0].skyColor, 0.4); totalEmissiveRadiance += gr_ * vTuy * (0.025 + 0.08 * diffuseColor.rgb) * gk * gk;
   #endif
 }
 #endif`;
