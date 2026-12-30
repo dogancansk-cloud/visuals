@@ -44,6 +44,7 @@ SAYFA = {
  'vapur-hatti/index.html': ('Vapur Hattı · İstanbul Boğazı vapur oyunu', 'Draw ferry lines across the Bosphorus.', 'oyun', None),
  'fenerli-kadin/index.html': (None, '', 'oyun', None),
  'karli-yol-kaykay-v2/index.html': (None, '', 'oyun', None),
+ 'buz-rc-yarisi/index.html': (None, 'Race tiny RC cars on a frozen mountain lake, on desktop and phone.', 'oyun', None),
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
 # Aramada çıkmayacak eski / deneme sayfaları
