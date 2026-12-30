@@ -12,5 +12,7 @@ for(const f of fs.readdirSync('icerik').filter(x=>x.endsWith('.txt')).sort())for
 const g=new Set();for(const x of D){if(g.has(x.i))hata.push('iki kere: '+x.i);g.add(x.i);if(!/^[a-z0-9-]{3,40}$/.test(x.i))hata.push('kimlik: '+x.i);if(!x.A||!x.Y)hata.push('eksik: '+x.i);if(x.t.length>62)hata.push('başlık uzun: '+x.t);}
 // numara: konular karışık dağılsın diye sırayla yerlerden birer tane
 const y=Object.keys(KATS).map(k=>D.filter(x=>x.k===k)),S=[];for(let j=0;j<Math.max(...y.map(a=>a.length));j++)for(const a of y)if(a[j])S.push(a[j]);S.forEach((x,j)=>x.no=j+1);
+// public/g/pul/<kimlik>.webp varsa kod çizimi yerine o resim kullanılır (5:6 dik)
+for(const x of S)if(fs.existsSync('public/g/pul/'+x.i+'.webp'))x.r=1;
 if(hata.length){console.error(hata.join('\n'));process.exit(1);}
 fs.writeFileSync('src/davalar.json',JSON.stringify(S));console.log(S.length+' dava, '+S.filter(x=>x.B).length+' iki taraflı');

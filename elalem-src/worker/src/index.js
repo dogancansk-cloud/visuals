@@ -72,7 +72,7 @@ async function api(r,env,ctx,yol){
     if(!await sinir(env.AZ,'d'+ip(r)))return H(429,'hizli');if(b.w)return H(422,'anlamsiz');
     const taraf=t=>Array.isArray(t)?[YUZ.includes(t[0])?t[0]:'kiz',temiz(t[1],22),temiz(t[2],320)]:null,d={t:temiz(b.t,60),n:NESNE.includes(b.n)?b.n:'cay',...(/^t\d{1,6}$/.test(b.g||'')?{g:b.g}:{}),A:taraf(b.A),...(b.B?{B:taraf(b.B)}:{})};
     if(!KATS[b.k]||[...d.t].length<6||!d.A||[...d.A[2]].length<40||('B' in d&&(!d.B||d.A[1].length<2||d.B[1].length<2||[...d.B[2]].length<40)))return H(422,'veri');
-    const g=gun(),ipoz=(await ozet((env.TUZ||'')+g+ip(r))).slice(0,20),c=await env.DB.prepare('SELECT COUNT(*) n FROM dava WHERE (kim=?1 AND olustu>?2) OR ipoz=?3').bind(kim,Date.now()-864e5,ipoz).first();if(c.n>=GUNLUK)return H(422,'cok');
+    const g=gun(),ipoz=(await ozet((env.TUZ||'')+g+ip(r))).slice(0,20),c=await env.DB.prepare('SELECT (SELECT COUNT(*) FROM dava WHERE kim=?1 AND olustu>?2) n,(SELECT COUNT(*) FROM dava WHERE ipoz=?3) m').bind(kim,Date.now()-864e5,ipoz).first();if(c.n>=GUNLUK||c.m>=GUNLUK*4)return H(422,'cok');
     const geri=async n=>{await say1(env,'ret-'+n).run();return J({neden:n==='suc'?'anlamsiz':n},422,bas);};
     const s=suzgec([d.t,d.A[1],d.A[2],...(d.B?[d.B[1],d.B[2]]:[])]);if(s)return geri(s);
     const z=await zeka(env,d);if(z.karar==='ret')return geri(['siddet','cinsel','kisisel','suclama','nefret','siyaset','kufur','suc','anlamsiz'].includes(z.neden)?z.neden:'anlamsiz');
