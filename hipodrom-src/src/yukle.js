@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// Model, doku ve ses dosyalarının adı değişmez; içerik değişince bu sayı artırılır ki tarayıcı eskisini kullanmasın.
+export const SURUM = '?s=2';
+
 /** Modelleri (at, sürücü, araba, heykeller) ve dokuları yükler. */
 export async function modelleriYukle() {
   const L = new GLTFLoader();
-  const [at, surucu, araba, heykel] = await Promise.all(['at', 'surucu', 'araba', 'heykel'].map(ad => L.loadAsync('model/' + ad + '.glb')));
+  const [at, surucu, araba, heykel] = await Promise.all(['at', 'surucu', 'araba', 'heykel'].map(ad => L.loadAsync('model/' + ad + '.glb' + SURUM)));
   const ag = {};
   for (const g of [at, surucu, araba, heykel]) g.scene.traverse(o => {
     if (!o.isMesh) return;
@@ -17,7 +20,7 @@ export async function modelleriYukle() {
 }
 export function dokulariYukle() {
   const yuk = new THREE.TextureLoader();
-  const doku = (ad, o = {}) => new Promise((res, rej) => yuk.load('doku/' + ad, t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = o.kenar ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 8; res(t); }, undefined, rej));
+  const doku = (ad, o = {}) => new Promise((res, rej) => yuk.load('doku/' + ad + SURUM, t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = o.kenar ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 8; res(t); }, undefined, rej));
   return Promise.all([doku('firca.jpg'), doku('kagit.jpg'), doku('hiyero.png'), doku('kabartma.png'), doku('amblem.png', { kenar: true }), doku('toz.webp', { kenar: true })])
     .then(([firca, kagit, hiyero, kabartma, amblem, toz]) => ({ firca, kagit, hiyero, kabartma, amblem, toz }));
 }

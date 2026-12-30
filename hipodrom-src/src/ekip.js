@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { boya } from './boya.js';
 import { F, aci } from './fizik.js';
+import { TY } from './enkaz.js';
 
 // Bir ekip: dört at (ortadaki ikisi boyundurukta, dıştakiler çeki kayışında), araba, sürücü, dizginler.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), EX = V(1, 0, 0), EZ = V(0, 0, 1), KIM = new THREE.Quaternion();
@@ -43,7 +44,7 @@ function atKur(K, mal, ortak, ayrinti) {
     else if (o.name === 'AtKosum') o.material = ortak.kosum; else if (o.name === 'AtSac') o.material = mal.sac;
   });
   const mikser = new THREE.AnimationMixer(kok), h = {};
-  for (const c of K.at.animations) { h[c.name] = mikser.clipAction(c); h[c.name].play(); h[c.name].setEffectiveWeight(0); }
+  for (const c of K.at.animations) { h[c.name] = mikser.clipAction(c); if (c.name === 'Dusme' || c.name === 'Sicra') { h[c.name].setLoop(THREE.LoopOnce, 1); h[c.name].clampWhenFinished = c.name === 'Dusme'; } else h[c.name].play(); h[c.name].setEffectiveWeight(0); }
   const kemik = ad => isk.bones.find(b => b.name === ad), yerel = (b, x, y, z) => V(x, y, z).applyMatrix4(isk.boneInverses[isk.bones.indexOf(b)]);
   const bas = kemik('Head'), govde = kemik('Torso2');
   return { kok, mikser, h, bas, govde, gemL: yerel(bas, 0.075, 1.60, 1.47), gemR: yerel(bas, -0.075, 1.60, 1.47), kolanL: yerel(govde, 0.33, 1.05, 0.30), kolanR: yerel(govde, -0.33, 1.05, 0.30),
@@ -97,7 +98,7 @@ function dusmePozu(S) {
   pozUygula(S);
 }
 
-const KS = 10;
+const KS = 10, TAHTA = new THREE.BoxGeometry(1, 1, 1); TAHTA.setAttribute('aRenk', new THREE.BufferAttribute(new Float32Array(24 * 4).map((_, i) => [0.40, 0.26, 0.15, 1][i % 4]), 4));
 /** Dizgin, çeki kayışı ve kamçı: iki nokta arasında sarkan, kameraya dönük şeritler. */
 class Kayis {
   constructor(n, mal) {
@@ -121,45 +122,60 @@ class Kayis {
 
 export class Ekip {
   constructor(K, i, ortak, oyuncu) {
-    const t = TAKIMLAR[i]; this.t = t; this.i = i; this.mal = takimMalzeme(t);
+    const t0 = TAKIMLAR[i % 4], kt = i >= 4 ? 0.8 : 1, t = { ...t0, at: [t0.at[0].map(v => v * kt), t0.at[1].map(v => v * kt), t0.at[2]] }; this.t = t; this.i = i; this.mal = takimMalzeme(t);      // takımın ikinci arabasının atları bir ton koyu
     this.kok = new THREE.Group(); this.atlar = new THREE.Group(); this.araba = new THREE.Group(); this.yalpa = new THREE.Group(); this.ic = new THREE.Group();
     this.kok.add(this.atlar, this.araba); this.araba.add(this.yalpa); this.yalpa.add(this.ic);
     this.at = AT_X.map((x, j) => { const a = atKur(K, this.mal, ortak, oyuncu); a.kok.position.set(x, 0, -0.446 + AT_Z[j]); a.h.Dortnala.time = AT_FAZ[j] * a.sure; a.h.Yuru.time = AT_FAZ[j] * 1.2; a.h.Dur.time = j * 0.8; this.atlar.add(a.kok); return a; });
     const ar = K.araba.scene.clone(true);
     ar.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = o.name === 'KasaTakim' ? this.mal.takim : ortak.kasa; } });
-    this.tekerL = ar.getObjectByName('TekerL'); this.tekerR = ar.getObjectByName('TekerR'); this.ic.add(ar);
+    this.tekerL = ar.getObjectByName('TekerL'); this.tekerR = ar.getObjectByName('TekerR'); this.ic.add(ar); this.model = ar;
+    this.ev = { model: [ar.position.clone(), ar.quaternion.clone()], teker: [this.tekerL, this.tekerR].map(t => [t.position.clone(), t.quaternion.clone(), t.parent]) };
+    // kazada parçaları taşıyan boş düğümler (konumları katı cisimlerden gelir) ve kırık tahtalar
+    this.gG = new THREE.Group(); this.sG = new THREE.Group(); this.tG = [new THREE.Group(), new THREE.Group()]; this.kok.add(this.gG, this.sG, this.tG[0], this.tG[1]);
+    this.tahta = [0, 1, 2, 3, 4, 5].map(() => { const m = new THREE.Mesh(TAHTA, ortak.kasa); m.visible = false; m.castShadow = true; this.kok.add(m); return m; });
     this.surucu = surucuKur(K, this.mal, ortak); this.surucu.kok.position.set(0, 0.575, 0.03); this.ic.add(this.surucu.kok);
     this.kayis = new Kayis(14, ortak.kayis); this.kok.add(this.kayis.ag);
-    this.nal = []; this.psi0 = 0; this.kamciT = -1; this.uc = V(); this.kz = null; this.zip = 0; this.egil = 0;
+    this.nal = []; this.psi0 = 0; this.kamciT = -1; this.uc = V(); this.kz = null; this.zip = 0; this.egil = 0; this.dusW = 0; this.dusBas = false; this.sicW = 0;
   }
   /** b: fizik birimi. kam: kamera konumu. */
-  guncelle(b, dt, kam, zaman) {
-    const hz = Math.min(1, b.v / F.VMAX), kaza = b.durum === 'kaza';
+  guncelle(b, dt, kam, zaman, E) {
+    const hz = Math.min(1, b.v / F.VMAX), kaza = b.durum === 'kaza', dustu = b.at === 'dustu';
     this.atlar.position.set(b.x, 0, b.z); this.atlar.rotation.y = b.th;
     // at yürüyüşü: dur → yürü → dörtnal
     const fK = yumus(2.2, 5.5, b.v), fY = yumus(0.15, 1.2, b.v) * (1 - fK), fD = 1 - fK - fY, frek = 1.55 + 0.95 * hz, yat = THREE.MathUtils.clamp(-b.donus * b.v * 0.012, -0.14, 0.14);
+    // düşme: dört at da yan yatar (biraz ayrı anlarda, ayrı yönlere); kalkınca yürüyüşe döner. Sıçrama: enkazın üstünden atlar.
+    if (dustu && !this.dusBas) { this.dusBas = true; this.at.forEach((a, j) => { a.h.Dusme.reset().play(); a.h.Dusme.time = 0; a.h.Dusme.setEffectiveTimeScale(0.75 + 0.6 * ((j * 7 + this.i * 3) % 4) / 4); a.kok.rotation.y = (((j * 5 + this.i) % 5) - 2) * 0.3; a.kok.scale.x = (j + this.i) % 2 ? -1 : 1; a.dz = (((j * 3 + this.i * 2) % 4) - 1.5) * 0.42; }); }
+    this.dusW += ((dustu ? 1 : 0) - this.dusW) * (1 - Math.exp(-dt * (dustu ? 14 : 1.1)));
+    if (!dustu && this.dusBas && this.dusW < 0.02) { this.dusBas = false; for (const a of this.at) { a.h.Dusme.stop(); a.kok.rotation.y = 0; a.kok.scale.x = 1; a.dz = 0; } }
+    if (this.dusBas) this.at.forEach((a, j) => { a.kok.position.z = -0.446 + AT_Z[j] + (a.dz || 0) * this.dusW; });
+    const sic = b.sicra > 0.02 && !kaza; if (sic && this.sicW === 0) for (const a of this.at) a.h.Sicra.reset().play();
+    this.sicW = sic ? Math.min(1, this.sicW + dt * 8) : Math.max(0, this.sicW - dt * 6);
+    const kalan = (1 - this.dusW) * (1 - this.sicW * 0.85);
     for (const a of this.at) {
-      a.h.Dortnala.setEffectiveWeight(fK); a.h.Yuru.setEffectiveWeight(fY); a.h.Dur.setEffectiveWeight(fD);
+      a.h.Dortnala.setEffectiveWeight(fK * kalan); a.h.Yuru.setEffectiveWeight(fY * kalan); a.h.Dur.setEffectiveWeight(fD * kalan); a.h.Dusme.setEffectiveWeight(this.dusW); a.h.Sicra.setEffectiveWeight(this.sicW * 0.85 * (1 - this.dusW));
       a.h.Dortnala.setEffectiveTimeScale(frek * a.sure); a.h.Yuru.setEffectiveTimeScale(0.7 + b.v * 0.4); a.mikser.update(dt); a.kok.rotation.z = yat;
     }
+    this.atlar.rotation.x = b.tokez > 0 ? Math.sin(Math.min(1, b.tokez / 0.75) * Math.PI) * 0.09 : 0;                  // tökezleme: öne kapanır
     if (b.olay.includes('kamci')) this.kamciT = 0;
     if (this.kamciT >= 0) { this.kamciT += dt / 0.55; if (this.kamciT >= 1) this.kamciT = -1; }
     if (!kaza) {
       this.araba.position.set(b.ax, 0, b.az); this.araba.rotation.y = b.psi;
       const s = b.fi >= 0 ? -1 : 1; this.yalpa.position.set(s * F.IZ, 0, 0); this.yalpa.rotation.z = b.fi; this.ic.position.set(-s * F.IZ, 0, 0);
       const sars = hz * (0.012 + 0.03 * Math.min(1, Math.abs(b.u) / 3)); this.zip = Math.sin(zaman * 23 + this.i) * sars + Math.sin(zaman * 37.1 + this.i * 2) * sars * 0.6;
-      this.ic.position.y = Math.abs(this.zip) * 0.8; this.ic.rotation.x = this.zip * 0.6;
+      this.ic.position.y = Math.abs(this.zip) * 0.8 + b.hop; this.ic.rotation.x = this.zip * 0.6 - b.hopV * 0.03;
+      // hasarlı teker yalpalar
+      this.tekerL.rotation.z = b.teker[0] < 0.55 ? Math.sin(this.tekerL.rotation.x) * (0.55 - b.teker[0]) * 0.32 : 0; this.tekerR.rotation.z = b.teker[1] < 0.55 ? Math.sin(this.tekerR.rotation.x) * (0.55 - b.teker[1]) * 0.32 : 0;
       const psiH = dt > 0 ? aci(b.psi - this.psi0) / dt : 0, vl = b.v * Math.cos(aci(b.th - b.psi)); this.psi0 = b.psi;
       this.tekerL.rotation.x += (vl - psiH * F.IZ) * dt / 0.5; this.tekerR.rotation.x += (vl + psiH * F.IZ) * dt / 0.5;
       this.egil += (THREE.MathUtils.clamp(b.dir * 0.6 + b.yan * 0.06, -1, 1) - this.egil) * (1 - Math.exp(-dt * 6));
       surusPozu(this.surucu, { egil: this.egil, on: 0.3 + 0.7 * hz, kamci: this.kamciT, zip: this.zip * 0.5 });
-    } else this.kazaGuncelle(b, dt);
+    } else this.kazaGuncelle(b, dt, E, kam);
     this.kok.updateMatrixWorld(true);
     // nal vuruşları (toz ve ses için)
     this.nal.length = 0;
     if (b.v > 1.5) for (const a of this.at) for (let j = 0; j < 4; j++) { const m = a.ayak[j].matrixWorld.elements, y = m[13], hv = y > 0.17; if (!hv && a.havada[j]) this.nal.push(m[12], m[14]); a.havada[j] = hv; }
     // dizginler, çeki kayışları, kamçı
-    const ky = this.kayis; ky.ag.visible = !kaza;
+    const ky = this.kayis; if (!kaza) ky.ag.visible = true;
     if (!kaza) {
       const S = this.surucu.k, eL = S.ElL.b.getWorldPosition(_a).clone(), eR = S.ElR.b.getWorldPosition(_a).clone();
       this.at.forEach((a, j) => {
@@ -176,24 +192,42 @@ export class Ekip {
     }
   }
   sifirla() {
-    const S = this.surucu; if (this.kz) { this.ic.add(S.kok); S.kok.position.set(0, 0.575, 0.03); S.kok.rotation.set(0, 0, 0); S.kok.scale.set(1, 1, 1); this.kz = null; }
-    this.uc.set(0, 0, 0); this.kamciT = -1; this.psi0 = 0; this.egil = 0; this.ic.rotation.set(0, 0, 0);
+    const S = this.surucu;
+    if (this.kz) {
+      this.ic.add(this.model); this.model.position.copy(this.ev.model[0]); this.model.quaternion.copy(this.ev.model[1]); this.model.scale.set(1, 1, 1);
+      [this.tekerL, this.tekerR].forEach((t, s) => { this.ev.teker[s][2].add(t); t.position.copy(this.ev.teker[s][0]); t.quaternion.copy(this.ev.teker[s][1]); t.scale.set(1, 1, 1); });
+      this.ic.add(S.kok); S.kok.position.set(0, 0.575, 0.03); S.kok.quaternion.identity(); S.kok.scale.set(1, 1, 1); this.tahta.forEach(t => { t.visible = false; }); this.kz = null;
+    }
+    this.uc.set(0, 0, 0); this.kamciT = -1; this.psi0 = 0; this.egil = 0; this.ic.rotation.set(0, 0, 0); this.dusW = 0; this.dusBas = false; this.atlar.rotation.x = 0;
+    this.at.forEach((a, j) => { a.h.Dusme.stop(); a.h.Dusme.setEffectiveWeight(0); a.kok.rotation.y = 0; a.kok.scale.x = 1; a.dz = 0; a.kok.position.z = -0.446 + AT_Z[j]; });
   }
   /** Tekerlerin yere değdiği noktalar: [xL, zL, xR, zR] */
   tekerYer(b, o) { const c = Math.cos(b.psi) * F.IZ, s = Math.sin(b.psi) * F.IZ; o[0] = b.ax + c; o[1] = b.az - s; o[2] = b.ax - c; o[3] = b.az + s; return o; }
-  kazaGuncelle(b, dt) {
-    const k = b.kaza, S = this.surucu;
-    if (!this.kz) {                               // sürücü fırlar
-      this.kok.updateMatrixWorld(true); this.kok.attach(S.kok); dusmePozu(S);
-      this.kz = { v: V(k.vx * 0.9 - Math.cos(k.psi) * k.yon * 2.2, 3.6, k.vz * 0.9 + Math.sin(k.psi) * k.yon * 2.2), yerde: false, don: 3 + Math.random() * 3 };
-      S.kok.position.y += 0.3;
+  /** Kazada araba, tekerler, tahtalar ve sürücü enkaz.js'teki katı cisimleri izler. */
+  kazaGuncelle(b, dt, E, kam) {
+    const S = this.surucu, U = E && E.birim[b.i]; if (!U || !U.govde) return;
+    const koy = (g, body) => { const t = body.translation(), r = body.rotation(); g.position.set(t.x, t.y, t.z); g.quaternion.set(r.x, r.y, r.z, r.w); };
+    if (!this.kz) {
+      this.kok.updateMatrixWorld(true); this.kz = { t: 0 };
+      koy(this.gG, U.govde.body); this.gG.updateMatrixWorld(true); this.gG.attach(this.model);
+      [this.tekerL, this.tekerR].forEach((t, s) => { if (U.teker[s]) { koy(this.tG[s], U.teker[s].body); this.tG[s].updateMatrixWorld(true); this.tG[s].attach(t); } });
+      koy(this.sG, U.surucu.body); this.sG.updateMatrixWorld(true); this.sG.attach(S.kok); S.kok.position.set(0, -0.92, 0); S.kok.quaternion.identity();
+      U.tahta.forEach((p, n) => { const m = this.tahta[n]; if (m) { m.visible = true; m.scale.set(p.olcu[0] * 2, p.olcu[1] * 2, p.olcu[2] * 2); } });
     }
-    this.araba.position.set(k.x, 0, k.z); this.araba.rotation.y = k.psi;
-    const s = k.yon > 0 ? -1 : 1; this.yalpa.position.set(s * F.IZ, 0, 0); this.yalpa.rotation.z = k.fi; this.ic.position.set(-s * F.IZ, 0, 0); this.ic.rotation.x = 0;
-    const z = this.kz, p = S.kok.position;
-    if (!z.yerde) {
-      z.v.y -= 9.81 * dt; p.addScaledVector(z.v, dt); S.kok.rotation.x += z.don * dt;
-      if (p.y <= 0.24) { z.yerde = true; p.y = 0.24; S.kok.rotation.set(-Math.PI / 2, S.kok.rotation.y, 0); }
-    } else { const hv = Math.hypot(z.v.x, z.v.z), yv = Math.max(0, hv - 9 * dt), o = hv > 1e-4 ? yv / hv : 0; z.v.x *= o; z.v.z *= o; p.x += z.v.x * dt; p.z += z.v.z * dt; }
+    this.kz.t += dt;
+    koy(this.gG, U.govde.body); for (let s = 0; s < 2; s++) if (U.teker[s]) koy(this.tG[s], U.teker[s].body);
+    U.tahta.forEach((p, n) => { if (this.tahta[n]) koy(this.tahta[n], p.body); });
+    koy(this.sG, U.surucu.body);
+    // sürücü: havadayken çırpınır, yerde uzanır
+    const v = U.surucu.body.linvel(), hz = Math.hypot(v.x, v.y, v.z), k = S.k, c = Math.min(1, hz / 5), ft = this.kz.t * 9 + this.i;
+    govde(k.Kalca, -0.15 * c, 0); govde(k.Gogus, -0.3 * c + 0.1, 0.1 * Math.sin(ft));
+    for (const [s, i] of [['L', 1], ['R', -1]]) {
+      yonel(k['UstKol' + s], i * (0.9 - 0.3 * c), 0.25 + 0.5 * c * Math.sin(ft + i), 0.2 * c); yonel(k['OnKol' + s], i * 0.6, 0.5 + 0.4 * c * Math.sin(ft * 1.3 + i * 2), 0.3);
+      yonel(k['Uyluk' + s], i * 0.22, -0.95, 0.25 * c * Math.sin(ft * 0.8 + i)); yonel(k['Baldir' + s], i * 0.1, -0.85, -0.45 * c - 0.1);
+    }
+    pozUygula(S);
+    // beline dolalı dizgin: atlar sürüklerken gergin
+    const ky = this.kayis; ky.ag.visible = !!U.ip;
+    if (U.ip) { const t = U.surucu.body.translation(); ky.koy(_a.set(b.x - Math.sin(b.th) * 1.3, 1.05, b.z - Math.cos(b.th) * 1.3), _b.set(t.x, t.y + 0.1, t.z), 0.05, 0.035, kam); ky.bitir(); }
   }
 }

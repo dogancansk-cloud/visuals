@@ -60,7 +60,7 @@ export class Tuval {
     const mal = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
     this.boyaM = mal(BOYA_FS, { tRenk: { value: this.rtA.textures[0] }, tNormal: { value: this.rtA.textures[1] }, tDerin: { value: this.rtA.depthTexture }, uCoz: { value: new THREE.Vector2(4, 4) }, uNF: { value: new THREE.Vector2(0.3, 1500) },
       uBoy: { value: 3.2 }, uCizgi: { value: 1.0 }, uKalin: { value: 1.3 }, uCRenk: { value: new THREE.Vector3(0.105, 0.068, 0.05) }, uHam: { value: 0 } });
-    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 1.06 }, uKon: { value: 1.15 }, uKose: { value: 0.34 }, uPoz: { value: 0.41 }, uOl: { value: 1 }, uKarart: { value: 0 } });
+    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.97 }, uKon: { value: 1.15 }, uKose: { value: 0.34 }, uPoz: { value: 0.41 }, uOl: { value: 1 }, uKarart: { value: 0 } });
     const sahne = (m) => { const s = new THREE.Scene(), q = new THREE.Mesh(TAM, m); q.frustumCulled = false; s.add(q); return s; };
     this.sahB = sahne(this.boyaM); this.sahS = sahne(this.sonM);
   }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { O } from './olcu.js';
 import { R, ton, yeniOr, orBas, kemerEkle, bayrakEkle, sutunGeo } from './dunya.js';
 import { yerM } from './spina.js';
+import { Or } from './geo.js';
 
 // Kathisma (imparator locası, doğu tribünün ortasında) ve carceres (kuzey uçtaki çıkış kapıları, üstünde yaldızlı dört at).
 const kt = f => ton(R.tas, f), km = f => ton(R.mermer, f);
@@ -65,19 +66,45 @@ export function kathismaKur(mal, H) {
   return grup;
 }
 
+/** Kapı kanadı: menteşe x=0'da, kanat +x'e uzanır; dikmeler ve kuşaklar (arası boş, içerisi görünür). */
+function kanatGeo(w, h) {
+  const g = new Or(), k = (f) => ton(R.ahsap, f);
+  for (let j = 0; j < 5; j++) g.kutu(0.07 + j * (w - 0.14) / 4, h / 2 + 0.05, 0, 0.13, h, 0.07, k(j % 2 ? 0.95 : 1.15), { altVar: true });
+  for (const y of [0.35, h * 0.52, h - 0.25]) g.kutu(w / 2, y, 0, w, 0.16, 0.10, k(0.7), { altVar: true });
+  return g.bitir();
+}
 export function carceresKur(mal, H) {
   const grup = new THREE.Group(); grup.name = 'carceres'; const o = yeniOr();
   const z0 = O.ZK, D = 10, h = 9.2, guney = [0, 0, 1], zm = z0 - D / 2;
-  o.tas.kutu(0, h / 2, zm, 2 * O.YAR, h, D, kt(0.96), { alt: 0.8 });
+  // Ana gövde: on iki çıkış gözü gerçek birer tünel (arabalar içinde bekler); ön yüzde ayaklar ve kemerler, üstte dam.
+  const AC = 5.5, KL = 0.9, W = O.KAPIEN, HK = 3.3, koyu = kt(0.42);
+  o.tas.kutu(0, h / 2, z0 - D + 0.2, 2 * O.YAR, h, 0.4, kt(0.9), { alt: 0.8 });
+  o.tas.kutu(0, (AC + h) / 2, zm, 2 * O.YAR, h - AC, D, kt(0.96), { altVar: true });
+  o.tas.dort([-O.YAR, 0.01, z0 - D], [O.YAR, 0.01, z0 - D], [O.YAR, 0.01, z0], [-O.YAR, 0.01, z0], ton(R.kum, 0.7), [0, 1, 0]);          // gözlerin zemini
+  const kenar = [-O.YAR, ...O.KAPI.flatMap(c => [c - W, c + W]), O.YAR];
+  for (let i = 0; i < kenar.length; i += 2) {
+    const a = kenar[i], b = kenar[i + 1], m = (a + b) / 2;
+    o.tas.kutu(m, AC / 2, z0 - KL / 2, b - a, AC, KL, kt(0.96), { alt: 0.8 });                    // ön ayak
+    o.tas.kutu(m, AC / 2, zm - KL / 2, b - a, AC, D - KL, koyu, { alt: 0.8 });                    // gözler arası bölme
+  }
   o.mer.kutu(0, h + 0.2, zm, 2 * O.YAR + 0.4, 0.4, D + 0.7, km(1.04), { alt: 0.85 });
   o.mer.kutu(0, h + 0.85, z0 + 0.1, 2 * O.YAR, 0.9, 0.24, km(1.0), { alt: 0.85 });
   o.mer.kutu(0, 7.95, z0 + 0.22, 2 * O.YAR, 0.5, 0.5, km(1.02), { alt: 0.85 });
+  const kapilar = [], kanat = kanatGeo(W - 0.03, HK - 0.1);
   for (let i = 0; i < 12; i++) {                                                   // on iki çıkış gözü
-    const cx = (i < 6 ? -1 : 1) * (7 + 6 * (i % 6)), Nf = (s, hh, d) => [cx + s, hh, z0 + d];
-    kemerEkle(o, Nf, guney, 1.9, 3.3, { d: 0.02 });
-    for (let j = 0; j < 6; j++) { const s0 = -1.8 + j * 0.6; o.ah.dort(Nf(s0, 0, 0.06), Nf(s0 + 0.56, 0, 0.06), Nf(s0 + 0.56, 3.1, 0.06), Nf(s0, 3.1, 0.06), ton(R.ahsap, j % 2 ? 0.95 : 1.15), guney); }
-    o.ah.dort(Nf(-1.85, 1.9, 0.09), Nf(1.85, 1.9, 0.09), Nf(1.85, 2.15, 0.09), Nf(-1.85, 2.15, 0.09), ton(R.ahsap, 0.6), guney);
+    const cx = O.KAPI[i], Nf = (s, hh, d) => [cx + s, hh, z0 + d];
+    kemerEkle(o, Nf, guney, W, HK, { d: 0.02, bos: true });
+    for (let j = 0; j < 12; j++) {                                                 // kemerin üstündeki dolgu (ön ve arka yüz) ve kemer içi
+      const a0 = Math.PI * j / 12, a1 = Math.PI * (j + 1) / 12, x0 = Math.cos(a1) * W, y0 = HK + Math.sin(a1) * W, x1 = Math.cos(a0) * W, y1 = HK + Math.sin(a0) * W;
+      o.tas.dort(Nf(x0, y0, 0), Nf(x1, y1, 0), Nf(x1, AC, 0), Nf(x0, AC, 0), kt(0.96), guney);
+      o.tas.dort(Nf(x0, y0, -KL), Nf(x1, y1, -KL), Nf(x1, AC, -KL), Nf(x0, AC, -KL), koyu, [0, 0, -1]);
+      o.tas.dort(Nf(x0, y0, 0), Nf(x1, y1, 0), Nf(x1, y1, -KL), Nf(x0, y0, -KL), kt(0.7), [-(x0 + x1) / 2, HK - (y0 + y1) / 2, 0]);
+    }
+    // iki kanatlı ahşap parmaklık: menteşeler gözün iki yanında, işaretle dışa (piste) açılır
+    const L = new THREE.Group(), Rk = new THREE.Group(); L.position.set(cx + W - 0.02, 0, z0 + 0.06); Rk.position.set(cx - W + 0.02, 0, z0 + 0.06);
+    const mL = new THREE.Mesh(kanat, mal.ahsap), mR = new THREE.Mesh(kanat, mal.ahsap); mL.scale.x = -1; mL.castShadow = mR.castShadow = true; L.add(mL); Rk.add(mR); kapilar.push({ L, R: Rk, cx });
   }
+  grup.userData.kapilar = kapilar;
   for (let j = 0; j < 14; j++) {                                                   // gözler arasında yarım sütunlar
     const x = (j < 7 ? -1 : 1) * (4 + 6 * (j % 7));
     o.mer.torna(x, 0, z0 + 0.1, [[0.40, 0], [0.42, 0.15], [0.34, 0.30], [0.33, 3.5], [0.29, 7.0], [0.42, 7.3], [0.44, 7.45]], km(1.0), 10, { duz: false });

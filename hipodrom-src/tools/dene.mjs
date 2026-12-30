@@ -1,5 +1,5 @@
 // Mac'in gerçek ekran kartında deneme: node tools/dene.mjs [url=...] [en=1600] [boy=900] [dpr=1] q="..." bekle=800 js="..." cek=ad olc=3
-// Adımlar verildiği sırayla işlenir. cek: hipodrom-src/ekran/<ad>.png · olc: N saniye kare süresi ölçer.
+// Adımlar verildiği sırayla işlenir. cek: hipodrom-src/ekran/<ad>.png · olc: N saniye kare süresi ölçer · ses=N:ad oyunun çaldığı sesi N saniye kaydeder (ekran/<ad>.wav).
 import { chromium } from 'playwright-core';
 import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 const TEST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'ekran'); fs.mkdirSync(TEST, { recursive: true });
@@ -16,6 +16,7 @@ for (const [k, v] of A) {
   if (k === 'bekle') await p.waitForTimeout(+v);
   else if (k === 'js') { const r = await p.evaluate(v); if (r !== undefined) console.log('js>', typeof r === 'string' ? r : JSON.stringify(r)); }
   else if (k === 'cek') { await p.screenshot({ path: path.join(TEST, v + '.png') }); console.log('cekildi', v); }
+  else if (k === 'ses') { const [sn, ad] = v.split(':'), r = await p.evaluate(s => window.__H.ses.kaydet(s), +sn), d = Int16Array.from(r.veri), bh = Buffer.alloc(44); bh.write('RIFF', 0); bh.writeUInt32LE(36 + d.length * 2, 4); bh.write('WAVEfmt ', 8); bh.writeUInt32LE(16, 16); bh.writeUInt16LE(1, 20); bh.writeUInt16LE(1, 22); bh.writeUInt32LE(r.hiz, 24); bh.writeUInt32LE(r.hiz * 2, 28); bh.writeUInt16LE(2, 32); bh.writeUInt16LE(16, 34); bh.write('data', 36); bh.writeUInt32LE(d.length * 2, 40); fs.writeFileSync(path.join(TEST, ad + '.wav'), Buffer.concat([bh, Buffer.from(d.buffer)])); console.log('ses kaydedildi', ad, sn + ' sn', r.hiz + ' Hz'); }
   else if (k === 'olc') { await p.evaluate(() => window.__H.olcSifirla && window.__H.olcSifirla()); await p.waitForTimeout(+v * 1000); console.log('olcum', JSON.stringify(await p.evaluate(() => window.__H.olc()))); }
 }
 console.log(hata.length ? 'HATA SAYISI ' + hata.length : 'hata yok');

@@ -1,78 +1,130 @@
 import { F } from './fizik.js';
+import { N } from './yaris.js';
+import { SURUM } from './yukle.js';
 
-// Sesler kayıt değil, kodla üretilir: nal, teker, kalabalık, kamçı, çarpma, boru. M ile kapanır.
-const yumus = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+// Sesler: hepsi gerçek kayıt (public/ses/*.mp3; kaynaklar lisanslar.txt'te). Kalabalık, nal, teker, kumda kayma, kamçı, çarpışma, boru.
+// Döngüler (kalabalık, nal, teker…) hıza ve uzaklığa göre açılır; tek vuruşlar olaylardan (b.olay, b.vurus, enkaz parçaları) tetiklenir.
+const clamp = (x, a, b) => Math.min(Math.max(x, a), b), yum = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, r = Math.random, sec = a => a[Math.floor(r() * a.length)];
+const ANA = 0.85;
+const GRUP = { kamci: ['kamci1', 'kamci2', 'kamci3'], kir: ['kir1', 'kir2', 'kir3', 'kir4', 'kir5'], vur: ['vur1', 'vur3', 'vur4'], tahta: ['tahta1', 'tahta2', 'tahta3', 'tahta4', 'catir1', 'catir2'],
+  kisne: ['kisne1', 'kisne3', 'kisne4'], pufla: ['pufla1', 'pufla2', 'pufla3'], dusme: ['dusme1', 'dusme2', 'dusme3'], gicirti: ['gicirti1', 'gicirti2', 'gicirti3', 'gicirti4'], ooo: ['ooo1', 'ooo2'] };
+
 export class Ses {
-  constructor(sessiz) { this.acik = !sessiz; this.ctx = null; this.dur = false; this.bozuk = false; this.sonSn = 9; }
-  uyan() {
-    if (this.bozuk) return;
-    if (!this.ctx) { try { this.kur(); } catch (e) { console.warn('ses kurulamadı', e); this.bozuk = true; this.ctx = null; } }
-    else if (this.ctx.state === 'suspended' && !this.dur) this.ctx.resume();
+  constructor(sessiz) { this.acik = !sessiz; this.ctx = null; this.dur = false; this.T = {}; this.L = null; this.hazir = false; this.d = null; this.bekle = new Float32Array(N); this.sn = 9; this.atT = 1; this.cosT = 0; this.kayit = null; }
+  /** Dosyaları indirir ve çözer; döngüleri başlatır. Tarayıcı ilk tuşa kadar sesi bekletir (uyan). */
+  async yukle() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = this.ctx = new AC({ latencyHint: 'interactive' }); this.L = await (await fetch('ses/liste.json' + SURUM)).json();
+    await Promise.all(Object.keys(this.L).map(async ad => { const ab = await (await fetch('ses/' + ad + '.mp3' + SURUM)).arrayBuffer(); this.T[ad] = await new Promise((res, rej) => c.decodeAudioData(ab, res, rej)); }));
+    // ana yol: gruplar → ana → sınırlayıcı → çıkış
+    this.ana = c.createGain(); this.ana.gain.value = this.acik ? ANA : 0; const s = c.createDynamicsCompressor(); s.threshold.value = -9; s.knee.value = 6; s.ratio.value = 8; s.attack.value = 0.003; s.release.value = 0.22;
+    this.olcer = c.createAnalyser(); this.olcer.fftSize = 8192; this.ana.connect(s); s.connect(c.destination); s.connect(this.olcer); this.cikis = s;
+    const grup = g => { const n = c.createGain(); n.gain.value = g; n.connect(this.ana); return n; };
+    this.g = { kal: grup(1), at: grup(1), arb: grup(1), vur: grup(1.25), isr: grup(1) };
+    const dongu = (ad, hedef, o = {}) => {
+      const k = c.createBufferSource(), g = c.createGain(), b = this.L[ad]; k.buffer = this.T[ad]; k.loop = true; k.loopStart = b.bas; k.loopEnd = b.son; g.gain.value = 0; let son = g;
+      const d = { k, g, p: null, f: null, kz: Math.pow(10, (-22 - b.rms) / 20) };       // kz: kayıtların düzeyini eşitler
+      if (o.suz) { d.f = c.createBiquadFilter(); d.f.type = 'lowpass'; d.f.frequency.value = 18000; son.connect(d.f); son = d.f; }
+      if (o.pan !== undefined) { d.p = c.createStereoPanner(); d.p.pan.value = o.pan; son.connect(d.p); son = d.p; }
+      k.connect(g); son.connect(hedef); k.start(0, b.bas + r() * (b.son - b.bas)); return d;
+    };
+    const D = this.d = { ugultu: dongu('ugultu', this.g.kal), cosku: dongu('cosku', this.g.kal), nalL: dongu('nal', this.g.at, { pan: -0.25 }), nalR: dongu('nal3', this.g.at, { pan: 0.3 }), suru: dongu('suru', this.g.at),
+      teker: dongu('teker', this.g.arb, { suz: true }), kayma: dongu('kayma', this.g.arb), surukle: dongu('surukle', this.g.arb), rakip: [] };
+    // aynı kayıt üst üste binince nal sesi makine sesine döner: her rakip başka bir atın kaydıyla, başka hızda koşar
+    for (let i = 1; i < N; i++) D.rakip.push(dongu(i % 2 ? 'nal2' : 'nal3', this.g.at, { pan: 0, suz: true }));
+    this.hazir = true; if (c.state === 'suspended' && !this.dur) c.resume().catch(() => {});
   }
-  sifirla() { this.sonSn = 9; }
-  /** Çıkış düzeyi (deneme için): [etkin değer, tepe] */
-  seviye() { if (!this.ctx) return null; const d = new Float32Array(8192); this.olcer.getFloatTimeDomainData(d); let k = 0, t = 0; for (const v of d) { k += v * v; t = Math.max(t, Math.abs(v)); } return [+Math.sqrt(k / d.length).toFixed(4), +t.toFixed(3)]; }
-  sessizDegis() { this.acik = !this.acik; if (this.ctx) this.ana.gain.setTargetAtTime(this.acik ? 0.55 : 0, this.ctx.currentTime, 0.05); return !this.acik; }
+  uyan() { if (this.ctx && this.ctx.state === 'suspended' && !this.dur) this.ctx.resume().catch(() => {}); }
+  sifirla() { this.sn = 9; this.bekle.fill(0); }
+  seviye() { if (!this.hazir) return null; const d = new Float32Array(8192); this.olcer.getFloatTimeDomainData(d); let k = 0, t = 0; for (const v of d) { k += v * v; t = Math.max(t, Math.abs(v)); } return { rms: +(10 * Math.log10(k / d.length + 1e-12)).toFixed(1), tepe: +(20 * Math.log10(t + 1e-9)).toFixed(1), durum: this.ctx.state }; }
+  sessizDegis() { this.acik = !this.acik; if (this.ana) this.ana.gain.setTargetAtTime(this.acik ? ANA : 0, this.ctx.currentTime, 0.05); return !this.acik; }
   durdur(v) { this.dur = v; if (this.ctx) { if (v) this.ctx.suspend(); else this.ctx.resume(); } }
-  kur() {
-    const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), sr = C.sampleRate;
-    const sik = C.createDynamicsCompressor(); sik.threshold.value = -14; sik.ratio.value = 6; sik.attack.value = 0.004; sik.release.value = 0.2;
-    this.ana = C.createGain(); this.ana.gain.value = this.acik ? 0.55 : 0; this.ana.connect(sik); sik.connect(C.destination); this.olcer = C.createAnalyser(); this.olcer.fftSize = 8192; sik.connect(this.olcer);
-    const tampon = (sn, f) => { const b = C.createBuffer(1, Math.floor(sr * sn), sr); f(b.getChannelData(0)); return b; };
-    this.beyaz = tampon(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
-    const kahve = tampon(4, d => { let y = 0; for (let i = 0; i < d.length; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = y * 3.5; } });
-    const dongu = (buf, hiz = 1) => { const s = C.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = hiz; s.start(); return s; };
-    this.suz = (tur, f, Q = 0.7) => { const b = C.createBiquadFilter(); b.type = tur; b.frequency.value = f; b.Q.value = Q; return b; };
-    this.kaz = v => { const g = C.createGain(); g.gain.value = v; return g; };
-    const zincir = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
-    this.zincir = zincir;
-    // kalabalık uğultusu
-    this.kal = this.kaz(0); zincir(dongu(kahve), this.suz('bandpass', 520, 0.5), this.kal); zincir(dongu(this.beyaz, 0.7), this.suz('bandpass', 1500, 0.7), this.kaz(0.2), this.kal); this.kal.connect(this.ana);
-    // teker hışırtısı ve kayma
-    this.tek = this.kaz(0); zincir(dongu(kahve, 1.6), this.suz('lowpass', 700, 0.5), this.tek, this.ana);
-    this.kay = this.kaz(0); zincir(dongu(this.beyaz, 1.1), this.suz('bandpass', 1900, 1.4), this.kay, this.ana);
-    // nal: bir dörtnal adımı (dört at × dört vuruş), döngü
-    const NAL = 0.5, nal = tampon(NAL, d => {
-      const vur = (t0, g) => { const n0 = Math.floor(t0 * sr), L = Math.floor(0.085 * sr); let y = 0; for (let i = 0; i < L; i++) { const t = i / sr; y += 0.25 * ((Math.random() * 2 - 1) - y); d[(n0 + i) % d.length] += g * Math.exp(-t * 55) * (y * 1.4 + 0.9 * Math.sin(2 * Math.PI * (95 - 380 * t) * t)); } };
-      for (const f of [0, 0.33, 0.61, 0.17]) for (const [o, g] of [[0, 0.8], [0.10, 0.7], [0.22, 1.0], [0.31, 0.9]]) vur(((f + o) % 1) * NAL, g * (0.75 + Math.random() * 0.4));
-      let en = 0; for (let i = 0; i < d.length; i++) en = Math.max(en, Math.abs(d[i])); for (let i = 0; i < d.length; i++) d[i] *= 0.9 / en;
-    });
-    this.nalK = dongu(nal); this.nalG = this.kaz(0); zincir(this.nalK, this.suz('lowpass', 1800, 0.5), this.nalG, this.ana);
-    this.nalK2 = dongu(nal, 1.08); this.nalG2 = this.kaz(0); zincir(this.nalK2, this.suz('lowpass', 900, 0.5), this.nalG2, this.ana);
+  /** Çıkan sesi sn saniye kaydeder (deneme için): tek kanal Float32Array ve örnekleme hızı. */
+  kaydet(sn) {
+    const c = this.ctx, n = c.createScriptProcessor(4096, 2, 1), P = [], sus = c.createGain(); sus.gain.value = 0; let top = 0; this.cikis.connect(n); n.connect(sus); sus.connect(c.destination);
+    return new Promise(res => { n.onaudioprocess = e => { const a = e.inputBuffer.getChannelData(0), b = e.inputBuffer.getChannelData(1), m = new Float32Array(a.length); for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) / 2; P.push(m); top += m.length;
+      if (top >= sn * c.sampleRate) { n.onaudioprocess = null; this.cikis.disconnect(n); n.disconnect(); const o = new Float32Array(top); let k = 0; for (const p of P) { o.set(p, k); k += p.length; } res({ hiz: c.sampleRate, veri: Array.from(o.subarray(0, Math.floor(sn * c.sampleRate)), v => Math.round(v * 32767)) }); } }; });
   }
-  /** Kısa gürültü patlaması. */
-  gurultu(tur, f, Q, g, sure, gecik = 0) {
-    const C = this.ctx, t = C.currentTime + gecik, s = C.createBufferSource(), k = this.kaz(0); s.buffer = this.beyaz; s.loop = true;
-    k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(g, t + 0.004); k.gain.exponentialRampToValueAtTime(0.0008, t + sure);
-    this.zincir(s, this.suz(tur, f, Q), k, this.ana); s.start(t, Math.random()); s.stop(t + sure + 0.05);
+  /** Tek vuruş. o: { g (düzey), hiz (çalma hızı), x, z (yer: uzaklığa göre kısılır, yöne göre sağa-sola kayar), sonra (sn gecikme), grup } */
+  cal(ad, o = {}) {
+    if (!this.hazir || !this.T[ad]) return;
+    const c = this.ctx, k = c.createBufferSource(), g = c.createGain(), L = this.L[ad]; let duzey = (o.g ?? 1) * clamp(Math.pow(10, (-21 - L.rms) / 20), 0.2, 1.5), pan = 0;
+    if (o.x !== undefined && this.kam) { const dx = o.x - this.kam.x, dz = o.z - this.kam.z, u = Math.hypot(dx, dz); duzey *= 9 / (9 + u); pan = clamp((dx * this.sag.x + dz * this.sag.z) / Math.max(u, 4) * 0.8, -0.8, 0.8); }
+    if (duzey < 0.012) return;
+    k.buffer = this.T[ad]; k.playbackRate.value = o.hiz ?? 0.94 + r() * 0.12; g.gain.value = duzey; k.connect(g);
+    if (pan !== 0) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.g[o.grup || 'vur']); } else g.connect(this.g[o.grup || 'vur']);
+    k.start(c.currentTime + (o.sonra || 0));
   }
-  /** Kayan tonlu vuruş. */
-  ton(dalga, f0, f1, g, sure, gecik = 0, suzF = 0) {
-    const C = this.ctx, t = C.currentTime + gecik, o = C.createOscillator(), k = this.kaz(0); o.type = dalga;
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + sure);
-    k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(g, t + 0.012); k.gain.exponentialRampToValueAtTime(0.0008, t + sure);
-    if (suzF) this.zincir(o, this.suz('lowpass', suzF, 0.8), k, this.ana); else this.zincir(o, k, this.ana);
-    o.start(t); o.stop(t + sure + 0.05);
-  }
-  vurus(ad, g = 1) {
-    if (!this.ctx || this.dur) return;
-    if (ad === 'kamci') { this.gurultu('highpass', 2400, 0.7, 0.14 * g, 0.09); this.gurultu('highpass', 3200, 0.7, 0.32 * g, 0.035, 0.11); }
-    else if (ad === 'kaza') { this.ton('sine', 85, 30, 0.9 * g, 0.6); this.gurultu('lowpass', 900, 0.5, 0.7 * g, 0.45); for (let i = 0; i < 4; i++) this.gurultu('bandpass', 900 + Math.random() * 900, 2, 0.5 * g, 0.07, 0.05 + Math.random() * 0.45); }
-    else if (ad === 'teker') { this.ton('sine', 130, 55, 0.5 * g, 0.16); this.gurultu('bandpass', 520, 1, 0.45 * g, 0.12); }
-    else if (ad === 'surtme') this.gurultu('bandpass', 1400, 1.2, 0.22 * g, 0.22);
-    else if (ad === 'davul') this.ton('sine', 150, 55, 0.5 * g, 0.22);
-    else if (ad === 'boru' || ad === 'bitis') { const n = ad === 'boru' ? [392, 523.3, 659.3, 784] : [523.3, 659.3, 784, 1046.5, 784, 1046.5]; n.forEach((f, i) => { const son = i === n.length - 1, s = son ? 0.75 : 0.2; this.ton('sawtooth', f, f, 0.24 * g, s, i * 0.17, 1900); this.ton('sawtooth', f * 1.006, f * 1.006, 0.16 * g, s, i * 0.17, 1500); }); }
-  }
-  guncelle(y, ekipler, cosku, dt) {
-    if (!this.ctx || this.dur || this.ctx.state !== 'running') return;
-    const t = this.ctx.currentTime, b = y.B[0], hz = Math.min(1, b.v / F.VMAX), kos = b.durum !== 'kaza', ayar = (p, v, s = 0.08) => p.setTargetAtTime(v, t, s);
-    ayar(this.kal.gain, 0.18 + 0.75 * cosku + 0.05 * hz, 0.3);
-    ayar(this.tek.gain, kos ? 0.20 * hz : 0); ayar(this.kay.gain, kos ? Math.min(0.3, Math.abs(b.u) * 0.09) : 0);
-    ayar(this.nalG.gain, 0.7 * yumus(2.2, 5.5, b.v) * (0.5 + 0.5 * hz)); ayar(this.nalK.playbackRate, (1.55 + 0.95 * hz) / 2, 0.1);
-    let enY = 99, vR = 0; for (let i = 1; i < 4; i++) { const r = y.B[i]; if (r.durum === 'kaza') continue; const d = Math.hypot(r.x - b.x, r.z - b.z); if (d < enY) { enY = d; vR = r.v; } }
-    ayar(this.nalG2.gain, 0.5 * yumus(2.2, 5.5, vR) * Math.max(0, 1 - enY / 45)); ayar(this.nalK2.playbackRate, (1.55 + 0.95 * Math.min(1, vR / F.VMAX)) / 2 * 1.08, 0.1);
-    for (const e of b.olay) { if (e === 'basla') this.vurus('boru'); else if (e === 'carpma') this.vurus('kaza', 0.8); else if (e !== 'yorgun') this.vurus(e); }
-    for (let i = 1; i < 4; i++) { const r = y.B[i], d = Math.hypot(r.ax - b.ax, r.az - b.az); if (d < 50) for (const e of r.olay) if (e === 'kaza' || e === 'teker' || e === 'kamci') this.vurus(e, 0.6 * (1 - d / 50)); }
-    const sn = y.durum === 'geri' ? Math.ceil(y.geri) : 0; if (sn !== this.sonSn) { this.sonSn = sn; if (sn >= 1 && sn <= 3) this.vurus('davul'); }
+  /** Her karede: döngülerin düzeyi ve hızı; olaylardan tek vuruşlar. kamera: THREE kamerası. */
+  guncelle(y, E, cosku, dt, kamera) {
+    if (!this.hazir || this.dur) return;
+    const c = this.ctx, t = c.currentTime, D = this.d, B = y.B, b = B[0], kp = kamera.position, ayar = (p, v, tau = 0.08) => p.setTargetAtTime(v, t, tau);
+    const e = kamera.matrixWorld.elements; this.kam = kp; this.sag = { x: e[0], z: e[2] };
+    const kos = y.durum !== 'geri', oyunda = b.durum !== 'kaza';
+    // kalabalık: uğultu hep var; coşku arttıkça tezahürat yükselir (başlangıç, kaza, son tur, bitiş)
+    this.cosT = Math.max(0, this.cosT - dt * 0.25); const cs = clamp(cosku + this.cosT, 0, 1);
+    ayar(D.ugultu.g.gain, 0.44 - 0.12 * cs, 0.4); ayar(D.cosku.g.gain, 0.13 + 0.87 * Math.pow(cs, 1.3), 0.5);
+    // oyuncunun atları: iki ayrı atın nal kaydı (sağda ve solda) + sürü gümbürtüsü (hızı değişmez: hızlanınca pervane sesine döner)
+    const hz = Math.min(1, b.v / F.VMAX), kosu = oyunda ? yum(1.0, 7.5, b.v) : 0, oran = (1.55 + 0.95 * hz) / 2.13;
+    ayar(D.nalL.g.gain, 0.85 * kosu * D.nalL.kz); ayar(D.nalR.g.gain, 0.5 * kosu * D.nalR.kz); ayar(D.nalL.k.playbackRate, oran); ayar(D.nalR.k.playbackRate, oran * 1.07); ayar(D.suru.k.playbackRate, 0.97 + 0.05 * hz);
+    // araba: teker tıkırtısı hızla, kum hışırtısı kaymayla, tahta iniltisi sürtünmeyle
+    const kay = oyunda ? Math.min(1, Math.abs(b.u) / 3.2) : 0;
+    ayar(D.teker.g.gain, oyunda ? 0.10 * yum(0.5, 11, b.v) : 0); ayar(D.teker.k.playbackRate, 0.72 + 0.4 * hz); ayar(D.teker.f.frequency, 1500 + 2500 * hz);
+    ayar(D.kayma.g.gain, oyunda ? 0.07 * hz + 0.55 * kay : 0, 0.05);
+    // oyuncunun enkazı kumda sürüklenirken
+    let sur = 0; const U = E && E.birim[0]; if (U && U.govde) { const w = U.govde.body.linvel(), q = U.govde.body.translation(); if (q.y < 1.3) sur = Math.min(1, Math.hypot(w.x, w.z) / 8); }
+    // aynı kayıt arabanın duvara, metaya ya da rakibe sürtünmesinde de duyulur (daha hızlı çalınır)
+    const surt = oyunda ? b.kay : 0; ayar(D.surukle.g.gain, Math.max(0.7 * sur, 0.65 * surt), 0.04); ayar(D.surukle.k.playbackRate, surt > 0.05 ? 1.2 + 0.25 * hz : 1, 0.05);
+    if (surt > 0.3 && r() < dt * 5) this.cal(sec(GRUP.gicirti), { g: 0.3 + 0.3 * surt });
+    // rakipler: her birinin nalı uzaklığa göre; hepsinin toplamı uzaktan sürü gümbürtüsü
+    let top = 0, px = 0;
+    for (let i = 1; i < N; i++) {
+      const d = B[i], R = D.rakip[i - 1], dx = d.x - kp.x, dz = d.z - kp.z, u = Math.hypot(dx, dz), ko = d.durum !== 'bekle' && (d.durum !== 'kaza' || d.at === 'bosta') ? yum(1.0, 7.5, d.v) : 0, yak = 7 / (7 + u), g = ko * yak;
+      const pan = clamp((dx * this.sag.x + dz * this.sag.z) / Math.max(u, 4) * 0.85, -0.85, 0.85);
+      R.hedef = g; ayar(R.k.playbackRate, (1.55 + 0.95 * Math.min(1, d.v / F.VMAX)) / 2.13 * (0.90 + 0.035 * i)); ayar(R.p.pan, pan, 0.1); ayar(R.f.frequency, clamp(14000 * yak * 2.2, 900, 16000), 0.1);
+      top += g; px += pan * g;
+    }
+    // yalnız en yakın üç rakibin nalı ayrı duyulur; ötekiler uzak gümbürtüye karışır
+    const sirali = D.rakip.map(R => R.hedef).sort((p, q) => q - p), esik = sirali[2] ?? 0; for (const R of D.rakip) ayar(R.g.gain, R.hedef >= esik ? 0.85 * R.hedef * R.kz : 0, 0.15);
+    // sürü gümbürtüsü: oyuncunun dört atı ve yakındaki rakipler
+    ayar(D.suru.g.gain, Math.min(0.6, 0.38 * kosu * (0.6 + 0.4 * hz) + 0.2 * top), 0.15);
+    // --- olaylar
+    if (!kos) {                                     // kapılarda bekleyiş: atlar solur, kişner; son üç saniyede boru
+      const sn = Math.ceil(y.geri); if (sn !== this.sn) { this.sn = sn; if (sn === 3) this.cal('boru2', { g: 0.55, grup: 'isr', hiz: 1 }); }
+      this.atT -= dt; if (this.atT <= 0) { this.atT = 0.7 + r() * 1.6; const d = B[Math.floor(r() * N)]; this.cal(r() < 0.3 ? sec(GRUP.kisne) : r() < 0.6 ? 'soluk' : sec(GRUP.pufla), { g: 0.5, x: d.x, z: d.z }); }
+    }
+    for (let i = 0; i < N; i++) {
+      const d = B[i], ben = i === 0, yer = { x: d.x, z: d.z }; this.bekle[i] -= dt;
+      for (const o of d.olay) {
+        if (o === 'kamci') this.cal(sec(GRUP.kamci), { g: ben ? 0.75 : 0.9, ...(ben ? {} : yer) });
+        else if (o === 'basla' && ben) { this.cal('boru1', { g: 0.8, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.8, grup: 'kal', hiz: 1, sonra: 0.15 }); this.cosT = 0.7;
+          for (let k = 0; k < 4; k++) this.cal('kapi', { g: 0.9, x: d.x + (k - 1.5) * 6, z: d.z, sonra: k * 0.03, hiz: 0.9 + k * 0.05 }); this.cal('mandal', { g: 0.7 }); this.cal(sec(GRUP.kisne), { g: 0.6, sonra: 0.25 }); }
+        else if (o === 'kaza') {                    // kırılan araba, düşen sürücü, ürken atlar, kalabalığın tepkisi
+          const xz = { x: d.ax, z: d.az }, kt = d.kaza.tur;
+          this.cal('buyukkir', { g: 1.0, ...xz, hiz: 0.9 + r() * 0.2 }); this.cal(sec(GRUP.kir), { g: 1.0, ...xz }); this.cal(sec(GRUP.kir), { g: 0.8, ...xz, sonra: 0.09 }); this.cal('yikim', { g: 0.8, ...xz, sonra: 0.28 });
+          this.cal(sec(GRUP.dusme), { g: 0.8, ...xz, sonra: 0.55 }); this.cal(sec(GRUP.kisne), { g: 0.9, ...yer, sonra: 0.15 }); if (kt === 'cakildi' || kt === 'enkaz' || kt === 'atdustu') { this.cal('vur1', { g: 1, ...yer, hiz: 0.7 }); this.cal(sec(GRUP.kisne), { g: 0.8, ...yer, sonra: 0.5, hiz: 0.9 }); }
+          const u = Math.hypot(d.ax - kp.x, d.az - kp.z), yakin = ben ? 1 : 30 / (30 + u); this.cal(sec(GRUP.ooo), { g: 0.9 * yakin, grup: 'kal', hiz: 1, sonra: 0.35 }); this.cal('kukreme', { g: 0.5 * yakin, grup: 'kal', hiz: 0.92, sonra: 1.0 }); this.cosT = Math.max(this.cosT, 0.6 * yakin);
+        } else if (o === 'tekerKoptu') { this.cal('kir4', { g: 1, ...yer }); this.cal('catir2', { g: 1, ...yer, sonra: 0.05 }); }
+        else if (o === 'tokezle') { this.cal(sec(GRUP.pufla), { g: 0.8, ...yer }); this.cal('vur4', { g: 0.5, ...yer }); }
+        else if (o === 'tur' && d.tur === y.lider && y.bitis.length === 0 && d.tur === y.turlar - 1 && y.B.every(q => q === d || q.tur < d.tur)) this.cal('boru2', { g: 0.6, grup: 'isr', hiz: 1 });      // son tur borusu
+        else if (o === 'bitis') { if (d.yer === 1) { this.cal('boru3', { g: 0.5, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.9, grup: 'kal', hiz: 1 }); this.cosT = 1; } if (ben) this.cal('alkis', { g: 0.8, grup: 'kal', hiz: 1, sonra: 0.4 }); }
+        else if (o === 'yorgun' && ben) this.cal(sec(GRUP.pufla), { g: 0.9 });
+      }
+      for (const v of d.vurus) {                    // değmeler: [tür, sertlik (m/sn), x, z]
+        if (this.bekle[i] > 0 && v[1] < 2.5) continue; this.bekle[i] = 0.11;
+        const g = clamp(v[1] / 3.5, 0.15, 1.3) * (ben ? 1 : 1.2), xz = { x: v[2], z: v[3] };
+        if (v[0] === 'at') { this.cal(sec(GRUP.dusme), { g: g * 0.6, ...xz, hiz: 1.1 }); if (v[1] > 1.6) this.cal(sec(GRUP.pufla), { g: 0.6, ...xz }); }
+        else if (v[0] === 'teker') { this.cal(sec(GRUP.tahta), { g, ...xz }); this.cal(sec(GRUP.kir), { g: g * 0.5, ...xz, sonra: 0.03 }); }
+        else if (v[0] === 'duvar' || v[0] === 'meta') { this.cal(sec(['vur2', 'vur1']), { g, ...xz }); this.cal(sec(GRUP.tahta), { g: g * 0.8, ...xz, sonra: 0.02 }); }
+        else if (v[0] === 'inis') { this.cal('vur3', { g: g * 0.8, ...xz, hiz: 0.8 }); this.cal(sec(GRUP.gicirti), { g: g * 0.7, ...xz, sonra: 0.04 }); }
+        else { this.cal(sec(GRUP.vur), { g, ...xz }); if (v[1] > 1.5) this.cal(sec(GRUP.tahta), { g: g * 0.7, ...xz, sonra: 0.03 }); }
+      }
+      // tıkırtı: hızlı giden arabanın tahtası ara ara gıcırdar
+      if (ben && oyunda && b.v > 6 && r() < dt * (0.35 + Math.abs(b.u) * 0.5)) this.cal(sec(GRUP.gicirti), { g: 0.22 + 0.2 * kay });
+    }
+    if (E) for (const p of E.parca) if (p.vur > 0) {                 // enkaz parçaları yere ya da duvara vurunca
+      const q = p.body.translation(), g = clamp(p.vur / 6, 0.12, 1), xz = { x: q.x, z: q.z };
+      if (p.tip === 'govde') { this.cal(sec(GRUP.vur), { g, ...xz, hiz: 0.8 }); this.cal(sec(GRUP.kir), { g: g * 0.7, ...xz, sonra: 0.02 }); } else if (p.tip === 'surucu') this.cal(sec(GRUP.dusme), { g, ...xz }); else this.cal(sec(GRUP.tahta), { g: g * (p.tip === 'teker' ? 1 : 0.6), ...xz });
+    }
   }
 }

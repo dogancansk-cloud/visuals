@@ -2,17 +2,20 @@ import * as THREE from 'three';
 import { O } from './olcu.js';
 import { Or } from './geo.js';
 import { boya } from './boya.js';
+import { Izler } from './iz.js';
 
 // Renkler (doğrusal). Köşe rengi olarak yazılır; malzemenin kendi rengi 1'dir.
 export const R = {
   mermer: [0.80, 0.74, 0.60], tas: [0.74, 0.66, 0.52], kizil: [0.50, 0.085, 0.07], altin: [0.80, 0.58, 0.20], kiremit: [0.62, 0.30, 0.19], ahsap: [0.34, 0.215, 0.12],
-  bronz: [0.30, 0.40, 0.33], granit: [0.62, 0.37, 0.31], su: [0.22, 0.46, 0.47], kum: [0.64, 0.45, 0.285], koyu: [0.115, 0.085, 0.065], mor: [0.33, 0.10, 0.30],
+  bronz: [0.30, 0.40, 0.33], granit: [0.62, 0.37, 0.31], su: [0.22, 0.46, 0.47], kum: [0.625, 0.462, 0.322], koyu: [0.115, 0.085, 0.065], mor: [0.33, 0.10, 0.30],
   mavi: [0.13, 0.27, 0.50], yesil: [0.17, 0.38, 0.20], beyaz: [0.86, 0.82, 0.72], tugla: [0.60, 0.36, 0.26],
 };
 export const ton = (k, f) => [k[0] * f, k[1] * f, k[2] * f];
 
-export function malzemeler(D) {
+export function malzemeler(D, o = {}) {
+  const izler = new Izler({ kucuk: o.mobil });
   return {
+    izler,
     mermer: boya({ ad: 'mermer', olcek: 0.30, firca: 0.26, leke: 0.40, tarama: 0.30 }),
     tas: boya({ ad: 'tas', tur: ['BLOK'], blok: [1.9, 0.8, 0.022, 1], olcek: 0.32, firca: 0.30, leke: 0.46, tarama: 0.35 }),
     orme: boya({ ad: 'orme', tur: ['BLOK'], blok: [0.92, 0.46, 0.03, 1], olcek: 0.55, firca: 0.46, leke: 0.55, tarama: 0.40 }),
@@ -24,7 +27,7 @@ export function malzemeler(D) {
     bayrak: boya({ ad: 'bayrak', tur: ['BAYRAK', 'AMBLEM'], yazi: D.amblem, cift: true, olcek: 0.7, firca: 0.30, leke: 0.35 }),
     ahsap: boya({ ad: 'ahsap', olcek: 0.8, firca: 0.5, leke: 0.4 }),
     su: boya({ ad: 'su', tur: ['SU'], olcek: 0.3, firca: 0.2, leke: 0.2, tarama: 0, parlak: [0.9, 0.8, 0.6, 40] }),
-    kum: boya({ ad: 'kum', tur: ['ZEMIN'], renk: R.kum, renk2: [0.38, 0.25, 0.145], tarama: 0.15 }),
+    kum: boya({ ad: 'kum', tur: ['ZEMIN'], renk: R.kum, renk2: [0.38, 0.25, 0.145], tarama: 0.15, iz: izler }),
     kalabalik: boya({ ad: 'kalabalik', tur: ['KALABALIK'], olcek: 0.8, firca: 0.30, leke: 0.20, tarama: 0.35, cizgi: 0.5 }),
     kalabalikYakin: boya({ ad: 'kalabalikYakin', tur: ['KALABALIK'], cift: 'duz', olcek: 0.8, firca: 0.30, leke: 0.20, tarama: 0.35, cizgi: 0.6 }),
     uzak: boya({ ad: 'uzak', olcek: 0.05, firca: 0.30, leke: 0.40, tarama: 0.10, cizgi: 0.6 }),
@@ -84,7 +87,7 @@ export function kemerEkle(ors, N, ip, W, H, o = {}) {
   const U = q => [q[0] * (1 + t), q[1] <= 0 ? 0 : H + (q[1] - H) * (1 + t)];
   for (let i = 0; i < kenar.length - 1; i++) {
     const a = kenar[i], b = kenar[i + 1], m0 = N(0, H * 0.62, d), ua = U(a), ub = U(b);
-    ors.tas.dort(m0, N(a[0], a[1], d), N(b[0], b[1], d), m0, [ton(kc, 0.7), kc, kc, ton(kc, 0.7)], ip);
+    if (!o.bos) ors.tas.dort(m0, N(a[0], a[1], d), N(b[0], b[1], d), m0, [ton(kc, 0.7), kc, kc, ton(kc, 0.7)], ip);
     ors.mer.dort(N(a[0], a[1], d + 0.04), N(ua[0], ua[1], d + 0.04), N(ub[0], ub[1], d + 0.04), N(b[0], b[1], d + 0.04), kr, ip);
   }
 }

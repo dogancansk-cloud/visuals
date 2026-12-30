@@ -9,7 +9,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const G = {
   uZaman: { value: 0 }, uRuzgar: { value: new THREE.Vector4(0, 0, 0, 0.25) },   // xyz: yele/etek akışı (at uzayı), w: seyirci coşkusu
   uGunes: { value: V3(0.893, 0.407, -0.19).normalize() },
-  uIsik: { value: V3(1.34, 1.04, 0.70) }, uGok: { value: V3(0.44, 0.41, 0.39) }, uYer: { value: V3(0.37, 0.27, 0.17) },
+  uIsik: { value: V3(1.31, 1.065, 0.785) }, uGok: { value: V3(0.43, 0.425, 0.44) }, uYer: { value: V3(0.345, 0.27, 0.20) },
   uSis: { value: new THREE.Vector4(1.45, 1.22, 0.90, 0.0011) }, uSisGunes: { value: V3(2.0, 1.5, 0.9) },
   uFirca: { value: null },
   uGY: { value: null }, uGO: { value: null }, uGU: { value: null },
@@ -94,6 +94,9 @@ uniform sampler2D uGY; uniform sampler2D uGO; uniform sampler2D uGU;
 uniform mat4 uGYM; uniform mat4 uGOM; uniform mat4 uGUM; uniform vec4 uGolgeBoy;
 uniform vec3 uGunes; uniform vec3 uIsik; uniform vec3 uGok; uniform vec3 uYer; uniform vec4 uSis; uniform vec3 uSisGunes; uniform float uZaman;
 uniform vec3 uRenk; uniform vec3 uRenk2; uniform float uBenek; uniform vec4 uBlok; uniform vec4 uParlak;
+#ifdef IZ
+uniform sampler2D uIz; uniform vec4 uIzAlan;
+#endif
 uniform float uFircaOlcek; uniform float uFircaGuc; uniform float uLekeGuc; uniform float uTarama; uniform float uYaziGuc; uniform float uCizgi;
 varying vec3 vW; varying vec3 vN; varying vec3 vNd; varying vec4 vC; varying vec2 vUv; varying vec3 vDur;
 
@@ -183,6 +186,17 @@ vec3 Albedo(inout vec3 n, out vec3 f1) {
     a *= mix(0.66, 1.0, smoothstep(0.0, 1.5, ds + (a1.g - 0.5) * 0.5)) * mix(0.70, 1.0, smoothstep(0.0, 1.8, dw + (a1.b - 0.5) * 0.5));
     float cz = smoothstep(0.30, 0.16, abs(vW.z - ${O.BITIS.toFixed(1)} + (a3.r - 0.5) * 0.1)) * step(${O.SP.toFixed(1)}, vW.x) * smoothstep(0.2, 0.55, ince.r + 0.2);
     a = mix(a, vec3(0.88, 0.86, 0.80), cz * 0.85);                         // bitiş çizgisi: kireç
+    #ifdef IZ
+    {                                                                      // yarışın bıraktığı izler
+      vec2 iu = (vW.xz - uIzAlan.xy) * uIzAlan.zw; vec4 t0 = texture(uIz, iu);
+      float tx = texture(uIz, iu + vec2(0.13 * uIzAlan.z, 0.0)).r, tz = texture(uIz, iu + vec2(0.0, 0.13 * uIzAlan.w)).r;
+      float kab = clamp(((tx - t0.r) * uGunes.x + (tz - t0.r) * uGunes.z) * 3.0, -1.0, 1.0);
+      float oluk = smoothstep(0.10, 0.90, t0.r);
+      a *= 1.0 - 0.17 * t0.a * smoothstep(0.2, 0.75, ince.r + a1.b * 0.5);       // nalların eşelediği kum: koyu, benekli
+      a *= mix(vec3(1.0), vec3(0.50, 0.455, 0.41) * (1.0 + (a1.g - 0.5) * 0.3), oluk * 0.92);   // tekerlek oluğu: aynı kumun gölgede kalan dibi
+      a *= 1.0 + kab * 0.42;                                                     // oluğun güneşe bakan kenarı açık, öteki gölgede
+    }
+    #endif
     n = normalize(n + vec3((a1.r - 0.5) * 0.22, 0.0, (ince.g - 0.5) * 0.22) * yak);
     f1 = a1; f1.r = mix(a1.r, a3.r, 0.5);
     return clamp(a, 0.0, 1.0);
@@ -239,6 +253,7 @@ export function boya(o = {}) {
     uFircaOlcek: { value: o.olcek ?? 0.35 }, uFircaGuc: { value: o.firca ?? 0.35 }, uLekeGuc: { value: o.leke ?? 0.35 }, uTarama: { value: o.tarama ?? 0.35 },
     uYaziGuc: { value: o.yaziGuc ?? 0.5 }, uCizgi: { value: o.cizgi ?? 1 }, uEsnek: { value: o.esnek ?? 1 },
   };
+  if (o.iz) { defines.IZ = 1; uniforms.uIz = { value: o.iz.rt.texture }; uniforms.uIzAlan = { value: o.iz.alan }; }
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines, uniforms, vertexShader: VS, fragmentShader: FS, side: o.cift ? THREE.DoubleSide : THREE.FrontSide });
   m.name = o.ad || 'boya';
   return m;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { O } from './olcu.js';
 import { R, ton, kesit, yeniOr, orBas } from './dunya.js';
+import { Or } from './geo.js';
+const SAYAC = [];
 
 // Spina: pistin ortasındaki alçak set ve üstündeki anıtlar. 540'lardaki hâli varsayıldı:
 // Theodosius Dikilitaşı, üç başı yerinde Yılanlı Sütun, tunç kaplaması henüz olmayan Örme Dikilitaş,
@@ -104,12 +106,14 @@ function sayac(o, z0, tur) {
   o.mer.kutu(0, yk + 0.13, z0, 0.6, 0.26, 4.9, km(1.02), { alt: 0.85 });
   for (let i = 0; i < 7; i++) {
     const z = z0 - 1.8 + i * 0.6;
-    if (tur === 'yumurta') { o.mer.torna(0, yt, z, [[0.06, 0], [0.10, 0.05], [0.05, 0.11]], km(0.9), 8); o.mer.kure(0, yt + 0.31, z, 0.16, km(1.1), 10, { sy: 1.3 }); }
+    const g = new Or();                                         // her yumurta / yunus ayrı ağ: tur bitince iner ya da başını eğer
+    if (tur === 'yumurta') { g.torna(0, 0, 0, [[0.06, 0], [0.10, 0.05], [0.05, 0.11]], km(0.9), 8); g.kure(0, 0.31, 0, 0.16, km(1.1), 10, { sy: 1.3 }); }
     else {
-      const yol = []; for (let j = 0; j <= 9; j++) { const a = -0.75 + j / 9 * 2.75; yol.push([-Math.cos(a) * 0.30, yt + 0.28 + Math.sin(a) * 0.30, z]); }
-      o.alt.boru(yol, t => 0.035 + 0.085 * Math.pow(Math.sin(Math.PI * (0.10 + 0.82 * t)), 0.8), ton(R.altin, 1.1), 8);
-      o.alt.torna(0, yt, z, [[0.07, 0], [0.05, 0.16]], ton(R.altin, 0.9), 8);
+      const yol = []; for (let j = 0; j <= 9; j++) { const a = -0.75 + j / 9 * 2.75; yol.push([-Math.cos(a) * 0.30, 0.28 + Math.sin(a) * 0.30, 0]); }
+      g.boru(yol, t => 0.035 + 0.085 * Math.pow(Math.sin(Math.PI * (0.10 + 0.82 * t)), 0.8), ton(R.altin, 1.1), 8);
+      g.torna(0, 0, 0, [[0.07, 0], [0.05, 0.16]], ton(R.altin, 0.9), 8);
     }
+    SAYAC.push({ g, y: yt, z, tur });
   }
 }
 function havuz(o, z0, L) {
@@ -141,5 +145,8 @@ export function spinaKur(mal, H) {
   y = sutun(o, 0, 178, y0, 6.0, 0.36); heykel(o, H, 'Zafer', 'alt', 0, y, 178, B, 1.25);
   y = kaide(o, 0, 187, y0, 1.4, 1.4, 1.4); heykel(o, H, 'Toga', 'bro', 0, y, 187, B, 1.3);
   orBas(grup, o, mal, 'spina');
+  grup.userData.sayac = { yumurta: [], yunus: [] };
+  for (const p of SAYAC) { const m = new THREE.Mesh(p.g.bitir(), p.tur === 'yumurta' ? mal.mermer : mal.altin); m.position.set(0, p.y, p.z); m.castShadow = true; grup.userData.sayac[p.tur].push(m); }
+  SAYAC.length = 0;
   return grup;
 }

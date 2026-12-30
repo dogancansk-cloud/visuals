@@ -1,0 +1,50 @@
+Hipodrom - sesler / sounds
+
+Bu oyundaki seslerin hepsi gercek kayitlardan kesildi. Kayitlar freesound.org sitesinden alindi; hepsini yapani kamu malina birakmis (Creative Commons 0): kopyalamak, degistirmek, ticari kullanmak serbest, ad anmak gerekmez. Yine de tesekkurler:
+Every sound in this game is cut from a recording published on freesound.org and given to the public domain by its maker (Creative Commons 0). Licences read on 2026-12-30.
+
+kisne4                 <- "horse.mp3" by 3bagbrew, freesound.org/s/59569
+kir5                   <- "Barrel Break 4.wav" by kevinkace, freesound.org/s/66772
+kir4                   <- "Crate Break 4.wav" by kevinkace, freesound.org/s/66780
+mandal                 <- "Gate Latch" by mhtaylor67, freesound.org/s/126041
+kisne2                 <- "Horse_Whinny.wav" by foxen10, freesound.org/s/149024
+kir1                   <- "Kicking/Forcing/Breaking Wooden Door" by qubodup, freesound.org/s/160213
+cosku                  <- "Large crowd applause.wav" by Bansemer, freesound.org/s/160493
+catir1                 <- "Crack of branch 3.wav" by deleted_user_2104797, freesound.org/s/164472
+nal                    <- "SRS_Foley_Horse_Galloping.wav" by StephenSaldanha, freesound.org/s/165532
+yikim                  <- "Moving Wood.wav" by spookymodem, freesound.org/s/202104
+dusme2                 <- "Falling In Dirt.wav" by FocusBay, freesound.org/s/210867
+buyukkir               <- "Wooden Ship Break" by Kodack, freesound.org/s/257752
+ooo2                   <- "Crowd Ooohs and Ahhhs in Excitement" by noah0189, freesound.org/s/264499
+tahta1, tahta2, tahta3, tahta4 <- "Impacts 01" by aglinder, freesound.org/s/265580
+kisne1                 <- "horse neigh shortened.wav" by shadoWisp, freesound.org/s/269571
+soluk                  <- "Horse Breathing.wav" by metaepitome, freesound.org/s/275388
+ooo1                   <- "Crowd shock.wav" by deleted_user_2104797, freesound.org/s/324898
+kamci3                 <- "Mixed Whip Crack 1.wav" by peterbullmusic, freesound.org/s/351267
+catir2                 <- "Wood crack" by Diramus, freesound.org/s/351422
+ugultu                 <- "Large_crowd_medium_distance_stereo.wav" by eguobyte, freesound.org/s/360703
+kapi                   <- "Heavy_wooden_door_close_mansion.wav" by elliott.klein, freesound.org/s/367221
+vur3                   <- "Hit Impact" by Mrguff, freesound.org/s/369711
+boru1                  <- "Battle_horn_1.wav" by kirmm, freesound.org/s/392180
+alkis                  <- "Crowd Cheer II" by FoolBoyMedia, freesound.org/s/397435
+gicirti1, gicirti2, gicirti3, gicirti4 <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
+vur4                   <- "Thud / Falling on wooden floor / Snapping, breaking neck" by Breviceps, freesound.org/s/447922
+nal3                   <- "2 horse carriage.wav" by leo153, freesound.org/s/497693
+dusme1                 <- "BODY FALL - V HVY - DIRT" by leonelmail, freesound.org/s/504626
+kisne3                 <- "Horse_neighing.wav" by Lydmakeren, freesound.org/s/510903
+kukreme                <- "19 Football Crowd - Reaction To Goal.flac" by D.jones, freesound.org/s/528799
+kamci1                 <- "Whip Crack.m4a" by SciFiSounds, freesound.org/s/529925
+vur1                   <- "Smash.ogg" by egomassive, freesound.org/s/536777
+pufla1, pufla2, pufla3 <- "horse snort.wav" by bruno.auzet, freesound.org/s/538697
+boru2                  <- "war horn.wav" by adharca, freesound.org/s/539956
+vur2                   <- "Smash Sound Effect | Smash/knock wood" by sukondi, freesound.org/s/553886
+suru                   <- "Wild Horses Galopp" by D4XX, freesound.org/s/564626
+kayma                  <- "S_L_1_Friction_Sand_01.wav" by Tim_Verberne, freesound.org/s/576088
+kamci2                 <- "whip and crack sound" by JayRom01, freesound.org/s/615761
+nal2                   <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+teker                  <- "S35-23 Large wooden wagon rolls down mountain.wav" by craigsmith, freesound.org/s/675230
+kir2                   <- "Table Smash 1" by FiveBrosStopMosYT, freesound.org/s/676613
+boru3                  <- "Viking Horn in D.wav" by roemergruft, freesound.org/s/704440
+kir3                   <- "Wood Collapse" by modusmogulus, freesound.org/s/794522
+surukle                <- "Dirt drag" by C-V, freesound.org/s/813533
+dusme3                 <- "Human jumping down to gravel w/ impact" by DeqstersLab, freesound.org/s/819656

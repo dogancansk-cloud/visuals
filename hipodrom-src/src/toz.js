@@ -47,7 +47,7 @@ export class Toz {
   teker(x, z, vx, vz, kay) { const r = Math.random; this.ekle(x + (r() - 0.5) * 0.3, 0.18, z + (r() - 0.5) * 0.3, vx * 0.22 + (r() - 0.5), 0.5 + r() * 0.8 + kay * 0.5, vz * 0.22 + (r() - 0.5), 0.4, 1.6 + kay * 1.5 + r() * 0.8, 1.0 + r() * 0.7 + kay * 0.4, 0.85 + kay * 0.2); }
   /** Arabanın ardında kalan iri bulut. */
   bulut(x, z, vx, vz, g) { const r = Math.random; this.ekle(x + (r() - 0.5) * 1.6, 0.5 + r() * 0.5, z + (r() - 0.5) * 1.6, vx * 0.12 + (r() - 0.5) * 0.6, 0.35 + r() * 0.5, vz * 0.12 + (r() - 0.5) * 0.6, 1.0, 3.4 + r() * 2.2, 2.4 + r() * 1.6, 1.1 * g); }
-  patla(x, z, vx, vz) { const r = Math.random; for (let i = 0; i < 34; i++) this.ekle(x + (r() - 0.5) * 2.5, 0.3 + r() * 1.2, z + (r() - 0.5) * 2.5, vx * 0.5 * r() + (r() - 0.5) * 5, 1 + r() * 3, vz * 0.5 * r() + (r() - 0.5) * 5, 0.7, 2.5 + r() * 2.5, 1.4 + r() * 1.6, 0.9); }
+  patla(x, z, vx, vz, k = 1) { const r = Math.random; for (let i = 0; i < 34 * k; i++) this.ekle(x + (r() - 0.5) * 2.5, 0.3 + r() * 1.2, z + (r() - 0.5) * 2.5, vx * 0.5 * r() + (r() - 0.5) * 5, 1 + r() * 3, vz * 0.5 * r() + (r() - 0.5) * 5, 0.7, 2.5 + r() * 2.5, 1.4 + r() * 1.6, 0.9); }
   guncelle(dt) {
     const Y = this.aYer.array, E = this.aEk.array, sur = Math.exp(-dt * 1.6); let j = 0;
     for (let i = 0; i < this.n; i++) {
