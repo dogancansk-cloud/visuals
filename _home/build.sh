@@ -16,4 +16,5 @@ cp _home/3ac041d6cce8aa8d96cfed71099558c3.txt _site/   # IndexNow (Bing, Yandex)
 [ -f _home/404.html ] && cp _home/404.html _site/404.html
 [ -f _home/_redirects ] && cp _home/_redirects _site/_redirects
 [ -f _home/_headers ] && cp _home/_headers _site/_headers
+[ -d _home/yol ] && cp -R _home/yol _site/yol
 echo "built: $(find _site -type f | wc -l) files"
