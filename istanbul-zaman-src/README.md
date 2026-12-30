@@ -19,6 +19,10 @@ Efes zaman haritasının motoru uyarlandı (`efes/src/main.js` → `istanbul-zam
 | Yüksek yollar (818 parça, 657 ayak) | v2'nin kotlu yolları (`istanbul3d-v2/data/ust.bin`) + yapıldıkları yıl | `zyol.py: ust`, `src/yolust.js` |
 | Metinler | elle | `src/veri.js` |
 
+## Hipodrom bağlantısı
+
+Hipodrom'un kendisine, kırmızı etiketine ya da eski pistin üstündeki boş yere (kamera 2,6 km'den yakınken) tıklayınca `../hipodrom-sahne/?yil=<yıl>&zaman=<yıl>&dil=<dil>` açılır (`src/main.js: hipodromAc`); o sayfadaki geri düğmesi bu haritaya aynı yılda döner. Hipodrom yapısı haritada 1609'a kadar var; sonrasında aynı yerde "At Meydanı" (1913'ten sonra "Sultanahmet Meydanı") etiketi durur (`hipEt`).
+
 ## Neyin dayanağı var, ne tahmin
 
 - **Yerleşik:** ayakta olan anıtların yeri / biçimi; büyük yapıların yapım-yıkım yılları (genel bilgi; bu çalışmada tek tek kaynakla karşılaştırılmadı — karşılaştırılanlar: Yenikapı [Algan vd. 2011], Theodosios Limanı, Valens Su Kemeri, Çemberlitaş, Kız Kulesi [Wikipedia]).

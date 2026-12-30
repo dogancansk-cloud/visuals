@@ -1,0 +1,32 @@
+// 706: II. Iustinianos'un dönüşü. Zincirli iki imparator pistten geçirilir; locada ayaklarının altına yatırılır; önünde yarışlar koşulur.
+import { PI, clamp, sstep, rnd } from '../ortak.js?v=1';
+import { kamYol, Hat } from '../yardim.js?v=1';
+import { ortam } from '../ortam.js?v=1';
+import { esya } from '../esya.js?v=1';
+import { kosu, yarisCiz } from '../yaris.js?v=1';
+import { KXM } from '../hipodrom.js?v=1';
+export default (ctx) => {
+  const { yeni, alay, binici, sira, topluluk, TR, A, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), r = rnd(706), T0 = 84;
+  const y = kosu({ t0: T0, turlar: 3, kazanan: 2, tohum: 31, takim: [[10, 5, 'mavi', 0.3], [8, 3.4, 'yesil', 0.2], [6, 1.8, 'kirmizi', 0.1], [4, 0.2, 'beyaz', 0]] }), YR = yarisCiz(ctx, y, { kazanan: 2 }), T = y.bitis + 34;
+  // zincirliler: kapıdan locanın önüne
+  const yol = new Hat([[186, 0], [158, 8], [120, 20], [70, 24], [30, 27], [KXM + 6, 30]]), V = 1.35, H = { hat: yol, v: V, t0: 0, bas: 72, dur: yol.L - 5, bekler: 1, tam: 1 }, son = (yol.L - 5 - 72) / V;
+  const on = alay(H, [...[0, 1, 2, 3].map((i) => ({ ad: 'calgici', s: 0.5 + Math.floor(i / 2) * 1.5, q: i % 2 ? 1.2 : -1.2, klip: 'zurnaYuru', dur: 'zurna' })), ...Array.from({ length: 8 }, (_, i) => ({ ad: 'bizAsker', s: 5 + Math.floor(i / 4) * 1.6, q: (i % 4) * 1.4 - 2.1, klip: 'nobetYuru', dur: 'nobet' })), ...[-1.6, 1.6].flatMap((q) => [11, 14.4].map((s) => ({ ad: 'bizMizrak', s, q: q * 1.25, klip: 'nobetYuru', dur: 'nobet' })))]); void on;
+  const [e1, e2] = alay(H, [{ ad: 'eskiKral', s: 12, q: -0.75, klip: 'agir', dur: 'diz' }, { ad: 'eskiKral', s: 13.2, q: 0.75, klip: 'agir', dur: 'diz' }]); e1.t1 = e2.t1 = son + 12; const [m1, m2] = alay(H, [{ ad: 'varang', s: 9.4, q: -0.4, klip: 'yuru', dur: 'nobet' }, { ad: 'varang', s: 9.8, q: 0.9, klip: 'yuru', dur: 'nobet' }]); const Z = E.ipler(2, 0.028, '#7a7c82');
+  // Bulgar atlıları: arkadan iki sıra, sonra locanın karşısında dizilir
+  for (let i = 0; i < 14; i++) { const at = alay(H, [{ ad: 'atB', s: 21 + Math.floor(i / 2) * 3.5, q: i % 2 ? 1.5 : -1.5, klip: 'yuru', dur: 'dur', don: i, takim: [[120, 52, 44], [70, 96, 120], [150, 120, 60]][i % 3] }])[0]; binici(at, 'heruli'); }
+  // loca
+  const LO = or.loca({ stama: 10, ek: [[...['heruli', 3.6, 47.2, 'dur']]] }); void LO; for (const [d, k] of [[-0.24, 1], [0.24, -1]]) yeni('eskiKral', { t0: son + 13, x: KXM + d + k * -0.95, y: 8.83, z: 47.98, yaw: k * PI / 2, klip: 'yuzustu' }); yeni('bizAsker', { t0: son + 13, x: KXM - 2.1, y: 8.52, z: 46.6, yaw: 1.2, klip: 'nobet' }); yeni('bizAsker', { t0: son + 13, x: KXM + 2.1, y: 8.52, z: 46.6, yaw: -1.2, klip: 'nobet' });
+  const ter = { p: () => [KXM + 3.6, 8.52, 47.2], h: 2.4 };
+  TR.kur({ doluluk: (i, j) => (j < 20 ? 0.8 : 0.45), kumas: [[196, 176, 146], [168, 148, 122], [150, 104, 84], [120, 126, 146], [206, 194, 172], [134, 112, 92], [110, 122, 104]], tohum: 70 }); or.galeri(['halk', 'halk2', 'halkK'], 30); or.yururler({ yol: 'biz', tur: ['halk2', 'halk2', 'halkK', 'isciYuk', 'rahip', 'halk'], n: 72 }); sira({ a: [KXM - 34, 37], b: [KXM - 16, 37], n: 9, tur: 'bizMizrak', yon: PI }); topluluk({ alan: [150, 172, 24, 38], n: 22, tur: ['halk2', 'halk', 'halkK'], klip: ['yumrukHava', 'tez', 'bak'], bak: [100, 20] });
+  EF.kus({ marti: 18, guvercin: 6, cx: 60, gy: 24 }); const YF = [[356, 40], [300, -60], [420, 0]]; EF.yangin(YF.map(([x, z]) => ({ x, z, y: ctx.zemin(x, z) + 6, r: 0.6, h: 0.01, d: 18, isik: 0 })));
+  const c = {}; let tr0 = 0; void r; return { T, basla: 58, acilis: [KXM + 46, 20, -20, KXM + 14, 5, 34], acilisDik: [KXM + 68, 31, -22, KXM + 27, 4, 33], yuru: [92, 34, -PI / 2],
+    adim(t, dt) { const yar = t > T0 && t < y.bitis + 3, p = y.konum(y.oncu(t), t, c), g = t < son ? 0.3 : t < son + 26 ? 0.62 : yar ? 0.16 : t > y.bitis ? 0.6 - 0.5 * sstep(y.bitis + 8, y.bitis + 26, t) : 0.2; if (yar) TR.cos(g, 0.55, p[0], p[1], 74); else { const q = yol.at(clamp(72 + V * t, 0, yol.L)); TR.cos(g, 0.4, q[0], q[1], 60); } const tt = y.tur(t); if (tt !== tr0) { tr0 = tt; A.turSay(tt); } YR.adim(t, dt); const el = (a, q) => [a.x + Math.cos(a.yaw) * q, a.y + 1.02, a.z - Math.sin(a.yaw) * q]; if (t < son + 12) { Z.koy(0, el(m1, 0.2), el(e1, 0)); Z.koy(1, el(m2, -0.2), el(e2, 0)); } else { Z.koy(0, [0, -50, 0], [0, -50.1, 0]); Z.koy(1, [0, -50, 0], [0, -50.1, 0]); } SES.ayar({ kalabalik: 0.5, tezahurat: clamp(g * 1.3, 0, 1), nal: yar ? 0.7 : t < son ? 0.25 : 0, ayak: t < son ? 0.3 : 0, ruzgar: 0.45, marti: 0.3 }); },
+    etiket: [{ a: LO.im, tr: 'II. Iustinianos', en: 'Justinian II', h: 1.9, uz: 80 }, { ...ter, tr: 'Bulgar hanı Tervel', en: 'Tervel, khan of the Bulgars', uz: 60 }, { a: e1, tr: 'Leontios', en: 'Leontius', uz: 80 }, { a: e2, tr: 'Tiberios', en: 'Tiberius', uz: 80, h: 2.6 }],
+    film: [
+      { a: 6, b: 15, kam: (u, t) => { const p = yol.at(72 + V * t - 12.6); return [p[0] - 7.5, 2.1, p[1] - 5.4 + u, p[0] + 0.4, 1.35, p[1], 42]; }, tr: '706. II. Iustinianos’un yerine geçmiş iki imparator, Leontios ile Tiberios, zincirle Hipodrom’a getirilir.', en: '706. Leontius and Tiberius, who had taken the throne one after the other, are brought to the Hippodrome in chains.' },
+      { a: 22, b: 31, kam: (u, t) => { const p = yol.at(72 + V * t - 26); return [p[0] - 3, 2.9, p[1] - 9.5, p[0] + 2 - 4 * u, 1.7, p[1], 46]; }, tr: 'Arkalarından Tervel’in Bulgar atlıları gelir: sürgündeki imparatoru tahtına onlar taşımıştı.', en: 'Behind them ride Tervel’s Bulgars, who had carried the exiled emperor back to his throne.' },
+      { a: son + 15, b: son + 26, kam: kamYol([[0, KXM + 2.4, 11.6, 42.2, KXM, 9.15, 48, 46], [1, KXM - 1.6, 11, 42.6, KXM, 9.25, 48.1, 38]]), tr: 'II. Iustinianos ayaklarını ikisinin boynuna koyar. Kalabalık mezmurdan bağırır: “Engereğin, aslanın üstüne bastın!”', en: 'Justinian II sets his feet on their necks. The crowd shouts from the Psalm: “You have trodden on the asp and the lion!”' },
+      { a: T0 + 6, b: T0 + 16, kam: (u, t) => { const p = y.konum(2, t, c), x = p[0]; return [x + 13, 4.4, -5.2, x - 6, 1.2, -16, 46]; }, tr: 'O böyle otururken yarışlar koşulur.', en: 'While he sits like this, the races are run.' },
+      { a: T0 + 40, b: T0 + 50, kam: kamYol([[0, KXM + 5.4, 12.4, 50.4, KXM - 4, 6, 20, 52], [1, KXM - 5, 12.4, 50.4, KXM + 6, 6, 18, 52]]), tr: 'Yarışlar bitince ikisi de idam edilir. Iustinianos’un ikinci saltanatı altı yıl sürecek, onun sonu da kılıçla gelecektir.', en: 'When the races are over both are executed. Justinian’s second reign will last six years and end by the sword too.' },
+    ] };
+};

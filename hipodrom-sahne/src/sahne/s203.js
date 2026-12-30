@@ -1,0 +1,38 @@
+// 203: Severus'un şantiyesi. Vinçler, öküz arabaları, taşçılar; yarım pistte bir deneme arabası.
+import { PI, TAU, clamp, lerp, sstep, rnd } from '../ortak.js?v=1';
+import { kamYol, Hat } from '../yardim.js?v=1';
+import { ortam } from '../ortam.js?v=1';
+import { esya, TAS } from '../esya.js?v=1';
+import { talim } from '../yaris.js?v=1';
+import { N1, N2 } from '../hipodrom.js?v=1';
+export default (ctx) => {
+  const { yeni, topluluk, sira, TR, EF, SES, HY, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(203);
+  TR.kur({ doluluk: (i, j) => (((i < 14 && j < 10) || (i > N1 + N2 + 40 && j < 8)) ? 0.075 : 0), tohum: 3 });
+  // çarklı vinçler: yük döngülü iner kalkar
+  const V = [[-18, -31, PI, 11.5, 0], [-92, 29, 0, 10, 17], [-196, 27, 0.2, 12, 31], [66, 30, 0, 10.5, 9]].map(([x, z, ry, h, kay]) => ({ ...{ v: E.vinc(x, z, { ry, h, uz: 7.4 }) }, x, z, ry, kay })), C = 44, yukF = (u) => { u = ((u % C) + C) % C; return u < 4 ? 0 : u < 20 ? (u - 4) / 16 : u < 27 ? 1 : u < 38 ? 1 - (u - 27) / 11 : 0; }, turF = (u) => { const k = Math.floor(u / C), q = u - k * C; return (q < 4 ? 0 : q < 20 ? (q - 4) / 16 : q < 27 ? 1 : q < 38 ? 1 - (q - 27) / 11 : 0) * 9; };
+  for (const q of V) { const s = Math.sin(q.ry), c = Math.cos(q.ry), yon = (u) => { const f = ((((u + q.kay) % C) + C) % C); return f >= 4 && f < 20 ? 1 : f >= 27 && f < 38 ? -1 : 0; }; yeni('isci', { x: q.v.ic[0], z: q.v.ic[2], klip: 'dur', fn: (u, D) => { const y = yon(u); D.x = q.v.ic[0]; D.z = q.v.ic[2]; D.y = q.v.ic[1]; D.yaw = q.ry + (y < 0 ? PI : 0); D.klip = y ? 'yuru' : 'dur'; D.hiz = 0.9; } }); for (const [a, b, kl] of [[-2.6, 6, 'nutuk'], [2.4, 7.6, 'bak'], [3.2, 2.4, 'cek']]) yeni(kl === 'nutuk' ? 'halk2' : 'isci', { x: q.x + a * c + b * s, z: q.z + b * c - a * s, yaw: q.ry + (a < 0 ? 0.5 : -0.5), klip: kl }); }
+  // taş yığınları, taşçılar, kum
+  const YG = [[-30, -24], [6, -26], [-70, 24], [-110, 22], [-150, -20], [40, 26], [88, 24], [-190, 10], [120, -22]]; for (const [x, z] of YG) { E.yigin(t, x, z, 7 + r.i(6)); for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 2.4 + r(), X = x + Math.cos(a) * d * 1.5, Z = z + Math.sin(a) * d; E.blok(t, X, Z, 1.1, 0.62, 0.8, { ry: a, k: TAS }); if (r() < 0.35 + 0.65 * az) yeni('isciCekic', { x: X + Math.sin(a) * 0.95, z: Z + Math.cos(a) * 0.95, yaw: a + PI, klip: r() < 0.7 ? 'cekic' : 'egil' }); } }
+  for (const [x, z, R, h] of [[-176, 25, 6, 2.2], [-214, -18, 7, 2.6], [150, 26, 5, 1.6], [20, -28, 3.4, 1.2]]) E.tumsek(t, x, z, R, h);
+  E.iskele(t, [-40, -38.6], [-4, -38.6], 6.2, { yan: 1, w: 1.4 }); E.iskele(t, [-128, 38.6], [-100, 38.6], 5, { yan: -1, w: 1.4 }); E.iskele(t, [44, 38.6], [82, 38.6], 6.2, { yan: -1, w: 1.4 }); for (const [x, z, y, s] of [[-32, -38, 6.2, PI], [-22, -38, 4.1, PI], [-12, -38, 6.2, PI], [-118, 38, 5, 0], [-108, 38, 2.5, 0], [52, 38, 6.2, 0], [70, 38, 4.1, 0], [60, 38, 6.2, 0]]) yeni('isciCekic', { x, z: z + (z < 0 ? 0.1 : -0.1), y, yaw: s, klip: r() < 0.6 ? 'cekic' : 'egil' });
+  E.golgelik(t, 146, -16, { en: 6, boy: 4 }); E.golgelik(t, 132, 24, { en: 5, boy: 4, k2: [120, 146, 124] }); t.kutu(144.6, 147.4, 0.8, 0.88, -16.8, -15.4, [168, 126, 82]); t.kutu(145, 147, 0.88, 0.9, -16.6, -15.6, [240, 230, 206]); E.koy(t);
+  // kavisli ucun temeli: kazıcılar, küfeciler
+  topluluk({ alan: [-246, -204, -34, 34], n: 26, ara: 2.2, tur: ['isciKurek', 'isciKurek', 'isci'], klip: ['kaz', 'kaz', 'cek'], icinde: (x, z) => Math.hypot(x + 199, z) < 38, tohum: 9 });
+  or.yururler({ yol: [[[-226, 20], [-190, 30], [-150, 30], [-120, 16], [-160, 6], [-206, 2]], [[-216, -24], [-170, -30], [-120, -14], [-60, -16]], [[140, 20], [80, 18], [20, 20], [-40, 24]]], tur: ['isciKufe', 'isciYuk', 'isciKufe', 'isci'], n: 34, q: 1.6, v: [0.9, 1.15] });
+  // öküz arabaları: kapıdan girip orta set boyunca
+  const yol = new Hat([[190, 0], [150, -10], [110, -13], [20, -15], [-70, -14], [-150, -14], [-196, -4], [-196, 6], [-150, 14], [-60, 14], [40, 14], [120, 12], [160, 6], [192, 2]]); for (let i = 0; i < 5; i++) { const ar = ctx.gezgin(i % 5 === 4 ? 'kagni' : 'kagniY', yol, { klip: i % 5 === 4 ? 'kagni' : 'kagniY', v: 0.85, s0: i * 150, bosluk: 26 }); for (const x of [-0.5, 0.5]) yeni('okuz', { bag: ar, ofs: [x, 0, 2.9, 0], klip: 'yuru', hiz: 0.62 }); yeni('isci', { bag: ar, ofs: [1.7, 0, 3.4, 0], klip: 'yuru', hiz: 0.62 }); }
+  // mimar, subay, muhafızlar; kent halkı
+  or.sohbet({ yer: [[146, -13.8], [130, 21], [-60, -24]], tur: ['memur', 'halk2', 'lejyon'], kisi: 4, tam: 1 }); sira({ a: [170, -10], b: [170, -18], n: 5, tur: 'lejyon', klip: 'nobet', yon: -PI / 2 }); sira({ a: [170, 10], b: [170, 18], n: 5, tur: 'lejyon', klip: 'nobet', yon: -PI / 2 });
+  or.yururler({ yol: 'biz', tur: ['halk', 'halk2', 'halkK', 'isciYuk', 'halk'], n: 56 }); const T1 = talim(ctx, { d: 24, renk: 'kirmizi', v: 13, s0: 10, don: 4 }); void HY; EF.kus({ marti: 14, guvercin: 8, cx: 100, gy: 18 }); or.sokakHayvani([['kopek', 138, -20, 'dur', 1], ['kopek', -20, -20, 'yuru', 2]]);
+  const ortu = [], tz = { b: 0 }; return { T: 176, basla: 0, acilis: [-150, 58, 118, -40, 2, -4], acilisDik: [20, 19, 12, -20, 3, -30], yuru: [140, -4, -PI / 2],
+    adim(u, dt) { for (const q of V) q.v.kos(sstep(0, 1, yukF(u + q.kay)), turF(u + q.kay)); TR.cos(0.08, 0.5, T1.a.x, T1.a.z, 40); tz.b += dt; if (tz.b > 0.09) { tz.b = 0; EF.toz(T1.a.x, 0, T1.a.z, 0, 0, 1, 0.36); if (Math.random() < 0.4) EF.toz(-226 + Math.random() * 30, 0, -20 + Math.random() * 40, 0.6, 0, 1.4, 0.2); } SES.ayar({ cekic: 0.8, kalabalik: 0.2, ruzgar: 0.4, marti: 0.4, ayak: 0.15, nal: clamp(1 - Math.hypot(T1.a.x - ctx.cam.position.x, T1.a.z - ctx.cam.position.z) / 120, 0, 0.6) }); void ortu; },
+    etiket: [{ p: () => [146, 1, -13.8], tr: 'Mimar ve ustalar', en: 'Architect and masons', h: 2.3, uz: 60 }, { p: () => [V[0].x, 9, V[0].z], tr: 'Çarklı vinç', en: 'Treadwheel crane', h: 3.4, uz: 120 }, { a: T1.a, tr: 'Deneme arabası', en: 'Trial run', h: 2.9, uz: 110 }],
+    film: [
+      { a: 2, b: 11, kam: kamYol([[0, -236, 74, 96, -80, 2, 0], [1, -176, 56, 112, -30, 2, -4]]), tr: '203 dolayları. Roma, kuşatıp yıktığı Byzantion’u yeniden kuruyor; kentin bir de yarış alanı olacak.', en: 'Around 203. Rome is rebuilding Byzantion, which it had besieged and wrecked; the town is to have its own circus.' },
+      { a: 96, b: 106, kam: (u, s) => { const p = yol.at(0.85 * s + 1); return [p[0] - 4.5 + 3 * u, 2.1, p[1] + 7.5, p[0] - 0.5, 1.2, p[1], 44]; }, tr: 'Taşlar limandan öküz arabalarıyla gelir.', en: 'Stone arrives from the harbour on ox carts.' },
+      { a: 6, b: 18, kam: kamYol([[0, -9.5, 3, -21, -18, 3.2, -31, 46], [1, -8.5, 6.5, -23, -19, 6.6, -36, 46]]), tr: 'Vincin çarkını içinde yürüyen adam döndürür. Halat sarılır, blok yükselir.', en: 'A man walking inside the wheel turns the crane. The rope winds and the block rises.' },
+      { a: 60, b: 69, kam: kamYol([[0, -188, 13, -8, -222, 0, 8, 46], [1, -180, 11, 10, -220, 0, -2, 44]]), tr: 'Kavisli uçta yamaç biter. Önce zemini desteklemek gerekir; burası Severus’un ömrüne yetişmeyecek.', en: 'At the curved end the hill falls away. The ground must first be built up; this part will not be finished in Severus’ lifetime.' },
+      { a: 84, b: 94, kam: (u, s) => { const p = T1.konum(s), x = p[0], z = p[1], q = T1.konum(s + 0.9); return [q[0] * 0.985, 2.7 + u, q[1] * 0.42, lerp(x, q[0], 0.35), 1.1, lerp(z, q[1], 0.35), 46]; }, tr: 'Yarım pistte ilk araba şimdiden deneme koşusunda.', en: 'On the half-built track the first chariot is already on a trial run.' },
+      { a: 100, b: 109, kam: kamYol([[0, 40, 15, 12, -10, 5, -40, 44], [1, 90, 40, 60, -40, 0, -10, 46]]), tr: 'Yapıyı yüz yirmi yıl sonra Konstantinos büyütüp bitirecek.', en: 'About 120 years later Constantine will enlarge and complete it.' },
+    ] };
+};

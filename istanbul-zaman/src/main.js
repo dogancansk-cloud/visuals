@@ -343,19 +343,27 @@ for (const [id, g] of Object.entries(GRUP)) { const ys = grupYapi[id]; if (!ys) 
   else if (d.dunya) { const h0 = d.p.hat, h = Array.isArray(h0[0][0]) ? h0[0] : h0, c = h[(h.length / 2) | 0]; p = new THREE.Vector3(c[0], Yb(c[0], c[1]) + (d.H || 10) + 4, c[1]); } else p = new THREE.Vector3(d.x, d.y0 + (d.H || 10) + 3, d.z);
   const el = document.createElement('div'); el.className = 'lab on' + g.on; el.dataset.g = id; labBox.appendChild(el); labels.push({ el, p, g: id, on: g.on, _s: 0 }); }
 for (const a of ALAN) { const el = document.createElement('div'); el.className = 'lab area' + (a[7] ? ' su' : ''); labBox.appendChild(el); labels.push({ el, p: new THREE.Vector3(a[2], Math.max(Yb(a[2], a[3]), 0) + 30, a[3]), area: a, on: 1, _s: 0 }); }
+// Hipodrom / At Meydanı: tıklayınca o yılın meydanını gösteren ayrı sayfa açılır (../hipodrom-sahne/); oradaki geri düğmesi bu yıla döner
+const hipodromAc = () => { const y = Math.round(S.yil); try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: 'istanbul-zaman-hipodrom', title: 'Zaman haritası: Hipodrom sayfası', event: true }); } catch (e) { /* yok */ } location.href = `../hipodrom-sahne/?yil=${y}&zaman=${y}&dil=${DIL}`; };
+// 1609’dan sonra Hipodrom yapısı haritada yok: meydanın kendi etiketi
+const hipEt = { el: document.createElement('div'), p: new THREE.Vector3(-320, Yb(-320, 1978) + 16, 1978), hip: 1, on: 1, _s: 0 }; hipEt.el.className = 'lab on1 git'; hipEt.el.dataset.g = 'hipodrom'; labBox.appendChild(hipEt.el); labels.push(hipEt);
+{ const l = labels.find((q) => q.g === 'hipodrom'); if (l) l.el.classList.add('git'); }
+const hipYaz = () => { hipEt.el.textContent = (S.yil < 1913 ? 'At Meydanı' : DIL === 'tr' ? 'Sultanahmet Meydanı' : 'Sultanahmet Square') + ' ›'; };
+// yerdeki nokta eski pistin üstünde mi (dünya koordinatı)
+const hipodromda = (x, z) => { const a = x + 302.5, b = z - 1943.05, u = a * 0.63041549 - b * 0.77625789, v = a * 0.77625789 + b * 0.63041549; return Math.abs(v) < 44 && u > -238 && u < 206; };
 M.__labels = labels;
 const kisaAd = (g) => T_(GRUP[g].kisa || GRUP[g].ad).replace(/ \(.*\)$/, '');
-const metinYaz = () => { for (const l of labels) l.el.textContent = l.area ? (DIL === 'tr' ? l.area[0] : l.area[1]) : kisaAd(l.g); };
+const metinYaz = () => { for (const l of labels) if (!l.hip) l.el.textContent = l.area ? (DIL === 'tr' ? l.area[0] : l.area[1]) : kisaAd(l.g) + (l.g === 'hipodrom' ? ' ›' : ''); hipYaz(); };
 const grupGorunur = (id) => grupYapi[id].some((y) => y.ana);
 const v4 = new THREE.Vector3();
 function etiketGuncelle() {
   const W = innerWidth, H = innerHeight, yuru = S.yuru.on, dKam = yuru ? 0 : camera.position.distanceTo(controls.target), dolu = [];
-  const sira = labels.map((l) => { let gor = l.area ? S.yil >= l.area[4] && S.yil < l.area[5] : grupGorunur(l.g); const dz = camera.position.distanceTo(l.p); if (gor && !l.area) gor = yuru ? dz < 500 : dKam > 7000 ? !!GRUP[l.g].uzak : l.on === 1 ? dKam < 16000 : l.on === 2 ? dKam < 4200 : dKam < 1700; if (gor && l.area && l.area[6] && dKam < l.area[6]) gor = false; if (gor && l.area && yuru) gor = false; return { l, gor, dz }; }).sort((a, b) => a.l.on - b.l.on || a.dz - b.dz);
+  const sira = labels.map((l) => { let gor = l.hip ? S.yil >= 1609 : l.area ? S.yil >= l.area[4] && S.yil < l.area[5] : grupGorunur(l.g); const dz = camera.position.distanceTo(l.p); if (gor && !l.area) gor = yuru ? dz < 500 : l.hip ? dKam < 7000 : dKam > 7000 ? !!GRUP[l.g].uzak : l.on === 1 ? dKam < 16000 : l.on === 2 ? dKam < 4200 : dKam < 1700; if (gor && l.area && l.area[6] && dKam < l.area[6]) gor = false; if (gor && l.area && yuru) gor = false; return { l, gor, dz }; }).sort((a, b) => a.l.on - b.l.on || a.dz - b.dz);
   for (const { l, gor } of sira) { let s = 0; if (gor) { v4.copy(l.p).project(camera); if (v4.z < 1 && v4.z > -1 && Math.abs(v4.x) < 1.05 && Math.abs(v4.y) < 1.05) { const x = (v4.x * 0.5 + 0.5) * W, y = (-v4.y * 0.5 + 0.5) * H, w = l.el.textContent.length * 6.4 + 18, r = [x - w / 2, y - 24, x + w / 2, y + 2];
       if (S.sec === l.g || !dolu.some((o) => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) { dolu.push(r); l.el.style.left = x.toFixed(1) + 'px'; l.el.style.top = y.toFixed(1) + 'px'; l.el.style.transform = 'translate(-50%,-100%)'; s = 1; } } }
     if (s !== l._s) { l._s = s; l.el.classList.toggle('acik', !!s); } if (s) l.el.classList.toggle('sec', S.sec === l.g); }
 }
-labBox.addEventListener('click', (e) => { const g = e.target.dataset && e.target.dataset.g; if (g) sec(g, true); });
+labBox.addEventListener('click', (e) => { const g = e.target.dataset && e.target.dataset.g; if (g === 'hipodrom') hipodromAc(); else if (g) sec(g, true); });
 
 // ---------- zaman ----------
 const yilYazi = (y) => { const r = Math.round(y); return r < 0 ? (DIL === 'tr' ? `MÖ ${-r}` : `${-r} BC`) : r >= 1000 ? String(r) : DIL === 'tr' ? `MS ${r}` : `AD ${r}`; };
@@ -405,7 +413,7 @@ function kartYaz() { const n = (yilYaz.d = hedefDonem()), d = DONEM[n], durak = 
   const y = durak ? adlar(degisim.yeni) : '', k = durak ? adlar(new Set([...degisim.yitik].filter((g) => !degisim.yeni.has(g)))) : '';
   const dg = durak && S.vurgu && S.donem > 0 ? `${y ? `<div class="dg yeni"><span>${DIL === 'tr' ? 'Bu dönemde eklenen' : 'Added in this period'}</span>${y}</div>` : ''}${k ? `<div class="dg yitik"><span>${DIL === 'tr' ? 'Yıkılan / terk edilen' : 'Destroyed / abandoned'}</span>${k}</div>` : ''}` : ''; if ($('k-deg').__h !== dg) { $('k-deg').__h = dg; $('k-deg').innerHTML = dg; }
 }
-function arayuzGuncelle() { kartYaz(); yilYaz(); for (const l of labels) if (l.g) { l.el.classList.toggle('yeni', S.capa && S.vurgu && degisim.yeni.has(l.g)); l.el.classList.toggle('yitik', S.capa && S.vurgu && !degisim.yeni.has(l.g) && degisim.yitik.has(l.g)); } if (S.sec) bilgiYaz(); }
+function arayuzGuncelle() { kartYaz(); yilYaz(); hipYaz(); for (const l of labels) if (l.g) { l.el.classList.toggle('yeni', S.capa && S.vurgu && degisim.yeni.has(l.g)); l.el.classList.toggle('yitik', S.capa && S.vurgu && !degisim.yeni.has(l.g) && degisim.yitik.has(l.g)); } if (S.sec) bilgiYaz(); }
 $('kart').addEventListener('click', (e) => { const g = e.target.dataset && e.target.dataset.g; if (g) sec(g, true); });
 $('k-kat').onclick = () => { const k = $('kart').classList.toggle('kapali'); $('k-kat').setAttribute('aria-expanded', String(!k)); };
 const onceki = () => (TZ.mod === 'git' ? Math.round(TZ.s1) - 1 : S.capa ? S.donem - 1 : S.donem), sonraki = () => (TZ.mod === 'git' ? Math.round(TZ.s1) : S.donem) + 1;
@@ -428,9 +436,9 @@ function bilgiYaz() {
     ui.bilgi.hidden = false; $('bl-kapat').onclick = () => sec(null); return; }
   const g = GRUP[S.sec]; if (!g) return; const ys = grupYapi[S.sec], en = ys.map((y) => durum(y.d, S.yil)).filter(Boolean)[0];   // grubun ana yapısı: listede ilk sıradaki, o yıl var olan
   ui.bilgi.innerHTML = `<button class="kapat" id="bl-kapat" aria-label="kapat">✕</button><div class="tur">${T_(g.tur)}</div><h2>${T_(g.ad)}</h2>
-  <div class="durum"><b>${yilYazi(S.yil)}</b> · ${T_(DUR[en ? en.s : 'yok'])}</div><p>${T_(g.ozet)}</p>${olayHtml(g.olay)}
+  <div class="durum"><b>${yilYazi(S.yil)}</b> · ${T_(DUR[en ? en.s : 'yok'])}</div><p>${T_(g.ozet)}</p>${S.sec === 'hipodrom' ? `<button class="hipgit" id="bl-hip">${DIL === 'tr' ? 'Meydanın o yılki hâlini aç' : 'Open the square in that year'} ›</button>` : ''}${olayHtml(g.olay)}
   <div class="kes k-${g.kes}">${T_(KES[g.kes])}</div><div class="kay">${DIL === 'tr' ? 'Kaynak' : 'Sources'}: ${(g.kay || ['genel']).map((k) => (KAYNAK[k].url ? `<a href="${KAYNAK[k].url}" target="_blank" rel="noopener">${T_(KAYNAK[k].kisa)}</a>` : T_(KAYNAK[k].kisa))).join(' · ')}</div>`;
-  ui.bilgi.hidden = false; $('bl-kapat').onclick = () => sec(null); }
+  ui.bilgi.hidden = false; $('bl-kapat').onclick = () => sec(null); if ($('bl-hip')) $('bl-hip').onclick = hipodromAc; }
 const KTUR = { M: { tr: 'Mahalle camisi / mescit', en: 'Neighbourhood mosque' }, D: { tr: 'Cami', en: 'Mosque' }, B: { tr: 'Kilise', en: 'Church' }, S: { tr: 'Sinagog', en: 'Synagogue' }, Y: { tr: 'Yapı', en: 'Building' } };
 function sec(g, uc = false) { S.sec = g; if (!g) { ui.bilgi.hidden = true; } else { bilgiYaz(); if (uc && typeof g === 'string') { const l = labels.find((q) => q.g === g); if (l) ucGit(l.p, PHONE ? 620 : 520); } } yapilariGuncelle(); if (S.capa) vurguT = Math.max(vurguT, 2.5) > 5 ? 4 : vurguT; M.__dirty = true; }
 // kaynaklar
@@ -447,7 +455,9 @@ renderer.domElement.addEventListener('pointerup', (e) => { if (!bas || Math.hypo
   // küçük yapılar: ışının yakınından geçtiği, o yıl var olan en yakın yapı
   let ek = null, ed = hit ? hit.distance : 1e9; const o = ray3.ray.origin, dr = ray3.ray.direction;
   for (const k of KUCUKL) { if (S.yil < k.y0 || S.yil >= k.y1) continue; const px = k.x - o.x, py = k.y + 5 - o.y, pz = k.z - o.z, t = px * dr.x + py * dr.y + pz * dr.z; if (t < 0 || t > ed) continue; const dd = Math.hypot(px - dr.x * t, py - dr.y * t, pz - dr.z * t); if (dd < k.r) { ed = t; ek = k; } }
-  if (ek) sec(ek); else if (hit) sec(hit.object.userData.yapi.d.g); else if (S.sec) sec(null); });
+  const yg = hit && hit.object.userData.yapi.d.g;
+  if (ek) sec(ek); else if (yg === 'hipodrom') hipodromAc(); else if (yg) sec(yg);
+  else { const y0 = Yb(-320, 1978) + 1, t = dr.y < -0.02 ? (y0 - o.y) / dr.y : 0; if (S.yil >= 203 && t > 0 && t < 2600 && hipodromda(o.x + dr.x * t, o.z + dr.z * t)) hipodromAc(); else if (S.sec) sec(null); } });
 // yürüyüş
 const Yw = S.yuru, tus = {}, joy = { x: 0, y: 0, id: null };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; tus[e.code] = true; if (Yw.on) M.__dirty = true; if (e.code === 'ArrowRight' && !Yw.on) donemeGit(sonraki()); if (e.code === 'ArrowLeft' && !Yw.on) donemeGit(onceki()); if (e.code === 'Escape' && Yw.on) yuruKapat(); });
