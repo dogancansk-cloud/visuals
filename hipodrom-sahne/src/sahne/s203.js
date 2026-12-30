@@ -1,10 +1,10 @@
 // 203: Severus'un şantiyesi. Vinçler, öküz arabaları, taşçılar; yarım pistte bir deneme arabası.
-import { PI, TAU, clamp, lerp, sstep, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, TAS } from '../esya.js?v=1';
-import { talim } from '../yaris.js?v=1';
-import { N1, N2 } from '../hipodrom.js?v=1';
+import { PI, TAU, clamp, lerp, sstep, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, TAS } from '../esya.js?v=2';
+import { talim } from '../yaris.js?v=2';
+import { N1, N2 } from '../hipodrom.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, TR, EF, SES, HY, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(203);
   TR.kur({ doluluk: (i, j) => (((i < 14 && j < 10) || (i > N1 + N2 + 40 && j < 8)) ? 0.075 : 0), tohum: 3 });

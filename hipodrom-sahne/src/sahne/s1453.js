@@ -1,8 +1,8 @@
 // 1453: sessiz harabe. Keçiler, çoban, ateş başı; anıtları ilk kez gören Osmanlı atlıları.
-import { PI, TAU, clamp, rnd, hash } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, TAS, TAS2 } from '../esya.js?v=1';
+import { PI, TAU, clamp, rnd, hash } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, TAS, TAS2 } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, alay, binici, HY, EF, SES, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1453), T = 150, z0 = ctx.zemin(0, 20);
   // devrilmiş sütunlar, taşlar, çalılar

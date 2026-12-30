@@ -1,12 +1,13 @@
 // Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.binz). Her yapının (ayrı ömürlü parçaları varsa her parçanın) ömrü olay.js'teki YAPI çizelgesinden okunur:
 // yapılırken taş taş yükselir, yanınca kararıp çöker, harabeyken otlanır, sökülünce iner.
 import * as THREE from 'three';
-import { al } from './ac.js?v=2';
-import { yapiMalzeme } from './malzeme.js?v=2';
-import { YAPI, yapiSerit } from './olay.js?v=2';
-import { hash } from './ortak.js?v=2';
-import { tOf } from './zaman.js?v=2';
-import { avluDuzelt, SIL } from './onarim.js?v=2';
+import { al } from './ac.js?v=3';
+import { yapiMalzeme } from './malzeme.js?v=3';
+import { YAPI, yapiSerit } from './olay.js?v=3';
+import { hash } from './ortak.js?v=3';
+import { tOf } from './zaman.js?v=3';
+import { avluDuzelt, SIL } from './onarim.js?v=3';
+const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 const KIRP = { sultanahmet: 20730 };                                                         // sondaki 25 üçgen: kesilirken yarım kalmış bir yapı (yerine ekyapi.js'te Hünkâr Kasrı kuruldu)
 const GIZ = { 'cemberlitas-heykel': ['govde'], 'cemberlitas-hac': ['govde'], kucukayasofya: ['m0'] };                // m0: kesilirken yarım kalmış ikinci minare (caminin tek minaresi var)
 const BUK = { mese1: (x, z) => { const k = Math.min(1, Math.max(0, (-330 - z) / 56)); return -1.25 * k * k * (3 - 2 * k); } };          // Mese'nin son 56 metresi forumun döşemesine iner
@@ -16,7 +17,7 @@ export function zarf(P) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c 
 const MINARELI = new Set(['sultanahmet', 'sokolluk', 'firuzaga']);
 export function halka(q, y) { if (q.ad !== 'ana' || !q.hucre) return q.zarf; const k = Math.max(0, Math.floor((y - q.y0) / 3)); q.hk ||= {}; if (q.hk[k]) return q.hk[k]; const yy = q.y0 + k * 3 + 0.6, U = q.hucre.filter((e) => e[2] >= yy); let A = U; if (MINARELI.has(q.id)) { const S = new Set(U.map((e) => e[3])); A = U.filter((e) => { let n = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (S.has(e[3] + a * 8192 + b)) n++; return n >= 9; }); } return (q.hk[k] = A.length > 4 ? zarf(A.map((e) => [e[0], e[1]])) : []); }
 export async function yapilarKur({ scene, V }) {
-  const J = (await fetch('./data/yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), L = []; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`./data/y_${pk}.binz${V}`));
+  const J = (await fetch(VERI + 'yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), L = []; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`${VERI}y_${pk}.binz${V}`));
   // ömürler: {id, ad, S (Serit), y0, H, c, r}: paketi inmese de bilinir (kart ve etiketler için)
   const OMUR = {}; for (const id in YAPI) { const q = YAPI[id]; OMUR[id] = Array.isArray(q) ? { ana: yapiSerit(q) } : Object.fromEntries(Object.entries(q).map(([a, b]) => [a, yapiSerit(b)])); }
   function kur(id, buf) { const m = J[id], V_ = new Int16Array(buf, m.o, m.nv * 3), C = new Uint8Array(buf, m.o + m.nv * 6, m.nv * 3), N = new Int8Array(buf, m.o + m.nv * 9, m.nv * 3), io = m.o + m.nv * 12, I = m.nv < 65536 ? new Uint16Array(buf, io, m.nt * 3) : new Uint32Array(buf, io, m.nt * 3), pa = new THREE.BufferAttribute(V_, 3), ca = new THREE.BufferAttribute(C, 3, true), na = new THREE.BufferAttribute(N, 3, true), ia = new THREE.BufferAttribute(I, 1), g = new THREE.Group(); g.position.set(...m.c); g.scale.setScalar(m.s); G.add(g);

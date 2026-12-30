@@ -1,10 +1,10 @@
 // 706: II. Iustinianos'un dönüşü. Zincirli iki imparator pistten geçirilir; locada ayaklarının altına yatırılır; önünde yarışlar koşulur.
-import { PI, clamp, sstep, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya } from '../esya.js?v=1';
-import { kosu, yarisCiz } from '../yaris.js?v=1';
-import { KXM } from '../hipodrom.js?v=1';
+import { PI, clamp, sstep, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya } from '../esya.js?v=2';
+import { kosu, yarisCiz } from '../yaris.js?v=2';
+import { KXM } from '../hipodrom.js?v=2';
 export default (ctx) => {
   const { yeni, alay, binici, sira, topluluk, TR, A, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), r = rnd(706), T0 = 84;
   const y = kosu({ t0: T0, turlar: 3, kazanan: 2, tohum: 31, takim: [[10, 5, 'mavi', 0.3], [8, 3.4, 'yesil', 0.2], [6, 1.8, 'kirmizi', 0.1], [4, 0.2, 'beyaz', 0]] }), YR = yarisCiz(ctx, y, { kazanan: 2 }), T = y.bitis + 34;

@@ -1,8 +1,8 @@
 // 1919: Sultanahmet mitingi, 23 Mayıs. Siyah örtülü küçük kürsü caminin önünde; meydanı dolduran kalabalık, siyah bayraklar, minareden çekilen film, birlikte edilen yemin.
-import { PI, rnd, hash, sstep } from '../ortak.js?v=1';
-import { kamYol, yonel, Hat } from '../yardim.js?v=1';
-import { ortam, park, tramvay } from '../ortam.js?v=1';
-import { esya } from '../esya.js?v=1';
+import { PI, rnd, hash, sstep } from '../ortak.js?v=2';
+import { kamYol, yonel, Hat } from '../yardim.js?v=2';
+import { ortam, park, tramvay } from '../ortam.js?v=2';
+import { esya } from '../esya.js?v=2';
 const SY = [34, 32, 36], KX = 40, KZ = 55.4;
 export default (ctx) => {
   const { yeni, topluluk, alay, EF, SES, TR, PHONE, zemin } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1919), y0 = zemin(0, 30), T = 150;

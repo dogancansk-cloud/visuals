@@ -1,8 +1,8 @@
 // 532: Nika Ayaklanması, 18 Ocak Pazar. İmparator İncil'le çıkar; kalabalık Hypatios'u taçlandırır; askerler iki uçtan girer.
-import { PI, TAU, clamp, lerp, sstep, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { KXM } from '../hipodrom.js?v=1';
+import { PI, TAU, clamp, lerp, sstep, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { KXM } from '../hipodrom.js?v=2';
 export default (ctx) => {
   const { yeni, alay, sira, TR, EF, SES, az } = ctx, or = ortam(ctx), r = rnd(532), T = 206, tA = 82, tB = 86;
   // askerlerin ön çizgisi: kuzeydoğudan (Belisarios) ve kavisli uçtan (Mundos)

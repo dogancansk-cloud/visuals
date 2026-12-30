@@ -1,11 +1,12 @@
 // Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.binz; hipodrom-sahne-src/tools/pisir.mjs). Paketler gerektikçe iner.
 import * as THREE from 'three';
-import { al } from './ac.js?v=1';
-import { yapiMalzeme } from './malzeme.js?v=1';
+import { al } from './ac.js?v=2';
+import { yapiMalzeme } from './malzeme.js?v=2';
+const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 const SEV = { t: 1, h: 0.7, r: 0.28 };
 export const durum = (yas, yil) => { if (!yas || yil < yas[0][0]) return null; let i = 0; while (i + 1 < yas.length && yas[i + 1][0] <= yil) i++; const [y, s, o] = yas[i]; if (s === 'y' || s === 'g') return null; if (s === 'i') { const y1 = yas[i + 1] ? yas[i + 1][0] : y + 10; return { s: 'i', l: Math.min(1, Math.max(0.05, (yil - y) / (y1 - y))), p: (yas[i + 1] && yas[i + 1][2] && yas[i + 1][2].p) || {} }; } return { s, l: (o && o.l) ?? SEV[s] ?? 1, p: (o && o.p) || {} }; };
 export async function yapilarKur({ scene, PHONE, V }) {
-  const J = (await fetch('./data/yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), M = {}; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`./data/y_${pk}.binz${V}`));
+  const J = (await fetch(VERI + 'yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), M = {}; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`${VERI}y_${pk}.binz${V}`));
   function kur(id, buf) { if (M[id]) return M[id]; const m = J[id], V_ = new Int16Array(buf, m.o, m.nv * 3), C = new Uint8Array(buf, m.o + m.nv * 6, m.nv * 3), N = new Int8Array(buf, m.o + m.nv * 9, m.nv * 3), io = m.o + m.nv * 12, I = m.nv < 65536 ? new Uint16Array(buf, io, m.nt * 3) : new Uint32Array(buf, io, m.nt * 3); const pa = new THREE.BufferAttribute(V_, 3), ca = new THREE.BufferAttribute(C, 3, true), na = new THREE.BufferAttribute(N, 3, true), ia = new THREE.BufferAttribute(I, 1), g = new THREE.Group(), mal = yapiMalzeme({ srgb: 1, taban: m.y0, doku: 0.7 }); g.position.set(...m.c); g.scale.setScalar(m.s);
     const sph = new THREE.Sphere(new THREE.Vector3(), (m.r + 2) / m.s), parca = {}; for (const [tag, t0, t1] of m.parca) { const q = new THREE.BufferGeometry(); q.setAttribute('position', pa); q.setAttribute('color', ca); q.setAttribute('normal', na); q.setIndex(ia); q.setDrawRange(t0 * 3, (t1 - t0) * 3); q.boundingSphere = sph; const me = new THREE.Mesh(q, mal.m); me.castShadow = me.receiveShadow = true; me.customDepthMaterial = mal.d; g.add(me); (parca[tag] ||= []).push(me); } G.add(g); return (M[id] = { g, kes: mal.kes, parca, m }); }
   // yil: gösterilecek yıl; o: { gizle: [id…], goster: {id: durum}, dolgu }

@@ -1,14 +1,14 @@
 // Şantiye ve yıkım: iskeleler, taş yığınları, çarklı vinçler, işçiler, kağnılar, toz; yangınların alevleri. Hepsi olay.js'teki ömür çizelgelerinden türetilir:
 // bir duvar nerede yükseliyorsa iskele ve işçi oradadır, nerede sökülüyorsa taşlar oradan taşınır.
 import * as THREE from 'three';
-import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=2';
-import { Tasci } from './tasci.js?v=2';
-import { isikYama, yapiMalzeme } from './malzeme.js?v=2';
-import { GOZ, KAV, LOCA_, LOCAS, KAPIS, ATES, DOLGU } from './olay.js?v=2';
-import { goz, NG, N1, N2, KXM } from './hipodrom.js?v=2';
-import { halka } from './yapilar.js?v=2';
-import { tOf, uTau, TOP, yilOf } from './zaman.js?v=2';
-import { Hat } from './yardim.js?v=2';
+import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=3';
+import { Tasci } from './tasci.js?v=3';
+import { isikYama, yapiMalzeme } from './malzeme.js?v=3';
+import { GOZ, KAV, LOCA_, LOCAS, KAPIS, ATES, DOLGU } from './olay.js?v=3';
+import { goz, NG, N1, N2, KXM } from './hipodrom.js?v=3';
+import { halka } from './yapilar.js?v=3';
+import { tOf, uTau, TOP, yilOf } from './zaman.js?v=3';
+import { Hat } from './yardim.js?v=3';
 const AH1 = [150, 108, 68], AH2 = [118, 82, 52], AH3 = [178, 138, 92], TAS = [214, 204, 184], IPR = [196, 172, 126];
 
 // ---------- ömürlü örnekler: her örnek τ0'da belirir, τ1'de kaybolur; yalnız yakın penceredekiler ekran kartındadır ----------

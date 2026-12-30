@@ -1,10 +1,10 @@
 // 500'ler: yarış günü. Sekiz araba, yedi tur; Maviler ile Yeşiller.
-import { O, PI, clamp, lerp, sstep } from '../ortak.js?v=1';
-import { kamYol } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { kosu, yarisCiz } from '../yaris.js?v=1';
-import { KXM, N1, N2 } from '../hipodrom.js?v=1';
-import { TARAF } from '../tribun.js?v=1';
+import { O, PI, clamp, lerp, sstep } from '../ortak.js?v=2';
+import { kamYol } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { kosu, yarisCiz } from '../yaris.js?v=2';
+import { KXM, N1, N2 } from '../hipodrom.js?v=2';
+import { TARAF } from '../tribun.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, TR, A, EF, SES, PHONE } = ctx, or = ortam(ctx), T0 = 30;
   const y = kosu({ t0: T0, turlar: 7, kazanan: 1, kaza: { k: 4, tur: 3 }, takim: [[11, 7, 'mavi', 0.5], [10, 6, 'yesil', 0.6], [9, 5, 'beyaz', -0.1], [8, 4, 'kirmizi', 0], [7, 3, 'kirmizi', 0.1], [6, 2, 'beyaz', -0.3], [5, 1, 'yesil', 0.2], [4, 0, 'mavi', 0.4]] }), Y = yarisCiz(ctx, y, { kazanan: 1, zafer: 1 }), T = y.bitis + 46;

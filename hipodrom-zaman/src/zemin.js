@@ -1,5 +1,5 @@
 // Zemin boyası: her dönemin kum, taş, toprak, çim ve yolları iki boyutlu bir tuvale çizilir; arazi ve meydan bu tuvali giyer. Birim metre, eksen sayfanın eksenidir.
-import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=2';
+import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=3';
 export const ZB = { X: -640, Z: -640, W: 1440, H: 1160 };
 // dönem boyaları: [boyanan yıl, belirmeye başladığı yıl, tam göründüğü yıl]
 export const BOYA = [[195, null, null], [203, 196.05, 197.6], [500, 325.6, 330.2], [1240, 1204.35, 1240], [1453, 1290, 1400], [1550, 1488, 1515], [1700, 1609.8, 1613.5], [1860, 1855.7, 1857], [1901, 1868, 1874], [2026, 1950.5, 1962]];

@@ -1,8 +1,8 @@
 // 1204: Haçlı yağması. Kulenin tunç atları indirilir, heykeller devrilip kırılır, ocaklarda eritilir; arabalar limana iner.
-import { PI, TAU, clamp, lerp, yum, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, AHS, AHS2, TAS, TUNC } from '../esya.js?v=1';
+import { PI, TAU, clamp, lerp, yum, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, AHS, AHS2, TAS, TUNC } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, gezgin, binici, HY, A, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1204), T = 168, YAL = [[226, 176, 74], [206, 156, 60], [226, 176, 74]], TNC = [[128, 104, 62], [104, 84, 50], [138, 112, 68]];
   // kulenin önünde iki makaralı ahşap vinç; atlar tek tek iner, kızaklı arabaya konur

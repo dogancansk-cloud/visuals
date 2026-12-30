@@ -1,13 +1,14 @@
 // Meydanın çevresi: arazi, deniz kıyısı, sıradan evler, ağaçlar ve boyalı zemin. Hepsi zaman çubuğuna (τ) bağlıdır: evler yükselir, yanar, söker; toprak yükselir; zemin boyası dönemden döneme erir.
 // Veri: data/cevre.binz (araçlar: hipodrom-zaman-src/README.md).
 import * as THREE from 'three';
-import { al } from './ac.js?v=2';
-import { surUzak, clamp, lerp, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=2';
-import { isikYama, U } from './malzeme.js?v=2';
-import { zeminBoya, ZB, BOYA } from './zemin.js?v=2';
-import { tOf, uTau, TOP } from './zaman.js?v=2';
-import { YAPI } from './olay.js?v=2';
+import { al } from './ac.js?v=3';
+import { surUzak, clamp, lerp, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=3';
+import { isikYama, U } from './malzeme.js?v=3';
+import { zeminBoya, ZB, BOYA } from './zemin.js?v=3';
+import { tOf, uTau, TOP } from './zaman.js?v=3';
+import { YAPI } from './olay.js?v=3';
 
+const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 // ---------- mahalle yangınları: [yıl aralığı, çıkış noktası, yanan alan (x, z) => 0–1, veride ölüm yılı olarak yazılı mı] ----------
 const kut = (x0, x1, z0, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1, yolda_ = (P, w) => (x, z) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = P[i], [c, d] = P[i + 1], l = (c - a) ** 2 + (d - b) ** 2, t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / l, 0, 1); if (Math.hypot(x - a - t * (c - a), z - b - t * (d - b)) < w) return true; } return false; };
 const MESE = [[323, 22], [305, 12], [240, -84], [147, -220], [46, -390]];
@@ -20,7 +21,7 @@ export const YANGIN = [
 const YAY = { 203: 13, 1455: 16, 1490: 9, 1787: 12 };                                              // verinin aynı yıla yazdığı evler o yılın çevresine serpilir
 
 export async function cevreKur({ scene, PHONE, renderer, V }) {
-  const [J, buf] = await Promise.all([fetch('./data/cevre.json' + V).then((r) => r.json()), al('./data/cevre.binz' + V)]), { U0, V0, AD, NU, NV } = J, N = NU * NV; let o = 0;
+  const [J, buf] = await Promise.all([fetch(VERI + 'cevre.json' + V).then((r) => r.json()), al(VERI + 'cevre.binz' + V)]), { U0, V0, AD, NU, NV } = J, N = NU * NV; let o = 0;
   const oku = (T, n) => { const b = T.BYTES_PER_ELEMENT, a = o % b ? new T(buf.slice(o, o + n * b)) : new T(buf, o, n); o += n * b; return a; };
   const Y = Float32Array.from(oku(Int16Array, N), (v) => v / 100), K0 = Float32Array.from(oku(Int16Array, N), (v) => v / 10), K1 = Float32Array.from(oku(Int16Array, N), (v) => v / 10);
   const n = J.ev, E = { x: oku(Int16Array, n), z: oku(Int16Array, n), w: oku(Uint16Array, n), d: oku(Uint16Array, n), h: oku(Uint16Array, n), L: Array.from({ length: 6 }, () => oku(Int16Array, n)), a: oku(Uint8Array, n), t: oku(Uint8Array, n), du: oku(Uint8Array, n), ca: oku(Uint8Array, n) }, m = J.agac, A = { x: oku(Int16Array, m), z: oku(Int16Array, m), L: Array.from({ length: 4 }, () => oku(Int16Array, m)), t: oku(Uint8Array, m), s: oku(Uint8Array, m) };

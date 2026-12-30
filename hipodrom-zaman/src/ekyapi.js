@@ -1,12 +1,12 @@
 // Hazır ağı olmayan yapılar burada kurulur: Darülfünun, imaret ve darüşşifa, Sanayi Mektebi, arasta, Millet Bahçesi köşkü, vezir konakları, 1856 çukurları, park.
 // Görünüşleri şematiktir; ömürleri olay.js'teki YAPI çizelgesindedir.
 import * as THREE from 'three';
-import { Tasci } from './tasci.js?v=2';
-import { yapiMalzeme } from './malzeme.js?v=2';
-import { YAPI, yapiSerit } from './olay.js?v=2';
-import { TAU, PI, lerp, hash, O } from './ortak.js?v=2';
-import { goz, N1, N2 } from './hipodrom.js?v=2';
-import { tOf } from './zaman.js?v=2';
+import { Tasci } from './tasci.js?v=3';
+import { yapiMalzeme } from './malzeme.js?v=3';
+import { YAPI, yapiSerit } from './olay.js?v=3';
+import { TAU, PI, lerp, hash, O } from './ortak.js?v=3';
+import { goz, N1, N2 } from './hipodrom.js?v=3';
+import { tOf } from './zaman.js?v=3';
 const KO = [54, 50, 50], TS = [214, 202, 178], TS2 = [196, 182, 156], KI = [172, 104, 80], KRM = [226, 216, 196], KUR = [128, 138, 148], SOV = [238, 232, 218];
 // dikdörtgen yapı: katlar, pencere sıraları, silmeler; çati: 'kirma' | 'duz' | 'kurşun'
 export function bina(T, x0, x1, z0, z1, y0, H, o = {}) {

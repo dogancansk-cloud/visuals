@@ -1,7 +1,7 @@
 // Sahnelerin ortak dokusu: sokakta yürüyenler, imparator locası, galeride gezenler, sohbet öbekleri, sokak hayvanları.
-import { PI, TAU, clamp, lerp, rnd, hash } from './ortak.js?v=1';
-import { Hat } from './yardim.js?v=1';
-import { LOCA, KXM, KX0, KX1 } from './hipodrom.js?v=1';
+import { PI, TAU, clamp, lerp, rnd, hash } from './ortak.js?v=2';
+import { Hat } from './yardim.js?v=2';
+import { LOCA, KXM, KX0, KX1 } from './hipodrom.js?v=2';
 const KL = { isciYuk: 'yuk', venedikYuk: 'yuk', bohcaciK: 'yuru', esnafT: 'tepsi', simitciT: 'tepsi', mumlu: 'mumYuru', rahip: 'agir', ulema: 'agir', dervis: 'agir', padisah: 'agir', coban: 'agir', efendiB: 'yuru', isciKufe: 'yuk' }, CIFT = { mese: [[430, 44], [323, 22], [305, 12], [240, -84], [147, -220], [46, -390]], divan: [[430, -4], [389, 23.5], [345, 38], [312, 34.5], [287, 16.5], [276, 2.5], [231, -79], [176, -171.5], [119, -257], [48.5, -364.5]] };
 export const HAT = {
   // Bizans: Mese, Augustaion, Hipodrom'un dış yanları
@@ -35,7 +35,7 @@ export function ortam(ctx) {
   return { yururler, sohbet, galeri, loca, sokakHayvani, mehter, yanlar, ziyafet, kalaba };
 }
 // 19. yüzyıl ve sonrası: anıt çukurları, parmaklıklı park, sokak lambaları, atlı tramvay, T1
-import { RAY, CUKUR, CUKUR_Y } from './ortak.js?v=1';
+import { RAY, CUKUR, CUKUR_Y } from './ortak.js?v=2';
 const DM = [58, 62, 60], TS_ = [190, 180, 160];
 export function park(ctx, E, t, o = {}) {
   const y0 = ctx.zemin(0, 20), citK = o.cit || DM, cit = (x0, z0, x1, z1, h = 0.95, ara = 0.55) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / (ctx.PHONE ? ara * 2 : ara))), d = [(x1 - x0) / L, (z1 - z0) / L]; for (const y of [0.16, h - 0.1]) t.sandik((x0 + x1) / 2, (z0 + z1) / 2, d, L, 0.04, y0 + y, y0 + y + 0.05, citK, ''); for (let i = 0; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, k = i % 8 === 0; t.sandik(x, z, d, k ? 0.09 : 0.03, k ? 0.09 : 0.03, y0, y0 + h + (k ? 0.12 : 0), citK, ''); } };

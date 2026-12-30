@@ -2,8 +2,8 @@
 // İç avlu: hazır ağda avlu eski zemine göre kurulmuştu: döşemesi bugünkü toprağın 7 m altında, revağı tek bir koyu şerit, şadırvanın yalnız damı görünüyor, dört kubbe havada duruyordu.
 // Burada hazır ağın avlu duvarları, damı ve kubbeleri bugünkü zemine göre yükseltilir; iç yüz, eski döşeme ve şadırvan kaldırılıp yerine 26 sütunlu revak, döşeme, şadırvan ve dış pencereler kurulur.
 import * as THREE from 'three';
-import { Tasci } from './tasci.js?v=2';
-import { TAU } from './ortak.js?v=2';
+import { Tasci } from './tasci.js?v=3';
+import { TAU } from './ortak.js?v=3';
 // hazır ağdan çıkarılan üçgenler: [ilk, son]
 export const SIL = { almancesme: [206, 276, 346, 416, 486, 556, 626, 696].map((t) => [t, t + 31]) };                     // köşelerde birleşmeyen kemer parçaları
 const FA = 4.9, FR = 5.25, DAM = 13.9;                                                    // avlu döşemesi, revak döşemesi, dam (m)

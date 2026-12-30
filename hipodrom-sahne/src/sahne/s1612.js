@@ -1,8 +1,8 @@
 // 1612: Sultanahmet Camii yükseliyor. Yanı başında cirit; taş taşıyan katırlar, vinçler, iskele.
-import { PI, TAU, clamp, lerp, rnd, yum } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, KIR, MAV, TAS } from '../esya.js?v=1';
+import { PI, TAU, clamp, lerp, rnd, yum } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, KIR, MAV, TAS } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, binici, topluluk, sira, EF, SES, HY, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1612), y0 = ctx.zemin(0, 20), T = 168;
   // ---- cirit: iki takım; sırayla biri atılır, sopasını savurup döner, karşıdan biri kovalar ----

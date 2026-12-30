@@ -1,8 +1,8 @@
 // 1660: büyük yangın gecesi. Çevredeki ahşap mahalleler tutuşur; insanlar yükleriyle meydana sığınır.
-import { PI, TAU, rnd, hash } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya } from '../esya.js?v=1';
+import { PI, TAU, rnd, hash } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, EF, SES, C, az, PHONE } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1660), y0 = ctx.zemin(0, 20), T = 160;
   // yanan evler: kuzeybatıdan (Haliç yönü) meydana doğru; her evin bir tutuşma zamanı var

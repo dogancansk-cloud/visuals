@@ -1,8 +1,8 @@
 // 1901: Alman Çeşmesi'nin açılışı. Tören kıtası, bando, davetliler; parkta gezinen aileler, Divanyolu'nda atlı tramvay.
-import { PI, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam, park, tramvay } from '../ortam.js?v=1';
-import { esya } from '../esya.js?v=1';
+import { PI, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam, park, tramvay } from '../ortam.js?v=2';
+import { esya } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, gezgin, kosum, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1901), y0 = ctx.zemin(0, 30), T = 150, CX = 168.9;
   const HK = ['efendi', 'efendiB', 'hanim', 'hanimS', 'efendi', 'avrupali', 'avrupaliK', 'hanim', 'ogrenci'];

@@ -1,5 +1,5 @@
 // Sahne kurarken kullanılan yardımcılar: yol çizgisi, geçit alayı, kalabalık, sıra, atlı, araba, kamera çekimi.
-import { TAU, PI, clamp, lerp, rnd, hash, aciFark, yum, sstep } from './ortak.js?v=2';
+import { TAU, PI, clamp, lerp, rnd, hash, aciFark, yum, sstep } from './ortak.js?v=3';
 // ---------- yol çizgisi: köşeleri yumuşatılmış, uzunluğa göre okunur ----------
 export class Hat { constructor(P, o = {}) { const kap = !!o.kapali, n = P.length, Q = [], ad = o.adim || 0.8, al = (i) => (kap ? P[((i % n) + n) % n] : P[clamp(i, 0, n - 1)]); for (let i = 0; i < (kap ? n : n - 1); i++) { const a = al(i - 1), b = al(i), c = al(i + 1), d = al(i + 2), L = Math.hypot(c[0] - b[0], c[1] - b[1]), m = Math.max(1, Math.ceil(L / ad)), k = o.duz ? 0 : 0.5; for (let q = 0; q < m; q++) { const t = q / m, t2 = t * t, t3 = t2 * t, h = (u) => { const m0 = k * (c[u] - a[u]), m1 = k * (d[u] - b[u]); return (2 * t3 - 3 * t2 + 1) * b[u] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * c[u] + (t3 - t2) * m1; }; Q.push([h(0), h(1)]); } } Q.push(kap ? Q[0] : P[n - 1]); this.Q = Q; this.S = [0]; for (let i = 1; i < Q.length; i++) this.S.push(this.S[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); this.L = this.S[this.S.length - 1]; this.kap = kap; this.j = 0; this.c = [0, 0, 0]; }
   // s uzunluğunda [x, z, yön açısı]; q: sağa (+) sola (−) kayma

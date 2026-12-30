@@ -1,9 +1,9 @@
 // 1582: elli iki günlük şenlik. Gündüz esnaf alayı, cambazlar, zürafa ve fil; gece kale maketleri, kalyonlar, havai fişek.
-import { PI, TAU, clamp, lerp, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, KIR, MAV, YES, ALT, BEY, AHS, AHS2, AHS3, IP } from '../esya.js?v=1';
-import { DK } from '../anit.js?v=1';
+import { PI, TAU, clamp, lerp, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, KIR, MAV, YES, ALT, BEY, AHS, AHS2, AHS3, IP } from '../esya.js?v=2';
+import { DK } from '../anit.js?v=2';
 export default (ctx) => {
   const { yeni, alay, binici, topluluk, EF, SES, az, PHONE } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1582), y0 = ctx.zemin(0, 20), G = 150, T = 236;
   // ---- ahşap localar: üç kat; ortada padişahın köşkü ----

@@ -2,10 +2,10 @@
 // Yapı 137 gözden (bay) kurulur; 17 parçaya bölünür. Her parçanın kesim yüksekliği ayrıdır: yapım hâli, yıkıntı ve kalan duvar böyle anlatılır.
 // Ölçülerin dayanağı: hipodrom-src/README.md. Sıraların, galerinin, locanın ve kapıların ayrıntısı yeniden kurmadır.
 import * as THREE from 'three';
-import { Tasci } from './tasci.js?v=2';
-import { TAU, PI, O, clamp, lerp, rnd, hash, sstep } from './ortak.js?v=2';
-import { yapiMalzeme } from './malzeme.js?v=2';
-import { uTau } from './zaman.js?v=2';
+import { Tasci } from './tasci.js?v=3';
+import { TAU, PI, O, clamp, lerp, rnd, hash, sstep } from './ortak.js?v=3';
+import { yapiMalzeme } from './malzeme.js?v=3';
+import { uTau } from './zaman.js?v=3';
 export const N1 = 56, N2 = 25, NG = N1 * 2 + N2, BOY = (O.UC - O.US) / N1, KB0 = N1 + N2 + 28, KB1 = KB0 + 5, KX0 = O.US + 28 * BOY, KX1 = O.US + 33 * BOY, KXM = (KX0 + KX1) / 2, PARCA = 17;
 export const parcaNo = (i) => (i < N1 ? Math.floor(i / 8) : i < N1 + N2 ? 7 + (i - N1 < 8 ? 0 : i - N1 < 17 ? 1 : 2) : 10 + Math.floor((i - N1 - N2) / 8));
 // göz çerçevesi: p(r, t) → [x, z]; n(t) dışarı yön; r: eksenden (kavisli uçta merkezden) uzaklık

@@ -1,8 +1,8 @@
 // 1863: Sergi-i Umumî-i Osmanî. Cam çatılı yapının önünde faytonlar, fesliler, feraceliler, Avrupalı konuklar.
-import { PI, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam, park } from '../ortam.js?v=1';
-import { esya, KIR, BEY, YES, MAV, ALT, AHS, AHS2, AHS3, DEM } from '../esya.js?v=1';
+import { PI, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam, park } from '../ortam.js?v=2';
+import { esya, KIR, BEY, YES, MAV, ALT, AHS, AHS2, AHS3, DEM } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, gezgin, kosum, EF, SES, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1863), y0 = ctx.zemin(0, 30), T = 150, GX = 72, GZ = 26;
   const KS = ['efendi', 'efendi', 'efendiB', 'hanim', 'hanimS', 'avrupali', 'avrupaliK', 'efendi', 'hanim'];

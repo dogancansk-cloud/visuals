@@ -1,8 +1,8 @@
 // 1656: Çınar Vakası. Kazan kaldıran yeniçeriler, atlı sipahiler, araya giren ulema; uzakta, sisin içinde çınar.
-import { PI, TAU, rnd } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, AHS2 } from '../esya.js?v=1';
+import { PI, TAU, rnd } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, AHS2 } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, topluluk, sira, alay, binici, HY, EF, SES, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1656), y0 = ctx.zemin(0, 20), T = 144, CX = 150, CZ = 30;
   // kazanlar: ters çevrilmiş, çevresinde ortalar

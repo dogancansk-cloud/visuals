@@ -1,8 +1,8 @@
 // 1826: Sancak-ı Şerif. Saraydan çıkan alay caminin önüne gelir; ferman okunur; uzakta Et Meydanı'nın dumanı.
-import { PI, rnd, sstep } from '../ortak.js?v=1';
-import { kamYol, Hat } from '../yardim.js?v=1';
-import { ortam } from '../ortam.js?v=1';
-import { esya, KIR, YES, BEY, AHS2, AHS3 } from '../esya.js?v=1';
+import { PI, rnd, sstep } from '../ortak.js?v=2';
+import { kamYol, Hat } from '../yardim.js?v=2';
+import { ortam } from '../ortam.js?v=2';
+import { esya, KIR, YES, BEY, AHS2, AHS3 } from '../esya.js?v=2';
 export default (ctx) => {
   const { yeni, alay, topluluk, sira, HY, binici, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1826), y0 = ctx.zemin(0, 20), KX = 20, KZ = 57;
   // alay: Ayasofya yönünden caminin meydan kapısına

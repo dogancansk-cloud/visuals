@@ -1,12 +1,13 @@
 // Meydanın çevresi: arazi, deniz, sıradan evler (yıl yıl), ağaçlar ve boyalı zemin. Veri: data/cevre.binz (hipodrom-sahne-src/tools/cevre.py).
 import * as THREE from 'three';
-import { al } from './ac.js?v=1';
-import { clamp, lerp, sstep, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=1';
-import { isikYama, U, GUR } from './malzeme.js?v=1';
-import { zeminBoya, ZB } from './zemin.js?v=1';
+import { al } from './ac.js?v=2';
+import { clamp, lerp, sstep, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=2';
+import { isikYama, U, GUR } from './malzeme.js?v=2';
+import { zeminBoya, ZB } from './zemin.js?v=2';
 
+const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 export async function cevreKur({ scene, PHONE, renderer, V }) {
-  const [J, buf] = await Promise.all([fetch('./data/cevre.json' + V).then((r) => r.json()), al('./data/cevre.binz' + V)]), { U0, V0, AD, NU, NV } = J, N = NU * NV; let o = 0;
+  const [J, buf] = await Promise.all([fetch(VERI + 'cevre.json' + V).then((r) => r.json()), al(VERI + 'cevre.binz' + V)]), { U0, V0, AD, NU, NV } = J, N = NU * NV; let o = 0;
   const oku = (T, n) => { const b = T.BYTES_PER_ELEMENT, a = o % b ? new T(buf.slice(o, o + n * b)) : new T(buf, o, n); o += n * b; return a; };
   const Y = Float32Array.from(oku(Int16Array, N), (v) => v / 100), K0 = Float32Array.from(oku(Int16Array, N), (v) => v / 10), K1 = Float32Array.from(oku(Int16Array, N), (v) => v / 10);
   const n = J.ev, E = { x: oku(Int16Array, n), z: oku(Int16Array, n), w: oku(Uint16Array, n), d: oku(Uint16Array, n), h: oku(Uint16Array, n), L: Array.from({ length: 6 }, () => oku(Int16Array, n)), a: oku(Uint8Array, n), t: oku(Uint8Array, n), du: oku(Uint8Array, n), ca: oku(Uint8Array, n) }, m = J.agac, A = { x: oku(Int16Array, m), z: oku(Int16Array, m), L: Array.from({ length: 4 }, () => oku(Int16Array, m)), t: oku(Uint8Array, m), s: oku(Uint8Array, m) };
