@@ -20,6 +20,7 @@ SAYFA = {
  'istanbul_1786_3d.html': ('İstanbul 1786, ilk sürüm · Ayasofya ve Atmeydanı 3D', 'Hagia Sophia and the Hippodrome area in 1786, in 3D.', 'harita', IST),
  'istanbul-zaman/index.html': (None, '3D map of Istanbul through 8,500 years of history.', 'harita', IST),
  'hipodrom-sahne/index.html': (None, 'The Hippodrome of Constantinople, today Sultanahmet Square, in 21 animated 3D scenes.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
+ 'hipodrom-zaman/index.html': (None, 'The Hippodrome of Constantinople year by year: drag a time slider from AD 196 to today and watch it being built, burned, dismantled and rebuilt.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
  'efes/index.html': ('Efes 3D · 5000 yılın haritası · Ephesus 3D through 5000 years', '3D map of Ephesus from 3000 BC to today.', 'harita', {'@type': 'Place', 'name': 'Efes', 'alternateName': 'Ephesus', 'address': 'Selçuk, İzmir'}),
  'dolmabahce/index.html': ('Dolmabahçe Sarayı 3D · Dolmabahçe Palace 3D Model', 'Explore Dolmabahçe Palace in 3D.', 'model', Y('Dolmabahçe Sarayı', 'Dolmabahçe Palace')),
  'topkapi/index.html': ('Topkapı Sarayı 3D · Topkapi Palace 3D Model', 'Explore Topkapi Palace and its Harem in 3D.', 'model', Y('Topkapı Sarayı', 'Topkapi Palace')),

@@ -1,0 +1,28 @@
+// Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.binz). Her yapının (ayrı ömürlü parçaları varsa her parçanın) ömrü olay.js'teki YAPI çizelgesinden okunur:
+// yapılırken taş taş yükselir, yanınca kararıp çöker, harabeyken otlanır, sökülünce iner.
+import * as THREE from 'three';
+import { al } from './ac.js?v=1';
+import { yapiMalzeme } from './malzeme.js?v=1';
+import { YAPI, yapiSerit } from './olay.js?v=1';
+import { hash } from './ortak.js?v=1';
+import { tOf } from './zaman.js?v=1';
+const GIZ = { 'cemberlitas-heykel': ['govde'], 'cemberlitas-hac': ['govde'] };
+// dışbükey zarf: iskele ve vinçlerin duracağı çevre
+export function zarf(P) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), yar = (L) => { const H = []; for (const p of L) { while (H.length > 1 && c(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; }; return [...yar(P), ...yar([...P].reverse())]; }
+// y kotundaki çevre: o yükseklikte hâlâ süren bölümün zarfı (kubbe onarılırken iskele kubbeyi sarsın). İnce uzun parçalar (minare) sayılmaz
+const MINARELI = new Set(['sultanahmet', 'sokolluk', 'firuzaga']);
+export function halka(q, y) { if (q.ad !== 'ana' || !q.hucre) return q.zarf; const k = Math.max(0, Math.floor((y - q.y0) / 3)); q.hk ||= {}; if (q.hk[k]) return q.hk[k]; const yy = q.y0 + k * 3 + 0.6, U = q.hucre.filter((e) => e[2] >= yy); let A = U; if (MINARELI.has(q.id)) { const S = new Set(U.map((e) => e[3])); A = U.filter((e) => { let n = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (S.has(e[3] + a * 8192 + b)) n++; return n >= 9; }); } return (q.hk[k] = A.length > 4 ? zarf(A.map((e) => [e[0], e[1]])) : []); }
+export async function yapilarKur({ scene, V }) {
+  const J = (await fetch('./data/yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), L = []; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`./data/y_${pk}.binz${V}`));
+  // ömürler: {id, ad, S (Serit), y0, H, c, r}: paketi inmese de bilinir (kart ve etiketler için)
+  const OMUR = {}; for (const id in YAPI) { const q = YAPI[id]; OMUR[id] = Array.isArray(q) ? { ana: yapiSerit(q) } : Object.fromEntries(Object.entries(q).map(([a, b]) => [a, yapiSerit(b)])); }
+  function kur(id, buf) { const m = J[id], V_ = new Int16Array(buf, m.o, m.nv * 3), C = new Uint8Array(buf, m.o + m.nv * 6, m.nv * 3), N = new Int8Array(buf, m.o + m.nv * 9, m.nv * 3), io = m.o + m.nv * 12, I = m.nv < 65536 ? new Uint16Array(buf, io, m.nt * 3) : new Uint32Array(buf, io, m.nt * 3), pa = new THREE.BufferAttribute(V_, 3), ca = new THREE.BufferAttribute(C, 3, true), na = new THREE.BufferAttribute(N, 3, true), ia = new THREE.BufferAttribute(I, 1), g = new THREE.Group(); g.position.set(...m.c); g.scale.setScalar(m.s); G.add(g);
+    const sph = new THREE.Sphere(new THREE.Vector3(), (m.r + 2) / m.s), OM = OMUR[id], P = {}; for (const [tag, t0, t1] of m.parca) { if ((GIZ[id] || []).includes(tag)) continue; const ad = OM[tag] ? tag : 'ana', q = (P[ad] ||= { id, ad, S: OM[ad], g, m, M: [], y0: 1e9, y1: -1e9, X: new Map(), mal: yapiMalzeme({ srgb: 1, taban: m.y0, doku: 0.7 }) }), b = new THREE.BufferGeometry(); b.setAttribute('position', pa); b.setAttribute('color', ca); b.setAttribute('normal', na); b.setIndex(ia); b.setDrawRange(t0 * 3, (t1 - t0) * 3); b.boundingSphere = sph; const me = new THREE.Mesh(b, q.mal.m); me.castShadow = me.receiveShadow = true; me.customDepthMaterial = q.mal.d; g.add(me); q.M.push(me); for (let i = t0 * 3; i < t1 * 3; i++) { const k = I[i] * 3, y = V_[k + 1] * m.s + m.c[1], x = V_[k] * m.s + m.c[0], z = V_[k + 2] * m.s + m.c[2]; if (y < q.y0) q.y0 = y; if (y > q.y1) q.y1 = y; const k3 = Math.round(x / 3) * 8192 + Math.round(z / 3), e = q.X.get(k3); if (!e) q.X.set(k3, [x, z, y, k3]); else if (y > e[2]) e[2] = y; } }
+    for (const q of Object.values(P)) { if (!q.S) throw new Error('ömür yok: ' + id + '/' + q.ad); q.y0 = Math.max(q.y0, id === 'marmara-sur' ? -29 : m.y0 - 6); q.hucre = [...q.X.values()]; q.zarf = zarf(q.hucre.map((e) => [e[0], e[1]])); q.X = null; const n = q.zarf.length; q.cx = q.zarf.reduce((s, p) => s + p[0], 0) / n; q.cz = q.zarf.reduce((s, p) => s + p[1], 0) / n; q.c = {}; q.id2 = id + (q.ad === 'ana' ? '' : '-' + q.ad); L.push(q); } }
+  const yuklu = {}; async function yukle(pk) { if (yuklu[pk]) return; yuklu[pk] = 1; const b = await iste(pk); for (const id in YAPI) if (J[id] && J[id].pk === pk) kur(id, b); }
+  // τ anındaki hâl. dolgu: meydanın yükselmesiyle taban kotu değişen yapılar için
+  function adim(t, dolgu) { for (const q of L) { const c = q.S.at(t, q.c), v = c.h > 0.001; if (q.v !== v) { q.v = v; for (const m of q.M) m.visible = v; } if (!v) continue; const H = q.y1 - q.y0; q.g.position.y = q.m.c[1] + (q.m.inis ? (dolgu - 1) * 3.6 : 0); const tam = c.h >= 0.999; q.h = tam ? q.y1 : q.y0 + H * c.h + (q.m.inis ? (dolgu - 1) * 3.6 : 0); q.mal.kes.set(tam ? 999 : q.h, tam ? 0 : c.r < 0 ? -1 : Math.min(3.2, H * 0.13) * c.r, q.m.y0, c.s); q.mal.ot.value = c.o; } }
+  // yapı bahçelerindeki ağaçlar: [x, z, tür, boy, ilk yıl, son yıl]
+  const bahce = () => { const B = []; for (const id in J) { const m = J[id], q = YAPI[id]; if (!m.bahce || !q) continue; const S = Array.isArray(q) ? q : q.ana, yap = S.find((e) => e[0] === 'yap'), son = S.find((e) => e[3] && e[3].h !== undefined && e[3].h < 0.5); for (const b of m.bahce) B.push([b[0], b[1], b[2] === 1 ? 1 : 0, b[3], yap[2], son ? son[1] : 9999]); } return B; };
+  void hash; void tOf; return { J, L, OMUR, yukle, adim, bahce, G, yuklu };
+}
