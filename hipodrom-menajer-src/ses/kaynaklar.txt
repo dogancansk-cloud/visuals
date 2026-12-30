@@ -83,3 +83,4 @@ vur3       <- "Hit Impact" by Mrguff, freesound.org/s/369711
 vur4       <- "Thud / Falling on wooden floor / Snapping, breaking neck" by Breviceps, freesound.org/s/447922
 yikim      <- "Moving Wood.wav" by spookymodem, freesound.org/s/202104
 zafer      <- "Large crowd applause.wav" by Bansemer, freesound.org/s/160493 + "19 Football Crowd - Reaction To Goal.flac" by D.jones, freesound.org/s/528799
+muzik      <- Seikilos yazitinin (MS 1.-2. yy, Tralles/Aydin) ezgisinden uyarlama; lir, flut, dem ve def sesleri hesapla uretildi (model-atolyesi/muzik/muzik.py). Kayit kullanilmadi.

@@ -20,31 +20,43 @@ export async function modelYukle() {
 // ---------- gölgelendirici ----------
 const BAS = `
 uniform highp sampler2D uKem; uniform float uZ2; attribute vec4 aKem, aAg, aRenk, iA; attribute vec4 iR1, iR2, iR3; attribute float aEs;
-varying vec4 vMas; varying vec3 vYer; varying vec4 vEk; varying vec3 vKo; varying vec3 vK2;
+varying vec4 vMas; varying vec3 vYer; varying vec4 vEk; varying vec3 vKo; varying vec3 vK2; varying float vNo;
 vec3 sP; vec3 sN;
 void suru(vec3 p, vec3 n){ p *= 4.095875; vec4 a = vec4(0.0), b = a, c = a; int y = int(iA.x + 0.5);
   for (int i = 0; i < 4; i++) { float w = aAg[i]; if (w < 0.002) continue; int x = int(aKem[i] + 0.5) * 3; a += w * texelFetch(uKem, ivec2(x, y), 0); b += w * texelFetch(uKem, ivec2(x + 1, y), 0); c += w * texelFetch(uKem, ivec2(x + 2, y), 0); }
   vec4 q = vec4(p, 1.0); sP = vec3(dot(a, q), dot(b, q), dot(c, q)); sN = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n));
-  if (aEs > 0.004) { float t = uZ2 * 9.0 + iA.w * 40.0; sP += (vec3(a.x, b.x, c.x) * sin(t + p.y * 7.0 + p.z * 5.0) * 0.045 + vec3(0.0, 1.0, 0.0) * sin(t * 1.27 + p.z * 9.0) * 0.03) * aEs; }
+  if (aEs > 0.004) { float t = uZ2 * 9.0 + iA.w * 40.0, hz = texelFetch(uKem, ivec2(textureSize(uKem, 0).x - 1, y), 0).x; vec3 X = vec3(a.x, b.x, c.x), Y = vec3(a.y, b.y, c.y), Z = vec3(a.z, b.z, c.z);
+    /* yele (z > 0,3): hızlandıkça geriye ve yukarı akar */ float ye = step(0.3, p.z) * step(1.45, p.y) * step(1.5, aRenk.a * 255.0 / 40.0) * step(aRenk.a * 255.0 / 40.0, 2.5); float e1 = aEs * hz;
+    sP += ye * e1 * (Z * -0.20 + Y * (0.215 + 0.06 * sin(t * 1.55 + p.z * 9.0)) + X * (-sign(p.x) * 0.045 + 0.07 * sin(t * 1.3 + p.z * 12.0)));
+    sP += (X * sin(t + p.y * 7.0 + p.z * 5.0) * 0.05 + Y * sin(t * 1.27 + p.z * 9.0) * 0.032) * aEs * (0.25 + 0.75 * hz); }
 }
 `;
-const RENK = `{ float kod = floor(aRenk.a * 255.0 / 40.0 + 0.5); vec3 k1 = pow(iR1.rgb, vec3(2.2)), k2 = pow(iR2.rgb, vec3(2.2)), k3 = pow(iR3.rgb, vec3(2.2)); vMas = vec4(aRenk.rgb, kod); vYer = position * 4.095875; vEk = iA;
-  if (kod < 0.5) vKo = pow(aRenk.rgb, vec3(2.2)); else if (kod < 1.5) { vKo = k1; vK2 = k2; } else if (kod < 2.5) vKo = k2 * aRenk.rgb * 1.25; else if (kod < 3.5) vKo = k3 * aRenk.rgb; else vKo = k1 * aRenk.rgb * 1.25; vColor.rgb = vKo; }`;
+const RENK = `{ float kod = floor(aRenk.a * 255.0 / 40.0 + 0.5); vec3 k1 = pow(iR1.rgb, vec3(2.2)), k2 = pow(iR2.rgb, vec3(2.2)), k3 = pow(iR3.rgb, vec3(2.2)); vMas = vec4(aRenk.rgb, kod); vNo = (floor(iA.x / BOL_ + 0.001) + 1.0) / 32.0; vYer = position * 4.095875; vEk = iA;
+  if (kod < 0.5) vKo = pow(aRenk.rgb, vec3(2.2)); else if (kod < 1.5) { vKo = k1; vK2 = k2; } else if (kod < 2.5) vKo = k2 * aRenk.rgb * 1.25; else if (kod < 3.5) vKo = k3 * aRenk.rgb; else if (kod < 4.5) vKo = k1 * aRenk.rgb * 1.25; else vKo = pow(aRenk.rgb, vec3(2.2)); vColor.rgb = vKo; }`;
 // ek: kir (toz, bacaklardan yukarı), ter (koyu, parlak lekeler), benek
-const PARCA = `{ float kir = vEk.y, ter = vEk.z, h = vYer.y; vec3 c = vKo; float ben = 0.0; vParla = 0.0;
-  if (vMas.w > 0.5 && vMas.w < 1.5) { float k = vMas.r, ao = vMas.g; ben = vMas.b * uBenek(vYer, vEk.w); c = mix(vKo * (1.0 + ben), vK2, smoothstep(0.04, 0.92, k)); float tl = ef(vYer.zy * 3.1 + vYer.x * 1.7 + vEk.w * 9.0), isl = ter * smoothstep(0.62 - 0.45 * ter, 0.9 - 0.3 * ter, tl + 0.28 * smoothstep(0.35, 0.95, vYer.z) * step(1.0, h)); c *= 1.0 - 0.42 * isl; c *= mix(0.46, 1.0, ao); vParla = (0.30 + 0.65 * isl) * (1.0 - 0.6 * k); }
-  else if (vMas.w < 0.5) vParla = 0.22; else if (vMas.w > 1.5 && vMas.w < 2.5) vParla = 0.18;
+const PARCA = `{ float kir = vEk.y, ter = vEk.z, h = vYer.y; vec3 c = vKo; float ben = 0.0; vParla = 0.0; vTuy = 0.0;
+  if (vMas.w > 0.5 && vMas.w < 1.5) { float k = vMas.r, ao = vMas.g; float sd = abs(vEk.w), be = 0.0;
+    { float h1 = fract(sd * 97.13 + 0.37); vec2 q = vYer.yz - vec2(2.03, 1.20); float t = dot(q, vec2(-0.568, 0.823)) / 0.51, d = dot(q, vec2(0.823, 0.568)); if (vYer.z > 1.15 && vYer.y > 1.5 && h1 > 0.30) { float w = h1 < 0.52 ? 0.040 * smoothstep(0.10, 0.20, t) * smoothstep(0.42, 0.27, t) : h1 < 0.76 ? (0.016 + 0.018 * smoothstep(0.35, 0.12, t)) * smoothstep(0.04, 0.12, t) * smoothstep(0.98, 0.88, t) : (0.034 + 0.016 * sin(t * 5.0)) * smoothstep(0.02, 0.14, t) * smoothstep(1.16, 0.98, t); w += 0.006 * (eh(floor(vYer.zy * 60.0)) - 0.5); be = smoothstep(w, w - 0.012, abs(vYer.x)) * smoothstep(0.0, 0.02, d) * step(0.004, w); }
+      float bc = (vYer.x > 0.0 ? 1.0 : 0.0) + (vYer.z > 0.0 ? 2.0 : 0.0), h2 = fract(sd * (31.7 + bc * 17.3) + bc * 0.23); if (h < 0.62 && h2 > 0.60) { float sy = 0.13 + 0.62 * (h2 - 0.60); be = max(be, smoothstep(sy + 0.03, sy - 0.02, h + 0.02 * ef(vYer.xz * 40.0))); } } ben = vMas.b * uBenek(vYer, vEk.w); c = mix(vKo * (1.0 + ben), vK2, smoothstep(0.04, 0.92, k)); c = mix(c, h < 0.075 ? vec3(0.36, 0.27, 0.18) : vec3(0.80, 0.76, 0.70), be); float tl = ef(vYer.zy * 3.1 + vYer.x * 1.7 + vEk.w * 9.0), isl = ter * smoothstep(0.62 - 0.45 * ter, 0.9 - 0.3 * ter, tl + 0.28 * smoothstep(0.35, 0.95, vYer.z) * step(1.0, h)); c *= 1.0 - 0.42 * isl; c *= mix(0.46, 1.0, ao); vParla = (0.34 + 0.75 * isl) * (1.0 - 0.5 * k); vTuy = 1.0 - 0.5 * isl; }
+  else if (vMas.w < 0.5) vParla = 0.22; else if (vMas.w > 1.5 && vMas.w < 2.5) { vParla = 0.26; vTuy = 0.8; } else if (vMas.w > 4.5) vParla = 2.6; else if (vMas.w > 2.5 && vMas.w < 3.5) vParla = 0.10;
   float tz = kir * (smoothstep(1.15, 0.05, h) * 0.75 + 0.18) * (0.55 + 0.75 * en(vYer.zy * 9.0 + vYer.x * 6.0)); c = mix(c, vec3(0.50, 0.385, 0.235), clamp(tz, 0.0, 0.82)); vParla *= 1.0 - clamp(tz * 1.2, 0.0, 1.0); diffuseColor.rgb = c; }`;
-const BENEK = `float vParla; float uBenek(vec3 p, float s){ if (vEk.w < 0.0) return 0.0; vec2 q = p.zy * 9.5 + p.x * 2.0 + s * 31.0; vec2 i = floor(q), f = fract(q); float d = 1.0; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 g = vec2(float(a), float(b)), o = vec2(eh(i + g), eh(i + g + 17.0)); d = min(d, length(g + o - f)); } return 0.16 * (1.0 - smoothstep(0.18, 0.55, d)) - 0.05; }`;
+const BENEK = `float vParla; float vTuy; float uBenek(vec3 p, float s){ if (vEk.w < 0.0) return 0.0; vec2 q = vec2(p.z + p.x * 0.8, p.y - p.x * 0.35) * 9.5 + s * 31.0; vec2 i = floor(q), f = fract(q); float d = 1.0; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 g = vec2(float(a), float(b)), o = vec2(eh(i + g), eh(i + g + 17.0)); d = min(d, length(g + o - f)); } return 0.16 * (1.0 - smoothstep(0.18, 0.55, d)) - 0.05; }`;
 const PARLA = `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
-{ vec3 L_ = directionalLights[0].direction, H_ = normalize(L_ + normalize(vViewPosition)); float nl = max(dot(normal, L_), 0.0), sp = pow(max(dot(normal, H_), 0.0), 26.0) * vParla * smoothstep(0.0, 0.25, nl); float gor = clamp(dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)) * max(nl, 0.05), 0.002), 0.0, 1.6); totalEmissiveRadiance += directionalLights[0].color * sp * gor * 0.05; }
+{ vec3 L_ = directionalLights[0].direction, V_ = normalize(vViewPosition), H_ = normalize(L_ + V_), S_ = directionalLights[0].color; float nl = max(dot(normal, L_), 0.0), nh = max(dot(normal, H_), 0.0); float gor = clamp(dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)) * max(nl, 0.05), 0.002), 0.0, 1.4);
+  /* dar parlama; tüyün geniş, kendi renginde ışıltısı; silueti ayıran kenar ışığı (gökten serin, güneşten sıcak) */
+  totalEmissiveRadiance += S_ * gor * (pow(nh, 30.0) * vParla * smoothstep(0.0, 0.25, nl) * 0.06 + (diffuseColor.rgb + 0.02) * pow(nh, 6.0) * vTuy * 0.085);
+  float fr = pow(1.0 - max(dot(normal, V_), 0.0), 3.0); vec3 kn = diffuseColor.rgb * 0.8 + 0.055; totalEmissiveRadiance += kn * fr * S_ * gor * 0.24 * smoothstep(0.0, 0.5, nl);
+  #if NUM_HEMI_LIGHTS > 0
+  totalEmissiveRadiance += kn * fr * hemisphereLights[0].skyColor * 0.28 * (0.55 + 0.45 * dot(normal, hemisphereLights[0].direction));
+  #endif
+}
 #endif`;
-const uZ2 = { value: 0 };
+const uZ2 = { value: 0 }; export const uFilm = { value: 0 }; // 1: film katmanı için çiziliyor; saydamlık kanalına arabanın numarası yazılır
 function yama(sh, tex) { sh.uniforms.uKem = tex; sh.uniforms.uZ2 = uZ2; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + BAS); return sh; }
-function malzeme(tex, ad) {
+function malzeme(tex, ad, bol) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.onBeforeCompile = (sh) => { yama(sh, tex); isikYama(sh, { v: (s) => s.replace('#include <color_vertex>', 'vColor = vec3(1.0);\n' + RENK).replace('#include <beginnormal_vertex>', 'suru(position, normal); vec3 objectNormal = sN;').replace('#include <begin_vertex>', 'vec3 transformed = sP;'), pBas: 'varying vec4 vMas; varying vec3 vYer; varying vec4 vEk; varying vec3 vKo; varying vec3 vK2;' + BENEK, p: PARCA }); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', PARLA); };
+  m.onBeforeCompile = (sh) => { yama(sh, tex); sh.uniforms.uFilm = uFilm; isikYama(sh, { v: (s) => s.replace('#include <color_vertex>', 'vColor = vec3(1.0);\n' + RENK.replace('BOL_', bol.toFixed(1))).replace('#include <beginnormal_vertex>', 'suru(position, normal); vec3 objectNormal = sN;').replace('#include <begin_vertex>', 'vec3 transformed = sP;'), pBas: 'uniform float uFilm; varying float vNo; varying vec4 vMas; varying vec3 vYer; varying vec4 vEk; varying vec3 vKo; varying vec3 vK2;' + BENEK, p: PARCA }); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', PARLA).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = mix(1.0, vNo, uFilm);'); };
   m.customProgramCacheKey = () => 'suru_' + ad; return m;
 }
 function derinlik(tex, ad) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { yama(sh, tex); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'suru(position, vec3(0.0, 1.0, 0.0)); vec3 transformed = sP;'); }; m.customProgramCacheKey = () => 'surud_' + ad; return m; }
@@ -52,12 +64,12 @@ function derinlik(tex, ad) { const m = new THREE.MeshDepthMaterial({ depthPackin
 // ---------- bir sürü: aynı modelin bütün kopyaları ----------
 export class Suru {
   constructor(scene, M, nk, kap, o = {}) {
-    this.M = M; this.nk = nk; this.kap = kap; this.D = new Float32Array(nk * 3 * kap * 4); this.tex = new THREE.DataTexture(this.D, nk * 3, kap, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.generateMipmaps = false; const u = { value: this.tex }, mat = malzeme(u, o.ad || 'x'), dm = derinlik(u, o.ad || 'x');
+    this.M = M; this.nk = nk; this.kap = kap; this.sat = nk * 12 + 4; /* son dörtlü: hız (saçın akışı) */ this.D = new Float32Array(this.sat * kap); this.tex = new THREE.DataTexture(this.D, nk * 3 + 1, kap, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.generateMipmaps = false; const u = { value: this.tex }, mat = malzeme(u, o.ad || 'x', o.bol || 1), dm = derinlik(u, o.ad || 'x');
     this.duz = M.geo.map((g0, i) => { const g = new THREE.InstancedBufferGeometry(); /* köşe verisi ortak, kopya verisi bu sürünün */ for (const a in g0.attributes) if (!/^i(A|R\d)$/.test(a)) g.setAttribute(a, g0.attributes[a]); g.setIndex(g0.index); const A = new Float32Array(kap * 4), R = new Uint8Array(kap * 12), ab = new THREE.InstancedBufferAttribute(A, 4), rb = new THREE.InstancedInterleavedBuffer(R, 12); ab.setUsage(THREE.DynamicDrawUsage); rb.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', ab); ['iR1', 'iR2', 'iR3'].forEach((a, k) => g.setAttribute(a, new THREE.InterleavedBufferAttribute(rb, 4, k * 4, true))); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = i <= (o.golge ?? 2); m.receiveShadow = true; m.customDepthMaterial = dm; m.visible = false; scene.add(m); return { g, m, A, R, ab, rb, n: 0 }; });
     this.K = Array.from({ length: kap }, () => ({ gor: 0, d2: 0, kir: 0, ter: 0, s: 0, r1: [120, 80, 50], r2: [30, 24, 22], r3: [170, 40, 36] })); this.d0 = (o.d0 ?? 16) ** 2; this.d1 = (o.d1 ?? 55) ** 2; this.say = 0;
   }
   // kopya k'nın kemik satırı
-  satir(k) { return k * this.nk * 12; }
+  satir(k) { return k * this.sat; }
   yolla() {
     for (const d of this.duz) d.n = 0; this.say = 0; for (let k = 0; k < this.kap; k++) { const q = this.K[k]; if (!q.gor) continue; const d = this.duz[q.d2 < this.d0 ? 0 : q.d2 < this.d1 ? 1 : 2], n = d.n++; this.say++; d.A[n * 4] = k; d.A[n * 4 + 1] = q.kir; d.A[n * 4 + 2] = q.ter; d.A[n * 4 + 3] = q.s; const u = n * 12, R = d.R; R[u] = q.r1[0]; R[u + 1] = q.r1[1]; R[u + 2] = q.r1[2]; R[u + 4] = q.r2[0]; R[u + 5] = q.r2[1]; R[u + 6] = q.r2[2]; R[u + 8] = q.r3[0]; R[u + 9] = q.r3[1]; R[u + 10] = q.r3[2]; }
     for (const d of this.duz) { d.m.visible = d.n > 0; d.g.instanceCount = d.n; if (!d.n) continue; d.ab.needsUpdate = true; d.rb.needsUpdate = true; } this.tex.needsUpdate = true;

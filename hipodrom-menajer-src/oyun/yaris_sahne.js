@@ -18,23 +18,25 @@ class Kapilar {
     E.set(0, y ? PI / 2 + a : -PI / 2 - a, 0); p.set(KX, 0, z); M.compose(p, q.setFromEuler(E), s); this.m.setMatrixAt(k * 2 + y, M); } this.m.instanceMatrix.needsUpdate = true; }
 }
 
-const KUM = [0.80, 0.68, 0.49], CAKIL = [0.52, 0.39, 0.23];
 const TEMPO_ON = { dinlen: 0.05, normal: 0.42, zorla: 1 };
 export class CanliYaris {
   constructor({ D, E, PHONE, olay }) { this.D = D; this.E = E; this.PHONE = PHONE; this.olay = olay || (() => {}); this.kapi = new Kapilar(D.scene); this.t = 0; this.hiz = 1; this.y = null; this.k = []; this.cos = 0.2; this.cosEk = 0; this.cosX = 0; this.cosZ = 0; this.yer_ = [0, 0, 0]; this.durum = 'yok'; this.ekipT = [0, 1, 2].map(() => ({ on: 0 })); this.dolu = -1; }
   // o: motorun girdisi + {don, ten} (her ekipte), dolu: tribün, benim: [sıra no]
   kur(o) {
-    const { D, E } = this; this.o = o; this.y = new Yaris(o); this.oi = 0; this.acc = 0; this.benim = o.benim || []; const dolu = o.dolu ?? 1; D.kalabalik(dolu); this.dolu = dolu; this.gorevliKur(); D.pist.temizle(); D.A.turSay(0); this.turG = 0; this.kapi.koy(0); this.kapiT = -1; this.durum = 'hazir';
+    const { D, E } = this; this.o = o; this.y = new Yaris(o); this.oi = 0; this.acc = 0; this.benim = o.benim || []; const dolu = o.dolu ?? 1; D.kalabalik(dolu); this.dolu = dolu; this.gorevliKur(); D.pist.temizle(); D.A.turSay(0); this.turG = 0; this.kapi.koy(0); this.kapiT = -1; this.durum = 'hazir'; this.agT = 0; this.agirK = 1;
     E.kur(o.ekip.map((e) => ({ takim: e.takim, don: e.don, ton: e.ton, ten: e.ten }))); this.k = this.y.L.map((a) => ({ i: a.i, a, x: 0, z: 0, th: 0, v: 0, s: a.s, d: a.d, s0: a.s, d0: a.d, v0: 0, vd0: 0, yan: 0, kir: 0.04, ter: 0, ofT: 0, sars: 0, bakT: 0, bak: 0, toz: 0, iz: null, seT: 0 })); this.cos = 0.25; this.cosEk = 0; this.konumla(0, 1); for (const e of E.L) E.sifirla(e.i);
   }
   // kaza yerine koşacak üç takım görevli önceden hazır bekler
   gorevliKur() { this.ekipT = [0, 1, 2].map(() => ({ on: 0 })); const c = [0, 0, 0]; this.ekipT.forEach((T, n) => { for (let q = 0; q < 4; q++) this.D.ctx.yeni('isci', { x: 0, z: 0, klip: 'bak', s: 0.2 + q * 0.2, fn: (t, G) => { if (!T.on) { G.gor = 0; return; } const u = t - T.t0, [wx, wz] = T.w, [kx, kz] = T.k(), oy = Math.atan2(kx - wx, kz - wz), sx = Math.cos(oy), sz = -Math.sin(oy), yan = (q - 1.5) * 1.15, ar = 1.5 + (q % 2) * 0.5, X = wx + sx * yan * 1.4, Z = wz + sz * yan * 1.4; let hx, hz; if (u < 2 + q * 0.4) { G.x = X; G.z = Z; G.klip = 'bak'; G.yaw = oy; return; } const kos = clamp((u - 2 - q * 0.4) / 8, 0, 1); hx = kx - Math.sin(oy) * ar + sx * yan; hz = kz - Math.cos(oy) * ar + sz * yan; if (u < CEK[0]) { G.x = lerp(X, hx, kos); G.z = lerp(Z, hz, kos); G.yaw = kos < 1 ? oy : oy; G.klip = kos < 1 ? 'kos' : 'egil'; } else if (u < CEK[1]) { G.x = hx; G.z = hz; G.yaw = oy + PI; G.klip = 'cekYuru'; G.hiz = 1.4; } else { const g = clamp((u - CEK[1]) / 5, 0, 1); G.x = lerp(hx, X, g); G.z = lerp(hz, Z, g); G.yaw = oy + (g < 1 ? PI : 0); G.klip = g < 1 ? 'yuru' : 'bak'; } void n; void c; } }); }); }
+  // aksiyon kamerası anı ağırlaştırır: k hız payı, sn süre
+  agirla(k, sn) { this.agH = k; this.agT = sn; }
   basla() { this.y.basla(); this.durum = 'kos'; this.kapiT = this.t; }
 
   adim(dt) { // dt: gerçek saniye
     const { D, E, y } = this; if (!y) return; { // baş başa bitişte çizgiye son metrelerde zaman ağırlaşır
       const a = y.siraL[0], b = y.siraL[1], u = y.son - (a ? a.s : 0), v = this.hiz === 1 && !this.o.talim && this.benim.length && y.basladi && a && b && b.durum === 'kos' && u < 15 && a.s - b.s < 7 && !y.bitenler.length ? 0.38 : 1; this.yavas = (this.yavas ?? 1) + (v - (this.yavas ?? 1)) * (1 - Math.exp(-dt * (v < 1 ? 7 : 3))); }
-    const ds = this.durum === 'kos' || this.durum === 'bitti' ? dt * this.hiz * this.yavas : dt; this.t += ds;
+    { const h = this.agT > 0 && this.hiz === 1 ? this.agH : 1; if (this.agT > 0) this.agT -= dt; this.agirK = (this.agirK ?? 1) + (h - (this.agirK ?? 1)) * (1 - Math.exp(-dt * (h < 1 ? 14 : 3.2))); if (this.agirK > 0.995) this.agirK = 1; }
+    const ds = this.durum === 'kos' || this.durum === 'bitti' ? dt * this.hiz * this.yavas * this.agirK : dt; this.t += ds;
     if (this.kapiT >= 0) this.kapi.koy(sstep(0, 0.55, this.t - this.kapiT));
     if (y.basladi && !(y.bitti && y.t - y.bitisT > 40)) { this.acc += ds; let n = 0; while (this.acc >= ADIM && n++ < 24) { for (const q of this.k) { const a = q.a; q.s0 = a.s; q.d0 = a.d; q.v0 = a.v; q.vd0 = a.vd; } y.adim(); this.acc -= ADIM; } if (n >= 24) this.acc = 0; while (this.oi < y.olay.length) this.isle(y.olay[this.oi++]); }
     this.konumla(ds, clamp(this.acc / ADIM, 0, 1), dt); this.coskuAdim(dt);
@@ -67,9 +69,13 @@ export class CanliYaris {
   tozIz(ds) {
     const { D, E, PHONE, k } = this, EF = D.EF, P = D.pist, cp = D.cam.position; if (ds <= 0) return;
     for (const q of k) { const e = E.L[q.i], a = q.a; if (a.durum === 'kaza') { q.iz = null; continue; } const psi = e.pc ?? q.th, cx = Math.cos(psi), sx = Math.sin(psi), kay = Math.abs(e.kay || 0) > 0.06 ? 1 : 0; const L = [e.ax + cx * 0.8, e.az - sx * 0.8, e.ax - cx * 0.8, e.az + sx * 0.8]; if (q.iz && q.v > 0.5) { const m = Math.hypot(L[0] - q.iz[0], L[1] - q.iz[1]); if (m > 0.6) { if (m < 9) { P.cizgi(q.iz[0], q.iz[1], L[0], L[1], kay ? 0.17 : 0.1, 0.34 + 0.25 * kay, kay ? 2 : 0); P.cizgi(q.iz[2], q.iz[3], L[2], L[3], kay ? 0.17 : 0.1, 0.34 + 0.25 * kay, kay ? 2 : 0); } q.iz = L; } } else q.iz = L;
-      if (q.v < 4) continue; const uz = Math.hypot(q.x - cp.x, cp.y, q.z - cp.z), lim = PHONE ? 100 : 230; if (uz > lim) continue; const yk = 1 + 0.9 * Math.min(1, Math.abs(q.yan) / 7); let m = (q.v / 16) * ds * (PHONE ? 11 : uz < 60 ? 38 : 20) * yk + q.toz, n = Math.floor(m); q.toz = m - n; n = Math.min(n, PHONE ? 2 : 6); while (n-- > 0) { const r = Math.random, arka = r() < 0.55, u = arka ? -0.3 - r() * 0.8 : r() * 1.4 - 0.9, w = arka ? (r() < 0.5 ? 0.8 : -0.8) + (r() - 0.5) * 0.4 : (r() - 0.5) * 3.2, bx = arka ? e.ax : q.x, bz = arka ? e.az : q.z, a_ = arka ? psi : q.th, s = Math.sin(a_), c = Math.cos(a_); { const b = 0.75 + r() * 0.55, dy = q.yan * -0.13; EF.TOZ.sac(1, bx + s * u + c * w, 0.14 + r() * 0.12, bz + c * u - s * w, s * q.v * 0.26 + c * dy + (r() - 0.5) * 1.3, 0.55 + r() * 1.1, c * q.v * 0.26 - s * dy + (r() - 0.5) * 1.3, 1.2 + r() * 1.5, 0.42 * b, (arka ? 3.1 : 2.3) * b, KUM, arka ? 0.4 : 0.3); } }
-      if (uz < 34 && !PHONE && Math.random() < ds * 26) { const a_ = q.th, s = Math.sin(a_), c = Math.cos(a_), w = (Math.random() - 0.5) * 3.4, u = Math.random() * 2 - 2.2; EF.TOZ.sac(2, q.x + s * u + c * w, 0.1, q.z + c * u - s * w, s * q.v * (0.1 + 0.3 * Math.random()) + (Math.random() - 0.5) * 1.5, 1.6 + Math.random() * 2.6, c * q.v * (0.1 + 0.3 * Math.random()) + (Math.random() - 0.5) * 1.5, 0.9, 0.055, 0.045, CAKIL, 1); } }
-    for (const o of E.olay) { if (o[4] < (PHONE ? 1600 : 6400)) P.damga(o[0], o[1], k[o[3]] ? k[o[3]].th : 0, 0.2, 0.17, 0.5, 1); }
+      if (q.v < 3) continue; const uz = Math.hypot(q.x - cp.x, cp.y, q.z - cp.z), lim = PHONE ? 120 : 320; if (uz > lim) continue; const TZ = D.toz, r = Math.random, hz = Math.min(1.15, q.v / 16), yk = 1 + 1.3 * Math.min(1, Math.abs(q.yan) / 7) + kay, u1 = uz < 70 ? 1 : 0.5;
+      // tekerlerin ardı: iki yanda kabaran bulut
+      q.toz += hz * ds * (PHONE ? 9 : 24) * yk * u1; let n = Math.min(Math.floor(q.toz), PHONE ? 2 : 7); q.toz -= Math.floor(q.toz); while (n-- > 0) { const w = (r() < 0.5 ? 0.82 : -0.82) + (r() - 0.5) * 0.3, u = -0.35 - r() * 0.7, dy = q.yan * -0.16, b = 0.8 + r() * 0.5; TZ.sac(e.ax + sx * u + cx * w, 0.18 + r() * 0.15, e.az + cx * u - sx * w, sx * q.v * 0.30 + cx * dy + (r() - 0.5) * 1.5, 0.7 + r() * 1.3, cx * q.v * 0.30 - sx * dy + (r() - 0.5) * 1.5, 1.5 + r() * 1.6, 0.6 * b, (3.8 + 2.6 * r()) * b, 0.36 + 0.12 * hz, 0.92 + 0.2 * r()); }
+      // geride asılı kalan ince pus
+      q.pus = (q.pus || 0) + hz * ds * (PHONE ? 0.8 : 2.2) * u1; if (q.pus > 1) { q.pus -= 1; TZ.sac(e.ax - sx * 1.6 + (r() - 0.5) * 2, 0.7 + r() * 0.5, e.az - cx * 1.6 + (r() - 0.5) * 2, sx * q.v * 0.12, 0.25 + r() * 0.3, cx * q.v * 0.12, 5 + r() * 3.5, 2.2, 7.5 + r() * 3, 0.10, 1.05, 1.0, -0.004); } }
+    // nalın vurduğu yer: iz, küçük toz patlaması, sıçrayan topaklar
+    for (const o of E.olay) { const q = k[o[3]], d2 = o[4]; if (!q) continue; if (d2 < (PHONE ? 1600 : 6400)) P.damga(o[0], o[1], q.th, 0.2, 0.17, 0.5, 1); if (d2 > (PHONE ? 700 : 3600) || q.v < 3) continue; const r = Math.random, s = Math.sin(q.th), c = Math.cos(q.th), v = q.v; if (r() < (PHONE ? 0.4 : 0.85)) D.toz.sac(o[0], 0.10, o[1], s * v * 0.10 + (r() - 0.5) * 0.9, 0.5 + r() * 0.8, c * v * 0.10 + (r() - 0.5) * 0.9, 0.7 + r() * 0.5, 0.24, 1.15 + r() * 0.6, 0.38, 0.95 + 0.15 * r(), 2.2); if (d2 < (PHONE ? 200 : 900) && v > 6) for (let m = 0; m < (PHONE ? 1 : 3); m++) D.toz.topak(o[0], 0.05, o[1], s * v * (-0.02 + 0.22 * r()) + (r() - 0.5) * 2.2, 1.8 + r() * 3.2, c * v * (-0.02 + 0.22 * r()) + (r() - 0.5) * 2.2, 0.035 + 0.055 * r()); }
   }
   // öne geçen, seçilen… kameraların kullandığı bilgiler
   onde() { return this.y.siraL.find((a) => a.durum !== 'kaza') || this.y.siraL[0]; }

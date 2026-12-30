@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Ekipler } from './ekip.js';
 import { yer, TUR } from './motor.js'; import { tasi } from './suru.js';
-import { U, HAVA } from '../harita/src/malzeme.js';
+import { U } from '../harita/src/malzeme.js'; import { GUNLER as HAVA } from './hava.js';
 import { clamp, lerp, yon, hash } from '../harita/src/ortak.js';
 
 export const TEN = [[206, 150, 112], [188, 132, 94], [222, 170, 132], [168, 112, 78]];
@@ -17,7 +17,7 @@ const KADRAJ = {
   takim: { c: [0.0, 1.2, 0.2], y: [-3.4, 0.35, 9.6], u: 10.2, h: 2.74, en: 440, boy: 626, gun: [-78, 40], R: 6 }, // telefonda renk seçimi: öndeki iki at ve arabacı
 };
 const ARA = 3.5; // renk seçiminde iki takım arası (m)
-const STUDYO = { gR: '#fff0dc', gG: 3.1, hU: '#dbe4f2', hA: '#b8a084', hG: 1.75, poz: 1.0 };
+const STUDYO = { gR: '#ffefdb', gG: 3.7, hU: '#d3dff5', hA: '#c4aa8a', hG: 1.95, poz: 1.0 };
 
 export class Vitrin {
   // seritle: sayfaya gömülü değilken tuvalin durduğu yer (#app)
@@ -75,11 +75,11 @@ export class Vitrin {
     E.ver(0, { x: c3[0], z: c3[1], th, v, yan: don ? (v * v) / d : 0, kir: 0.12, ter: 0.2, yor: 0.1, on: 0.45, cek: 0, bakis: 0, ofke: 0, zafer: 0, sevinc: 0, sars: 0, gev: 0, gor: 1, dinlen: 0 }); for (let i = 1; i < E.L.length; i++) E.L[i].gor = 0;
     // k: takımın kendi eksenlerinde kamera (x: sola, z: ileri), b: bakılan nokta, en: takımın görünen eni (m)
     const dik = h > w * 0.92, k = dik ? { p: [-3.4, 1.15, 8.4], b: [-0.05, 1.18, -0.4], en: 4.3, alt: 0.1 } : { p: [-7.4, 1.05, 4.6], b: [0.1, 1.05, -0.95], en: 6.5, alt: 0.12 }, X = (q, o) => c3[0] + cy * q[0] + sy * q[2] + (o || 0), Zz = (q) => c3[1] - sy * q[0] + cy * q[2], c = D.cam, uz = Math.hypot(k.p[0] - k.b[0], k.p[1] - k.b[1], k.p[2] - k.b[2]);
-    if (Math.random() < dt * 20) D.EF.TOZ.sac(1, c3[0], 0.2, c3[1], 0, 0.8, 0, 1.4, 0.5, 2.4, [0.76, 0.64, 0.46], 0.4);
+    { /* toz: tekerlerin ve nalların ardında */ const e = E.L[0], r = Math.random, T = D.toz, ps = e.pc ?? th, sp = Math.sin(ps), cp = Math.cos(ps); if (r() < dt * 26) { const w = r() < 0.5 ? 0.82 : -0.82, u_ = -0.4 - r() * 0.6; T.sac(e.ax + sp * u_ + cp * w, 0.18, e.az + cp * u_ - sp * w, sp * v * 0.3 + r() - 0.5, 0.6 + r(), cp * v * 0.3 + r() - 0.5, 1.4 + r() * 1.2, 0.5, 2.6 + r(), 0.3, 1); } for (const o of E.olay) if (r() < 0.7) T.sac(o[0], 0.1, o[1], sp * v * 0.1 + r() - 0.5, 0.5 + r() * 0.6, cp * v * 0.1 + r() - 0.5, 0.7 + r() * 0.4, 0.22, 1.2, 0.34, 1, 2.2); }
     // takım kutunun enini doldurur; dünyanın ufku kemerin üst yarısına düşer
     const fovY = 2 * Math.atan(((k.en / w) * h) / 2 / uz) * DER; c.fov = fovY; c.position.set(X(k.p), k.p[1] + 0.02 * Math.sin(this.t * 7.3) + 0.012 * Math.sin(this.t * 11.9), Zz(k.p)); c.up.set(0, 1, 0); c.lookAt(X(k.b), k.b[1], Zz(k.b)); const kay = kem[0] ? (kem[0].y + kem[0].h - h * 0.5) - (0.5 * h * (k.b[1] - k.alt)) / Math.tan((fovY / 2) / DER) / uz : 0; c.setViewOffset(w, h, 0, -kay, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
     // güneş takımla döner: hep kameranın arkasından ve yandan vursun
-    const H = this.hava; D.HV.sec({ ...H, gun: [(dik ? -62 : -84) + this.azY * th * DER, Math.max(24, H.gun[1])] }, true); D.adim(dt, this.t); E.adim(dt, c, dt); D.pist.yaz(); D.golge({ x: c3[0] - sy, y: 0, z: c3[1] - cy }, 13); }
+    const H = this.hava; D.HV.sec({ ...H, hG: H.hG * 1.38, gun: [(dik ? -62 : -84) + this.azY * th * DER, Math.max(24, H.gun[1])] }, true); D.adim(dt, this.t); E.adim(dt, c, dt); D.pist.yaz(); D.golge({ x: c3[0] - sy, y: 0, z: c3[1] - cy }, 13); }
 
   // ---------- stüdyo pencereleri ----------
   studyoCiz() { if (this.tip !== 'atolye') this.yer.visible = false; const { r, gun } = this, p = r.toneMappingExposure, g = U.uGece.value; r.toneMappingExposure = STUDYO.poz; U.uGece.value = 0; gun.shadow.needsUpdate = true; r.setClearColor(0x000000, 0); r.render(this.s2, this.c2); r.toneMappingExposure = p; U.uGece.value = g; }
@@ -87,7 +87,7 @@ export class Vitrin {
   bak(k, X = 0, oran = k.en / k.boy) { const c = this.c2, l = Math.hypot(...k.y), h = k.h; c.aspect = oran; c.fov = 2 * Math.atan(h / 2 / k.u) * DER; c.clearViewOffset(); c.position.set(X + k.c[0] + (k.y[0] / l) * k.u, k.c[1] + (k.y[1] / l) * k.u, k.c[2] + (k.y[2] / l) * k.u); c.up.set(0, 1, 0); c.lookAt(X + k.c[0], k.c[1], k.c[2]); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.isik(k.gun, [X + k.c[0], k.c[1], k.c[2]], k.R); }
   dur(i, o = {}) { this.E2.ver(i, { x: 0, z: 0, th: 0, v: 0, yan: 0, kir: 0, ter: 0, yor: 0, on: 0, cek: 0, bakis: 0, ofke: 0, zafer: 0, sevinc: 0, sars: 0, gev: 0, gor: 1, dinlen: 0, ...o }); }
   // at portresinde bakılan nokta: ağız ucu kadrajın sağına (sx), kulak tepesi üstüne (sy) otursun. k: at yuvası, en/boy: görünen alan (m)
-  basHedef(k, en, boy, sx = 0.37, sy = 0.425) { const { n, r, u } = this.bEks, A = this.E2.at, h = A.satir(k) + this.bNo * 12, a = tasi(A.D, h, 0, 1.65, 1.6), t = tasi(A.D, h, 0, 2.24, 1.2), nk = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], x = nk(a, r) - sx * en, y = Math.max(nk(t, u), 2.0) - sy * boy, z = (nk(a, n) + nk(t, n)) / 2; return [0, 1, 2].map((i) => r[i] * x + u[i] * y + n[i] * z); }
+  basHedef(k, en, boy, sx = 0.37, sy = 0.425) { const { n, r, u } = this.bEks, A = this.E2.at, h = A.satir(k) + this.bNo * 12, a = tasi(A.D, h, 0, 1.68, 1.625), t = tasi(A.D, h, 0, 2.27, 1.22), nk = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], x = nk(a, r) - sx * en, y = Math.max(nk(t, u), 2.0) - sy * boy, z = (nk(a, n) + nk(t, n)) / 2; return [0, 1, 2].map((i) => r[i] * x + u[i] * y + n[i] * z); }
   // görünecekleri seç: at (yuva listesi), sur, ar, kay, dal
   sec(o) { const E = this.E2; E.at.K.forEach((q, k) => { q.gor = o.at && o.at.includes(k) ? 1 : 0; q.d2 = 0; }); E.sur.K.forEach((q, k) => { q.gor = o.sur === k ? 1 : 0; q.d2 = 0; }); E.ar.K.forEach((q, k) => { q.gor = o.ar === k ? 1 : 0; q.d2 = 0; }); if (!o.kay) E.kay.m.visible = false; if (!o.dal) E.dal.visible = false; E.at.yolla(); E.sur.yolla(); E.ar.yolla(); }
   oyna(sn, dt = 0.12) { const c = this.c2; c.clearViewOffset(); c.fov = 60; c.aspect = 1; c.position.set(0, 3, 16); c.lookAt(0, 1, -1); c.updateProjectionMatrix(); c.updateMatrixWorld(); for (let t = 0; t < sn; t += dt) this.E2.adim(dt, c, dt); }

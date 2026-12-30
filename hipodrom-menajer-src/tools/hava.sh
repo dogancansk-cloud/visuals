@@ -1,0 +1,4 @@
+#!/bin/bash
+# hava.sh: takvimdeki sekiz yarışı aynı anda aynı iki kamerayla çeker
+cd "$(dirname "$0")/.."
+for n in ${N:-0 1 2 3 4 5 6 7}; do node tools/dene.mjs sayfa=dist/index.html "q=dene${EK}" en=${EN:-1280} boy=${BOY:-800} dpr=1 "js=ver(Z.yeniOyun('${T:-yesil}',77));hafta($n);AKIS.yarisBasla();0" bekle=2600 "js=dur_(1);for(let i=0;i<30*21;i++)adim(1/30);K.sec_('yan');HUD.dugme();for(let n=0;n<60;n++)adim(1/60);for(let n=0;n<3;n++){adim(1/60);ciz()}0" cek=hv_a$n "js=(()=>{K.sec_('aksiyon');HUD.dugme();const i=R.benim[0];K.cekim=K.AK.onden(R,i,1);K.cekim.biter=null;K.cekim.sure=99;K.ct=0;K.ilk=true;K.kapali_=()=>false;K.istek=null;K.olay=()=>{};for(let n=0;n<60;n++)adim(1/60);for(let n=0;n<3;n++){adim(1/60);ciz()}return 0})()" cek=hv_b$n 2>&1 | grep -v 404 | grep -v "js> 0" | grep -v hazir; done; ls ../ekran/hv_* | wc -l

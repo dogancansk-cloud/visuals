@@ -8,10 +8,12 @@ At arabası ahırı yönetme oyunu. "Tarih boyunca Hipodrom" haritasının 500'l
 ## Klasörler
 - `oyun-src/`: oyunun tam kaynağı. `dist/` derlenmiş hâli (elle düzenlenmez).
   - `oyun/motor.js` yarış motoru (çizimsiz, saniyede 30 adım) · `sezon.js` menajerlik kuralları · `hesap.js` at, arabacı ve araba değerinden yarış gücü
-  - `dunya.js` haritayı kurar · `zemin.js` izler ve bitiş çizgisi · `suru.js` at ve arabacı çizimi · `ekip.js` hareketler, dizginler, kaza · `yaris_sahne.js` canlı yarış · `kamera.js` yayın yönetmeni ve öteki kameralar
-  - `ses.js` ses · `arayuz.js` ekranlar · `hud.js` yarış ekranı · `dil.js` bütün Türkçe ve İngilizce metinler · `ana.js` akış ve kayıt
+  - `dunya.js` haritayı kurar · `hava.js` sekiz yarışın ışığı · `zemin.js` kum, izler ve bitiş çizgisi · `toz.js` toz ve kum topakları · `suru.js` at ve arabacı çizimi · `ekip.js` yürüyüşler (adeta, tırıs, eşkin, dörtnala), dizginler, kaza · `yaris_sahne.js` canlı yarış
+  - `kamera.js` dört kamera: yayın, aksiyon (yakın çekim yönetmeni), araba (arkadan, sarsıntılı), kuş bakışı · `film.js` hareket bulanıklığı, alan derinliği, ışık taşması, pus ve renk derecesi. Zayıf cihazda kendiliğinden kapanır
+  - `ses.js` ses ve menü müziği (`ses/muzik.mp3`) · `arayuz.js` ve `ekran/` ekranlar · `vitrin.js` menüdeki canlı at ve arabalar, kart resimleri · `hud.js` yarış ekranı · `bicem.css` görünüm · `dil.js` dil seçimi · `ana.js` akış ve kayıt
   - `harita/` haritadan kopyalanan dosyalar (değiştirilmedi); `harita/ham/` haritanın bütün yıllarını içeren çevre verisi. Oyuna yalnız 500 yılının evleri girer (`tools/veri_ayikla.py`) · `sayfa.html` sayfa ve görünüm · `ses/kaynaklar.txt` her sesin kaynağı
-- `model-atolyesi/`: at, arabacı ve araba modellerini oyunun biçimine çevirir (`model.mjs`, ham modeller `ham/`).
+- `model-atolyesi/`: at, arabacı ve araba modellerini oyunun biçimine çevirir (`model.mjs`, ham modeller `ham/`). `at/`: atın iskeleti, derisi, yelesi ve koşumu (`at_yap.py`, `kosum.py`), koşuları `at_hareket.mjs`. `muzik/muzik.py`: menü müziği (Seikilos ezgisinden uyarlama, bilgisayarda çalındı).
+- `menu-tasarimlari/`: seçim için hazırlanan üç menü tasarımı.
 - `blender/`, `kaynak/`, `cikti/`: at modelinin Blender betiği ve girdisi.
 - `ses-kaynak/`: indirilen ham kayıtlar (hepsi CC0) · `kurulum/`: arama ve indirme betikleri.
 
@@ -24,6 +26,8 @@ node tools/dene.mjs sayfa=dist/index.html q=dene bekle=800 js="AKIS.takim('mavi'
 node tools/sezon_sim.mjs 40 kirmizi temiz 0 atla    # denge: 40 sezon (temiz | hile | sike)
 node tools/uc_sezon_sim.mjs beyaz 20                # üç sezon üst üste
 node tools/divers_sim.mjs 14 mavi                   # ek yarışın kazanılma oranı
+node tools/serit.mjs ad=x mod=aksiyon sn=30 fps=1.5 git=20     # aksiyon kamerasından kare kare görüntü
+bash tools/hava.sh ; bash tools/hud_denet.sh          # sekiz yarışın ışığı ; yarış ekranının yazı denetimi
 node tools/dene.mjs sayfa=dist/index.html q=dene js="fetch('../tools/kurgu.js').then(r=>r.text()).then(t=>{(0,eval)(t);return kurgu(3)})"   # yayın kamerası kör kalıyor mu (3 yarış)
 cd ../model-atolyesi && npm install && node model.mjs ../oyun-src/model   # modeller değişirse
 ```
