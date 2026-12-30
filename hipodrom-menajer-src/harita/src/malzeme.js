@@ -26,7 +26,7 @@ export function iskeletMalzeme(isk) { const tex = isk.doku(); isk.mat = [0, 1].m
 // ---------- yapılar: köşe renkli, taş sıraları ve leke; uKes: (kesim yüksekliği, pürüz, sis, is) ----------
 const KESP = 'if (uKes.x < 900.0 && vWp.y > uKes.x + uKes.y * (ef(vWp.xz * 0.16) - 0.5) * 2.0) discard;';
 const YAPIP = `${KESP}
-{ vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float uz = distance(cameraPosition, vWp), yk = 1.0 - smoothstep(45.0, 150.0, uz), dik = 1.0 - smoothstep(0.5, 0.8, abs(fn.y)); vec2 q = abs(fn.y) > 0.65 ? vWp.xz : abs(fn.x) > abs(fn.z) ? vWp.zy : vWp.xy;
+{ vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float uz = distance(cameraPosition, vWp), yk = 1.0 - smoothstep(45.0, 150.0, uz), dik = 1.0 - smoothstep(0.5, 0.8, abs(fn.y)); vec2 q = abs(fn.y) > 0.65 ? vWp.xz : abs(fn.x) * 1.083 > abs(fn.z) ? vWp.zy : vWp.xy;
   diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.86); float leke = ef(q * 0.11), ince = en(q * 2.6); diffuseColor.rgb *= 0.86 + 0.24 * leke + 0.06 * (ince - 0.5) * yk;
   if (yk > 0.01) { float sr = dik > 0.5 ? 0.62 : 1.1, r = floor(q.y / sr), fy = fract(q.y / sr), bx = q.x / (sr * 2.1) + eh(vec2(r, 3.0)) * 4.0, fx = fract(bx), kn = min(min(fy, 1.0 - fy) * sr, min(fx, 1.0 - fx) * sr * 2.1), fw = max(fwidth(q.x) + fwidth(q.y), 0.02); diffuseColor.rgb *= 1.0 - 0.2 * uDoku * yk * (1.0 - smoothstep(0.012, 0.03 + fw, kn)); diffuseColor.rgb *= 1.0 + 0.1 * uDoku * yk * (eh(vec2(floor(bx), r)) - 0.5); }
   diffuseColor.rgb *= mix(1.0, 0.8 + 0.2 * smoothstep(0.0, 3.5, vWp.y - uKes.z), dik * step(-90.0, uKes.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.013), uKes.w * (0.45 + 0.55 * smoothstep(0.35, 0.65, ef(vWp.xz * 0.09 + vWp.y * 0.13)))); }`;
