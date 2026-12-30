@@ -152,11 +152,6 @@ elti-altin | bilezik | Bana üç bilezik, eltime beş
 A elti2: Evlendiğimde kayınvalidem bana üç bilezik taktı. Geçen ay küçük kardeş evlendi, yeni eltiye beş taktı. Ben de sofrada “maşallah, altın ucuzlamış” dedim. Masa sustu, kayınpeder çatalını bıraktı. Kocam “bizim düğünde para yoktu” diyor. O zaman yoktu, şimdi var, ikisini şimdi versinler. Haksız mıyım?
 Y H: “Altın ucuzlamış” lafı iki bileziğe bedel. Ödeşmişsiniz.
 
-cocuk-yarisi | karne | Çocukları yarıştıran elti
-A elti1;Ayşe: Karnemizi paylaştık, hepsi pekiyi, tabii sevindim. Eltim “bizimkinin öğretmeni sert, orada pekiyi almak zor” yazdı. Bir “tebrikler” yazmak bu kadar mı zor?
-B elti2;Fatma: Karneyi aile grubuna atmış, altına da “çalışan kazanır” yazmış. Benim oğlan o gün iki zayıf getirmişti, aynı gruptaydı. O laf kime gitti?
-Y M: “Çalışan kazanır” yazan veli, karnenin altına kendi imzasını atmış olur.
-
 gorumce-dolap | elbise | Görümcem gardırobumdan elbise almış
 A gelin;Gelin: Bir hafta aradım o lacivert elbiseyi. Sonra görümcemin nişan fotoğrafında gördüm, üstündeydi. “Sen evde yoktun, soracaktım” dedi. Telefon icat oldu.
 B gorumce;Görümce: Abimin evi benim de evim sayılır, çocukken onun kazağını giyerdim. Elbiseyi yıkadım, ütüledim, geri koydum. Zaten iki yıldır etiketi üstündeydi.
@@ -199,8 +194,3 @@ gorumce-ev | koltuk | Görümce iki haftalığına geldi, üç ay oldu
 A gelin;Gelin: “İş bulana kadar” dediler, kabul ettim. Üç ay oldu. Salonda yatıyor, sabah onda perdeyi açınca bana kızıyor. İş görüşmesine de hiç gitmedi.
 B damat;Damat: Kız kardeşim, kapıya mı koyayım? Annemlerin evi tek göz. Bir de çocuğa o bakıyor, geçen ay iki kere sinemaya gittik. Onu saymıyoruz.
 Y N: Sinemayı say, perdeyi de say. Ama üç ay misafirlik değil, kiracılıktır.
-
-ayni-gun-parti | pasta | Doğum gününü çocuğumunkiyle aynı güne koydu
-A elti1;Büyük elti: Kızımın yaş günü ayın on ikisi, herkes bilir. Eltim oğlununkini de on ikisine koymuş. Oğlan ayın dokuzunda doğdu. Akrabalar ikiye bölündü.
-B elti2;Küçük elti: Ayın dokuzu salı. Hafta sonu on ikisi, herkes çalışıyor. Birlikte yapalım dedim, “bizim tema deniz kızı” diye reddetti. Ne yapsaydım?
-Y D: Deniz kızıyla korsan aynı denizde yüzer. Birleştirin, tek pasta da ucuza gelir.

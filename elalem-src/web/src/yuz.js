@@ -11,7 +11,7 @@ const Y={
  abla:[0,'uzun','e','#E08A2E','#BFE4E0','p'],abi:[1,'kisa','k','#2F7D6B','#F8D9B8','s'],
  kiz:[0,'uzun','k','#CF2436','#CFE6F2',''],oglan:[1,'dalga','k','#3D4FA3','#FBE0A8',''],
  genckiz:[1,'at','a','#6D49AE','#F9CFC2','g'],gencoglan:[0,'kivircik','k','#1D8690','#E3D5F4',''],
- cocuk:[0,'kase','e','#F2B233','#BFE4C8','c'],dede:[0,'kel','b','#6B5B4B','#D5E5EC','sg'],
+ dede:[0,'kel','b','#6B5B4B','#D5E5EC','sg'],
  nine:[3,'yazma','#5B8C6E','#8A5A7A','#FBE3C9','g'],patron:[1,'yan','s','#2A3045','#E6D9C3','kg'],
  memur:[0,'yan','e','#7C93A8','#F4D5DD','g'],esnaf:[2,'kasket','k','#3E6B4F','#F9DDA6','b'],
  yonetici:[1,'yan','g','#4B5A78','#D8E8C6','kb'],komsuk:[1,'ortu','#1D8690','#C7647E','#FBE0A8',''],

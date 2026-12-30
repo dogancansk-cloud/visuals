@@ -185,18 +185,13 @@ A komsuk;Üst kat: Alt komşu balkonda mangal yakıyor. Perdem kebap kokuyor, ya
 B komsue;Alt kat: Elektrikli ızgara o, duman yok, sadece koku var. Yılda üç kere yapıyorum. İki şiş de yukarı gönderdim, tabağı geri göndermedi ama şişler boştu.
 Y R: Şişler boş döndüyse dava düşer. Diyetteyken delil yemişsin komşum.
 
-cocuk-top | top | Bahçeye kaçan top
-A dede;Zemin kat: Güllerimi bu bahçeye on yılda diktim. Günde beş kere top geliyor. Altıncıda topu aldım, içeri koydum. Kesmedim, sakladım. Eskiden keserlerdi.
-B cocuk;Mahallenin çocukları: Başka oynayacak yer yok ki amca, otopark yaptılar. Özür de diledik, bir gül de diktik, tutmadı. Top bayramlık paramızla alınmıştı.
-Y H: Topu geri ver dede, güllere de ben bakayım. Çocuklar da bir hafta saksı sulasın.
-
 cop-kapida | cop | Çöpünü akşamdan kapıya koyuyor
 A komsuk: Kapıcı çöpü sabah yedide alıyor. Karşı komşum akşam altıda koyuyor. Balık yediği günü bütün kat biliyor. Üç kere rica ettim, “kokuyu ben almıyorum” dedi. Geçen akşam poşeti alıp nazikçe kendi kapısının tam önüne, paspasın üstüne çektim. Şimdi bana “terbiyesiz” diyor.
 Y N: Kokuyu almayan burnuna baktırsın. Paspasın üstü biraz iddialı olmuş ama anladım seni.
 
-piyano | piyano | Alt katın çocuğu piyanoya başladı
+piyano | piyano | Alt kat kırkından sonra piyanoya başladı
 A komsue;Emekli komşu: Aynı parça, aynı yerde, aynı hata. Üç aydır. Artık hatayı ben evde mırıldanıyorum. Her gün dört buçukta, ben tam şekerleme yaparken.
-B anne;Annesi: Çocuk günde yarım saat çalışıyor, saat dört buçukta, gece değil. Yasak saatte değiliz. Televizyondan iyidir. O hatayı ben de duyuyorum, sabrediyorum.
+B kiz;Piyanoyu alan: Yirmi yıl istedim, kırk birimde alabildim. İşten erken çıktığım saatte yarım saat çalışıyorum, gece değil. O hatayı ben de duyuyorum, sabrediyorum.
 Y S: Kuaförün üstü davul kursu, bana sorun. Yarım saat piyano ninnidir.
 
 on-dokuz-saksi | anahtar | Tatile gidip çiçekleri bana bıraktı

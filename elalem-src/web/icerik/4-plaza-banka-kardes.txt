@@ -159,10 +159,6 @@ A anne;Sırada bekleyen: Kırk dakika bekledim. Önümde bir kişi kaldı, perde
 B bankacik;Gişedeki: O “bir imza” her gün on kişinin bir imzası. Dün yemeği ikide yedim, evvelsi gün hiç yemedim. Kapıda saat yazıyor, ben de insanım.
 Y H: Ben dükkânda yirmi yıldır tezgâhın altında yiyorum. Kız haklı, yemek yenir.
 
-kumbara-gise | kumbara | Kumbarayı gişeye getirip saydırdı
-A bankacie: Şube dolu, cuma günü. Bir hanım torunuyla geldi, kumbarayı masaya devirdi. Üç yıllık bozuk para, içinde iki düğme, bir de yabancı jeton. Saymak kırk dakika sürdü. Çocuk “bir daha say” dedi. Ben de “makineyle sayalım” dedim, kadın “çocuğun hevesini kırdınız” diye şikâyet yazdı. Haksız mıyım?
-Y P: O çocuk büyüyünce mevduat açacaktı. Yine de cuma günü kumbara getirilmez.
-
 subedeki-amca | cay | Her gün şubede oturup çay içiyor
 A amca;Emekli: Klima var, gazete var, tanıdık var. Kimseye zararım yok. Otuz yıldır bu bankanın müşterisiyim, geçen hafta güvenlik “işlem yapmayacaksanız” dedi. Gönlüm kırıldı.
 B bankacik;Şube çalışanı: Amcayı severiz, çayını da veriyoruz. Ama dört koltuk var, birinde o, birinde gazetesi. Geçen gün hamile bir müşteri ayakta bekledi, onu söyledik.
@@ -228,36 +224,6 @@ Y P: Otuz bir yılbaşı saydım ben, hiçbirinde vida kaçmadı. Kestane getire
 
 # kardes
 
-kazak-cekmis | kazak | Kazağımı giyip yıkamış, çekmiş
-A genckiz;Abla: En sevdiğim yün kazağımı sormadan giymiş. Leke olunca da altmış derecede yıkamış. Şimdi oyuncak ayıya oluyor. “En azından temiz” dedi.
-B kiz;Küçük kardeş: Kırk kere istedim, kırk kere “olmaz” dedi. Leke bırakıp gizlesem daha mı iyiydi? Yıkadım, katladım, yerine koydum. Dereceyi bilmiyordum, kimse öğretmedi.
-Y S: Yün soğukta yıkanır. Ayı da kazağı sevmiştir, hiç değilse biri giyiyor.
-
-on-koltuk | araba | Ön koltuk kimin?
-A gencoglan;Büyük kardeş: Büyük olan öne oturur, bu kadar basit. Bacağım da uzun. O koşup kapıyı tutuyor, “ben dedim” diyor. Dört yaşında değiliz, o yirmi iki, ben yirmi altı.
-B oglan;Küçük kardeş: Yirmi iki yıldır arkadayım. Annemin çantası, pazar poşeti, bir de karpuz hep benim yanımda. Bir kere camdan ön manzarayı göreyim dedim. İlk ben dedim, kural kuraldır.
-Y R: Gidişte biri, dönüşte öbürü. Karpuz da kemer takacak.
-
-ranza-ustu | ranza | Ranzanın üst katı
-A oglan;Üstte yatan: Üst benim, taşındığımız gün çıkıp yattım. Üç yıl oldu. Şimdi “sıra bende” diyor. Posterlerim orada, tavanda yıldızlarım var, onları nasıl indireyim?
-B cocuk;Altta yatan: O her dönünce tavanım gıcırdıyor. Çorabı burnuma düşüyor, bir keresinde tost düştü. Bir ay da ben yukarıda yatayım, bir şey de ben düşüreyim.
-Y M: Bir ay üst, bir ay alt. Tost her iki hâlde de yasak.
-
-bozuk-kol | oyunkolu | Bozuk oyun kolunu hep bana veriyor
-A cocuk;Küçük kardeş: Bana verdiği kolun sağ tuşu çalışmıyor. Üç yıl sonra öğrendim. Üç yıl kendimi kötü oyuncu sandım. Bir keresinde de fişi takılı değilmiş, boşuna oynamışım.
-B gencoglan;Abi: Fiş meselesi o dört yaşındayken, ağlamasın diyeydi. Sağ tuş zaten zor basıyor, bozuk denmez. Hem yenince de ağlıyor, onu hiç anlatmıyor.
-Y H: Üç yıl sağa dönmeden oynayan çocuk büyük adam olur. Yeni kol da abiden.
-
-ispiyon | megafon | Anneme söylemiş
-A kiz;Yakalanan: “Arkadaşımda kalıyorum” dedim, konsere gittim. Yalnız ona söyledim. Annem sabah kapıda, “şarkılar güzel miydi?” dedi. Eve girene kadar üç yıl yaşlandım.
-B oglan;Kardeşi: Gece ikide telefonu kapalıydı. Annem “haberin var mı?” diye sordu, yalan söyleyemedim. Başına bir şey gelse ne diyecektim? Kızsın, ama sağ salim kızsın.
-Y N: Telefonu açık bırakacaksın kızım. İspiyoncu değil o, nöbetçi kardeş.
-
-odam-depo | kapi | Üniversiteye gittim, odama yerleşmiş
-A genckiz;Dönen: Ekimde gittim, sömestirde döndüm. Odamda kardeşim yatıyor, yatağımda ütü masası var. Kitaplarım balkonda. “Sen artık misafirsin” dedi. Dört ay.
-B gencoglan;Yerleşen: On altı yıl salonda çekyatta yattım ben. Oda boş duruyordu, kapısı kapalı, müze gibi. Kitapları naylona sardım. Tatilde salonda yatmak çok mu zor?
-Y N: On altı yıl çekyat az değil. Ama ütü masasını yatağa koymak da ayrı bir mesaj.
-
 anneye-bakan | cerceve | Anneme hep ben bakıyorum
 A abla;Yakında oturan: Hastaneye ben, ilacına ben, pazarına ben. Kardeşim uzakta, haftada bir arıyor. Annem de “bak ne hayırlı evlat, hiç aksatmaz” diyor. Aramayı.
 B oglan;Uzakta oturan: Altı saat ötedeyim, işten izin alamıyorum. Her ay masrafın yarısını yolluyorum, onu annem ona söylemiyor, bana söylüyor. Gelince de “geç kaldın” oluyorum.
@@ -267,16 +233,6 @@ ayni-hediye-anne | hediye | Anneler Günü’nde benden pahalısını almış
 A kiz;Atkı ören: Üç hafta atkı ördüm anneme. Ablam geldi, kutudan robot süpürge çıkardı. Annem atkıyı boynuna taktı, süpürgenin arkasından yürüdü. Bütün gün.
 B abla;Süpürge alan: Beli ağrıyor diye aldım, yarış olsun diye değil. Atkıyı haziranda taktı kadın, terledi ama çıkarmadı. Süpürgeyi seviyor, atkıyı çıkarmıyor. Kazanan belli.
 Y S: Haziranda atkı takan anne kararını vermiş. Süpürge ikinci.
-
-kardesini-de-gotur | valiz | Kardeşimi de yanımda götürecekmişim
-A genckiz;Büyük kardeş: Arkadaşlarımla sinemaya gidiyorum. Annem “kardeşini de al” dedi. On iki yaşında. Filmde üç kere “bu kim?” dedi, dönüşte de her şeyi anlattı.
-B cocuk;Küçük kardeş: Evde canım sıkılıyor. Mısırı ben taşıdım, sessiz oturdum. Üç sorunun ikisini cevaplamadı. Anlattığım da filmdi, yanlarındaki çocuğu sonra anlattım.
-Y N: Yanlarındaki çocuk mu? Dur, otur şöyle, onu bir baştan anlat bakalım.
-
-ikiz-pasta | pasta | İkiziz, yirmi yıldır tek pasta
-A kiz;Yedi dakika büyük: Yirmi yıldır tek pasta, iki isim, onunki önde yazıyor. Alfabetik diyorlar. Bir kere de kendi mumumu kendim üfleyeyim. İkisini de o söndürüyor, nefesi kuvvetli.
-B oglan;Yedi dakika küçük: Yüzücüyüm, nefes elimde değil. İki pasta alsak annem “ayrı gayrı mı oldunuz” diye ağlıyor. Önde yazan ismi de istiyorsa versinler, bana dilim lazım.
-Y F: Bir pasta yaparım, ortadan ikiye ayrılır. İsimleri de yan yana yazarım, uyumayın üstüne.
 
 evde-yasayan | anahtar | Çalışıyor ama eve kuruş vermiyor
 A abla;Destek olan: Evliyim, ayrı evdeyim, yine de babamın faturasını ben ödüyorum. Kardeşim otuz yaşında, evde, maaşlı. Geçen gün “bu ay zor” dedi, yanında yeni kulaklık vardı.
@@ -301,11 +257,6 @@ Y R: Anne için yanan benzin yazılmaz. Ama aynayı düzelt, yere bakan ayna uğ
 tencereli-fotograf | cerceve | Çocukluk fotoğrafımı nişanda dev ekrana koymuş
 A gencoglan: Nişanımda ablam “sürpriz” dedi, dev ekranda slayt başladı. Üç yaşım, başımda tencere, elimde kepçe, asker selamı veriyorum. Kayınpeder adayı “maşallah” dedi. Bütün salon güldü. Ablama kızdım, “aile albümü bu, utanılacak bir şey yok” dedi. Bence tencere vardı.
 Y S: Tencereli fotoğrafı olmayanın nişanı sayılmaz. Kepçe hâlâ duruyor mu, asıl onu merak ettim.
-
-harclik-yas | kumbara | Harçlık yaşa göre mi, eşit mi?
-A cocuk;Küçük kardeş: Ablama elli, bana yirmi. Aynı evde yaşıyoruz, aynı çikolatayı yiyoruz. Çikolata bana indirimli değil ki. Büyüyünce fazla alacakmışım, o zaman o da büyümüş olacak.
-B genckiz;Abla: Ben otobüse biniyorum, kantinde yiyorum, onun servisi de yemeği de hazır. Onun yaşında ben beş alıyordum. O yirmiyi biriktirip bana borç veriyor, faizli.
-Y P: Faizle borç veren çocuğu bana yollayın, şube müdürü çıkar ondan. Harçlığı da az verin.
 
 profilimi-silmis | kumanda | Dizi hesabındaki profilimi silmiş
 A kiz;Silinen: Hesabı ablam ödüyor, ben de altı yıldır kendi profilimdeydim. Açtım, yok. Yerine “Köpek” diye bir profil açmış. İzlediklerim, listem, kaldığım bölüm, hepsi gitti.
@@ -332,21 +283,6 @@ A abla;Ev sahibi abla: Evimi kardeşime yarı fiyatına verdim. Üç yıl oldu, 
 B oglan;Kiracı kardeş: Boyayı ben yaptım, mutfağı ben yeniledim, çatıyı ben akıttım, yani onardım. Yabancı kiracı bunları cebinden yapmaz. Hepsini hesaba katsın, sonra konuşalım.
 Y M: Kira bir kâğıda, masraf bir kâğıda yazılır. İki kâğıt yan yana konur, kardeşlik üstüne konur.
 
-son-dilim | borek | Son dilim böreği kim yedi?
-A abla;Abla: Tabakta bir dilim kalmıştı, sabah yiyeceğim diye üstünü kapattım. Not da koydum. Sabah tabak boş, not duruyor. Notun üstünde yağ lekesi var.
-B oglan;Erkek kardeş: Not “dokunma” yazıyordu, kimin olduğu yazmıyordu. Gece ikide insanın gözü yazı görmez. Ayrıca o böreği ben taşıdım fırından.
-Y F: Notu yiyen de olur bir gün. Gelin, size bir tepsi vereyim, barışın.
-
-sabah-banyosu | saat | Sabah banyoyu kırk dakika kapatmak
-A oglan;Kapıda bekleyen: Yediyi yirmi geçe servisim var. Yediye çeyrek kala girdi, çıktığında yedi buçuktu. Dişimi mutfakta fırçaladım, bulaşığın üstüne.
-B genckiz;İçerideki: Saçım kuruyana kadar çıkamam. Akşam “kim önce girecek?” diye sordum, telefondan başını kaldırmadı. Sıra sorana verilir.
-Y S: Bir saç kurutma makinesi banyodan çıkar, odaya girer. Mucize gibi, deneyin.
-
-ev-isi | supurge | Kardeşim iş bölümünü bozdu
-A abla;Abla: Liste yaptık, ben bulaşık, o çöp ve süpürge. Süpürgeyi açtı, ortada bir tur attı, kapattı. “Süpürdüm” dedi. Ses çıkarmak süpürmek değildir.
-B gencoglan;Kardeş: Süpürdüm, sadece onun standardında değil. Çöpü de her gün ben indiriyorum, onu kimse alkışlamıyor. Bulaşık makinesi yıkıyor zaten, o düğmeye basıyor.
-Y H: Ses çıkarıp süpürdüm diyen çırağım vardı. İki gün sürdü.
-
 kardes-dugun | elbise | Kardeşimin düğününde çalışmak zorunda kaldım
 A abla;Abla: Kardeşimin düğününde kapıda karşılamayı ben yaptım, zarfları ben tuttum, pastayı ben aradım. Halaya bir kere girdim, onda da biri zarf uzattı.
 B kiz;Gelin olan kardeş: Kime güvenecektim? Ablam yapınca içim rahattı. Teşekkürü kürsüden ettim, adını iki kere söyledim. O da ağladı, sarıldık. Şimdi fatura kesiyor.
@@ -356,37 +292,6 @@ vasiyet-tabak | tabak | Annemin yemek takımını kim alacak?
 A abla;Büyük kız: Annem o takımı bana verecekti, kaç kere söyledi. Bayramlarda sadece o çıkardı. Tabakların yerini, çatlağını ben bilirim. Kardeşim makineye atar onu.
 B kiz;Küçük kız: Bana da “sen evlenince” demişti. On iki kişilik takım, altı altı böleriz dedim, ablam “takım bozulmaz” diyor. Ben makineye atmam, ayrıca bende makine yok.
 Y N: Altı tabak birinde, altı tabak öbüründe. Bayramda ikisi bir sofraya gelir, takım tamam olur.
-
-# okul
-
-grup-odevi | laptop | Beş kişilik ödevi iki kişi yaptı
-A genckiz;Yapan: Beş kişilik grup, iki kişi yaptık. Biri kapağa fotoğraf koydu, biri “süper olmuş” yazdı, Onur’u hiç görmedik. Sunum günü geldi, en önde o durdu.
-B gencoglan;Onur: Gruba iki kere “ne yapayım?” yazdım, cevap gelmedi. Sonra “bitti” dediler. Hiç değilse sunayım dedim. Hocanın sorusunu da ben cevapladım, onu anlatmıyorlar.
-Y M: “Ne yapayım?” diye soran bir iş beklemez, bir iş alır. Yine de cevap yazılır insana.
-
-not-paylasmadi | kitap | Ders notumu vermedim, bencil oldum
-A genckiz: Bütün dönem en önde oturdum, not tuttum, renk renk çizdim. Sınavdan bir gün önce hiç görmediğim biri “notları atar mısın?” yazdı. “Hangi dersten?” dedim, dersin adını yanlış yazdı. Vermedim. Sınıf grubunda “paylaşmayı bilmeyenler var” yazmış. Bilmediği asıl dersin adı değil mi?
-Y P: Dersin adını bilmeyene not verilmez, ders programı verilir.
-
-ogretmen-gece | telefon | Öğretmeni gece on buçukta aramak
-A anne;Veli: Çocuk ateşlendi, yarın sınavı var. Aradım, iki dakikalık iş. Açmadı. Sabah “mesai saatinde arayın” yazdı. Ateş mesai saatini mi bekliyor?
-B memur;Öğretmen: Otuz iki öğrencim, altmış dört velim var. O gece beşinci arayan oydu. Biri de “yarın kar tatili mi?” diye sordu. Mesaj atsa sabah ilk işim o olurdu.
-Y S: Ateş için doktor aranır, sınav için mesaj atılır. Kar tatilini ben de merak ediyorum.
-
-beslenme-takas | seker | Beslenmesini takas etmiş
-A anne;Annesi: Sabah altıda kalktım, ıspanaklı börek yaptım. Çantadan boş cips paketi çıktı. Meğer böreği her gün bir çocuğa veriyormuş. Üç haftadır ben kimi besliyorum?
-B cocuk;Çocuk: Mert’in annesi ona hep cips koyuyor, o da börek istiyor. İkimiz de mutluyuz. Bir gün pazarlıkla iki paket aldım. Annem ticaret öğren demişti.
-Y F: Böreğin değeri belli, bir böreğe iki paket. Çocuk pazarı okumuş, dokunmayın.
-
-servis-bekletme | dolmus | Servisi her sabah on dakika bekletiyor
-A esnaf;Servis şoförü: Yediyi on geçe kapıdayım. Kornaya basmıyorum, mahalle uyuyor. Yediyi yirmi geçe pijamayla el sallıyor, “geliyor”. Arkada on dört çocuk var, hepsi geç kalıyor.
-B baba;Babası: İki çocuk, tek banyo, ben de yalnızım. Bir sabah ayakkabının teki çıkmıyor, bir sabah ödev. On dakika diyor ama üçü zaten onun erken gelmesi.
-Y R: Meslektaşım haklı, ama yalnız babaya da iki dakika tanırız. Ayakkabılar akşamdan kapıya.
-
-mezuniyet-bilet | davetiye | Mezuniyete iki davetiye var, kim gelsin?
-A genckiz;Mezun olan: Okul iki davetiye verdi. Annemle babam ayrı, ikisi de gelecek. Dedem “ben gelmeyeyim mi?” dedi. Dört yıl harçlığımı o yolladı. Kimi kapıda bırakayım?
-B baba;Babası: Üçüncü davetiye bulunur, kapıda beklerim ben, içerisi zaten sıcak. Ama eski eşimin yeni eşi de gelmek istiyormuş, onu da ben söylemeyeyim artık.
-Y C: Kapıda ben olsam dedeyi alırım içeri, davetiye sormam. Görmemişim derim.
 
 # aile
 
@@ -399,8 +304,3 @@ anne-atmis | kutu | Annem eski eşyalarımı atmış
 A gencoglan;Oğlu: Çizgi romanlarım, on iki yıllık. Kolide, üstünde “atma” yazıyordu. Annem “atma yazınca atılacakları ayırdın sandım” dedi. Eskiciye vermiş, karşılığında mandal almış.
 B anne;Annesi: Beş yıldır o koli balkonda. Her gelişinde “alacağım” dedi. Üstü tozlu, altı ıslaktı. Mandallar da çok sağlam, hâlâ kullanıyorum, isterse yarısını vereyim.
 Y H: O eskici bizim sokaktan geçti, bir tomar çizgi roman aldım. Gel konuşalım evlat.
-
-yemekte-telefon | sofra | Sofrada telefon yasağını koyan bakıyor
-A cocuk;Oğlu: Babam “sofrada telefon yok” dedi, hepimiz bıraktık. Onunki çaldı, “iş” dedi. Baktım, futbol özeti. Ben de getirdim telefonumu, bana kızdı. Kural herkese değil mi?
-B baba;Babası: O gün gerçekten işti, özet yanlışlıkla açıldı. Bütün gün çalışıyorum, bir dakika baktım. Çocuk üç saat bakıyor. İkisi aynı şey mi? Tamam, biraz aynı şey.
-Y N: Telefonları ekmek sepetine koyun, önce uzanan bulaşığı yıkasın. Benimki de sepette.
