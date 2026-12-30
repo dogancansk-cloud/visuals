@@ -21,7 +21,7 @@ Efes zaman haritasının motoru uyarlandı (`efes/src/main.js` → `istanbul-zam
 
 ## Hipodrom bağlantısı
 
-Hipodrom'un kendisine, kırmızı etiketine ya da eski pistin üstündeki boş yere (kamera 2,6 km'den yakınken) tıklayınca `../hipodrom-sahne/?yil=<yıl>&zaman=<yıl>&dil=<dil>` açılır (`src/main.js: hipodromAc`); o sayfadaki geri düğmesi bu haritaya aynı yılda döner. Hipodrom yapısı haritada 1609'a kadar var; sonrasında aynı yerde "At Meydanı" (1913'ten sonra "Sultanahmet Meydanı") etiketi durur (`hipEt`).
+Hipodrom'un kendisine, kırmızı etiketine ya da eski pistin üstündeki boş yere (kamera 2,6 km'den yakınken) tıklayınca `../hipodrom-sahne/?yil=<yıl>&zaman=<yıl>&dil=<dil>` açılır (`src/main.js: hipodromAc`); o sayfadaki geri düğmesi bu haritaya aynı yılda döner. O adreste 30.12.2026'dan beri "Hipodrom yıl yıl" (yıl çubuklu sayfa) var; kodu `hipodrom-zaman/` klasöründe. Hipodrom yapısı haritada 1609'a kadar var; sonrasında aynı yerde "At Meydanı" (1913'ten sonra "Sultanahmet Meydanı") etiketi durur (`hipEt`).
 
 ## Neyin dayanağı var, ne tahmin
 

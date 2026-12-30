@@ -1,7 +1,17 @@
 # Tarih boyunca Hipodrom — kaynak
 
-Yayın klasörü: `../hipodrom-sahne/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları buradaki araçlarla üretilir.
-Adres: `https://dogancansk.com/visuals/hipodrom-sahne/` · "Tarih boyunca İstanbul" (`istanbul-zaman/`) haritasında Hipodrom'a tıklayınca `?yil=<yıl>&zaman=<yıl>` ile açılır; geri düğmesi o yıla döner.
+Adres: `https://dogancansk.com/visuals/hipodrom-zaman/` (sayfa `../hipodrom-zaman/index.html`). Kod ve veri: `../hipodrom-sahne/src` ve `data`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları buradaki araçlarla üretilir. Bir dosya değişince bütün `?v=` işaretleri birlikte artırılır (şimdi `?v=2`).
+
+> **Adres ile klasör çaprazdır (30.12.2026).** Doğancan: *"Linkler aynı kalsın ama projeler yer değiştirsin."* İki Hipodrom sayfasının adresleri yer değiştirdi, klasörler yerinde kaldı: yalnız iki `index.html` öteki projenin klasörüne bakar.
+>
+> | Adres | Açılan proje | Kod ve veri | Notlar |
+> |---|---|---|---|
+> | `/visuals/hipodrom-sahne/` | Hipodrom yıl yıl | `hipodrom-zaman/src`, `data` | `hipodrom-zaman-src/` |
+> | `/visuals/hipodrom-zaman/` | Tarih boyunca Hipodrom (21 sahne) | `hipodrom-sahne/src`, `data` | `hipodrom-sahne-src/` |
+>
+> Sayaç adları (`/visuals/<klasör>/`, `kart-<klasör>`, `hakkinda-<klasör>`) ve `og/k`, `og/kart` görselleri projeyle kalır. `seo-src/seo.py: SAYAC` bunu bilir. Veri yolu koda bağlıdır (`VERI`), sayfanın adresine değil.
+
+"Tarih boyunca İstanbul" haritasındaki bağlantı artık "Hipodrom yıl yıl"ı açar. `?yil=<yıl>&zaman=<yıl>` bu sayfada da çalışmaya devam eder (geri düğmesi o haritaya o yılda döner).
 
 ## Ne yapar
 
