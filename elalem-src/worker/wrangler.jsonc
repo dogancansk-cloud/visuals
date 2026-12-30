@@ -1,0 +1,18 @@
+{
+  "name": "elalem-ne-der",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "dogancansk.com/elalem", "zone_name": "dogancansk.com" },
+    { "pattern": "dogancansk.com/elalem/*", "zone_name": "dogancansk.com" }
+  ],
+  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": ["/elalem", "/elalem/", "/elalem/index.html", "/elalem/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "elalem", "database_id": "b42b9db2-2485-4d70-8c66-23319919169d" }],
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "OY", "namespace_id": "7201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "AZ", "namespace_id": "7202", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,346 @@
+# gun
+
+kisir-yarisi | tabak | Altın gününde kısır yarışı
+A teyze;Sevim: Günde herkes üç çeşit yapacak dedik, kural bu. Neriman on bir çeşit çıkardı. Haftaya sıra bende, ben şimdi ne yapacağım, kuzu mu çevireceğim?
+B anne;Neriman: Misafir ağırlamayı severim, suç mu? Üç çeşitle bıraksam “cimrilik etti” derlerdi. On bir oldu, yine konuşuyorlar. Tabağı da ikişer kere doldurdular.
+Y N: On bir çeşidi yiyip on ikinciyi soran da vardı. İsim vermeyeyim, bendim.
+
+gun-parasi | altin | Altını alıp günden çıktı
+A teyze;Gün başkanı: On kişilik gün, ilk ay kurayı o çekti, altınları aldı. Üçüncü ay “ben artık gelemeyeceğim” dedi. Geriye yedi altın borcu var, üstüne bir de küs.
+B komsuk;Ayrılan: Bırakıyorum dedim, ödemiyorum demedim. Her ay altını zarfa koyup yollayacağım. Günde sırtımdan konuşuyorlar, bir de oturup kek mi yiyeyim onlarla?
+Y M: Altın gelsin, kendi gelmesin. Kek zaten az geliyordu.
+
+dedikodu-kendisi | cay | Hakkımda konuşurken içeri girdim
+A kiz: Teyzemin gününe erken gittim. Kapı aralıktı, içeride benim boşanma konuşuluyor. Biri “çok gezerdi zaten” dedi. Girdim, “devam edin, ben de merak ediyorum sonunu” dedim. Çaylar soğudu. Teyzem “misafirimi rezil ettin” diye darıldı. Kim kimi rezil etti?
+Y N: Ben o gün oradaydım. Kız haklı. Kekin tarifini de alamadık onun yüzünden, yani bizim yüzümüzden.
+
+fotografli-tabak | tabak | Misafir sofrasını paylaşmak
+A abla;Ev sahibi: Sofrayı üç saatte kurdum. Kimse kaşığını kaldırmadan fotoğraf çekti, yemekler soğudu. Akşam baktım, paylaşmış, altına “ev yapımı değil ama idare eder” yazmış.
+B gorumce;Misafir: O yazı börek içindi, böreği dışarıdan aldığını kendi söyledi. Sofrayı beğenmesem paylaşır mıyım? Altı yüz kişi gördü, tarif soran var.
+Y F: O böreği benden aldı. “İdare eder” lafını da duydum, not ettim.
+
+yas-tahmini | mum | “Kaç yaşındasın?” diye ısrar etti
+A anne;Suzan: Günde yaşımı sordu, “kırk sekiz” dedim. “Biz seninle aynı sınıftaydık, ben elli üçüm” dedi yüksek sesle. O kadar insanın içinde matematik mi yapılır?
+B teyze;Aysel: Şaka yaptım, herkes güldü, o da güldü. Kırk sekiz diye ben de isterim. Ama biz okula aynı önlükle gittik, tebeşir şahidim.
+Y S: Yaş dediğin fön gibidir, kabartılır da indirilir de. Şahit çağırmak ayıp.
+
+surpriz-misafir | kapi | Habersiz gelen misafir
+A anne;Ev sahibi: Cumartesi, saçım topuz, elimde çamaşır suyu. Kapı çaldı, beş kişi. “Geçiyorduk uğradık” dediler. Evde iki yumurta, yarım ekmek var. İki saat oturdular.
+B teyze;Misafir: Eskiden kapı çalınmadan girilirdi. Bir çay içmeye uğradık, yemek istemedik. Eve bakmadık bile. Şimdi ablamı görmek için randevu mu alacağım?
+Y D: Geçerken bir telefon edilir, “geliyoruz” diye. On dakikada evler toplanır, bilirim.
+
+kahve-fali | kahve | Falda çıkanı ciddiye almış
+A genckiz;Fal baktıran: Falda “yakınında bir kadın var, gözü sende” dedi. Ben de iş arkadaşıma soğuk davrandım üç hafta. Meğer o yakın kadın kendisiymiş, şaka yapıyormuş.
+B kiz;Falcı arkadaş: Falda gördüğüm üç nokta bir çizgi. Oradan iş arkadaşı çıkaran kendisi. Ben eğlence olsun diye bakıyorum, kadına küs diye reçete yazmadım.
+Y S: Falda her zaman bir kadın çıkar, bir de yol. Yolu niye dinlemediniz?
+
+mevlit-poset | kutu | Mevlit yemeğinden poşet doldurmak
+A teyze;Ev sahibi: Pilavlar dağıtılırken baktım, çantasından boş kap çıkardı. Bir değil, üç. Arkada bekleyen vardı. Afiyet olsun da kapları evden getirmek plan işidir.
+B komsuk;Misafir: Annem yatalak, gelemedi, ona aldım. Bir de iki çocuğa. Kabı utanmayayım diye evden getirdim, naylona koyup gitmek daha mı iyiydi?
+Y N: Anneye giden pilav sevabın kendisidir. Bir dahaki sefere söylesin, ben kapağını da veririm.
+
+kilo-yorumu | terazi | “Sen biraz almışsın” dedi
+A kiz: Bir senedir görmediğim komşu teyze kapıda beni süzdü, “maşallah, sen biraz almışsın” dedi. Ben de “siz de biraz kısalmışsınız” dedim. Annem beni içeri çekti. Teyze anneme “kızının dili uzamış” demiş. Boy meselesini açan ben değildim ki.
+Y S: Kısalmışsınız lafını not aldım, dükkâna asacağım.
+
+gelin-bakma | kahve | Oğluna kız bakmaya gizlice gelmiş
+A kiz;Ev sahibinin kızı: Annemin “eski arkadaşı” geldi, kahve yaptım. Kadın elime baktı, dişime baktı, “tuzlu mu yapıyorsun” diye sordu. Meğer oğluna bakıyormuş. Haberim yok.
+B teyze;Misafir: Söylesem kız çekinirdi, doğal halini görmek istedim. Kahvesi de köpüklüydü. Oğlum da uzaktan görmüştü zaten, bir selam verse yeter.
+Y D: Gizli kız bakma davasında kahve delildir. Tuz koyup koymadığını açıkla kızım.
+
+cay-lekesi | koltuk | Misafir koltuğa çay döktü, örttü
+A abla;Ev sahibi: Misafirler gidince kırlenti kaldırdım, altında çay lekesi. Tabak kadar. Döken dökmüş, üstüne yastık koymuş. Kim olduğunu biliyorum, ama o söylesin istiyorum.
+B gorumce;Şüpheli: Söyleyecektim, tam o sırada “bu koltuk bize servet oldu” dedi. Dilim tutuldu. Yastığı da silene kadar koydum, sonra kalktık. Peçeteyle sildim yani.
+Y N: Karbonat, ılık su, ters yönde silinecek. Suçluyu sonra konuşuruz, leke bekliyor.
+
+duydum-ki | megafon | “Ben söylemedim ama” diye başlayan laf
+A teyze;Laf taşıyan: Ben sadece “duydum ki kızı işten çıkmış” dedim. Üzüldüm de söyledim. Yalan da değil. Kapıcı biliyor, bakkal biliyor, ben niye bilmeyeyim?
+B anne;Kızın annesi: Kız çıkmadı, izin aldı, ders çalışıyor. İki gün içinde “kovulmuş” oldu, üç gün sonra “tazminat alamamış”. Kapıma geçmiş olsuna geldiler.
+Y H: Benim adım karışmasın. Ben sadece “kız gündüz geziyor” dedim, o kadar.
+
+ikram-reddi | borek | “Yemem” dedi, evde anlattı
+A anne;Ev sahibi: Böreği uzattım, “aman yemem” dedi. Israr ettim, almadı. Ertesi gün duydum, “gittik, bir lokma ikram etmediler” diye anlatmış.
+B komsuk;Misafir: Bir kere uzattı, hemen geri çekti. Üç kere ısrar edilir, dördüncüde alınır. İkincide tabağı kaldırınca “demek vermek istemiyor” dedim.
+Y F: Üç ısrar az, beş ısrar dayak gibi. Dördüncüde alınır, kadın doğru söylüyor.
+
+taklit-tarif | firin | Kek tarifini eksik verdiğimi yaydı
+A abla: Limonlu kekimi istediler, tarifi yazdım. Birininki kabarmamış. “Eksik vermiş, bilerek” diye bütün güne yaymış. Hiçbir şey saklamadım. Sadece “ben fırının kapağını açmam” demeyi unutmuşum. Aradım, özür bekledim, “senin kekin de o kadar iyi değildi zaten” dedi.
+Y F: Kapak açılmaz. Bunu bilmeyene un satmamak lazım.
+
+# bayram
+
+seker-harclik | seker | Bayram harçlığı kaç yaşına kadar?
+A gencoglan;Yeğen: Yirmi üç yaşındayım, öğrenciyim, elini öptüm. Kuzenime zarf verdi, bana “sen artık büyüdün” dedi. Öğrenci belgemi de mi getirseydim?
+B amca;Amca: Çocuğun boyu benden uzun, sakalı var. Yanındaki kuzeni dokuz yaşında. Bir de ona verirsem kapıdaki damadın eli de uzanır. Bir yerde durmak lazım.
+Y D: Evlenene ya da maaş alana kadar verilir. Sakal ölçü değildir.
+
+bayram-kimin | valiz | Bayramın ilk günü kimin ailesinde?
+A gelin;Gelin: Üç bayramdır ilk gün onun ailesindeyiz. “Yol üstü” diyor. Benim annem üç bayramdır sofrayı ikinci gün kuruyor, börek de ikinci günün böreği.
+B damat;Damat: Bizimkiler dört saat uzakta, onunkiler yirmi dakika. Uzağa önce gidelim, dönüşte rahat oturalım. Mesafeyi ben çizmedim.
+Y M: Bir bayram ona, bir bayram buna. Haritaya değil takvime bakılır.
+
+bayramda-tatil | ucak | Bayramda tatile gitmek ayıp mı?
+A kiz;Tatile giden: Yılda on dört gün iznim var. Bayramla birleşince dokuz gün oluyor. Arife günü aradım, el öptüm sayılır, görüntülü. Deniz beni bekliyordu.
+B baba;Babası: Ben sana gitme demedim. Kapıyı açtım, komşunun üç çocuğu gelmiş. “Seninkiler nerede?” dediler. “Yolda” dedim. İki gün “yolda” dedim.
+Y N: Önce el öpülür, akşam uçağına binilir. Deniz kaçmaz, babalar yaşlanıyor.
+
+kurban-pay | sofra | Etin iyi yerini kim aldı?
+A amca;Ortak: Yedi hisse eşit dedik, tartı da vardı. Eve gelip açtım, bizimki kemik ağırlıklı. Bonfile kimde diye sordum, herkes havaya baktı.
+B dayi;Payı bölen: Sabahın beşinden beri ayaktayım, kesen ben, bölen ben. Paylar kapalı torbadaydı, kendi çekti. Kemikten de güzel çorba olur, sitem değil.
+Y H: Bölen son çeker. Dedelerden kalma kuraldır, terazi bile bundan sonra icat oldu.
+
+kolonya | kolonya | Kolonya istemeyen misafir
+A teyze;Ev sahibi: Kapıda kolonya tuttum, elini çekti. “Alerjim var” dedi. Kolonyaya alerji mi olur? Lavanta yahu. Kırk yıldır geri çeviren olmadı.
+B genckiz;Misafir: Egzamam var, elim yanıyor. Kibarca söyledim. Arkamdan “beğenmedi, ucuz sandı” demiş. Şişeyi de gösterdi bana, markasını okudum mecburen.
+Y S: Avuca değil havluya dökersin, o da koklar. İkiniz de barışın, limon kolonyası tarafsızdır.
+
+sofraya-oturma | sofra | Herkes gelmeden sofraya oturmuş
+A anne;Anne: Bayram sofrası, on üç kişi. Dayısı yolda, köprüde. Büyük oğlan oturdu, dolmanın yarısı gitti. Boşluğu maydanozla kapattım.
+B oglan;Oğlu: Köprüde olan iki saattir köprüde. Sabahtan beri namaz, mezarlık, el öpme. Karnım aç. Dört dolma yedim, “yarısı” dediği dört tane.
+Y N: Maydanozla kapatan anne, sofrada mühendistir. Dört dolma da affedilir, bayram.
+
+mesaj-toplu | telefon | Toplu bayram mesajı atmak
+A kiz: Amcam bayramda bana kırmızı güllü, simli, “Tüm eş, dost ve müşterilerimize” yazan mesaj attı. Müşteri. Ben yeğeniyim. Altına “siparişim ne zaman gelir?” yazdım. Babam aradı, “amcan kırılmış, sil onu” dedi. Şaka yapmak yasak mı?
+Y H: Ben de herkese aynı mesajı atarım, içinde “dükkân açıktır” yazar. Kimse kırılmadı.
+
+maket-gemi | karne | Bayramda çocuklar odamı dağıtmış
+A gencoglan;Oda sahibi: Misafir çocukları “sessiz dursun” diye odama koymuşlar. Döndüm, maket gemimin direği yok. Üç ayda yapmıştım. “Çocuk işte” dediler.
+B abla;Misafir anne: Kapı açıktı, kimse “girmeyin” demedi. Çocuk dört yaşında, gemi görmüş. Yapıştırıcı alalım dedim, “o öyle olmaz” diye yüzümüze kapıyı kapattı.
+Y M: Bayramdan önce kapı kilitlenir, gemi dolaba girer. Yine de direğin parası ödenir.
+
+baklava-iade | baklava | Getirdiğim baklava misafire çıkmadı
+A teyze: Bayramda iki kilo baklava götürdüm, iyi yerden, sıcak sıcak. Ev sahibi aldı, mutfağa koydu. Çayla bize sade kek verdiler. Kalkarken “baklava nasıldı?” diye sordum. “Ay, unuttuk” dedi. Kutusu buzdolabının üstünden bana bakıyordu. Sormam ayıp mı oldu?
+Y F: Getirilen ikram edilir, kural bu. Kutunun bakışını tarif etmen de yerinde olmuş.
+
+el-opme | el | Elini öptürmeyen teyze
+A teyze;Teyze: El öptürmem, elli beş yaşındayım. Öptürünce bir anda yetmiş oluyorum. Sarılalım, öpüşelim. Çocuk gelmiş, zorla alnına götürüyor elimi.
+B oglan;Yeğeni: Annem kapıda “teyzenin elini öp” diye dürttü, ben de öptüm. Teyzem elini çekti, burnuma çarptı. Bayramda burnum kanadı, kabahat yine bende.
+Y S: Elli beş yaş fönsüz kırk altıdır. Teyze haklı, buruna da geçmiş olsun.
+
+iftar-davet | corba | Ezana iki dakika kala “geliyoruz”
+A anne;Ev sahibi: Dört kişilik iftar hazırladım. Ezana iki dakika kala telefon, “altı kişiyiz, aşağıdayız”. Çorbaya su kattım. Pideyi sekize böldüm, geometri çalıştım.
+B gorumce;Misafir: Trafikte kaldık, oruç yolda açılmasın dedik. Aç gelmedik, hurmamız vardı. Bereket kapıdan girer derler. O akşam en güzel iftarımız oldu.
+Y F: Pide sıcaksa altıya da yeter, on altıya da. Ama telefon bir saat önce edilir.
+
+eski-bayramlar | radyo | “Nerede o eski bayramlar”
+A dede;Dede: Bizim zamanımızda bayramlığı baş ucumuza koyar, sabahı beklerdik. Şimdi herkes telefona bakıyor. Torun el öperken bile bir gözü ekranda.
+B genckiz;Torun: Dedem telefona bakıyorsun diyor ama geçen saat bana balık videosu izletti. Bayramlığım da var, bak. Anlatsa dinleyeceğim, hep “ah ah” diyor.
+Y D: Dede anlatsın, torun çeksin, koysun internete. İkisi de aynı ekrana baksın.
+
+ziyaret-sure | saat | Bayram ziyareti kaç dakika sürer?
+A damat;Damat: On bir ev gezeceğiz. Ev başı yirmi dakika, yol dahil. Kronometreyle değil ama kafamda var. Üçüncü evde bir saat on dakika oturduk, plan çöktü.
+B gelin;Gelin: Halamı yılda iki kere görüyorum. Kahvesi yeni geldi, bu “haydi” diye dizine vurdu. Kahveyi ağzım yanarak içtim. Bayram bu, kargo dağıtımı değil.
+Y R: On bir durak bana bile çok. Dört durağı ikinci güne koyun, yolcu rahat etsin.
+
+arife-temizlik | supurge | Bayram temizliğine kim yardım etti?
+A anne;Anne: Perdeler indi, camlar silindi, avize yıkandı. Kızım üç gün boyunca ayağını kaldırdı, altını süpürdüm. Bayram sabahı misafire “temizlik yaptık” dedi.
+B kiz;Kızı: Yardım ettim, kovayı ters koydum diye elimden aldı. Camı sildim, arkamdan bir daha sildi. Üçüncü denemede oturdum. Ayağımı kaldırmak da katkıdır.
+Y N: Arkadan bir daha silen anne yardım istemez, seyirci ister. Yine de iki perde asılır.
+
+# is
+
+veli-grubu | grup | Veli grubuna gece on birde mesaj
+A anne;Veli: Çocuk yatarken “yarın dut yaprağı götürecekmişim” dedi. Gece on biri on geçe. Gruba yazdım tabii, nereye yazacağım? Kasım ayında dut yaprağı arıyoruz.
+B baba;Diğer veli: Telefon baş ucumda, nöbet için sesli. On biri on geçe otuz dört bildirim. Hepsi “bizde de yok”. Biri dut resmi atmış, öbürü kalp koymuş.
+Y F: Bizim bahçede dut var, yaprağı döküldü. Bir dahaki sefer eylülde sorun.
+
+ofis-yemek | tabak | Ofis mikrodalgasında balık ısıtmak
+A memur;Muhasebeden Orhan: Akşamdan kalan hamsi, annem yaptı. Mikrodalga ortak kullanım için konulmuş, üstünde “balık yasak” yazmıyordu. Artık yazıyor, benim yüzümden.
+B kiz;Aynı kattan: Toplantı odası mikrodalganın yanında. Müşteri içeri girdi, “deniz mi var burada?” dedi. İki gün camlar açıktı, aralık ayında, montla çalıştık.
+Y F: Hamsi ısıtılmaz, soğuk yenir ya da bana getirilir, fırına veririm.
+
+fikir-calma | laptop | Fikrimi toplantıda kendi fikri gibi sundu
+A genckiz;Çalışan: Asansörde anlattım, “güzelmiş” dedi. Yarım saat sonra toplantıda “benim aklıma bir şey geldi” diye başladı. Örneğim bile aynıydı, kuzenim dahil.
+B gencoglan;İş arkadaşı: O fikri iki hafta önce de ben söylemiştim, kimse duymadı. O asansörde söyleyince hatırladım. Sunum da benim sıramdı. Kuzen kısmı evet, dalgınlık.
+Y M: Kuzeni bile alan, fikri de almıştır. Bir dahakine e-posta atın, tarihli.
+
+patron-dugun | davetiye | Müdürün kızının düğününe para toplandı
+A memur: Müdürün kızı evleniyor. Ofiste zarf dolaştı, “herkes gönlünden” dendi ama liste yapıldı, isimlerin yanında tutar yazıyor. Ben az yazdım, herkes görüyor. Müdürün maaşı benim dört katım. “Çalışan çalışana” diye itiraz ettim, soğuk rüzgâr esti. Haksız mıyım?
+Y H: Gönülden verilenin listesi olmaz. Listesi varsa o vergidir.
+
+servis-koltuk | dolmus | Serviste benim koltuğum
+A memur;Dört yıllık yolcu: Dört yıldır şoförün arkasındaki tekli koltukta otururum. Midem tutuyor, sebebi bu. Yeni gelen oturmuş, kulaklığı takmış, beni görmedi bile.
+B genckiz;Yeni gelen: Koltukların üstünde isim yok. İlk günüm, boş yer gördüm oturdum. Bütün servis bana baktı, tabut taşır gibi sessizlik oldu. Kimse bir şey demedi.
+Y R: Dört yıl oturan koltuğun şeklini almıştır. Ama bir “günaydın, orası benim” yeterdi.
+
+ofis-pastasi | pasta | Pastayı aldılar, bana kalmadı
+A memur;Pastayı alan: Ofiste doğum günü benimdi, pastayı da ben aldım. Fotoğraf için lobiye çıktım, döndüm, tabakta mum kalmış. Mum. Onu da biri yalamış.
+B gencoglan;Üçüncü kattan: Mutfakta pasta vardı, “buyurun” yazıyordu. Meğer o yazı bir önceki haftanın poğaçasındanmış. Kat kat haber saldık, on dört kişi geldik.
+Y S: Eski yazıyı kaldırmayan suçlu. Mumu yalayan ise ayrı bir dava, onu bulalım.
+
+ogretmen-hediye | hediye | Öğretmene pahalı hediye yarışı
+A anne;Sınıf annesi: Topluca bir hediye alalım dedim. Kişi başı küçük bir para, hocamıza bir çanta. Emeği çok. Kabul eden etti, etmeyenin adını da yazmadık.
+B baba;Veli: Geçen yıl çiçekti, bu yıl çanta, seneye tapu. Öğretmenin de alması uygun değil zaten. Bizimki resim çizdi, onu götürdü. Hoca duvara asmış.
+Y N: Duvara asılan resim kazanmış, dava bitmiş. Çantayı da kime aldıysanız ben kullanırım.
+
+mesai-sonrasi | telefon | Patron cumartesi “müsait misin?” yazdı
+A patron;Patron: “Müsait misin?” diye sordum, emir vermedim. Pazartesi sabah sunum var, tek bir rakam lazımdı. Bir dakikalık iş. Görmüş, pazartesi cevap yazmış.
+B oglan;Çalışan: “Müsait misin?” hiçbir zaman bir dakika sürmedi. Geçen sefer öyle başladı, akşam yedide bitti. Cumartesi oğlumu yüzmeye götürdüm, telefon dolaptaydı.
+Y D: “Müsait misin” cumartesi yazılırsa cevabı “değilim”dir. Rakam cuma sorulur.
+
+odev-anne | karne | Ödevi annesi yapmış, birinci olmuş
+A baba;Bir veli: Benim kız volkanı kendi yaptı, yamuk, ama kendi yaptı. Birinci olan volkandan duman çıkıyor, ışığı var. Yedi yaşında çocuk lehim mi yaptı?
+B anne;Diğer anne: Birlikte yaptık, o boyadı, ben yardım ettim. Gece ikiye kadar uğraştık, yani ben uğraştım. Çocuğum mutlu oldu, o madalyayla uyudu.
+Y F: Annelere ayrı kategori açılsın. O volkanı fırın olarak da alırım.
+
+klima-ofis | klima | Ofiste klima savaşı
+A memur;Pencere yanı: Güneş ensemde. Yirmi iki derece yapıyorum, arkamı dönüyorum, yirmi altı olmuş. Kumandayı çekmeceye sakladım, evet, çünkü başka çare bırakmadılar.
+B kiz;Klimanın altı: Tam tepemden üflüyor. Ağustosta boynum tutuldu, işe atkıyla geldim. Kumandayı saklamışlar, telefondan açmayı öğrendim ben de.
+Y S: Masaları değiştirin. Atkılı pencereye, terleyen klimanın altına. Ben size gelirim, ayarlarım.
+
+cv-yalan | laptop | Özgeçmişinde İngilizcesini abarttı
+A gencoglan: Özgeçmişe “akıcı İngilizce” yazdım, orta seviyeyim. İşe alındım. İlk hafta yabancı müşteri aradı, “bağlantı koptu” deyip kapattım. Ev arkadaşım “bu yalan, o işi hak eden biri vardı” diyor. Kursa yazıldım, üç ayda kapatırım. Herkes biraz yuvarlamıyor mu?
+Y D: Kahvede üç dil bilen garson var, özgeçmişi yok. “Bağlantı koptu” da bir dildir.
+
+kopya | karne | Kopya veren mi suçlu, çeken mi?
+A genckiz;Veren: Kâğıdımı biraz açtım, o kadar. Yanlışlarıma kadar aynen yazmış, adımı da yazacaktı neredeyse. İkimiz de sıfır aldık. Ben zaten yüz alacaktım.
+B oglan;Çeken: Dedem vefat etti, çalışamadım, o da biliyordu. “Bak ama hepsini yazma” dedi. Stres yaptım, hepsini yazdım. Özür diledim, tost ısmarladım.
+Y M: İkisi de suçlu ama tost hafifletici sebep. Yanlışı değiştirmeden yazmak ise acemilik.
+
+veda-mail | zarf | Veda e-postasında herkese laf soktu
+A kiz;Ayrılan: Altı yıl çalıştım, son gün içimi döktüm. İsim vermedim. “Bazıları kahvesini kendi yapsın artık” yazdım. Üstüne alınan alınsın diye yazmadım.
+B memur;Ofisten: O e-posta dört yüz kişiye gitti. “Bazıları” kelimesi yedi kere geçiyor, hepimiz tek tek kendimizi aradık. Üç gün iş yapılmadı, tablo çıkardık.
+Y S: İsim vermemek isim vermekten beterdir. Kahve kısmı kimeydi, çok merak ettim.
+
+yazici | laptop | Son kâğıdı bitirip söylemedi
+A memur: Yazıcıda kâğıt biterse dolduran doldurur, kural bu. Bizim ofiste biri hep son kâğıdı bitirip kaçıyor. Yazıcının üstüne aynalı bir not yapıştırdım, “kâğıdı bitiren kişiyi burada görebilirsiniz” diye. İnsan kaynakları kaldırttı, “kırıcı” dediler. Bence sanat eseriydi.
+Y H: Aynalı notu bana gönderin, veresiye defterinin üstüne koyacağım.
+
+# yol
+
+teyze-yer | dolmus | Oturan genç, ayakta duran teyze
+A teyze;Ayaktaki teyze: Dizlerim ağrıyor, iki poşetim var. Genç adam oturuyor, gözünü kapadı. Uyumuyor, kirpiği oynuyor. Ben de poşetimi ayağının üstüne koydum.
+B gencoglan;Oturan genç: On iki saat ayakta çalıştım, marketteyim. Gerçekten dalmışım. Bir “evladım” dese kalkardım. Poşetin içinde konserve varmış, ayağım mosmor.
+Y R: Ben aynadan görürüm hepsini. “Evladım” derseniz bütün sıra kalkar.
+
+musait-bir-yerde | dolmus | “Müsait bir yerde” diye bağırmamış
+A genckiz;Yolcu: İki kere “müsait bir yerde” dedim, duymadı. Utandım, üçüncüyü söyleyemedim. İki durak ileride biri inince ben de indim. Yağmur yağıyordu.
+B esnaf;Şoför: Abla fısıldamışsın. Motor sesi var, yol sesi var, arkada iki kişi maç konuşuyor. Bağırmak ayıp değil bizde. Duysam kapının önünde indirirdim.
+Y R: Meslektaş haklı. Ama utanan yolcu için bir düğme şart, onu ben yıllardır söylerim.
+
+sira-kaynagi | tezgah | “Bir şey soracağım” deyip sıraya girdi
+A kiz: Hastanede sıradayım, önümde yedi kişi. Bir teyze “bir şey soracağım” diye öne geçti. On dakika sordu. Reçetesini de yazdırdı. Dönünce “bir şey sormadınız siz, muayene oldunuz” dedim. “Yaşlıya laf söylüyor” diye bütün koridoru üstüme çevirdi. Haksız mıyım?
+Y N: “Bir şey soracağım” anahtardır, her kapıyı açar. Ben de kullanırım, on dakika sürmez.
+
+korna | araba | Yeşil yanar yanmaz korna
+A komsue;Arkadaki: Işık yeşil, öndeki kıpırdamıyor. Bir kere bastım, kısa, kibar. “Dıt.” Adam camı açtı, “uçayım mı?” dedi. Kornanın kibarı böyle olur.
+B oglan;Öndeki: Yeşil yanalı yarım saniye olmamıştı. Ölçtüm, kameram var. Yaya hâlâ yoldaydı. O “dıt” kibar değildi, içinde küfür vardı, tonundan belli.
+Y R: Kornanın dili vardır. Kısa dıt selamdır, uzun dıt mahkeme. Kaydı dinletin bana.
+
+taksi-kisa | taksi | Taksici kısa mesafeyi beğenmedi
+A anne;Yolcu: Üç durak gideceğim, poşetlerim ağır. “Abla orası yakın, yürü” dedi. Yürüyebilsem taksiye niye el kaldırayım? Taksimetre açılmadan ders verdi bana.
+B esnaf;Taksici: Kırk dakika sırada bekledim, üç durak çıktı. Götürdüm yine de, almamazlık etmedim. Bir laf ettim, bütün yol fotoğrafımı çekti arkadan.
+Y R: Sırada bekleyen uzun ister, poşet taşıyan kısa. Götürdüyse laf fazla, fotoğraf da fazla.
+
+yuruyen-merdiven | merdiven | Yürüyen merdivende sol taraf
+A gencoglan;Acelesi olan: Sağda durulur, soldan yürünür. İki kişi yan yana durmuş, sohbet ediyor. “Pardon” dedim, dönüp baktılar, sohbete devam ettiler. Trenim gitti.
+B kiz;Sohbet eden: Merdiven zaten yürüyor, adı üstünde. Dar bir merdiven, arkadaşım yükseklikten korkuyor, kolunu tutuyordum. Bir kere “pardon” dedi, ıslık gibi.
+Y D: Merdiven yürüyorsa sen dur. Ama solda durma. İkisi de olur mu, olur.
+
+kemer | ucak | Uçak durmadan ayağa kalkmak
+A komsue;Ayaktaki: Uçak yavaşladı, ben kalktım. Dolabı açtım, çantamı aldım. On dakika ayakta bekledim, evet, ama hazır bekledim. Kapıya ben daha yakındım.
+B genckiz;Koridordaki: Işık sönmeden kalktı, çantası omzuma indi. Sonra on dakika tepemde ayakta durdu, karnı burnumun hizasında. İkimiz de aynı otobüse bindik.
+Y H: Uçakta önce kalkan otobüste son biner. Allah’ın adaleti, gözümle gördüm.
+
+surucu-koltuk | araba | Yan koltuktan araba kullanmak
+A kiz;Sürücü: Ben kullanıyorum, o yan koltukta fren yapıyor. Hayali freni var, ayağıyla basıyor. “Şeride gir, şeritten çık, sinyal.” On iki yıllık ehliyetim var.
+B oglan;Yan koltuk: Kamyona iki karış kalmıştı, sustum mu diyeyim? Ben de korkuyorum. O kullanırken içim çekiliyor. Tavandaki kolu tutmak suç mu oldu?
+Y R: Yan koltukta fren olmaz, dua olur. İçinden edeceksin.
+
+yuksek-ses | kulaklik | Toplu taşımada hoparlörle video izlemek
+A amca;Video izleyen: Kulağım ağır işitiyor, kulaklık da takamıyorum, düşüyor. Torunun videosunu açtım, iki dakika. Millet telefonda avaz avaz konuşuyor, ona ses yok.
+B kiz;Karşısındaki: Aynı videoyu altı kere açtı. Torun “dede” diyor, sonra baştan. Bebek çok tatlı, ezberledim. Ama sabahın yedisi, hepimiz uyuyoruz burada.
+Y N: Bir kere “maşallah” deseydin, telefonu sana verirdi, konu kapanırdı.
+
+yol-tarifi | harita | Yanlış yol tarif etmiş
+A oglan;Turist: Çarşıyı sordum, kesin bir elle “düz git, sağdan” dedi. Yirmi dakika yürüdüm, mezbaha çıktı. Bilmiyorsan “bilmiyorum” de, ayıp değil.
+B amca;Tarif eden: Adam sormuş, boş mu çevireyim? Elimden geleni söyledim. Çarşı eskiden oradaydı, yirmi sene önce taşımışlar. Ben o günden beri gitmedim.
+Y D: Türk adamı “bilmiyorum” demez, mezbahaya gönderir. Misafir ağırlamak böyledir.
+
+emniyet-seridi | araba | Emniyet şeridinden gitmek
+A gencoglan;Şeritten giden: Trafik iki saattir kıpırdamıyor. Üç dakikalık çıkışım vardı, emniyet şeridinden gittim. Boştu, kimseye değmedim. Acil durumdu, düğüne geç kalıyordum.
+B baba;Bekleyen: Ben de düğüne gidiyordum, belki aynı düğüne. İki saat bekledim. O şerit ambulansın. Yolumu kesip önüme girdi, bir de flaşör yaktı teşekkür diye.
+Y R: O şerit ambulansın, tartışması yok. Aynı düğünse seni kapıda bekliyorlar evladım.
+
+koltuk-yatirma | ucak | Otobüste koltuğu sonuna kadar yatırmak
+A oglan;Öndeki: Koltuk yatmasın diye yapılsa yatmazdı. Gece yolculuğu, on bir saat. Düğmeye bastım, yattı. Arkaya baktım, kız gençti, sığardı.
+B genckiz;Arkadaki: Dizim koltukta, çorbam kucağımda, adamın saçı burnumda. On bir saat birinin kafasını seyrettim. Tepesinde ben var, doktora görünsün.
+Y R: Yatırmadan önce arkaya “müsaade var mı?” denir. Muavinden iki kahve, barışırsınız.
+
+bagaj | valiz | “Bagajda yer var mı?” diye buzdolabı getirdi
+A teyze: Memlekete giderken yeğenim “arabada yer var mı?” diye sordum, “var” dedi. Bir çuval soğan, iki bidon zeytinyağı, bir de küçük buzdolabı getirdim. Kapıda yüzü değişti. “Teyze ben bavul sanmıştım” dedi. Var dediyse var demektir. Bana niye surat asıyor?
+Y R: Buzdolabı bagaj değil yolcudur, bilet kesilir. Soğana bir şey demem.
+
+bisiklet-yolu | bisiklet | Bisiklet yolunda çekirdek yemek
+A gencoglan;Bisikletli: Bisiklet yolu mavi, üstünde kocaman resmi var. Altı kişi yan yana, ellerinde çekirdek. Zil çaldım, “buyur geç” dediler, kıpırdamadan.
+B komsuk;Yürüyen: Sahil hepimizin. Kaldırıma masa koymuşlar, biz nerede yürüyelim? Zili duyduk, kenara çekiliyorduk, delikanlı sinirlendi, çekirdeğimiz döküldü.
+Y H: Çekirdeği yere döken de, zili dır dır çalan da bana gelmesin. Masayı koyanı konuşalım.
+
+# aile
+
+son-dilim | borek | Son dilim böreği kim yedi?
+A abla;Abla: Tabakta bir dilim kalmıştı, sabah yiyeceğim diye üstünü kapattım. Not da koydum. Sabah tabak boş, not duruyor. Notun üstünde yağ lekesi var.
+B oglan;Erkek kardeş: Not “dokunma” yazıyordu, kimin olduğu yazmıyordu. Gece ikide insanın gözü yazı görmez. Ayrıca o böreği ben taşıdım fırından.
+Y F: Notu yiyen de olur bir gün. Gelin, size bir tepsi vereyim, barışın.
+
+kumanda-baba | kumanda | Babam uyuyor ama televizyonu kapattırmıyor
+A genckiz: Babam koltukta horluyor. Haber açık. Kumandayı elinden usulca aldım, kanalı değiştirdim. Gözünü açmadan “izliyordum” dedi. Horluyordu. Beş dakika bekledim, bir daha denedim, yine “izliyordum”. Şimdi kumanda cebinde. Uyuyan adamın kanal hakkı var mı?
+Y D: Baba gözü kapalı da izler, rüyasında yorum yapar. Kumanda babanındır.
+
+evlat-ayrimi | cerceve | Annem kardeşime daha çok yemek koyuyor
+A abla;Abla: Kardeşime iki köfte fazla koydu. Sordum, “o çalışıyor” dedi. Ben de çalışıyorum. “O erkek” dedi. O laftan sonra köfte boğazıma dizildi.
+B anne;Anne: Yavrum tabağını önüme koysa ona da koyarım. O “diyetteyim” diye üç köfteyi kendi geri verdi geçen hafta. Ben hangi haftaya göre koyacağım?
+Y N: Tencereyi ortaya koy, herkes kendi alsın. “O erkek” lafını da çöpe at.
+
+sabah-banyosu | saat | Sabah banyoyu kırk dakika kapatmak
+A oglan;Kapıda bekleyen: Yediyi yirmi geçe servisim var. Yediye çeyrek kala girdi, çıktığında yedi buçuktu. Dişimi mutfakta fırçaladım, bulaşığın üstüne.
+B genckiz;İçerideki: Saçım kuruyana kadar çıkamam. Akşam “kim önce girecek?” diye sordum, telefondan başını kaldırmadı. Sıra sorana verilir.
+Y S: Bir saç kurutma makinesi banyodan çıkar, odaya girer. Mucize gibi, deneyin.
+
+anne-telefon | telefon | Annem telefonumu kurcalamış
+A genckiz;Kız: Odada telefonumu şarja takmıştım. Döndüm, annem elinde. “Saatine bakıyordum” dedi. Duvarda saat var. Mesajlarda “Mert kim?” diye sordu sonra.
+B anne;Anne: Gece ikiye kadar yazışıyor, yemek yemiyor, gülüyor, ağlıyor. Sordum, “yok bir şey” dedi. Merak ettim. Mert kim, hâlâ bilmiyorum.
+Y N: Anne sorar, kız anlatmaz, telefon arada kalır. Mert de bir çaya gelsin, görelim.
+
+ev-isi | supurge | Kardeşim iş bölümünü bozdu
+A abla;Abla: Liste yaptık, ben bulaşık, o çöp ve süpürge. Süpürgeyi açtı, ortada bir tur attı, kapattı. “Süpürdüm” dedi. Ses çıkarmak süpürmek değildir.
+B gencoglan;Kardeş: Süpürdüm, sadece onun standardında değil. Çöpü de her gün ben indiriyorum, onu kimse alkışlamıyor. Bulaşık makinesi yıkıyor zaten, o düğmeye basıyor.
+Y H: Ses çıkarıp süpürdüm diyen çırağım vardı. İki gün sürdü.
+
+ad-takma | mikrofon | Lakabımı düğünde söyledi
+A oglan: Çocukken ailede bana “Fıstık” derlerdi. Otuz dört yaşındayım, bankada şefim. Nişanımda ablam mikrofonda “Fıstığımız evleniyor” dedi. Kayınpederim artık bana Fıstık diyor. Ablam “sevgiden” diyor. Ben ciddiyetimi geri istiyorum.
+Y H: Bana altmış yaşımda hâlâ “Bızdık Hüsnü” derler. Alış Fıstık, geçmiyor.
+
+evden-ayrilma | anahtar | Aynı şehirde ayrı eve çıkmak istiyor
+A kiz;Kızı: Yirmi yedi yaşındayım, maaşım var. İki sokak öteye eve çıkmak istiyorum. Annem “bizim neyimiz eksik?” dedi. Hiçbir şeyiniz, benim bir kapım eksik.
+B anne;Annesi: Odası var, yemeği var, çamaşırı katlı. İki sokak öteye niye kira versin? Komşu sorunca ne diyeceğim, kovduk mu diyeceğim?
+Y N: Komşu benim, sormam. İki sokak öteye çorba da gider. Bırak kız kapısını kapatsın.
+
+baba-usta | matkap | “Usta çağırma, ben yaparım”
+A anne;Anne: Musluk üç haftadır damlıyor. “Ben yaparım” dedi. Açtı, conta aldı, yanlış aldı. Şimdi mutfakta leğen var. Usta çağırdım, küstü.
+B baba;Baba: Otuz yıldır bu evin her vidasını ben sıktım. Doğru contayı bulmuştum, cumartesi takacaktım. Usta geldi, iki dakikada taktı, bir servet aldı.
+Y M: Üç hafta damlayan musluk ustayı kendi çağırmıştır. Babaya da bir teşekkür borcunuz var.
+
+kardes-dugun | elbise | Kardeşimin düğününde çalışmak zorunda kaldım
+A abla;Abla: Kardeşimin düğününde kapıda karşılamayı ben yaptım, zarfları ben tuttum, pastayı ben aradım. Halaya bir kere girdim, onda da biri zarf uzattı.
+B kiz;Gelin olan kardeş: Kime güvenecektim? Ablam yapınca içim rahattı. Teşekkürü kürsüden ettim, adını iki kere söyledim. O da ağladı, sarıldık. Şimdi fatura kesiyor.
+Y S: Kürsüden teşekkür güzel, bir hafta sonu tatili daha güzel. Ablayı denize gönderin.
+
+dede-araba | araba | Dedenin ehliyetini kim alacak?
+A baba;Oğlu: Babam seksen bir yaşında, hâlâ araba kullanıyor. Garajın duvarında üç yeni çizik var. “Duvar yaklaşmış” diyor. Anahtarı saklamak istiyorum.
+B dede;Dede: Altmış yıldır kaza yapmadım. Pazara gidiyorum, iki kilometre, yirmiyle. Anahtarı alırsanız beni eve hapsedersiniz. Duvar da zaten eğriydi.
+Y R: Haftada iki gün ben götürürüm dedeyi pazara. Önde oturur, anahtarı da elinde tutar.
+
+aile-grubu | grup | Aile grubundan çıktım
+A oglan: Aile grubunda günde yüz elli mesaj. Günaydın gülleri, zincir dualar, “bunu on kişiye yolla”. Sessize aldım, yetmedi, çıktım. Beş dakika sonra annem aradı, “bizden mi çıktın?” dedi. Teyzem ağlamış. Bir gruptan çıkmak aileden çıkmak mı?
+Y H: Gruptan çıkılmaz, arşive atılır. Bunu öğrenene kadar üç aile değiştirdim.
+
+evcil-soz | kopek | Köpeği isteyen o, gezdiren ben
+A baba;Baba: “Ben bakacağım, söz” dedi, ağladı, aldık. İki hafta baktı. Şimdi sabah altıda köpekle ben çıkıyorum, yağmurda, pijamayla. Köpek de artık beni seviyor.
+B genckiz;Kızı: Sınav senem, sabah altıda kalkamıyorum. Akşam ben gezdiriyorum, tırnağını, aşısını ben takip ediyorum. Babam da şikâyet ediyor ama fotoğraflarının hepsi köpekle.
+Y D: O adam köpekle mutlu, itiraz etmeyin. Sabah altıda kahveye de geliyorlar beraber.
+
+vasiyet-tabak | tabak | Annemin yemek takımını kim alacak?
+A abla;Büyük kız: Annem o takımı bana verecekti, kaç kere söyledi. Bayramlarda sadece o çıkardı. Tabakların yerini, çatlağını ben bilirim. Kardeşim makineye atar onu.
+B kiz;Küçük kız: Bana da “sen evlenince” demişti. On iki kişilik takım, altı altı böleriz dedim, ablam “takım bozulmaz” diyor. Ben makineye atmam, ayrıca bende makine yok.
+Y N: Altı tabak birinde, altı tabak öbüründe. Bayramda ikisi bir sofraya gelir, takım tamam olur.

@@ -1,0 +1,10 @@
+/elalem/app.js
+  Cache-Control: public, max-age=31536000, immutable
+/elalem/stil.css
+  Cache-Control: public, max-age=31536000, immutable
+/elalem/g/*
+  Cache-Control: public, max-age=604800
+/elalem/o/*
+  Cache-Control: public, max-age=604800
+/elalem/f/*
+  Cache-Control: public, max-age=2592000

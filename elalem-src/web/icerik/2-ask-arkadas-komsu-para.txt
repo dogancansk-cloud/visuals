@@ -1,0 +1,273 @@
+# ask
+
+ne-oldu-hic | telefon | “Ne oldu?” dedim, “hiç” dedi
+A oglan;Sevgilisi: Yüzü asıktı, sordum. “Hiç” dedi. Bir daha sordum, “hiçbir şey” dedi. Ben de inandım, maç açtım. Meğer bir şey varmış. Üçüncüyü sormam gerekiyormuş.
+B kiz;Sevgilisi: “Hiç” derken sesimin nasıl çıktığını duysa yeterdi. O gün tanışmamızın yıl dönümüydü. Televizyonun sesini açtı, bir de “gol oldu” diye bağırdı.
+Y S: Kural üçtür. Birinci hiç hiç, ikinci hiç bir şey, üçüncü hiç yandın.
+
+hesap-ilk-bulusma | hesap | İlk buluşmada hesabı kim öder?
+A kiz;Buluşan: Kahveyi o davet etti. Hesap gelince telefonu çıkarıp “seninki bir latte, bir cheesecake” diye topladı. Kuruşu kuruşuna attım parayı. İkinci buluşma yok.
+B oglan;Buluşan: Hesabı kapatınca “beni satın mı alıyorsun” diyeni gördüm, bölüşünce “cimri” diyeni. Bu sefer sorayım dedim. Sormanın cezası da buymuş.
+Y D: Davet eden öder. İkincisinde öbürü öder. İki kahvede evlenen çok gördüm.
+
+sifre | telefon | Telefonunun şifresini değiştirmiş
+A kiz: Beş yıldır birlikteyiz, birbirimizin şifresini biliriz. Dün navigasyon açacaktım, şifre değişmiş. “Güncelleme istedi” dedi. Ben de kendiminkini değiştirdim. Şimdi ikimiz de birbirimize telefonu uzatıp “sen aç” diyoruz. Bence ben sormakta haklıyım.
+Y H: Yakında doğum günün yok mu kızım? Hediye alan adam da şifre değiştirir. Bir hafta bekle.
+
+eski-sevgili-dugun | davetiye | Eski sevgilisinin düğününe gitmek
+A oglan;Damat adayı: Eski sevgilisi evleniyor, davetiyeye ikimizin adını yazmış. “Aynı arkadaş grubundayız, gitmezsek ayıp olur” diyor. Ben o masada ne yapacağım, pasta mı bekleyeceğim?
+B kiz;Nişanlısı: Sekiz yıl önce, üç ay sürmüş bir şey. Adam mutlu, ben mutlu. Asıl gitmezsek “hâlâ unutamamış” derler. Bir saat oturur, takımızı takar, kalkarız.
+Y N: Gidin. En güzel elbiseyi giysin, en iyi takımı giyin. Düğün değil, geçit törenidir o.
+
+kumanda | kumanda | Dizi mi, maç mı?
+A oglan;Koca: Haftada bir maç var, doksan dakika. Geri kalan altı akşam dizi izliyoruz, bir kere ses çıkarmadım. Dizinin tekrarı var, maçın tekrarı olmaz.
+B kiz;Karısı: Maç doksan dakika, yorumu üç saat. Dizinin sezon finaliydi, bütün mahalle izledi, ben sabah asansörde sonunu öğrendim. Kapıcı söyledi.
+Y R: İkinci televizyonu alan evlilik kurtarır. Bir de kapıcıyı susturan.
+
+dogum-gunu-unuttu | pasta | Doğum günümü takvim hatırlatmış
+A kiz: Sabah güzel bir mesaj attı, akşam çiçek getirdi. Mutlu oldum. Sonra telefonunda gördüm, takvimde “çiçek al (önemli)” yazıyor. Üç yıldır her sene kopyalanıyormuş, mesaj bile aynı. Ben hatırlansın istedim, hatırlatılsın değil. Abartıyor muyum?
+Y S: Hatırlatıcı kuran erkek, unutmaktan korkan erkektir. O da bir çeşit sevgi canım.
+
+is-yemegi | saat | İş yemeğine gitti, on ikide döndü
+A kiz;Karısı: “Dokuzda gelirim” dedi. On buçukta “tatlı geldi” yazdı. On ikide kapıyı açtı. Yemeği iki kere ısıttım, sonra dolaba koydum, sonra ben yedim.
+B oglan;Koca: Müdür kalkmadan kalkılmıyor. Dokuzda kalksam ertesi gün konuşulurum. Her aşamada haber verdim, tatlıyı bile yazdım. Suçum ne?
+Y D: “Tatlı geldi” mesajı atan adam ya çok dürüsttür ya çok saf. Yemek de ziyan olmamış.
+
+evcil-hayvan | kopek | Köpeği yatağa almak
+A kiz;Karısı: Biber üç kilo, ayak ucunda uyuyor. Kış günü ayağımı ısıtıyor. Yatak iki metre, ikimize de yer var, ona da var.
+B oglan;Koca: Ayak ucunda başlıyor, gece üçte yastıkta. Dün sabah uyandım, ben kenarda, köpek ortada, ikisi horluyor. Üç kilo köpek nasıl bu kadar yer kaplar?
+Y F: Fırında kedim çuvalda yatar, ben tahtada. Alışıyorsun bir süre sonra.
+
+uc-nokta | telefon | Mesajın sonuna nokta koymuş
+A kiz: “Akşam görüşürüz.” yazdı, noktayla. Normalde nokta koymaz, kalp koyar. Bütün gün iş yapamadım, arkadaşıma ekran görüntüsü attım. Akşam sordum, “düzgün yazayım dedim” dedi. İnsan sebepsiz nokta koyar mı? Bence koymaz.
+Y H: Bizim zamanımızda telgrafa nokta yerine “stop” yazarlardı. Siz hiç aşk telgrafı aldınız mı stop.
+
+oyuncu-koltugu | koltuk | Eve dev oyuncu koltuğu almak
+A oglan;Koca: Bütün gün bilgisayarda çalışıyorum, belim gitti. İyi koltuk ayıp mı? Renkli ışığı varmış, varsın olsun, kapatıyorum misafir gelince.
+B kiz;Karısı: Salonu bir sene uğraşıp keten, ahşap yaptım. Ortasında şimdi uzay mekiği duruyor. Kolçağından yeşil ışık çıkıyor. Annem fişten çekmeye çalıştı.
+Y S: Üstüne bir keten örtü, etrafına iki yastık. Bel kurtulur, salon da kurtulur.
+
+kahvalti-sozu | cay | “Beş dakikaya hazırım”
+A oglan;Koca: “Beş dakika” dedi, ayakkabımı giydim, kapıda bekledim. Kırk beş dakika. Montla terledim. Kahvaltı yeri de sırayı kapatmış, simit yedik arabada.
+B kiz;Karısı: O sırada iki çocuğu giydirdim, çantayı hazırladım, bulaşığı koydum. Kapıda montla duracağına bir çorap giydirseydi beş dakika olurdu.
+Y R: Kapıda montla bekleyen adam taksimetreyi açmış gibi bakar. Çorabı giydireceksin kardeşim.
+
+spoiler | kumanda | Bölümü bensiz izlemiş
+A kiz: Diziyi birlikte izleme sözü verdik. Ben uyuyakaldım, o iki bölüm ilerlemiş. Ertesi gün baştan izlerken en şaşıracağım yerde bana baktı, şaşırıyor muyum diye. Yüzünden anladım. “Ben de unutmuş gibi yaptım işte” diyor. Bence bu bir ihanet türü.
+Y N: Rahmetli de bensiz fotoroman okurdu. Kırk yıl sonra hâlâ anlatıyorum, sen de anlat.
+
+instagram-begeni | telefon | Fotoğrafımı on birinci beğenmiş
+A kiz;Sevgilisi: Fotoğraf koydum, dayım beğendi, dişçim beğendi, on kişi beğendi. Sevgilim iki saat sonra on birinci. O iki saatte çevrim içi görünüyordu.
+B oglan;Sevgilisi: Fotoğrafı ben çektim zaten. Kırk tane çektim, güneşte yarım saat. Orijinalini gördüm, beğendim, seni öptüm. Dişçiyle yarışacak mıyım?
+Y S: Fotoğrafı çeken adamdan beğeni istenmez, imza istenir. Ama sen yine de bir kalp at oğlum.
+
+termostat | klima | Kombi kaç derecede olsun?
+A oglan;Koca: Yirmi derece gayet insani. Üstüne bir hırka alırsın olur biter. Geçen ay fatura gelince ikimiz de oturduk, hiç konuşmadan baktık birbirimize.
+B kiz;Karısı: Evimde hırka, çorap, battaniye, bir de su torbasıyla geziyorum. O tişörtle. Yirmi üç yapıyorum, gizlice yirmi yapıyor, tuş sesini duyuyorum.
+Y F: Bizim fırın iki yüz elli derece, gelin burada oturun, kombiyi kapatın.
+
+# arkadas
+
+tatil-borcu | cuzdan | Tatil parasını hâlâ vermedi
+A oglan;Alacaklı: Yazın dört kişilik evi ben ayırttım, herkes ödedi, Emre “maaşta atarım” dedi. Üç maaş geçti. Geçen gün yeni ayakkabısını gruba attı, “nasıl?” diye sordu.
+B gencoglan;Emre: Unutmadım, iki kere “bu ay sıkışığım” dedim, “sorun değil” dedi. Sorun olduğunu grupta öğrendim. Ayakkabı da doğum günü hediyesiydi.
+Y H: “Sorun değil” diyen adam deftere yazmıştır. Ben de öyle derim.
+
+hep-gec | takvim | Her buluşmaya kırk dakika geç
+A kiz;Bekleyen: Yedi dedik, yedide oradaydım. “Yoldayım” yazdı yediyi beş geçe. Arkadan saç kurutma makinesinin sesi geliyordu. Garson üç kere menü getirdi.
+B genckiz;Geç kalan: On yıldır geç kalırım, bunu bilerek arkadaş oldu benimle. Artık bana yarım saat erken saat söylüyorlar, onu da çözdüm maalesef.
+Y R: Benim dolmuş dolmadan kalkmaz, arkadaşlık da öyle. Bekleyeceksin ama kapıdan bağıracaksın.
+
+tatil-planlayici | ucak | Bütün tatili ben planladım, o şikâyet etti
+A abla;Planlayan: Uçak, otel, araba, restoran, hepsi bende. Tablo yaptım, renkli. İlk gün “otel denize biraz uzakmış” dedi. O ana kadar tek katkısı “bana uyar” yazmaktı.
+B kiz;Arkadaşı: “Bana uyar” dedim çünkü ne önersem tabloda yeri yoktu. Dokuz kırkta müze yazıyor, tuvalet molası bile var. Tatilde mesaiye kalmış gibi oldum.
+Y M: “Bana uyar” diyenin şikâyet hakkı düşer. Tuvalet molası da yazılmaz ama.
+
+hesap-bolusme | hesap | Salata yedim, hesabı eşit böldüler
+A genckiz: Sekiz kişi yemeğe gittik. Ben bir salata, bir su içtim. Masada et, meze, tatlı, her şey vardı. Hesap sekize bölündü, bana düşen yediğimin dört katı. “Ben yediğimi versem?” dedim, biri “ayıp olur” dedi. Verdim ama tadım kaçtı. Asıl ayıp olan bu değil mi?
+Y D: Meze yiyenler susar, salata yiyen konuşur. Masaların hali budur.
+
+sir-tutma | kahve | Sırrımı “sadece” bir kişiye söylemiş
+A kiz;Sır sahibi: İstifa edeceğimi yalnız ona söyledim. İki gün sonra servis şoförü “hayırlısı olsun” dedi. Zincir kaç kişiymiş, hesaplayamadım.
+B genckiz;Arkadaşı: Sadece Seda’ya söyledim, o da yemin etti. Üstelik “sır” demedi, “aramızda kalsın” dedi. Seda da bizim aramızda sayılır diye düşündüm.
+Y S: Bir kişi biliyorsa sır, iki kişi biliyorsa haber, Seda biliyorsa manşet.
+
+okey-dorduncu | okey | Okeye dördüncü olmadığım için dışlandım
+A oglan: Her perşembe okey oynarız. O perşembe kızımın müsameresi vardı, gelemem dedim. Yerime komşunun yeğenini çağırmışlar. Ertesi hafta gittim, sandalyemde o oturuyor. “Takım oturdu, bozmayalım” dediler. On iki senelik yerim bir müsamereye gitti. Kırılmakta haksız mıyım?
+Y D: O sandalye senindi, ben kaldırtırım çocuğu. Müsamere nasıldı, onu anlat hele.
+
+ayni-hediye | hediye | Verdiğim hediyeyi başkasına hediye etmiş
+A genckiz;Hediyeyi veren: Ona bir mum aldım, özel, el yapımı. Altı ay sonra Buse’nin doğum gününde aynı mum çıktı, kutusunda benim yazdığım not duruyordu.
+B kiz;Arkadaşı: Bende migren var, kokulu şey yakamıyorum. Söylesem kırılacaktın. Çöpe atacağıma sevene gitsin dedim. Not kısmı evet, orada bir ihmalim var.
+Y N: Bizim gümüş şekerlik üç mahalle dolaşıp bana geri geldi. Notu çıkaracaksın kızım, notu.
+
+ev-tasima | kutu | Taşınmaya yardım sözü verip gelmedi
+A oglan;Taşınan: Cumartesi sekizde altı kişi gelecekti, iki kişi geldi. Hakan öğlen “uyuyakalmışım, hâlâ lazım mı?” yazdı. Çamaşır makinesi o sırada merdivendeydi, ben altındaydım.
+B gencoglan;Hakan: Gece vardiyasından çıkmıştım, gelirim dedim ama vücut dinlemedi. Akşam pizzayla gittim, dolapları kurdum. Ondan hiç bahsetmiyor.
+Y R: Pizzayla gelen affedilir ama çamaşır makinesini unutan olmaz. Ömür boyu anlatılır.
+
+eski-sevgili-arkadas | kahve | Eski sevgilimle kahve içmiş
+A kiz;Arkadaşı: En yakın arkadaşım eski sevgilimle kahve içmiş. Storyde iki fincan gördüm, o yüzüğü nerede olsa tanırım. Sorana kadar da söylemedi.
+B genckiz;Arkadaşı: İş için buluştuk, bana müşteri yönlendirdi. Söylesem kızacaktın, söylemedim, yine kızdın. İki yıl oldu ayrılalı, adam nişanlı.
+Y S: Suç kahvede değil, storyde. Bir de önceden mesaj atacaktın, iki satır.
+
+elestiri | mikrofon | Arkadaşımın şarkısı kötü, söyledim
+A oglan: Arkadaşım yıllardır müzik yapıyor. Yeni şarkısını dinletti, “dürüst ol” dedi. “Sözler güzel ama sesin yetmiyor” dedim. Yüzü düştü, gruptan çıktı. Diğerleri “bayıldım” demiş, yalan söylemişler. Dürüst ol diyene dürüst olmak suç mu?
+Y F: “Dürüst ol” diyen, “beğendiğini dürüstçe söyle” der. Ekmek yanık mı diye soranlar da böyle.
+
+sarj-aleti | sarj | Şarj aletim üç aydır onda
+A gencoglan;Aletin sahibi: “İki dakika” dedi aldı. Üç ay oldu. Geçen gün bana şarj aleti ödünç verdi, baktım benim, üstünde benim yapıştırdığım bant var.
+B oglan;Ev arkadaşı: Evde beş kablo dolaşıyor, kimin olduğu belli mi? İstedi, verdim işte. Bantı da ben fark etmedim, süs sandım.
+Y H: Kendi malını ödünç alan adam gördüm, bir de sen oldun. Bantı büyük yap.
+
+cocuk-getirmek | biberon | Kızlar gecesine bebeğiyle geldi
+A genckiz;Arkadaşı: Altı aydır ilk defa toplandık, “kızlar gecesi” dedik. Bebeğiyle geldi, müziği kıstık, dokuzda dağıldık. Bebek çok tatlı, ama gece onun gecesi oldu.
+B kiz;Yeni anne: Bakıcı bulamadım, eşim nöbetteydi. Ya bebekle gelecektim ya hiç gelmeyecektim. Altı aydır yetişkin biriyle konuşmadım, bir saat bile yetti bana.
+Y N: Getirin bana, bir akşam bakarım ben o bebeğe. Siz de müziği açın, camı kapatın.
+
+kitap-iade | kitap | Kitabımı altı çizili geri verdi
+A kiz: Kütüphanemde kitaplarım tertemizdir. Birini arkadaşıma verdim, tükenmezle altını çizmiş, kenarlara da not almış. Bir yerde “aynen!” yazıyor. “Kitap dediğin yaşar” diyor. Kendi kitabında yaşasın. Yenisini almasını istedim, güldü. Haksız mıyım?
+Y M: Ödünç kitapta kurşun kalem bile suçtur. “Aynen!” ise ağırlaştırıcı sebep.
+
+parti-davet | davetiye | Doğum gününe beni çağırmadığını storyden öğrendim
+A kiz;Çağrılmayan: On beş kişi varmış, balon varmış, pasta varmış. Ertesi gün bana “ya küçük bir şeydi” dedi. On beş kişi küçük bir şeyse ben hiç yokum demek.
+B genckiz;Doğum günü sahibi: Sen Selin’le konuşmuyorsun, geçen sefer iki saat somurttunuz. Birini seçmem gerekti, sana ayrı yemek planlamıştım. Onu soramadın bile.
+Y S: Ayrı yemeği önceden söyleyeceksin canım. Sonradan söylenen plana biz bahane diyoruz.
+
+# komsu
+
+matkap-pazar | matkap | Pazar sabahı dokuzda matkap
+A komsuk;Alt kat: Pazar sabahı dokuz. Bebek yeni uyumuş, ben yeni uyumuşum. Üst kattan matkap. Yarım saat bekledim, süpürgenin sapıyla tavana vurdum. O da bana matkapla cevap verdi.
+B komsue;Üst kat: Haftanın altı günü işteyim, rafı ne zaman takacağım? Dokuz gece değil, sabah. Üç delik deldim, topu topu. Süpürge sesinden avize sallandı.
+Y M: Pazar on bire kadar matkap yok. Üç delik için de önceden kapı çalınır.
+
+ayakkabilik | terlik | Apartman boşluğunda ayakkabılık
+A komsuk;Karşı komşu: Kapısının önünde on bir çift ayakkabı var. Saydım. Misafirim geldi, “burası mescit mi” dedi. Yönetim iki kere yazı astı, yazının altına ayakkabı koydu.
+B komsue;Ayakkabı sahibi: Evimiz küçük, dört çocuk var, ayakkabı içeri mi girsin? Hepsi yan yana, düzgün. Onun şemsiyesi de iki kıştır kapıda duruyor.
+Y N: On bir çiftin hepsi soldan mı başlıyor, ona bakarım. Düzgünse ben ses etmem.
+
+balkon-hali | hali | Halıyı balkondan silkeledi
+A komsuk;Alt kat: Çamaşırım yeni asılı, beyazlar. Yukarıdan bir halı indi, güm güm. Beyaz çarşafım kedi tüyü oldu. Seslendim, “rüzgâr oraya esti” dedi.
+B teyze;Üst kat: Kırk yıldır halı balkondan silkelenir. Önce aşağı baktım, çamaşır yoktu. Ben içeri girip halıyı getirene kadar asmış. Yarış mı yapıyoruz?
+Y N: Silkelemeden önce “hu huu” diye seslenilir. Bu kural Anayasa’dan eskidir.
+
+park-yeri | araba | Kürekle açtığım park yerine park etmiş
+A komsue;Kürekçi: Kar yağdı, bir saat kürekle yer açtım. Ekmek almaya gidip geldim, yerimde üst komşunun arabası. Dubayı da kaldırıma koymuş, nazikçe.
+B gencoglan;Üst komşu: Sokak kimsenin tapulu malı değil. Gece vardiyasından geldim, boş yer gördüm, park ettim. Dubanın da belediyeden izni yok bildiğim kadarıyla.
+Y R: Kürek çeken adamın yeri bir gün onundur. Bu kural yazılı değildir ama kazılıdır, küreklidir.
+
+wifi-sifresi | telefon | Komşu her ay internet şifresini istiyor
+A komsuk: Yan komşum taşındığında “iki gün idare edeyim” diye internet şifremi istedi, verdim. Bir yıl oldu. Geçen ay film dondu, modemi değiştirdim, şifre de değişti. Kapıyı çaldı, “sizinki yine gitti galiba” dedi. “Sizinki” dedi. Vermedim. Kocam “komşuyuz, ayıp” diyor.
+Y H: Bizden de iki yumurta istiyorlar, iki gün diye. O yumurtalar tavuk oldu.
+
+asure-kase | tabak | Aşure kâsesini boş geri vermek
+A teyze;Üç numara: Aşure götürdüm, kâse iki hafta sonra boş döndü. Yıkanmış, ama boş. Boş kâse geri verilmez. Bir avuç kiraz, iki kurabiye, bir şey konur içine.
+B komsuk;Beş numara: Yeni taşındık, bu kuralı bilmiyordum. Kâseyi pırıl pırıl yıkadım, teşekkür ettim. Şimdi asansörde bana bakmıyor. Söylese kek yapardım.
+Y N: Kekini yap, kâseyi iste, içine koy, götür. Bir saatte dost olursunuz. Ben de gelirim.
+
+kedi-besleme | kedi | Apartman girişinde kedi beslemek
+A genckiz;Besleyen: Beş kedi var, hepsinin adı var. Suyunu, mamasını ben alıyorum, yerini ben siliyorum. Kışın dışarıda ne yesinler? Fareyi de onlar tutuyor.
+B komsue;Birinci kat: Kedi benim kapımın önünde yiyor, benim paspasımda uyuyor. Astımım var. Besleme demiyorum, iki metre öteye koy diyorum, “alıştılar” diyor.
+Y F: İki metre öteye alışırlar, bizim fırının önüne on günde alıştılar. Mama kabını taşıyın.
+
+ust-kat-topuk | topuklu | Üst katta topuklu ayakkabıyla geziyorlar
+A komsue;Alt kat: Gece on birde tak tak tak. Mutfağa gidiyor, dönüyor, yine gidiyor. Artık ne yaptığını sesinden biliyorum. Bir terlik hediye ettim, alındı.
+B komsuk;Üst kat: Evimde ne giyeceğime alt kat mı karar verecek? On birde işten geliyorum, ayakkabıyı çıkarmam iki dakika. Hediye terlik de iki numara küçüktü.
+Y D: Terlik hediye etmek ince iş, ama numarasını soracaksın. Kundura borsa gibidir.
+
+aidat | asansor | Zemin kat asansör parası öder mi?
+A komsue;Zemin kat: On yıldır zemin katta oturuyorum, asansörün içini bir kere gördüm, o da yanlışlıkla. Şimdi tamir için eşit pay istiyorlar. Ben o asansörü tanımıyorum.
+B yonetici;Yönetici: Çatı akınca beşinci kat ödüyor, zemin de ödüyor. Bahçeyi en çok zemin kullanıyor, üstler de ödüyor. Bina bir bütün, asansör de binanın.
+Y M: Yönetim planına bakılır, orada ne yazıyorsa o. Ama asansöre bir kere bin, ayıp olmasın.
+
+mangal-balkon | mangal | Balkonda mangal
+A komsuk;Üst kat: Alt komşu balkonda mangal yakıyor. Perdem kebap kokuyor, yastığım kebap kokuyor. En kötüsü de ben o akşam diyetteydim.
+B komsue;Alt kat: Elektrikli ızgara o, duman yok, sadece koku var. Yılda üç kere yapıyorum. İki şiş de yukarı gönderdim, tabağı geri göndermedi ama şişler boştu.
+Y R: Şişler boş döndüyse dava düşer. Diyetteyken delil yemişsin komşum.
+
+cocuk-top | top | Bahçeye kaçan top
+A dede;Zemin kat: Güllerimi bu bahçeye on yılda diktim. Günde beş kere top geliyor. Altıncıda topu aldım, içeri koydum. Kesmedim, sakladım. Eskiden keserlerdi.
+B cocuk;Mahallenin çocukları: Başka oynayacak yer yok ki amca, otopark yaptılar. Özür de diledik, bir gül de diktik, tutmadı. Top bayramlık paramızla alınmıştı.
+Y H: Topu geri ver dede, güllere de ben bakayım. Çocuklar da bir hafta saksı sulasın.
+
+cop-kapida | cop | Çöpünü akşamdan kapıya koyuyor
+A komsuk: Kapıcı çöpü sabah yedide alıyor. Karşı komşum akşam altıda koyuyor. Balık yediği günü bütün kat biliyor. Üç kere rica ettim, “kokuyu ben almıyorum” dedi. Geçen akşam poşeti alıp nazikçe kendi kapısının tam önüne, paspasın üstüne çektim. Şimdi bana “terbiyesiz” diyor.
+Y N: Kokuyu almayan burnuna baktırsın. Paspasın üstü biraz iddialı olmuş ama anladım seni.
+
+piyano | piyano | Alt katın çocuğu piyanoya başladı
+A komsue;Emekli komşu: Aynı parça, aynı yerde, aynı hata. Üç aydır. Artık hatayı ben evde mırıldanıyorum. Her gün dört buçukta, ben tam şekerleme yaparken.
+B anne;Annesi: Çocuk günde yarım saat çalışıyor, saat dört buçukta, gece değil. Yasak saatte değiliz. Televizyondan iyidir. O hatayı ben de duyuyorum, sabrediyorum.
+Y S: Kuaförün üstü davul kursu, bana sorun. Yarım saat piyano ninnidir.
+
+on-dokuz-saksi | anahtar | Tatile gidip çiçekleri bana bıraktı
+A genckiz;Çiçek bakan: On beş gün, on dokuz saksı. Elinde kroki verdi, bazısı damlalıkla sulanıyor. Biri öldü. Tatilden döndü, ilk ona baktı, sonra bana.
+B komsuk;Çiçek sahibi: O orkide annemden kalmıştı. Krokide “haftada bir, iki damla” yazıyordu, saksı göl olmuş. Teşekkür ettim, magnet de getirdim. Üzülmeye de mi hakkım yok?
+Y N: Anne yadigârı komşuya bırakılmaz, yanına alınır. Magnet için de teşekkür edilir.
+
+# para
+
+abi-borc | cuzdan | Abime borç verdim, araba aldı
+A oglan;Küçük kardeş: Abim “çok sıkıştım” dedi, birikimimi verdim. İki ay sonra araba almış. Aradım, “kampanya vardı” dedi. Benim param kampanyaya girmiş.
+B abi;Abi: Arabayla işe gidip gelirim, ek iş de yaparım, borcu daha çabuk öderim. Tarih verdim, o tarih daha gelmedi. Borç verirken harcama raporu istemedi.
+Y H: Borç alan önce borcu, sonra arabayı alır. Tersi olursa veren her korna sesinde irkilir.
+
+ev-arkadasi-market | sepet | Ortak dolaptaki peyniri kim yedi?
+A genckiz;Ev arkadaşı: Market parasını yarı yarıya veriyoruz. Ben sabah bir dilim peynir yiyorum, o gece üçte kalıbı bitiriyor. Peynir ortak, iştah ortak değil.
+B kiz;Ev arkadaşı: Peyniri ben yiyorum da kahveyi kim içiyor? Günde altı fincan. Ben çay içerim. Hesap çıkaracaksak hepsini çıkaralım, tuvalet kâğıdı dahil.
+Y M: Tuvalet kâğıdına kadar inen ortaklık feshedilir. Dolabı ortadan ikiye bölün.
+
+bahsis | hesap | Bahşişi masadan geri aldı
+A kiz: Arkadaşlarla yemekteyiz, servis yavaştı ama garson tek başınaydı. Masaya bahşiş bıraktım. Kalkarken arkadaşım yarısını geri aldı, “bu servise fazla” dedi, bana uzattı. Ben de geri koydum. Herkesin önünde “gösteriş” dedi. Bıraktığım para benim değil mi?
+Y D: Masadan bahşiş kaldıran elin çayı bizde hep soğuk gelir.
+
+miras-saat | saat | Dedemin saati kimde kalmalı?
+A oglan;Büyük torun: Dedem saati her pazar benimle kurardı. Ben altı yaşımdan beri yanındaydım. Kimse saati sormazken ben kurma anahtarını saklıyordum.
+B gencoglan;Küçük torun: Dedemin adı bende, son iki yıl hastaneye ben götürdüm. Saat paraya gelince değil, hatıra. Benim de elimde ondan bir tek terlik var.
+Y D: Saat altı ay onda, altı ay onda. Teslim günü de birlikte kurun, dedenin istediği odur.
+
+altin-emanet | altin | Emanet altınlarımı bozdurmuş
+A teyze;Altınların sahibi: Ablama beş çeyreğimi emanet ettim. Geçen gün istedim, “bozdurdum, parasını vereyim” dedi. O günkü fiyattan. Altın o günden beri iki katı olmuş.
+B abla;Ablası: Eve su bastı, tesisatçı kapıda bekliyordu, ona ulaşamadım. Bozdurdum, yazdım, saklamadım. Fiyatın artacağını bilsem kendim de altın alırdım.
+Y H: Emanet altınsa altın ödenir. Beş çeyrek gider, beş çeyrek gelir, fiyat konuşulmaz.
+
+kira-kardes | anahtar | Kardeşime kiraya verdim, zam yapamıyorum
+A abla;Ev sahibi abla: Evimi kardeşime yarı fiyatına verdim. Üç yıl oldu, aynı kira. Kendi oturduğum evin kirası iki katına çıktı. Ona zam deyince “kardeşlik” diyor.
+B oglan;Kiracı kardeş: Boyayı ben yaptım, mutfağı ben yeniledim, çatıyı ben akıttım, yani onardım. Yabancı kiracı bunları cebinden yapmaz. Hepsini hesaba katsın, sonra konuşalım.
+Y M: Kira bir kâğıda, masraf bir kâğıda yazılır. İki kâğıt yan yana konur, kardeşlik üstüne konur.
+
+pazarlik | tezgah | Pazarda pazarlık yapınca utandı
+A anne;Anne: Domatesin kilosuna üç lira indirttim, bir de maydanoz aldım bedavaya. Kızım arkamda kıpkırmızı. Pazarda pazarlık yapmayan pazarcıyı da üzer.
+B kiz;Kızı: Adam yağmurda duruyor sabahtan beri. Üç lira için on dakika konuştu, sonra çantasından daha pahalı kahveyi çıkarıp içti. Maydanozu ben ödedim gizlice.
+Y F: Pazarlık sohbettir, para değil. Ama maydanozu ödeyen kız da iyi yetişmiş.
+
+ortak-hediye | hediye | Ortak hediyeye katılıp parasını vermedi
+A kiz;Toplayan: Hoca için ortak hediye aldık, on kişi. Dokuz kişi attı, Burak atmadı. Kartta adı var. Hocaya sarılıp “umarım beğenirsiniz hocam” diyen de Burak.
+B gencoglan;Burak: Mesaj iki yüz mesajın arasında kaynamış. Bana özelden yazsa anında atardım. Yazmak yerine karttaki adımın üstünü çizmiş, hoca sordu ne olduğunu.
+Y S: Üstünü çizmek ağır olmuş. Ama Burak da hocaya sarılırken biraz düşünseydi.
+
+maas-sorma | zarf | Bayramda herkesin önünde maaşımı sordu
+A oglan: Bayram sofrasındayız, on dört kişi. Eniştem “kaç alıyorsun sen şimdi?” dedi. “İdare ediyoruz” dedim. “Söyle söyle, yabancı mı var” dedi. Ben de “enişte sen söyle, sonra ben” dedim. Bozuldu, “terbiyeni takın” dedi. Karşı soru sormak terbiyesizlik mi?
+Y N: Cevap da güzel, soru da kötü. Eniştenin maaşını ben biliyorum, söylemem.
+
+indirim-kuponu | sepet | İndirim kodumu sekiz kişiye dağıttı
+A genckiz: Doğum günüm için bana özel indirim kodu geldi, tek kullanımlık. Ablama gösterdim, “ne güzel” dedi. Akşam kullanacaktım, kod kullanılmış. Ablam aile grubuna atmış, hala kapmış. Halam tencere almış. Hala “nasip” diyor. Bence bu bir gasp.
+Y S: Tencereyi iste, içinde yemekle gelsin. O kod bir akşam yemeğine dönüşsün bari.
+
+veresiye | tezgah | Komşuya veresiye yok demek
+A esnaf;Bakkal: Otuz yıllık komşum, defterde üç sayfası var. Geçen gün “yaz” dedi, “abi bu hafta yazmayalım” dedim. Benim de toptancım var, o bana yazmıyor.
+B amca;Komşu: Borcumu her emekli maaşında getiririm, bir gün atlamadım. O gün dükkânda iki kişi vardı, onların yanında dedi. Para değil, laf ağır geldi.
+Y H: Bu davaya bakmam, taraf sayılırım. Ama laf kenarda söylenir, doğru.
+
+ekmek-parasi | firin | Fazla para üstünü geri vermeli mi?
+A kiz: Fırından iki ekmek aldım, kasadaki çocuk yüzlük yerine iki yüzlük üstü verdi. Eve gelince fark ettim, geri döndüm verdim. Eşim “onlar da bize hep eksik veriyor, denk gelmişti” dedi. Hatta “saflık” dedi. Yarım saat yol yürüdüm. Haklı mıyım, saf mıyım?
+Y F: O çocuk benim çırak. O akşam kasayı kendi cebinden tamamlayacaktı. Bir ay simidin benden.
+
+dugun-kredisi | davetiye | Düğün için kredi çekilir mi?
+A baba;Kızın babası: Tek kızım var. Dört yüz kişi, canlı müzik, kapalı salon. Krediyi ben çekerim, ben öderim. El âlem “kızını sessizce verdi” demesin.
+B kiz;Kızı: Babam altmış iki yaşında, krediyi altmış yedide bitirecek. Ben nikâh dairesi ve bir yemek istiyorum. O el âlem krediyi ödemeye gelmeyecek.
+Y N: Elâlem burada, biz de küçük düğünü severiz. Yemeği bol tutun, gerisi laf.
+
+paylasilan-taksi | taksi | Taksi parasını kim verecek?
+A genckiz;İlk inen: Üç kişi bindik, ben yolun yarısında indim. Payımı verdim, yarı yol parası. Akşam mesaj geldi, “eşit bölüyoruz” diye. Ben o yolun sonunu görmedim.
+B kiz;Son inen: Senin evine uğramak için yolu uzattık. Uğramasak on dakika erken varacaktık. Taksimetre senin sokağında döndü, çıkmaz sokakmış üstelik.
+Y R: Çıkmaz sokakta oturan iki kişilik öder. Şaka şaka. Ama taksiciye sorsaydınız söylerdi.
