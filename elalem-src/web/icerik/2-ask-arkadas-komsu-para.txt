@@ -1,13 +1,13 @@
 # ask
 
 ne-oldu-hic | telefon | “Ne oldu?” dedim, “hiç” dedi
-A oglan;Sevgilisi: Yüzü asıktı, sordum. “Hiç” dedi. Bir daha sordum, “hiçbir şey” dedi. Ben de inandım, maç açtım. Meğer bir şey varmış. Üçüncüyü sormam gerekiyormuş.
-B kiz;Sevgilisi: “Hiç” derken sesimin nasıl çıktığını duysa yeterdi. O gün tanışmamızın yıl dönümüydü. Televizyonun sesini açtı, bir de “gol oldu” diye bağırdı.
+A oglan;Soran: Yüzü asıktı, sordum. “Hiç” dedi. Bir daha sordum, “hiçbir şey” dedi. Ben de inandım, maç açtım. Meğer bir şey varmış. Üçüncüyü sormam gerekiyormuş.
+B kiz;“Hiç” diyen: “Hiç” derken sesimin nasıl çıktığını duysa yeterdi. O gün tanışmamızın yıl dönümüydü. Televizyonun sesini açtı, bir de “gol oldu” diye bağırdı.
 Y S: Kural üçtür. Birinci hiç hiç, ikinci hiç bir şey, üçüncü hiç yandın.
 
 hesap-ilk-bulusma | hesap | İlk buluşmada hesabı kim öder?
-A kiz;Buluşan: Kahveyi o davet etti. Hesap gelince telefonu çıkarıp “seninki bir latte, bir cheesecake” diye topladı. Kuruşu kuruşuna attım parayı. İkinci buluşma yok.
-B oglan;Buluşan: Hesabı kapatınca “beni satın mı alıyorsun” diyeni gördüm, bölüşünce “cimri” diyeni. Bu sefer sorayım dedim. Sormanın cezası da buymuş.
+A kiz;Davet edilen: Kahveyi o davet etti. Hesap gelince telefonu çıkarıp “seninki bir latte, bir cheesecake” diye topladı. Kuruşu kuruşuna attım parayı. İkinci buluşma yok.
+B oglan;Davet eden: Hesabı kapatınca “beni satın mı alıyorsun” diyeni gördüm, bölüşünce “cimri” diyeni. Bu sefer sorayım dedim. Sormanın cezası da buymuş.
 Y D: Davet eden öder. İkincisinde öbürü öder. İki kahvede evlenen çok gördüm.
 
 sifre | telefon | Telefonunun şifresini değiştirmiş
@@ -57,8 +57,8 @@ A kiz: Diziyi birlikte izleme sözü verdik. Ben uyuyakaldım, o iki bölüm ile
 Y N: Rahmetli de bensiz fotoroman okurdu. Kırk yıl sonra hâlâ anlatıyorum, sen de anlat.
 
 instagram-begeni | telefon | Fotoğrafımı on birinci beğenmiş
-A kiz;Sevgilisi: Fotoğraf koydum, dayım beğendi, dişçim beğendi, on kişi beğendi. Sevgilim iki saat sonra on birinci. O iki saatte çevrim içi görünüyordu.
-B oglan;Sevgilisi: Fotoğrafı ben çektim zaten. Kırk tane çektim, güneşte yarım saat. Orijinalini gördüm, beğendim, seni öptüm. Dişçiyle yarışacak mıyım?
+A kiz;Fotoğraftaki: Fotoğraf koydum, dayım beğendi, dişçim beğendi, on kişi beğendi. Sevgilim iki saat sonra on birinci. O iki saatte çevrim içi görünüyordu.
+B oglan;Fotoğrafı çeken: Fotoğrafı ben çektim zaten. Kırk tane çektim, güneşte yarım saat. Orijinalini gördüm, beğendim, seni öptüm. Dişçiyle yarışacak mıyım?
 Y S: Fotoğrafı çeken adamdan beğeni istenmez, imza istenir. Ama sen yine de bir kalp at oğlum.
 
 termostat | klima | Kombi kaç derecede olsun?
@@ -107,8 +107,8 @@ B gencoglan;Hakan: Gece vardiyasından çıkmıştım, gelirim dedim ama vücut 
 Y R: Pizzayla gelen affedilir ama çamaşır makinesini unutan olmaz. Ömür boyu anlatılır.
 
 eski-sevgili-arkadas | kahve | Eski sevgilimle kahve içmiş
-A kiz;Arkadaşı: En yakın arkadaşım eski sevgilimle kahve içmiş. Storyde iki fincan gördüm, o yüzüğü nerede olsa tanırım. Sorana kadar da söylemedi.
-B genckiz;Arkadaşı: İş için buluştuk, bana müşteri yönlendirdi. Söylesem kızacaktın, söylemedim, yine kızdın. İki yıl oldu ayrılalı, adam nişanlı.
+A kiz;Kırılan: En yakın arkadaşım eski sevgilimle kahve içmiş. Storyde iki fincan gördüm, o yüzüğü nerede olsa tanırım. Sorana kadar da söylemedi.
+B genckiz;Kahveyi içen: İş için buluştuk, bana müşteri yönlendirdi. Söylesem kızacaktın, söylemedim, yine kızdın. İki yıl oldu ayrılalı, adam nişanlı.
 Y S: Suç kahvede değil, storyde. Bir de önceden mesaj atacaktın, iki satır.
 
 elestiri | mikrofon | Arkadaşımın şarkısı kötü, söyledim
@@ -212,8 +212,8 @@ B abi;Abi: Arabayla işe gidip gelirim, ek iş de yaparım, borcu daha çabuk ö
 Y H: Borç alan önce borcu, sonra arabayı alır. Tersi olursa veren her korna sesinde irkilir.
 
 ev-arkadasi-market | sepet | Ortak dolaptaki peyniri kim yedi?
-A genckiz;Ev arkadaşı: Market parasını yarı yarıya veriyoruz. Ben sabah bir dilim peynir yiyorum, o gece üçte kalıbı bitiriyor. Peynir ortak, iştah ortak değil.
-B kiz;Ev arkadaşı: Peyniri ben yiyorum da kahveyi kim içiyor? Günde altı fincan. Ben çay içerim. Hesap çıkaracaksak hepsini çıkaralım, tuvalet kâğıdı dahil.
+A genckiz;Peyniri sayan: Market parasını yarı yarıya veriyoruz. Ben sabah bir dilim peynir yiyorum, o gece üçte kalıbı bitiriyor. Peynir ortak, iştah ortak değil.
+B kiz;Peyniri yiyen: Peyniri ben yiyorum da kahveyi kim içiyor? Günde altı fincan. Ben çay içerim. Hesap çıkaracaksak hepsini çıkaralım, tuvalet kâğıdı dahil.
 Y M: Tuvalet kâğıdına kadar inen ortaklık feshedilir. Dolabı ortadan ikiye bölün.
 
 bahsis | hesap | Bahşişi masadan geri aldı

@@ -140,8 +140,8 @@ Y N: Arkadan bir daha silen anne yardım istemez, seyirci ister. Yine de iki per
 # is
 
 veli-grubu | grup | Veli grubuna gece on birde mesaj
-A anne;Veli: Çocuk yatarken “yarın dut yaprağı götürecekmişim” dedi. Gece on biri on geçe. Gruba yazdım tabii, nereye yazacağım? Kasım ayında dut yaprağı arıyoruz.
-B baba;Diğer veli: Telefon baş ucumda, nöbet için sesli. On biri on geçe otuz dört bildirim. Hepsi “bizde de yok”. Biri dut resmi atmış, öbürü kalp koymuş.
+A anne;Gece yazan: Çocuk yatarken “yarın dut yaprağı götürecekmişim” dedi. Gece on biri on geçe. Gruba yazdım tabii, nereye yazacağım? Kasım ayında dut yaprağı arıyoruz.
+B baba;Telefonu öten: Telefon baş ucumda, nöbet için sesli. On biri on geçe otuz dört bildirim. Hepsi “bizde de yok”. Biri dut resmi atmış, öbürü kalp koymuş.
 Y F: Bizim bahçede dut var, yaprağı döküldü. Bir dahaki sefer eylülde sorun.
 
 ofis-yemek | tabak | Ofis mikrodalgasında balık ısıtmak

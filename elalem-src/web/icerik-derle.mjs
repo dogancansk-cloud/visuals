@@ -9,7 +9,7 @@ for(const f of fs.readdirSync('icerik').filter(x=>x.endsWith('.txt')).sort())for
   if(m[1]==='Y'){if(!JURI[m[2]])hata.push(d.i+': jüri yok '+m[2]);d.Y=[m[2],m[3]];}
   else{const [y,ad]=m[2].split(';');if(!YUZLER.includes(y))hata.push(d.i+': yüz yok '+y);d[m[1]]=[y,ad||'',m[3]];}
 }
-const g=new Set();for(const x of D){if(g.has(x.i))hata.push('iki kere: '+x.i);g.add(x.i);if(!/^[a-z0-9-]{3,40}$/.test(x.i))hata.push('kimlik: '+x.i);if(!x.A||!x.Y)hata.push('eksik: '+x.i);if(x.t.length>62)hata.push('başlık uzun: '+x.t);}
+const g=new Set();for(const x of D){if(g.has(x.i))hata.push('iki kere: '+x.i);g.add(x.i);if(!/^[a-z0-9-]{3,40}$/.test(x.i))hata.push('kimlik: '+x.i);if(!x.A||!x.Y)hata.push('eksik: '+x.i);if(x.B&&x.A[1].toLocaleLowerCase('tr')===x.B[1].toLocaleLowerCase('tr'))hata.push('iki tarafın adı aynı: '+x.i);if(x.t.length>62)hata.push('başlık uzun: '+x.t);}
 // numara: konular karışık dağılsın diye sırayla yerlerden birer tane
 const y=Object.keys(KATS).map(k=>D.filter(x=>x.k===k)),S=[];for(let j=0;j<Math.max(...y.map(a=>a.length));j++)for(const a of y)if(a[j])S.push(a[j]);S.forEach((x,j)=>x.no=j+1);
 // public/g/pul/<kimlik>.webp varsa kod çizimi yerine o resim kullanılır (5:6 dik)
