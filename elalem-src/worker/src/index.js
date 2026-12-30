@@ -96,6 +96,8 @@ export default {
     if(r.method!=='GET'&&r.method!=='HEAD')return new Response(null,{status:405});
     if(s==='sitemap.xml')return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['','mahalle','ac','kurallar',...Object.keys(KATS).map(k=>'mahalle/'+k),...BIZIM.keys()].map((x,i)=>`<url><loc>${u.origin}${KOK}/${i>=4+Object.keys(KATS).length?'d/':''}${x}</loc></url>`).join('')}</urlset>`,{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=3600'}});
     if(s.length>1&&s.endsWith('/'))return Response.redirect(u.origin+KOK+'/'+s.replace(/\/+$/,'')+u.search,301);
+    // yayin yayilirken baska surumun dosyasi istenirse elimizdekini ver, saklatma
+    const m=/^(app|stil)\.[0-9a-f]{8}\.(js|css)$/.exec(s);if(m){const y=await env.ASSETS.fetch(new Request(`${u.origin}${KOK}/${m[1]}.${m[2]}`)),h=new Headers(y.headers);h.set('cache-control','no-store');return new Response(y.body,{status:y.status,headers:h});}
     if(!SAYFA.test(s))return new Response('Bulunamadi',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
     const y=await env.ASSETS.fetch(new Request(u.origin+KOK+'/index.html')),h=new Headers(y.headers);h.set('content-type','text/html; charset=utf-8');h.set('cache-control','public, max-age=0, must-revalidate');h.delete('etag');for(const k in GUV)h.set(k,GUV[k]);
     if(!s)return new Response(y.body,{status:200,headers:h});
