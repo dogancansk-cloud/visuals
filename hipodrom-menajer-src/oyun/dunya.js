@@ -17,9 +17,11 @@ import { ortam } from '../harita/src/ortam.js';
 import { DURAK } from '../harita/src/donem.js';
 import { pistKur } from './zemin.js';
 
+// telefonda kenar yumuşatma: güçlü ekran kartlarında açık (beyaz sayfada atların kenarı tırtıklı durmasın), eskilerinde kapalı
+const guclu = () => { try { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'), s = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return !/Mali-(4|T|G31|G5\d)|Adreno \(TM\) [345]\d\d|PowerVR/i.test(s); } catch { return false; } };
 export async function dunyaKur({ kap, PHONE, DENE, yukle = () => {} }) {
   const nefes = () => new Promise((r) => setTimeout(r, 0));
-  const renderer = new THREE.WebGLRenderer({ antialias: !PHONE || devicePixelRatio < 2, powerPreference: 'high-performance', preserveDrawingBuffer: DENE }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight); kap.append(renderer.domElement);
+  const renderer = new THREE.WebGLRenderer({ antialias: !PHONE || devicePixelRatio < 2 || guclu(), powerPreference: 'high-performance', preserveDrawingBuffer: DENE }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight); kap.append(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.3, 7000); cam.position.set(-196, 66, -128); cam.lookAt(-34, 0, 6);
   const HV = havaKur(scene, renderer, PHONE), deniz = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-PI / 2), denizMalzeme()); deniz.position.y = DENIZ; scene.add(deniz); yukle(6);
   const C = await cevreKur({ scene, PHONE, renderer, V: '' }); yukle(20); await nefes(); const HP = hipodromKur({ scene, PHONE }); yukle(32); await nefes(); const A = anitKur({ scene, PHONE }); yukle(42); await nefes();
@@ -38,7 +40,6 @@ export async function dunyaKur({ kap, PHONE, DENE, yukle = () => {} }) {
   let golgeR = 0; const _t = new THREE.Vector3(), odak = new THREE.Vector3();
   // her kare: gölge kutusu odağa oturur. hedef: bakılan nokta, R: yarıçap
   function golge(hedef, R, atla) { if (golgeR && Math.abs(R / golgeR - 1) < 0.12) R = golgeR; golgeR = R; HV.golge(hedef.x, hedef.y, hedef.z, R); HV.gun.shadow.autoUpdate = false; if (atla !== false) HV.gun.shadow.needsUpdate = true; }
-  addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
   let sT = 0; function adim(dt, t) { U.uZ.value += dt; sT = t; K.adim(t, cam); TR.adim(cam); HV.adim(dt); EF.adim(t, cam, scene.fog, HV.gun, HV.hemi, renderer.toneMappingExposure); A.turSay; }
   return { THREE, renderer, scene, cam, ctx, C, HP, A, Y, K, TR, EF, HV, U, SG, pist, kalabalik, golge, adim, odak, or, profil, KXM, get loca() { return L; }, get t() { return sT; } };
 }
