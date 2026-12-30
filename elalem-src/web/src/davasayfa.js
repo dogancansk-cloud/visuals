@@ -64,7 +64,7 @@ function ucur(A,d){ // pul deftere uçar
 }
 function sonuc(A,d,t,v,gec,canli){
   const [a,b]=SAY.get(d.i)||(t?[0,1]:[1,0]),n=a+b,ya=yuzde(a,b),yb=100-ya,s=$('.sonuc',A),ad=d.B?[d.A[1],d.B[1]]:['Haklı','Haksız'],cok=a===b?-1:a>b?0:1,J=d.Y&&JURI[d.Y[0]];
-  const basi=n<=1?'İlk oyu sen verdin':cok<0?'Elâlem ikiye bölündü':d.B?`Elâlem ${ad[cok]==='Anlatan'?'anlatanı':'“'+ad[cok]+'”'} haklı buldu`:cok?'Elâlem haksız buldu':'Elâlem haklı buldu';
+  const basi=n<=1?'İlk oyu sen verdin':cok<0?'Elâlem ikiye bölündü':d.B?`Elâleme göre ${ad[cok]} haklı`:cok?'Elâlem haksız buldu':'Elâlem haklı buldu';
   const acik=n<=1?'Elâlem henüz duymadı. Birine gönder, bakalım o ne diyecek.':cok<0?'Tam ortadan. Bir oy daha gelse terazi kayacak.':cok===t?'Sen de çoğunlukla aynı fikirdesin.':'Sen azınlıkta kaldın. Belki de bir tek sen anladın.';
   const tp=(v&&v.tp)||[0,0,0,0],bt=(v&&v.bt)||[];
   s.hidden=false;s.innerHTML=`<h2>${x(basi)}</h2><p class="aciklama">${acik}</p>
