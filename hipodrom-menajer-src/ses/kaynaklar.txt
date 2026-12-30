@@ -1,0 +1,85 @@
+Hipodrom Menajeri - sesler
+
+Hepsi freesound.org'dan, sahibinin kamu malına bıraktığı (Creative Commons 0) gerçek kayıtlar; kopyalamak, değiştirmek ve ticari kullanmak serbest, ad anmak gerekmez. Lisans sayfaları 30 Aralık 2026'da denetlendi.
+
+ahir       <- "20149317_horse-shoe-being-cleaned-as-shes-eating_ore-e-refineries_cool1_48000-16bit-mono_xxx_e-1-a_hevoslinja_aud.wav" by ldezem, freesound.org/s/223356
+alkis      <- "Crowd Cheer II" by FoolBoyMedia, freesound.org/s/397435
+boru1      <- "Battle_horn_1.wav" by kirmm, freesound.org/s/392180
+buyukkir   <- "Wooden Ship Break" by Kodack, freesound.org/s/257752
+catir1     <- "Crack of branch 3.wav" by deleted_user_2104797, freesound.org/s/164472
+catir2     <- "Wood crack" by Diramus, freesound.org/s/351422
+cekic1     <- "Hammer falls to wood floor" by odditonic, freesound.org/s/388833
+cekic2     <- "Wood - Wood on wood 1 stereo" by ldezem, freesound.org/s/386228
+cosku      <- "Large crowd applause.wav" by Bansemer, freesound.org/s/160493
+dusme1     <- "BODY FALL - V HVY - DIRT" by leonelmail, freesound.org/s/504626
+dusme2     <- "Falling In Dirt.wav" by FocusBay, freesound.org/s/210867
+dusme3     <- "Human jumping down to gravel w/ impact" by DeqstersLab, freesound.org/s/819656
+fanfar     <- "Trumpet Fanfare" by bevibeldesign, freesound.org/s/350428
+gicirti1   <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
+gicirti2   <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
+gicirti3   <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
+gicirti4   <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
+kagit1     <- "Unfold a map" by Breviceps, freesound.org/s/447931
+kagit2     <- "Page Turn" by davidbain, freesound.org/s/136778
+kamci1     <- "Whip Crack.m4a" by SciFiSounds, freesound.org/s/529925
+kamci2     <- "whip and crack sound" by JayRom01, freesound.org/s/615761
+kamci3     <- "Mixed Whip Crack 1.wav" by peterbullmusic, freesound.org/s/351267
+kapi       <- "Heavy_wooden_door_close_mansion.wav" by elliott.klein, freesound.org/s/367221
+kayma      <- "S_L_1_Friction_Sand_01.wav" by Tim_Verberne, freesound.org/s/576088
+kir1       <- "Kicking/Forcing/Breaking Wooden Door" by qubodup, freesound.org/s/160213
+kir2       <- "Table Smash 1" by FiveBrosStopMosYT, freesound.org/s/676613
+kir3       <- "Wood Collapse" by modusmogulus, freesound.org/s/794522
+kir4       <- "Crate Break 4.wav" by kevinkace, freesound.org/s/66780
+kir5       <- "Barrel Break 4.wav" by kevinkace, freesound.org/s/66772
+kisne1     <- "horse neigh shortened.wav" by shadoWisp, freesound.org/s/269571
+kisne2     <- "Horse_Whinny.wav" by foxen10, freesound.org/s/149024
+kisne3     <- "Horse_neighing.wav" by Lydmakeren, freesound.org/s/510903
+kisne4     <- "horse.mp3" by 3bagbrew, freesound.org/s/59569
+kosum      <- "R12-62-Bridle and Leather Foley.wav" by craigsmith, freesound.org/s/481830
+kukreme    <- "19 Football Crowd - Reaction To Goal.flac" by D.jones, freesound.org/s/528799
+mandal     <- "Gate Latch" by mhtaylor67, freesound.org/s/126041
+misilti    <- "Generic Exterior Walla" by brunoboselli, freesound.org/s/634880
+muhur      <- "traditional stamp.wav" by I.fekry, freesound.org/s/470710
+nal        <- "SRS_Foley_Horse_Galloping.wav" by StephenSaldanha, freesound.org/s/165532
+nal2       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+nal3       <- "2 horse carriage.wav" by leo153, freesound.org/s/497693
+nal4       <- "a_herd_of_horses.wav" by gurek, freesound.org/s/547967
+nal5       <- "Horse and Carriage.wav" by chuckeazay22, freesound.org/s/653091
+ooo1       <- "Crowd shock.wav" by deleted_user_2104797, freesound.org/s/324898
+ooo2       <- "Crowd Ooohs and Ahhhs in Excitement" by noah0189, freesound.org/s/264499
+ors1       <- "Anvil Hit 2" by michorvath, freesound.org/s/270588
+ors2       <- "Anvil Hit 1" by michorvath, freesound.org/s/270589
+para1      <- "Money Bag" by PhilSavlem, freesound.org/s/338260
+para2      <- "Coin Bag Jangling Shake.wav" by ralph.whitehead, freesound.org/s/565700
+para3      <- "Coin dropping.wav" by Jace, freesound.org/s/17502
+pufla1     <- "horse snort.wav" by bruno.auzet, freesound.org/s/538697
+pufla2     <- "horse snort.wav" by bruno.auzet, freesound.org/s/538697
+pufla3     <- "horse snort.wav" by bruno.auzet, freesound.org/s/538697
+sasir      <- "AF Crowd Suprised Murmur 1.wav" by mglennsound, freesound.org/s/678671
+soluk      <- "Horse Breathing.wav" by metaepitome, freesound.org/s/275388
+suru       <- "Wild Horses Galopp" by D4XX, freesound.org/s/564626
+surukle    <- "Dirt drag" by C-V, freesound.org/s/813533
+tahta1     <- "Impacts 01" by aglinder, freesound.org/s/265580
+tahta2     <- "Impacts 01" by aglinder, freesound.org/s/265580
+tahta3     <- "Impacts 01" by aglinder, freesound.org/s/265580
+tahta4     <- "Impacts 01" by aglinder, freesound.org/s/265580
+tak1       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+tak2       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+tak3       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+tak4       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+tak5       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+tak6       <- "Horses Running by.mp3" by mrrap4food, freesound.org/s/619070
+teker2     <- "G52-13-Light Wagon.wav" by craigsmith, freesound.org/s/437084
+teker3     <- "G38-14-Horse  Wagon Gallop In.wav" by craigsmith, freesound.org/s/437112
+testere    <- "deeper saw wood.wav" by Pagey1969, freesound.org/s/566037
+tok1       <- "R14-05-Horses Gallop By.wav" by craigsmith, freesound.org/s/479742
+tok2       <- "R14-05-Horses Gallop By.wav" by craigsmith, freesound.org/s/479742
+tok3       <- "R14-05-Horses Gallop By.wav" by craigsmith, freesound.org/s/479742
+tok4       <- "R14-05-Horses Gallop By.wav" by craigsmith, freesound.org/s/479742
+ugultu     <- "Large_crowd_medium_distance_stereo.wav" by eguobyte, freesound.org/s/360703
+vur1       <- "Smash.ogg" by egomassive, freesound.org/s/536777
+vur2       <- "Smash Sound Effect | Smash/knock wood" by sukondi, freesound.org/s/553886
+vur3       <- "Hit Impact" by Mrguff, freesound.org/s/369711
+vur4       <- "Thud / Falling on wooden floor / Snapping, breaking neck" by Breviceps, freesound.org/s/447922
+yikim      <- "Moving Wood.wav" by spookymodem, freesound.org/s/202104
+zafer      <- "Large crowd applause.wav" by Bansemer, freesound.org/s/160493 + "19 Football Crowd - Reaction To Goal.flac" by D.jones, freesound.org/s/528799

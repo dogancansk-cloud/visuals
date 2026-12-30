@@ -1,0 +1,17 @@
+// Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.bin; hipodrom-src/tools/pisir.mjs). Paketler gerektikçe iner.
+import * as THREE from 'three';
+import { al } from './ac.js';
+import { yapiMalzeme } from './malzeme.js';
+const SEV = { t: 1, h: 0.7, r: 0.28 };
+export const durum = (yas, yil) => { if (!yas || yil < yas[0][0]) return null; let i = 0; while (i + 1 < yas.length && yas[i + 1][0] <= yil) i++; const [y, s, o] = yas[i]; if (s === 'y' || s === 'g') return null; if (s === 'i') { const y1 = yas[i + 1] ? yas[i + 1][0] : y + 10; return { s: 'i', l: Math.min(1, Math.max(0.05, (yil - y) / (y1 - y))), p: (yas[i + 1] && yas[i + 1][2] && yas[i + 1][2].p) || {} }; } return { s, l: (o && o.l) ?? SEV[s] ?? 1, p: (o && o.p) || {} }; };
+export async function yapilarKur({ scene, PHONE, V }) {
+  const J = (await fetch('./data/yapi.json' + V).then((r) => r.json())).yapi, PK = {}, G = new THREE.Group(), M = {}; scene.add(G); const iste = (pk) => (PK[pk] ||= al(`./data/y_${pk}.bin${V}`));
+  function kur(id, buf) { if (M[id]) return M[id]; const m = J[id], V_ = new Int16Array(buf, m.o, m.nv * 3), C = new Uint8Array(buf, m.o + m.nv * 6, m.nv * 3), N = new Int8Array(buf, m.o + m.nv * 9, m.nv * 3), io = m.o + m.nv * 12, I = m.nv < 65536 ? new Uint16Array(buf, io, m.nt * 3) : new Uint32Array(buf, io, m.nt * 3); const pa = new THREE.BufferAttribute(V_, 3), ca = new THREE.BufferAttribute(C, 3, true), na = new THREE.BufferAttribute(N, 3, true), ia = new THREE.BufferAttribute(I, 1), g = new THREE.Group(), mal = yapiMalzeme({ srgb: 1, taban: m.y0, doku: 0.7 }); g.position.set(...m.c); g.scale.setScalar(m.s);
+    const sph = new THREE.Sphere(new THREE.Vector3(), (m.r + 2) / m.s), parca = {}; for (const [tag, t0, t1] of m.parca) { const q = new THREE.BufferGeometry(); q.setAttribute('position', pa); q.setAttribute('color', ca); q.setAttribute('normal', na); q.setIndex(ia); q.setDrawRange(t0 * 3, (t1 - t0) * 3); q.boundingSphere = sph; const me = new THREE.Mesh(q, mal.m); me.castShadow = me.receiveShadow = true; me.customDepthMaterial = mal.d; g.add(me); (parca[tag] ||= []).push(me); } G.add(g); return (M[id] = { g, kes: mal.kes, parca, m }); }
+  // yil: gösterilecek yıl; o: { gizle: [id…], goster: {id: durum}, dolgu }
+  async function hal(yil, o = {}) { const ist = []; for (const id in J) { let d = o.goster && o.goster[id] !== undefined ? o.goster[id] : durum(J[id].yas, yil); if ((o.gizle || []).includes(id)) d = null; if (d) ist.push([id, d]); } const pks = [...new Set(ist.map(([id]) => J[id].pk))], B = Object.fromEntries(await Promise.all(pks.map(async (p) => [p, await iste(p)])));
+    return () => { const ac = new Set(); for (const [id, d] of ist) { const y = kur(id, B[J[id].pk]); ac.add(id); y.g.visible = true; const m = y.m; y.g.position.y = m.c[1] + (m.inis ? ((o.dolgu ?? 1) - 1) * 3.6 : 0); y.kes.set(d.l >= 1 ? 999 : m.y0 + m.H * d.l, d.l >= 1 ? 0 : m.H * (d.s === 'i' ? 0.05 : 0.16), m.y0, d.is || 0); for (const [t, L] of Object.entries(y.parca)) for (const q of L) q.visible = !(t in d.p) || d.p[t] > 0; } for (const id in M) if (!ac.has(id)) M[id].g.visible = false; }; }
+  // o yılın yapı bahçelerindeki ağaçlar: [x, z, tür, boy]
+  const bahce = (yil, gizle = []) => { const L = []; for (const id in J) { const m = J[id]; if (!m.bahce || gizle.includes(id)) continue; const d = durum(m.yas, yil); if (d && d.l > 0.5) for (const b of m.bahce) L.push([b[0], b[1], b[2] === 1 ? 1 : 0, b[3]]); } return L; };
+  void PHONE; return { J, M, hal, bahce, G, iste };
+}

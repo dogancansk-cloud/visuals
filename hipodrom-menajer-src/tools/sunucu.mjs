@@ -1,0 +1,5 @@
+// küçük durağan sunucu: node tools/sunucu.mjs [port] [klasör]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const port = +(process.argv[2] || 5300), kok = path.resolve(process.argv[3] || '.');
+const T = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', bin: 'application/octet-stream', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', woff2: 'font/woff2', ttf: 'font/ttf', glb: 'model/gltf-binary' };
+http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); let f = path.join(kok, u); if (!f.startsWith(kok)) { r.writeHead(403); r.end(); return; } if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end('yok'); return; } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); }).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + '/  ' + kok));

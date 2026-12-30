@@ -1,0 +1,15 @@
+{
+  "name": "hipodrom-menajer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "derle": "node tools/derle.mjs",
+    "ac": "node tools/sunucu.mjs 5397 dist",
+    "denge": "node tools/sezon_sim.mjs 40 mavi temiz 0 atla"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}
