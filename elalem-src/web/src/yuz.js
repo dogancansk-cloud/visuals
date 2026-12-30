@@ -17,12 +17,14 @@ const Y={
  yonetici:[1,'yan','g','#4B5A78','#D8E8C6','kb'],komsuk:[1,'ortu','#1D8690','#C7647E','#FBE0A8',''],
  komsue:[1,'kel','k','#D06A34','#CFE0F2','s'],elti1:[0,'fon','x','#1F6F78','#FAD3DC','p'],
  elti2:[1,'ortu','#E58BA2','#5A3E8E','#CBE9DD',''],gorumce:[0,'uzun','z','#A62B6A','#D6E4F7','p'],
+ bankacik:[0,'topuz','k','#22306B','#CFE0F2','p'],bankacie:[1,'yan','k','#22306B','#F9DDA6','k'],
+ muhasebecik:[1,'kut','s','#7A8B5A','#F4D5DD','g'],muhasebecie:[0,'kel','k','#8A5A3C','#D8E8C6','gb'],
  nermin:[0,'yazma','#CF2436','#3D5A80','#FBD98B','g'],husnu:[1,'kel','g','#5E7F52','#F8D9B8','bo'],
  nevzat:[1,'yan','g','#2A3045','#CFE6F2','kb'],sevgi:[0,'kivircikuzun','x','#1D8690','#F9CFDC','p'],
  rifat:[2,'kasket','k','#B5452C','#DCEBC4','b'],dursun:[0,'yan','b','#7A4A2C','#E4D7F2','so'],
- zeki:[1,'as','k','#F4F1EA','#FBC9A8','b']
+ zeki:[1,'as','k','#F4F1EA','#FBC9A8','b'],perihan:[0,'kut','g','#6B2F4E','#D6E4F7','gp'],cemal:[2,'kisa','s','#2C3E66','#F8D9B8','bk']
 };
-export const YUZLER=Object.keys(Y).slice(0,-7);
+export const YUZLER=Object.keys(Y).slice(0,-9);
 const sacArka={uzun:s=>p('M27 44Q24 16 50 15T73 44L78 82Q64 90 50 88T22 82Z',s),fon:s=>p('M24 46Q18 13 50 12T76 46Q82 66 70 70H30Q18 66 24 46Z',s),kut:s=>p('M27 44Q25 16 50 15T73 44L74 62Q50 72 26 62Z',s),at:s=>p('M66 28Q92 26 86 64Q80 76 74 66Q80 44 64 38Z',s),topuz:s=>c(50,13,11,s),kivircikuzun:s=>[[28,34],[24,48],[28,62],[72,34],[76,48],[72,62],[38,20],[62,20],[50,16]].map(([x,y])=>c(x,y,12,s)).join('')};
 const sacOn={
  uzun:s=>p('M31 42Q28 19 50 18T69 42Q64 28 52 27Q40 30 31 42Z',s),fon:s=>p('M30 42Q26 16 52 17T70 42Q66 30 58 27Q42 36 30 42Z',s),kut:s=>p('M31 42Q28 18 50 18T69 42Q68 30 62 28Q46 38 31 42Z',s),

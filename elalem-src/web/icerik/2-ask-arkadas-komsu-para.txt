@@ -206,11 +206,6 @@ Y N: Anne yadigârı komşuya bırakılmaz, yanına alınır. Magnet için de te
 
 # para
 
-abi-borc | cuzdan | Abime borç verdim, araba aldı
-A oglan;Küçük kardeş: Abim “çok sıkıştım” dedi, birikimimi verdim. İki ay sonra araba almış. Aradım, “kampanya vardı” dedi. Benim param kampanyaya girmiş.
-B abi;Abi: Arabayla işe gidip gelirim, ek iş de yaparım, borcu daha çabuk öderim. Tarih verdim, o tarih daha gelmedi. Borç verirken harcama raporu istemedi.
-Y H: Borç alan önce borcu, sonra arabayı alır. Tersi olursa veren her korna sesinde irkilir.
-
 ev-arkadasi-market | sepet | Ortak dolaptaki peyniri kim yedi?
 A genckiz;Peyniri sayan: Market parasını yarı yarıya veriyoruz. Ben sabah bir dilim peynir yiyorum, o gece üçte kalıbı bitiriyor. Peynir ortak, iştah ortak değil.
 B kiz;Peyniri yiyen: Peyniri ben yiyorum da kahveyi kim içiyor? Günde altı fincan. Ben çay içerim. Hesap çıkaracaksak hepsini çıkaralım, tuvalet kâğıdı dahil.
@@ -229,11 +224,6 @@ altin-emanet | altin | Emanet altınlarımı bozdurmuş
 A teyze;Altınların sahibi: Ablama beş çeyreğimi emanet ettim. Geçen gün istedim, “bozdurdum, parasını vereyim” dedi. O günkü fiyattan. Altın o günden beri iki katı olmuş.
 B abla;Ablası: Eve su bastı, tesisatçı kapıda bekliyordu, ona ulaşamadım. Bozdurdum, yazdım, saklamadım. Fiyatın artacağını bilsem kendim de altın alırdım.
 Y H: Emanet altınsa altın ödenir. Beş çeyrek gider, beş çeyrek gelir, fiyat konuşulmaz.
-
-kira-kardes | anahtar | Kardeşime kiraya verdim, zam yapamıyorum
-A abla;Ev sahibi abla: Evimi kardeşime yarı fiyatına verdim. Üç yıl oldu, aynı kira. Kendi oturduğum evin kirası iki katına çıktı. Ona zam deyince “kardeşlik” diyor.
-B oglan;Kiracı kardeş: Boyayı ben yaptım, mutfağı ben yeniledim, çatıyı ben akıttım, yani onardım. Yabancı kiracı bunları cebinden yapmaz. Hepsini hesaba katsın, sonra konuşalım.
-Y M: Kira bir kâğıda, masraf bir kâğıda yazılır. İki kâğıt yan yana konur, kardeşlik üstüne konur.
 
 pazarlik | tezgah | Pazarda pazarlık yapınca utandı
 A anne;Anne: Domatesin kilosuna üç lira indirttim, bir de maydanoz aldım bedavaya. Kızım arkamda kıpkırmızı. Pazarda pazarlık yapmayan pazarcıyı da üzer.
