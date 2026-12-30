@@ -14,6 +14,8 @@ catir1                 <- "Crack of branch 3.wav" by deleted_user_2104797, frees
 nal                    <- "SRS_Foley_Horse_Galloping.wav" by StephenSaldanha, freesound.org/s/165532
 yikim                  <- "Moving Wood.wav" by spookymodem, freesound.org/s/202104
 dusme2                 <- "Falling In Dirt.wav" by FocusBay, freesound.org/s/210867
+sevinc1                <- "Crowd screaming GOAL during the soccer game Mexico-Holland (Fifa world cup 2014)" by felix.blume, freesound.org/s/241630
+sevinc2                <- "people football argentina" by kaumodaki, freesound.org/s/245770
 buyukkir               <- "Wooden Ship Break" by Kodack, freesound.org/s/257752
 ooo2                   <- "Crowd Ooohs and Ahhhs in Excitement" by noah0189, freesound.org/s/264499
 tahta1, tahta2, tahta3, tahta4 <- "Impacts 01" by aglinder, freesound.org/s/265580
@@ -26,9 +28,12 @@ ugultu                 <- "Large_crowd_medium_distance_stereo.wav" by eguobyte, 
 kapi                   <- "Heavy_wooden_door_close_mansion.wav" by elliott.klein, freesound.org/s/367221
 vur3                   <- "Hit Impact" by Mrguff, freesound.org/s/369711
 boru1                  <- "Battle_horn_1.wav" by kirmm, freesound.org/s/392180
+tribun                 <- "Crowd Cheer" by FoolBoyMedia, freesound.org/s/397434
 alkis                  <- "Crowd Cheer II" by FoolBoyMedia, freesound.org/s/397435
+tempo                  <- "crowd clap rhythmic.wav" by johnnyguitar01, freesound.org/s/424793
 gicirti1, gicirti2, gicirti3, gicirti4 <- "G52-05-Ox Cart.wav" by craigsmith, freesound.org/s/437078
 vur4                   <- "Thud / Falling on wooden floor / Snapping, breaking neck" by Breviceps, freesound.org/s/447922
+tribun2                <- "R08-54-Large Crowd Cheering at Event.wav" by craigsmith, freesound.org/s/480765
 nal3                   <- "2 horse carriage.wav" by leo153, freesound.org/s/497693
 dusme1                 <- "BODY FALL - V HVY - DIRT" by leonelmail, freesound.org/s/504626
 kisne3                 <- "Horse_neighing.wav" by Lydmakeren, freesound.org/s/510903
@@ -48,3 +53,4 @@ boru3                  <- "Viking Horn in D.wav" by roemergruft, freesound.org/s
 kir3                   <- "Wood Collapse" by modusmogulus, freesound.org/s/794522
 surukle                <- "Dirt drag" by C-V, freesound.org/s/813533
 dusme3                 <- "Human jumping down to gravel w/ impact" by DeqstersLab, freesound.org/s/819656
+dalga1, dalga2, dalga3, dalga4, dalga5 <- "CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Excited 01_PHILIPP FEIT_FCSP 29.546_Sound Of Sankt Pauli" by itmightgetloud, freesound.org/s/829453

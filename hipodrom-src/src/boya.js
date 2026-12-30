@@ -247,6 +247,7 @@ vec3 Albedo(inout vec3 n, out vec3 f1) {
     float ton = 1.0 + uBenek * vC.b * (ben * 0.25 - 0.08 - 0.20 * smoothstep(0.15, -0.85, vDur.z)) + (f2.b - 0.5) * 0.24 * (1.0 - 0.4 * uBenek);
     ton *= mix(0.80, 1.0, smoothstep(0.72, 1.42, vDur.y));                                                  // karın ve bacak üstü bir ton koyu
     a = mix(uRenk * ton, uRenk2, k) * mix(0.46, 1.0, vC.g) * (1.0 + (vC.a - 0.5) * 0.80);
+    a = mix(a, vec3(0.020, 0.015, 0.012), smoothstep(0.45, 0.80, vC.b) * step(1.14, vDur.z) * step(1.5, vDur.y));      // göz: her donda koyu
   #else
     a = vC.rgb * uRenk;
   #endif

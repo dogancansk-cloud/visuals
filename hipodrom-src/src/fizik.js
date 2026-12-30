@@ -18,17 +18,18 @@ export const F = {
   KR: 0.34,                       // arabaya yandan gelen hız değişiminin yuvarlanmaya katkısı
   HASAR: 0.05, OGUT: 0.02, META: 2.2,   // teker hasarı: darbe başına (m/sn), sürtünürken (m), metada çarpan
   TOKEZ: 2.3, DUS: 5.0, CAK: 7.0,        // atlar: tökezleme ve düşme eşikleri (m/sn hız değişimi), duvara dik giriş
-  NEFES: 0.105, DOLUM: 0.11, ESIK: 0.52, YORGUN: 12.0,
+  NEFES: 0.105, DOLUM: 0.11, ESIK: 0.52, YORGUN: 10.4, DINC: 0.30,      // YORGUN: yorgun atın en yüksek hızı; DINC: yorgunluğun geçtiği nefes
 };
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 export const aci = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 const yanalSinir = v => F.AH0 - (F.AH0 - F.AH2) * clamp((v - 9.5) / 3.5, 0, 1);
-export const donmeSiniri = v => Math.min(F.R0, yanalSinir(v) / Math.max(v, 1)) * Math.min(1, v / 2.5);
+export const donmeSiniri = (v, k = 1) => Math.min(F.R0, yanalSinir(v) / Math.max(v, 1)) * k * Math.min(1, v / 2.5);      // k: dörtlünün dönüş huyu
+export const HUY = { hiz: 1, esik: F.ESIK, harca: 1, dolum: 1, don: 1, kuv: 1 };      // ortalama dörtlü (dortlu.js)
 const N = { x: 0, z: 0, set(x, y, z) { this.x = x; this.z = z; } }, PT = { x: 0, z: 0, set(x, y, z) { this.x = x; this.z = z; } };
 
 export function birimYap(i, x, z, o = {}) {
   const th = o.th ?? 0;
-  return { i, x, z, th, psi: th, v: 0, u: 0, fi: 0, om: 0, dir: 0, nefes: 1, yorgun: false, kamci: 0, kamciBekle: 0, guc: o.guc ?? 1, durum: 'bekle', s: ilerleme(x, z), tur: 0, P: 0, sure: 0,
+  return { i, x, z, th, psi: th, v: 0, u: 0, fi: 0, om: 0, dir: 0, nefes: 1, yorgun: false, yorulma: 0, turT: 0, enTur: 0, kamci: 0, kamciBekle: 0, guc: o.guc ?? 1, k: o.k || HUY, takim: o.takim ?? i % 4, dortlu: o.dortlu ?? 0, durum: 'bekle', s: ilerleme(x, z), tur: 0, P: 0, sure: 0,
     yan: 0, donus: 0, surt: 0, olay: [], vurus: [], kaza: null, ax: x - F.L * Math.sin(th), az: z - F.L * Math.cos(th),
     teker: [1, 1], kasa: 1, tokez: 0, hop: 0, hopV: 0, kay: 0, at: 'kosum', atT: 0, sicra: 0, sonTemas: '', sonTemasT: 9, yv: 0 };
 }
@@ -37,35 +38,35 @@ export function adim(b, g, dt) {
   b.kay = Math.max(0, b.kay - dt * 5); if (b.sicra > 0) b.sicra -= dt; b.sonTemasT += dt;
   if (b.durum === 'kaza') return bostaAdim(b, dt);
   if (b.durum === 'bekle') { b.s = ilerleme(b.x, b.z); return; }
-  let gaz = g.gaz, fren = g.fren, don = g.don;
+  let gaz = g.gaz, fren = g.fren, don = g.don; const K = b.k;
   if (b.tokez > 0) { b.tokez -= dt; gaz = 0; don *= 0.35; }
   const hd = clamp(don, -1, 1), hiz = Math.abs(hd) > Math.abs(b.dir) && hd * b.dir >= 0 ? 3.4 - 1.3 * clamp((b.v - 10) / 5, 0, 1) : 5.5;      // hızlıyken dümen daha yavaş açılır
   b.dir += clamp(hd - b.dir, -hiz * dt, hiz * dt);
   // nefes: hızlı koşu tüketir, yavaşlayınca dolar
-  const yuk = Math.pow(b.v / F.VMAX, 3);
-  b.nefes += (yuk > F.ESIK ? -F.NEFES * (yuk - F.ESIK) : F.DOLUM * (F.ESIK - yuk)) * dt;
+  const yuk = Math.pow(b.v / (F.VMAX * K.hiz), 3);
+  b.nefes += (yuk > K.esik ? -F.NEFES * K.harca * (yuk - K.esik) : F.DOLUM * K.dolum * (K.esik - yuk)) * dt;
   if (g.kamci && b.kamciBekle <= 0 && !b.yorgun && b.durum === 'yaris' && b.v > 1 && b.tokez <= 0) { b.kamci = 1.3; b.kamciBekle = 0.9; b.nefes -= 0.06; b.olay.push('kamci'); }
   b.kamci = Math.max(0, b.kamci - dt); b.kamciBekle = Math.max(0, b.kamciBekle - dt);
-  b.nefes = clamp(b.nefes, 0, 1); if (b.nefes <= 0) { if (!b.yorgun) b.olay.push('yorgun'); b.yorgun = true; } else if (b.yorgun && b.nefes >= 0.22) b.yorgun = false;
+  b.nefes = clamp(b.nefes, 0, 1); if (b.nefes <= 0) { if (!b.yorgun) { b.olay.push('yorgun'); b.yorulma++; } b.yorgun = true; } else if (b.yorgun && b.nefes >= F.DINC) b.yorgun = false;
   // hasarlı teker yalpalar: sürtünür ve arabayı o yana çeker
   const bL = Math.max(0, 0.55 - b.teker[0]), bR = Math.max(0, 0.55 - b.teker[1]), bozuk = bL + bR;
-  const tepe = (b.yorgun ? F.YORGUN : F.VMAX * b.guc) + (b.kamci > 0 ? 1.5 : 0) - bozuk * 3.5;
+  const tepe = (b.yorgun ? F.YORGUN : F.VMAX * b.guc) * K.hiz + (b.kamci > 0 ? 1.5 : 0) - bozuk * 3.5;
   let a;
   if (fren > 0) a = -F.FREN * fren;
-  else if (gaz > 0) a = F.A0 * b.guc * (b.kamci > 0 ? 1.6 : 1) * gaz * Math.max(-0.5, 1 - Math.pow(b.v / tepe, 1.6));
+  else if (gaz > 0) a = F.A0 * K.kuv * b.guc * (b.kamci > 0 ? 1.6 : 1) * gaz * Math.max(-0.5, 1 - Math.pow(b.v / tepe, 1.6));
   else a = -(0.9 + 0.03 * b.v);
   if (b.tokez > 0) a -= 3.0;
   // atlar döner
-  const r = b.dir * donmeSiniri(b.v) + (bL - bR) * 0.22 * Math.min(1, b.v / 6); b.th += r * dt; b.donus = r;
+  const r = b.dir * donmeSiniri(b.v, K.don) + (bL - bR) * 0.22 * Math.min(1, b.v / 6); b.th += r * dt; b.donus = r;
   // araba römork gibi izler. u: dingilin yana kayma hızı (araba eksenine göre, + sola). Gereken yanal ivme tutunmayı aşarsa
   // teker kayar: arabanın arkası dışa savrulur, burnu viraja döner. Havadayken (sıçrama) tutunma azalır.
-  const del = aci(b.th - b.psi), sd = Math.sin(del), vl = b.v * Math.cos(del), ist = b.v * sd / F.L * vl, tut = (Math.min(F.GRIPU, F.GRIP + F.GRIPK * Math.abs(b.u)) + Math.max(0, Math.abs(b.u) - 3.6) * 0.55) * (b.hop > 0.04 ? 0.25 : 1);      // çok hızlı yana kayan teker kuma saplanır: devirir
+  const del = aci(b.th - b.psi), sd = Math.sin(del), vl = b.v * Math.cos(del), ist = b.v * sd / F.L * vl, tutK = Math.max(1, K.don), tut = (Math.min(F.GRIPU * Math.min(tutK, 1.018), F.GRIP * tutK + F.GRIPK * Math.abs(b.u)) + Math.max(0, Math.abs(b.u) - 3.6) * 0.55) * (b.hop > 0.04 ? 0.25 : 1);      // çok hızlı yana kayan teker kuma saplanır: devirir
   let kuvvet;
   if (b.u === 0 && Math.abs(ist) <= tut) kuvvet = ist;
   else {
     kuvvet = (b.u !== 0 ? -Math.sign(b.u) : Math.sign(ist)) * tut;
     const u1 = b.u + (kuvvet - (b.v * sd - b.u) / F.L * vl) * dt;
-    b.u = b.u !== 0 && u1 * b.u <= 0 && Math.abs(ist) <= F.GRIP ? 0 : u1;
+    b.u = b.u !== 0 && u1 * b.u <= 0 && Math.abs(ist) <= F.GRIP * tutK ? 0 : u1;
   }
   b.psi += (b.v * sd - b.u) / F.L * dt;
   const d2 = aci(b.th - b.psi);
@@ -156,7 +157,7 @@ function daireKutu(K, x, z, r, c) {
   if (u < 1e-4) { nx = K.cx - x; nz = K.cz - z; const w = Math.hypot(nx, nz) || 1; nx /= w; nz /= w; } else { nx /= u; nz /= u; }
   c.nx = nx; c.nz = nz; c.g = r - u; c.px = qx; c.pz = qz; return true;
 }
-function etkinKutle(K, nx, nz) { if (K.k === 0) return K.agir ? 6 * F.MA : F.MA + F.MK; const lon = nx * K.fx + nz * K.fz; return F.MK + F.MA * 0.55 * lon * lon; }
+function etkinKutle(K, nx, nz) { const ma = F.MA * K.b.k.kuv; if (K.k === 0) return K.agir ? 6 * F.MA : ma + F.MK; const lon = nx * K.fx + nz * K.fz; return F.MK + ma * 0.55 * lon * lon; }
 function itme(K, nx, nz, m) {
   const b = K.b; if (!b || m === 0) return;
   if (K.k === 0) { if (K.agir) return; b.x += nx * m; b.z += nz * m; if (b.durum !== 'kaza') { b.ax += nx * m; b.az += nz * m; } }
@@ -196,8 +197,9 @@ function sonuc(K, karsi, c, r, dt) {
   if (sert > 0.3 || r.jt > 0) { b.sonTemas = karsi + (K.k ? '>araba' : '>at'); b.sonTemasT = 0; }
   if (K.k === 0) {
     if (sert > 0.5) b.vurus.push(['at', sert, c.px, c.pz]);
-    if (sert > F.DUS || (karsi === 'yatan' || karsi === 'enkaz') && sert > 2.6) kazaYap(b, karsi === 'at' || karsi === 'araba' || karsi === 'teker' ? 'atdustu' : 'enkaz', { neden: karsi + ' ' + sert.toFixed(1) });
-    else if (sert > F.TOKEZ || karsi === 'enkaz' && sert > 0.8) { if (b.tokez <= 0) b.olay.push('tokezle'); b.tokez = 0.75; }
+    const dy = b.k.kuv;                                       // güçlü dörtlü sarsıntıya dayanır
+    if (sert > F.DUS * dy || (karsi === 'yatan' || karsi === 'enkaz') && sert > 2.6 * dy) kazaYap(b, karsi === 'at' || karsi === 'araba' || karsi === 'teker' ? 'atdustu' : 'enkaz', { neden: karsi + ' ' + sert.toFixed(1) });
+    else if (sert > F.TOKEZ * dy || karsi === 'enkaz' && sert > 0.8 * dy) { if (b.tokez <= 0) b.olay.push('tokezle'); b.tokez = 0.75; }
     else if (karsi === 'enkaz' && b.sicra <= 0) b.sicra = 0.9;
     return;
   }

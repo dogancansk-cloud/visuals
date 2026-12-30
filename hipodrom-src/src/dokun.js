@@ -1,6 +1,7 @@
 // Telefon ve tablet kontrolleri (yatay tutuş). Sol başparmak: dümen (◀ ▶, parmak kaldırmadan kaydırılabilir).
 // Sağ başparmak: Hızlan (basılı tut), Dizgin, Kamçı. Hızlan'dan Kamçı'ya kaydırınca gaz bırakılmadan kamçı vurulur.
 // Üstte üç küçük düğme: duraklat, kamera, ses. Dik tutuşta "telefonu yan çevir" uyarısı çıkar.
+import { boylu } from './boy.js';
 const CSS = `
 #dk{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:Cinzel,'Times New Roman',serif;color:#f6ecd2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;opacity:0;transition:opacity .5s}
 #dk.gor{opacity:1}
@@ -18,9 +19,9 @@ const CSS = `
 #dk .ust{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 2.2vh);transform:translateX(-50%);display:flex;gap:3vh;opacity:.62}
 #dk .ust .b{position:static;width:10.5vh;height:10.5vh;border-width:.35vh}
 #dk .ust svg{width:50%;height:50%;stroke-width:10}
-#dk .cevir{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:#231810;pointer-events:auto;font-size:2.6vh;letter-spacing:.12em;text-align:center}
-#dk .cevir svg{width:22vw;height:22vw;stroke-width:5}
-#dk.dik .cevir{display:flex}
+#cv{position:fixed;inset:0;z-index:20;display:none;font-family:Cinzel,'Times New Roman',serif;color:#f6ecd2;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:#231810;pointer-events:auto;font-size:2.6vh;letter-spacing:.12em;text-align:center}
+#cv svg{width:22vw;height:22vw;fill:none;stroke:#f6e3a6;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#cv.dik{display:flex}
 #dk.dik .b,#dk.dik .ust{display:none}`;
 const OK = d => `<svg viewBox="0 0 100 100"><path d="${d}"/></svg>`;
 const SVG = {
@@ -34,12 +35,12 @@ export class Dokun {
   /** d: metinler { hizlan, dizgin, kamci, cevir }; olay: { duraklat(), kamera(), ses() → kapalı mı } */
   constructor(d, olay) {
     this.gaz = false; this.fren = false; this.don = 0; this.kamciIstek = false; this.dik = false; this.P = new Map();
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    const st = document.createElement('style'); st.textContent = boylu(CSS); document.head.appendChild(st);
     const k = this.kok = document.createElement('div'); k.id = 'dk'; document.body.appendChild(k);
     k.innerHTML = `<div class="b dumen"><i>${SVG.sol}</i><i>${SVG.sag}</i></div>
-<div class="b gaz">${SVG.gaz}<span>${d.hizlan}</span></div><div class="b fren">${SVG.fren}<span>${d.dizgin}</span></div><div class="b kamci">${SVG.kamci}<span>${d.kamci}</span></div>
-<div class="ust"><div class="b dur">${SVG.dur}</div><div class="b kam">${SVG.kam}</div><div class="b ses">${SVG.ses}</div></div>
-<div class="cevir">${SVG.cevir}<div>${d.cevir}</div></div>`;
+<div class="b gaz">${SVG.gaz}<span></span></div><div class="b fren">${SVG.fren}<span></span></div><div class="b kamci">${SVG.kamci}<span></span></div>
+<div class="ust"><div class="b dur">${SVG.dur}</div><div class="b kam">${SVG.kam}</div><div class="b ses">${SVG.ses}</div></div>`;
+    this.cv = document.createElement('div'); this.cv.id = 'cv'; this.cv.innerHTML = SVG.cevir + '<div></div>'; document.body.appendChild(this.cv);
     const s = c => k.querySelector(c); this.e = { dumen: s('.dumen'), yon: [...k.querySelectorAll('.dumen i')], gaz: s('.gaz'), fren: s('.fren'), kamci: s('.kamci'), dur: s('.dur'), kam: s('.kam'), ses: s('.ses') };
     const dur = e => { e.preventDefault(); e.stopPropagation(); };
     // dümen: parmağın yastığın hangi yarısında olduğuna bakılır
@@ -57,12 +58,16 @@ export class Dokun {
     for (const ad of ['dumen', ...SAG]) for (const o of ['pointerup', 'pointercancel', 'lostpointercapture']) this.e[ad].addEventListener(o, birak);
     // küçük düğmeler
     const tik = (el, f) => el.addEventListener('pointerdown', e => { dur(e); el.classList.add('bas'); setTimeout(() => el.classList.remove('bas'), 160); f(); });
-    tik(this.e.dur, () => { this.e.dur.innerHTML = olay.duraklat() ? SVG.oyna : SVG.dur; }); tik(this.e.kam, () => olay.kamera()); tik(this.e.ses, () => { this.e.ses.innerHTML = olay.ses() ? SVG.sus : SVG.ses; });
+    tik(this.e.dur, () => olay.duraklat()); tik(this.e.kam, () => olay.kamera()); tik(this.e.ses, () => olay.ses()); this.yazi(d);
     // sayfa kaymasın, büyümesin
     for (const o of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(o, e => e.preventDefault(), { passive: false });
     addEventListener('blur', () => this.bosalt()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.bosalt(); });
     this.yon();
   }
+  /** Düğme yazıları (dil değişince yeniden). */
+  yazi(d) { this.e.gaz.lastChild.textContent = d.hizlan; this.e.fren.lastChild.textContent = d.dizgin; this.e.kamci.lastChild.textContent = d.kamci; this.cv.lastChild.textContent = d.cevir; }
+  /** Üstteki küçük düğmelerin simgeleri: durdu mu, ses kapalı mı */
+  simge(durdu, sessiz) { this.e.dur.innerHTML = durdu ? SVG.oyna : SVG.dur; this.e.ses.innerHTML = sessiz ? SVG.sus : SVG.ses; }
   bosalt() { this.P.clear(); this.topla(); }
   topla() {
     let gaz = false, fren = false, don = 0;
@@ -74,6 +79,6 @@ export class Dokun {
   /** Kamçı isteği bir kez okunur. */
   kamciAl() { const k = this.kamciIstek; this.kamciIstek = false; return k; }
   /** Dik mi tutuluyor? (dikse uyarı çıkar, oyun bekler) */
-  yon() { this.dik = innerHeight > innerWidth * 1.05; this.kok.classList.toggle('dik', this.dik); if (this.dik) this.bosalt(); return this.dik; }
-  goster(v) { this.kok.classList.toggle('gor', v); }
+  yon() { this.dik = innerHeight > innerWidth * 1.05; this.kok.classList.toggle('dik', this.dik); this.cv.classList.toggle('dik', this.dik); if (this.dik) this.bosalt(); return this.dik; }
+  goster(v) { this.kok.classList.toggle('gor', v); this.kok.style.visibility = v ? 'visible' : 'hidden'; if (!v) this.bosalt(); }
 }

@@ -1,6 +1,6 @@
 // Safari'nin motorunda (WebKit) dener: iPhone ya da Mac Safari'si gibi açar, hata ve uyarıları yazar, ekran görüntüsü alır.
 // Önce bir kez: npx playwright-core install webkit   (≈310 MB, ~/Library/Caches/ms-playwright; iş bitince silinebilir)
-// Kullanım:  node tools/safari.mjs <adres> <ad> [telefon|yatay|masa]   (telefon: dik iPhone, yatay: yan çevrilmiş iPhone)     → hipodrom-src/ekran/<ad>.png
+// Kullanım:  node tools/safari.mjs <adres> <ad> [telefon|yatay|yatay-bak|masa]   (telefon: dik iPhone, yatay: yan çevrilmiş iPhone, yatay-bak: dokunmadan)     → hipodrom-src/ekran/<ad>.png
 // Örnek:     node tools/safari.mjs "https://dogancansk.com/visuals/hipodrom/?sessiz" telefon telefon
 // Ziyaret sayacı (GoatCounter) bu denemede engellenir; gerçek iPhone'un belleğini ve ekran kartını sınamaz.
 import { webkit, devices } from 'playwright-core';
@@ -9,7 +9,7 @@ const EKRAN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '
 const [url, ad = 'safari', tur = 'telefon'] = process.argv.slice(2);
 if (!url) { console.log('kullanım: node tools/safari.mjs <adres> <ad> [telefon|masa]'); process.exit(1); }
 const b = await webkit.launch();
-const ctx = await b.newContext(tur === 'telefon' ? { ...devices['iPhone 15'] } : tur === 'yatay' ? { ...devices['iPhone 15 landscape'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const ctx = await b.newContext(tur === 'telefon' ? { ...devices['iPhone 15'] } : tur.startsWith('yatay') ? { ...devices['iPhone 15 landscape'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 await ctx.route(/gc\.zgo\.at|goatcounter\.com/, r => r.abort());
 const p = await ctx.newPage();
 const hata = [];

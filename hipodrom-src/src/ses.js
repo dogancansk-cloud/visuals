@@ -1,16 +1,18 @@
 import { F } from './fizik.js';
 import { N } from './yaris.js';
 import { SURUM } from './yukle.js';
+import { duvarUzak } from './olcu.js';
 
 // Sesler: hepsi gerçek kayıt (public/ses/*.mp3; kaynaklar lisanslar.txt'te). Kalabalık, nal, teker, kumda kayma, kamçı, çarpışma, boru.
 // Döngüler (kalabalık, nal, teker…) hıza ve uzaklığa göre açılır; tek vuruşlar olaylardan (b.olay, b.vurus, enkaz parçaları) tetiklenir.
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), yum = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, r = Math.random, sec = a => a[Math.floor(r() * a.length)];
 const ANA = 0.85;
 const GRUP = { kamci: ['kamci1', 'kamci2', 'kamci3'], kir: ['kir1', 'kir2', 'kir3', 'kir4', 'kir5'], vur: ['vur1', 'vur3', 'vur4'], tahta: ['tahta1', 'tahta2', 'tahta3', 'tahta4', 'catir1', 'catir2'],
-  kisne: ['kisne1', 'kisne3', 'kisne4'], pufla: ['pufla1', 'pufla2', 'pufla3'], dusme: ['dusme1', 'dusme2', 'dusme3'], gicirti: ['gicirti1', 'gicirti2', 'gicirti3', 'gicirti4'], ooo: ['ooo1', 'ooo2'] };
+  kisne: ['kisne1', 'kisne3', 'kisne4'], pufla: ['pufla1', 'pufla2', 'pufla3'], dusme: ['dusme1', 'dusme2', 'dusme3'], gicirti: ['gicirti1', 'gicirti2', 'gicirti3', 'gicirti4'], ooo: ['ooo1', 'ooo2'], dalga: ['dalga1', 'dalga2', 'dalga3', 'dalga4', 'dalga5'] };
+const DN = { x: 0, z: 0, set(x, y, z) { this.x = x; this.z = z; } }, kar = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }, gur = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return kar(i) * (1 - u) + kar(i + 1) * u; };      // 0..1 yumuşak rastgele
 
 export class Ses {
-  constructor(sessiz) { this.acik = !sessiz; this.ctx = null; this.dur = false; this.T = {}; this.L = null; this.hazir = false; this.d = null; this.bekle = new Float32Array(N); this.sn = 9; this.atT = 1; this.cosT = 0; this.kayit = null; }
+  constructor(sessiz) { this.acik = !sessiz; this.ctx = null; this.dur = false; this.T = {}; this.L = null; this.hazir = false; this.d = null; this.bekle = new Float32Array(N); this.sn = 9; this.atT = 1; this.cosT = 0; this.kayit = null; this.sonDalga = -1; this.sifirla(); }
   /** Dosyaları indirir ve çözer; döngüleri başlatır. Tarayıcı ilk tuşa kadar sesi bekletir (uyan). */
   async yukle() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -29,17 +31,20 @@ export class Ses {
       if (o.pan !== undefined) { d.p = c.createStereoPanner(); d.p.pan.value = o.pan; son.connect(d.p); son = d.p; }
       k.connect(g); son.connect(hedef); k.start(0, b.bas + r() * (b.son - b.bas)); return d;
     };
-    const D = this.d = { ugultu: dongu('ugultu', this.g.kal), cosku: dongu('cosku', this.g.kal), nalL: dongu('nal', this.g.at, { pan: -0.25 }), nalR: dongu('nal3', this.g.at, { pan: 0.3 }), suru: dongu('suru', this.g.at),
+    const D = this.d = { ugultu: dongu('ugultu', this.g.kal), cosku: dongu('cosku', this.g.kal), tribun: dongu('tribun', this.g.kal, { pan: 0, suz: true }), tribun2: dongu('tribun2', this.g.kal, { pan: 0, suz: true }), tempo: dongu('tempo', this.g.kal, { pan: 0 }), nalL: dongu('nal', this.g.at, { pan: -0.25 }), nalR: dongu('nal3', this.g.at, { pan: 0.3 }), suru: dongu('suru', this.g.at),
       teker: dongu('teker', this.g.arb, { suz: true }), kayma: dongu('kayma', this.g.arb), surukle: dongu('surukle', this.g.arb), rakip: [] };
     // aynı kayıt üst üste binince nal sesi makine sesine döner: her rakip başka bir atın kaydıyla, başka hızda koşar
     for (let i = 1; i < N; i++) D.rakip.push(dongu(i % 2 ? 'nal2' : 'nal3', this.g.at, { pan: 0, suz: true }));
+    D.tempo.k.playbackRate.value = 0.76;
     this.hazir = true; if (c.state === 'suspended' && !this.dur) c.resume().catch(() => {});
   }
-  uyan() { if (this.ctx && this.ctx.state === 'suspended' && !this.dur) this.ctx.resume().catch(() => {}); }
-  sifirla() { this.sn = 9; this.bekle.fill(0); }
+  uyan() { if (this.ctx && this.ctx.state !== 'running' && !this.dur) this.ctx.resume().catch(() => {}); }
+  sifirla() { this.sn = 9; this.bekle.fill(0); this.yer = -1; this.aday = -1; this.adayT = 0; this.srT = 0; this.gecT = 0; this.on = -1; this.canT = 14; }
+  /** Tribünden bir coşku dalgası (aynısı üst üste gelmez). */
+  dalga(g, sonra = 0, art = 0.4) { let i; do i = Math.floor(r() * 5); while (i === this.sonDalga); this.sonDalga = i; this.cal(GRUP.dalga[i], { g, grup: 'kal', hiz: 0.95 + r() * 0.1, sonra }); this.cosT = Math.min(1, this.cosT + art); }
   seviye() { if (!this.hazir) return null; const d = new Float32Array(8192); this.olcer.getFloatTimeDomainData(d); let k = 0, t = 0; for (const v of d) { k += v * v; t = Math.max(t, Math.abs(v)); } return { rms: +(10 * Math.log10(k / d.length + 1e-12)).toFixed(1), tepe: +(20 * Math.log10(t + 1e-9)).toFixed(1), durum: this.ctx.state }; }
   sessizDegis() { this.acik = !this.acik; if (this.ana) this.ana.gain.setTargetAtTime(this.acik ? ANA : 0, this.ctx.currentTime, 0.05); return !this.acik; }
-  durdur(v) { this.dur = v; if (this.ctx) { if (v) this.ctx.suspend(); else this.ctx.resume(); } }
+  durdur(v) { this.dur = v; if (this.ctx) (v ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); }
   /** Çıkan sesi sn saniye kaydeder (deneme için): tek kanal Float32Array ve örnekleme hızı. */
   kaydet(sn) {
     const c = this.ctx, n = c.createScriptProcessor(4096, 2, 1), P = [], sus = c.createGain(); sus.gain.value = 0; let top = 0; this.cikis.connect(n); n.connect(sus); sus.connect(c.destination);
@@ -56,15 +61,30 @@ export class Ses {
     if (pan !== 0) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.g[o.grup || 'vur']); } else g.connect(this.g[o.grup || 'vur']);
     k.start(c.currentTime + (o.sonra || 0));
   }
-  /** Her karede: döngülerin düzeyi ve hızı; olaylardan tek vuruşlar. kamera: THREE kamerası. */
-  guncelle(y, E, cosku, dt, kamera) {
+  /** Her karede: döngülerin düzeyi ve hızı; olaylardan tek vuruşlar. kamera: THREE kamerası. menu: ana sayfadaki ağır çekim yarış; yalnız tribün duyulur. */
+  guncelle(y, E, cosku, dt, kamera, menu = false) {
     if (!this.hazir || this.dur) return;
     const c = this.ctx, t = c.currentTime, D = this.d, B = y.B, b = B[0], kp = kamera.position, ayar = (p, v, tau = 0.08) => p.setTargetAtTime(v, t, tau);
     const e = kamera.matrixWorld.elements; this.kam = kp; this.sag = { x: e[0], z: e[2] };
-    const kos = y.durum !== 'geri', oyunda = b.durum !== 'kaza';
-    // kalabalık: uğultu hep var; coşku arttıkça tezahürat yükselir (başlangıç, kaza, son tur, bitiş)
-    this.cosT = Math.max(0, this.cosT - dt * 0.25); const cs = clamp(cosku + this.cosT, 0, 1);
-    ayar(D.ugultu.g.gain, 0.44 - 0.12 * cs, 0.4); ayar(D.cosku.g.gain, 0.13 + 0.87 * Math.pow(cs, 1.3), 0.5);
+    const kos = y.durum !== 'geri', oyunda = !menu && b.durum !== 'kaza';
+    // kalabalık: uğultu hep var; coşku arttıkça tezahürat yükselir. Olaylar (geçiş, kaza, önde geçiş, son tur, bitiş) coşkuyu birden yükseltir, sonra yavaş söner
+    this.cosT = Math.max(0, this.cosT - dt * 0.16); const cs = clamp(cosku + this.cosT, 0, 1);
+    ayar(D.ugultu.g.gain, 0.42 - 0.12 * cs, 0.4); ayar(D.cosku.g.gain, 0.10 + 0.95 * Math.pow(cs, 1.25), 0.4);
+    // yakındaki tribün: duvara yaklaştıkça tek tek sesler (bağırış, el çırpma, ıslık) belirginleşir; önünden geçtikçe bölükten bölüğe değişir. Karşı tribün öbür yandan gelir.
+    { const uz = Math.max(2, duvarUzak(kp.x, kp.z, DN)), yn = clamp(-(DN.x * this.sag.x + DN.z * this.sag.z), -1, 1), bol = 0.7 + 0.6 * gur(kp.z / 24 + (kp.x > 0 ? 40 : 0)), ya = 11 / (11 + uz), ka = 11 / (11 + Math.max(10, 80 - uz)), c1 = 0.35 + 0.9 * cs;
+      ayar(D.tribun.g.gain, 1.15 * c1 * ya * bol, 0.15); ayar(D.tribun.p.pan, yn * 0.7, 0.15); ayar(D.tribun.f.frequency, 3500 + 14000 * ya, 0.2);
+      ayar(D.tribun2.g.gain, 1.6 * c1 * ka, 0.2); ayar(D.tribun2.p.pan, -yn * 0.7, 0.15); ayar(D.tribun2.f.frequency, 2600 + 6000 * ka, 0.2);
+      // tempo: kapılarda beklerken ve son turda tribün hep birlikte el çırpar
+      ayar(D.tempo.g.gain, !kos && y.geri < 9 ? 0.55 : kos && oyunda && b.durum === 'yaris' && y.lider >= y.turlar - 1 ? 0.30 * (0.5 + bol) : 0, 0.5); ayar(D.tempo.p.pan, yn * 0.35, 0.3); }
+    // sıra değişimleri: oyuncunun yeni yeri biraz tutununca tribün karşılık verir; öndekiler yer değiştirince de
+    this.gecT -= dt; this.srT -= dt;
+    this.canT -= dt; if (kos && this.canT <= 0) { this.canT = 8 + r() * 8; if (this.gecT < -4 && b.durum !== 'kaza') this.dalga(0.30 + 0.25 * r(), 0, 0.12); }      // arada bir kendiliğinden yükselen ses
+    if (kos && !menu && this.srT <= 0) {
+      this.srT = 0.2; const s = y.sira(), yer = s.indexOf(0);
+      if (yer !== this.aday) { this.aday = yer; this.adayT = 0; } else this.adayT += 0.2;
+      if (this.adayT >= 0.8 && yer !== this.yer) { if (this.yer >= 0 && yer < this.yer && b.durum === 'yaris' && y.sure > 7 && this.gecT <= 0) { this.dalga(yer === 0 ? 1.0 : 0.72, 0, yer === 0 ? 0.6 : 0.4); this.gecT = 3.5; } this.yer = yer; }
+      if (this.on >= 0 && s[0] !== this.on && s[0] !== 0 && y.sure > 14 && this.gecT <= 0 && y.bitis.length === 0) { this.dalga(0.42, 0, 0.2); this.gecT = 5; } this.on = s[0];
+    }
     // oyuncunun atları: iki ayrı atın nal kaydı (sağda ve solda) + sürü gümbürtüsü (hızı değişmez: hızlanınca pervane sesine döner)
     const hz = Math.min(1, b.v / F.VMAX), kosu = oyunda ? yum(1.0, 7.5, b.v) : 0, oran = (1.55 + 0.95 * hz) / 2.13;
     ayar(D.nalL.g.gain, 0.85 * kosu * D.nalL.kz); ayar(D.nalR.g.gain, 0.5 * kosu * D.nalR.kz); ayar(D.nalL.k.playbackRate, oran); ayar(D.nalR.k.playbackRate, oran * 1.07); ayar(D.suru.k.playbackRate, 0.97 + 0.05 * hz);
@@ -80,7 +100,7 @@ export class Ses {
     // rakipler: her birinin nalı uzaklığa göre; hepsinin toplamı uzaktan sürü gümbürtüsü
     let top = 0, px = 0;
     for (let i = 1; i < N; i++) {
-      const d = B[i], R = D.rakip[i - 1], dx = d.x - kp.x, dz = d.z - kp.z, u = Math.hypot(dx, dz), ko = d.durum !== 'bekle' && (d.durum !== 'kaza' || d.at === 'bosta') ? yum(1.0, 7.5, d.v) : 0, yak = 7 / (7 + u), g = ko * yak;
+      const d = B[i], R = D.rakip[i - 1], dx = d.x - kp.x, dz = d.z - kp.z, u = Math.hypot(dx, dz), ko = !menu && d.durum !== 'bekle' && (d.durum !== 'kaza' || d.at === 'bosta') ? yum(1.0, 7.5, d.v) : 0, yak = 7 / (7 + u), g = ko * yak;
       const pan = clamp((dx * this.sag.x + dz * this.sag.z) / Math.max(u, 4) * 0.85, -0.85, 0.85);
       R.hedef = g; ayar(R.k.playbackRate, (1.55 + 0.95 * Math.min(1, d.v / F.VMAX)) / 2.13 * (0.90 + 0.035 * i)); ayar(R.p.pan, pan, 0.1); ayar(R.f.frequency, clamp(14000 * yak * 2.2, 900, 16000), 0.1);
       top += g; px += pan * g;
@@ -89,6 +109,7 @@ export class Ses {
     const sirali = D.rakip.map(R => R.hedef).sort((p, q) => q - p), esik = sirali[2] ?? 0; for (const R of D.rakip) ayar(R.g.gain, R.hedef >= esik ? 0.85 * R.hedef * R.kz : 0, 0.15);
     // sürü gümbürtüsü: oyuncunun dört atı ve yakındaki rakipler
     ayar(D.suru.g.gain, Math.min(0.6, 0.38 * kosu * (0.6 + 0.4 * hz) + 0.2 * top), 0.15);
+    if (menu) return;
     // --- olaylar
     if (!kos) {                                     // kapılarda bekleyiş: atlar solur, kişner; son üç saniyede boru
       const sn = Math.ceil(y.geri); if (sn !== this.sn) { this.sn = sn; if (sn === 3) this.cal('boru2', { g: 0.55, grup: 'isr', hiz: 1 }); }
@@ -98,17 +119,17 @@ export class Ses {
       const d = B[i], ben = i === 0, yer = { x: d.x, z: d.z }; this.bekle[i] -= dt;
       for (const o of d.olay) {
         if (o === 'kamci') this.cal(sec(GRUP.kamci), { g: ben ? 0.75 : 0.9, ...(ben ? {} : yer) });
-        else if (o === 'basla' && ben) { this.cal('boru1', { g: 0.8, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.8, grup: 'kal', hiz: 1, sonra: 0.15 }); this.cosT = 0.7;
+        else if (o === 'basla' && ben) { this.cal('boru1', { g: 0.8, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.8, grup: 'kal', hiz: 1, sonra: 0.15 }); this.cal('sevinc1', { g: 0.7, grup: 'kal', hiz: 1, sonra: 0.5 }); this.cosT = 0.8;
           for (let k = 0; k < 4; k++) this.cal('kapi', { g: 0.9, x: d.x + (k - 1.5) * 6, z: d.z, sonra: k * 0.03, hiz: 0.9 + k * 0.05 }); this.cal('mandal', { g: 0.7 }); this.cal(sec(GRUP.kisne), { g: 0.6, sonra: 0.25 }); }
         else if (o === 'kaza') {                    // kırılan araba, düşen sürücü, ürken atlar, kalabalığın tepkisi
           const xz = { x: d.ax, z: d.az }, kt = d.kaza.tur;
           this.cal('buyukkir', { g: 1.0, ...xz, hiz: 0.9 + r() * 0.2 }); this.cal(sec(GRUP.kir), { g: 1.0, ...xz }); this.cal(sec(GRUP.kir), { g: 0.8, ...xz, sonra: 0.09 }); this.cal('yikim', { g: 0.8, ...xz, sonra: 0.28 });
           this.cal(sec(GRUP.dusme), { g: 0.8, ...xz, sonra: 0.55 }); this.cal(sec(GRUP.kisne), { g: 0.9, ...yer, sonra: 0.15 }); if (kt === 'cakildi' || kt === 'enkaz' || kt === 'atdustu') { this.cal('vur1', { g: 1, ...yer, hiz: 0.7 }); this.cal(sec(GRUP.kisne), { g: 0.8, ...yer, sonra: 0.5, hiz: 0.9 }); }
-          const u = Math.hypot(d.ax - kp.x, d.az - kp.z), yakin = ben ? 1 : 30 / (30 + u); this.cal(sec(GRUP.ooo), { g: 0.9 * yakin, grup: 'kal', hiz: 1, sonra: 0.35 }); this.cal('kukreme', { g: 0.5 * yakin, grup: 'kal', hiz: 0.92, sonra: 1.0 }); this.cosT = Math.max(this.cosT, 0.6 * yakin);
+          const u = Math.hypot(d.ax - kp.x, d.az - kp.z), yakin = ben ? 1 : 30 / (30 + u); this.cal(sec(GRUP.ooo), { g: 0.9 * yakin, grup: 'kal', hiz: 1, sonra: 0.35 }); this.dalga(0.85 * yakin, 0.9, 0.7 * yakin);
         } else if (o === 'tekerKoptu') { this.cal('kir4', { g: 1, ...yer }); this.cal('catir2', { g: 1, ...yer, sonra: 0.05 }); }
         else if (o === 'tokezle') { this.cal(sec(GRUP.pufla), { g: 0.8, ...yer }); this.cal('vur4', { g: 0.5, ...yer }); }
-        else if (o === 'tur' && d.tur === y.lider && y.bitis.length === 0 && d.tur === y.turlar - 1 && y.B.every(q => q === d || q.tur < d.tur)) this.cal('boru2', { g: 0.6, grup: 'isr', hiz: 1 });      // son tur borusu
-        else if (o === 'bitis') { if (d.yer === 1) { this.cal('boru3', { g: 0.5, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.9, grup: 'kal', hiz: 1 }); this.cosT = 1; } if (ben) this.cal('alkis', { g: 0.8, grup: 'kal', hiz: 1, sonra: 0.4 }); }
+        else if (o === 'tur' && d.tur === y.lider && y.bitis.length === 0 && d.tur > 0 && y.B.every(q => q === d || q.tur < d.tur)) { this.dalga(ben ? 0.8 : 0.5, 0, ben ? 0.45 : 0.3); if (d.tur === y.turlar - 1) { this.cal('boru2', { g: 0.6, grup: 'isr', hiz: 1 }); this.cosT = Math.min(1, this.cosT + 0.4); } }      // öndeki araba locanın önünden geçti; son turda boru
+        else if (o === 'bitis') { if (d.yer === 1) { this.cal('boru3', { g: 0.5, grup: 'isr', hiz: 1 }); this.cal('kukreme', { g: 0.9, grup: 'kal', hiz: 1 }); this.cosT = 1; } if (ben) { if (d.yer === 1) { this.cal('sevinc1', { g: 1, grup: 'kal', hiz: 1, sonra: 0.2 }); this.cal('sevinc2', { g: 0.8, grup: 'kal', hiz: 1, sonra: 1.6 }); } else if (d.yer <= 3) this.dalga(0.8, 0.1, 0.5); this.cal('alkis', { g: d.yer <= 3 ? 0.8 : 0.5, grup: 'kal', hiz: 1, sonra: 0.6 }); } }
         else if (o === 'yorgun' && ben) this.cal(sec(GRUP.pufla), { g: 0.9 });
       }
       for (const v of d.vurus) {                    // değmeler: [tür, sertlik (m/sn), x, z]

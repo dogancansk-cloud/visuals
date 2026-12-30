@@ -3,6 +3,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { boya } from './boya.js';
 import { F, aci } from './fizik.js';
 import { TY } from './enkaz.js';
+import { DORTLU } from './dortlu.js';
 
 // Bir ekip: dört at (ortadaki ikisi boyundurukta, dıştakiler çeki kayışında), araba, sürücü, dizginler.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), EX = V(1, 0, 0), EZ = V(0, 0, 1), KIM = new THREE.Quaternion();
@@ -48,7 +49,7 @@ function atKur(K, mal, ortak, ayrinti) {
   for (const c of K.at.animations) { h[c.name] = mikser.clipAction(c); if (c.name === 'Dusme' || c.name === 'Sicra') { h[c.name].setLoop(THREE.LoopOnce, 1); h[c.name].clampWhenFinished = c.name === 'Dusme'; } else h[c.name].play(); h[c.name].setEffectiveWeight(0); }
   const kemik = ad => isk.bones.find(b => b.name === ad), yerel = (b, x, y, z) => V(x, y, z).applyMatrix4(isk.boneInverses[isk.bones.indexOf(b)]);
   const bas = kemik('Head'), govde = kemik('Torso2');
-  return { kok, mikser, h, bas, govde, gemL: yerel(bas, 0.088, 1.565, 1.555), gemR: yerel(bas, -0.088, 1.565, 1.555), kolanL: yerel(govde, 0.37, 1.06, 0.36), kolanR: yerel(govde, -0.37, 1.06, 0.36),
+  return { kok, mikser, h, bas, govde, gemL: yerel(bas, 0.088, 1.565, 1.555), gemR: yerel(bas, -0.088, 1.565, 1.555), kolanL: yerel(govde, 0.405, 1.08, 0.36), kolanR: yerel(govde, -0.405, 1.08, 0.36),
     ayak: ['FFL', 'FFR', 'FFBL', 'FFBR'].map(kemik), havada: [true, true, true, true], sure: K.at.animations.find(c => c.name === 'Dortnala').duration };
 }
 
@@ -135,8 +136,13 @@ export class Ekip {
     this.gG = new THREE.Group(); this.sG = new THREE.Group(); this.tG = [new THREE.Group(), new THREE.Group()]; this.kok.add(this.gG, this.sG, this.tG[0], this.tG[1]);
     this.tahta = [0, 1, 2, 3, 4, 5].map(() => { const m = new THREE.Mesh(TAHTA, ortak.kasa); m.visible = false; m.castShadow = true; this.kok.add(m); return m; });
     this.surucu = surucuKur(K, this.mal, ortak); this.surucu.kok.position.set(0, 0.575, 0.03); this.ic.add(this.surucu.kok);
-    this.kayis = new Kayis(14, ortak.kayis); this.kok.add(this.kayis.ag);
+    this.kayis = new Kayis(12, ortak.kayis); this.kok.add(this.kayis.ag);
     this.nal = []; this.psi0 = 0; this.kamciT = -1; this.uc = V(); this.kz = null; this.zip = 0; this.egil = 0; this.dusW = 0; this.dusBas = false; this.sicW = 0;
+  }
+  /** Takımın rengini (0..3) ve dörtlünün donunu giydirir; yarıştan yarışa değişir. ton: aynı dörtlüyü koşan ikinci ekibin atları biraz koyudur. */
+  giydir(takim, dortlu, ton = 1) {
+    const r = TAKIMLAR[takim].renk, d = DORTLU[dortlu].don, m = this.mal, koy = (u, v, k = 1) => u.value.set(v[0] * k, v[1] * k, v[2] * k);
+    koy(m.takim.uniforms.uRenk, r); koy(m.tunik.uniforms.uRenk, r); koy(m.govde.uniforms.uRenk, d.g, ton); koy(m.govde.uniforms.uRenk2, d.k, ton); m.govde.uniforms.uBenek.value = d.b; koy(m.sac.uniforms.uRenk, d.y, ton);
   }
   /** b: fizik birimi. kam: kamera konumu. */
   guncelle(b, dt, kam, zaman, E) {
@@ -183,7 +189,7 @@ export class Ekip {
       this.at.forEach((a, j) => {
         const el = j < 2 ? eL : eR, sark = 0.10 + 0.10 * (1 - hz);
         ky.koy(_a.copy(a.gemL).applyMatrix4(a.bas.matrixWorld), el, sark, 0.017, kam); ky.koy(_b.copy(a.gemR).applyMatrix4(a.bas.matrixWorld), el, sark, 0.017, kam);
-        if (j === 0 || j === 3) for (const [kp, x] of [[a.kolanL, j === 0 ? 0.62 : -0.40], [a.kolanR, j === 0 ? 0.40 : -0.62]]) ky.koy(_a.copy(kp).applyMatrix4(a.govde.matrixWorld), _b.set(x, 0.66, 0.50).applyMatrix4(this.ic.matrixWorld), 0.05, 0.026, kam);
+        if (j === 0 || j === 3) ky.koy(_a.copy(j === 0 ? a.kolanR : a.kolanL).applyMatrix4(a.govde.matrixWorld), _b.set(j === 0 ? 0.42 : -0.42, 0.66, 0.50).applyMatrix4(this.ic.matrixWorld), 0.05, 0.030, kam);      // yedek atın tek çeki kayışı: iç yandan, kolandan arabaya
       });
       // kamçı: sağ elden yukarı-öne sap, ucunda gecikmeyle izleyen kayış
       S.ParmakR.b.getWorldPosition(_b); _c.copy(_b).sub(eR).normalize(); const sapUc = _d.copy(_b).addScaledVector(_c, 0.55).clone();

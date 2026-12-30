@@ -9,7 +9,7 @@ import { O, spinaUzak, duvarUzak, turFark } from './olcu.js';
 // C ile açı değişir: arkadan (bütün araba ve dört at görünür) → omuz üstü → yüksek.
 const MOD = [
   // geri: durağanken arabanın ne kadar gerisinde (hızlandıkça kamera geride kalır: 15 m/sn'de arkadan açıda +2 m); sert: izleme sıkılığı
-  { geri: 5.0, yan: 1.05, yuk: 2.55, ileri: 7.5, bakYan: -0.7, bakYuk: 1.25, fov: 52, sars: 1, sert: 7.5 },
+  { geri: 3.25, yan: 1.05, yuk: 2.55, ileri: 7.5, bakYan: -0.7, bakYuk: 1.25, fov: 52, sars: 1, sert: 7.5 },
   { geri: 1.15, yan: 0.75, yuk: 2.35, ileri: 9, bakYan: -0.2, bakYuk: 1.5, fov: 58, sars: 1.2, sert: 26 },
   { geri: 13, yan: 0.5, yuk: 8.5, ileri: 13, bakYan: 0, bakYuk: 0.4, fov: 54, sars: 0.45, sert: 6 },
 ];
@@ -72,7 +72,8 @@ export class Kamera {
       // hızlanınca geride kalır, dizgin çekilince yaklaşır
       this.gerU += (sik(this.ivme * 0.11, -0.7, 1.1) - this.gerU) * (1 - Math.exp(-dt * 2.2));
       const ic = b.z < O.ZK + 1.5, s = Math.sin(this.th), c = Math.cos(this.th), kap = yum(O.ZK + 1.5, O.ZK + 14, b.z);
-      const geri = Math.min(M.geri, 3.9) + (M.geri - Math.min(M.geri, 3.9)) * kap + this.gerU * (0.4 + 0.6 * kap), yuk = Math.min(M.yuk, 2.5) + (M.yuk - Math.min(M.yuk, 2.5)) * kap + this.viraj * 0.35 + gur(t * 0.17, 8) * 0.07;
+      // yavaşken biraz daha geride durur: tekerler karenin altından taşmasın (hızlanınca kamera zaten geride kalır)
+      const temel = M.geri + (this.mod === 0 ? 0.65 * (1 - yum(3, 11, b.v)) : 0), geri = Math.min(temel, 3.9) + (temel - Math.min(temel, 3.9)) * kap + this.gerU * (0.4 + 0.6 * kap), yuk = Math.min(M.yuk, 2.5) + (M.yuk - Math.min(M.yuk, 2.5)) * kap + this.viraj * 0.35 + gur(t * 0.17, 8) * 0.07;
       const yan = M.yan * (1 - 2.1 * this.viraj) + gur(t * 0.21, 7) * 0.16 * kap, bakYan = M.bakYan * (1 - 2.4 * this.viraj);
       _h.set(b.ax - s * geri + c * yan, yuk + b.hop * 0.5, b.az - c * geri - s * yan);
       _b.set(b.ax + s * M.ileri + c * bakYan, M.bakYuk, b.az + c * M.ileri - s * bakYan);
