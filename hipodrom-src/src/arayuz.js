@@ -2,10 +2,10 @@ import { O } from './olcu.js';
 
 // Ekran yazıları: sıra, süre, nefes çubuğu, geri sayım, sonuç. Türkçe / İngilizce (?dil=en ya da tarayıcı dili).
 const M = {
-  tr: { baslik: 'HİPODROM', yuk: 'hazırlanıyor…', kos: 'KOŞ!', nefes: 'NEFES', yorgun: 'Atlar yoruldu', tus: [['W', 'hızlan'], ['S', 'dizginle'], ['A D', 'yön'], ['Boşluk', 'kamçı']], sira: ['BİRİNCİ', 'İKİNCİ', 'ÜÇÜNCÜ', 'DÖRDÜNCÜ', 'BEŞİNCİ', 'ALTINCI', 'YEDİNCİ', 'SEKİZİNCİ'], tur: 'TUR', sonTur: 'SON TUR', teker: 'TEKERİN KIRILDI', ipucu2: 'Tekerini duvara, metaya ve rakiplere sürtme.',
-    devrildi: 'DEVRİLDİN', carpti: 'ÇARPTIN', yeniden: 'yeniden', durdu: 'DURAKLADI', sessiz: 'ses kapalı', izle: 'Telefonda yalnız izlenir · oynamak için bilgisayarda aç', ipucu: 'Viraja girmeden yavaşla, içeriden dön.', ipucu3: 'Duvara, enkaza ve rakiplerin atlarına hızla çarpma.' },
-  en: { baslik: 'HIPPODROME', yuk: 'getting ready…', kos: 'GO!', nefes: 'STAMINA', yorgun: 'The horses are spent', tus: [['W', 'speed up'], ['S', 'rein in'], ['A D', 'steer'], ['Space', 'whip']], sira: ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH'], tur: 'LAP', sonTur: 'FINAL LAP', teker: 'WHEEL BROKEN', ipucu2: 'Keep your wheels off the wall, the turning posts and your rivals.',
-    devrildi: 'OVERTURNED', carpti: 'CRASHED', yeniden: 'again', durdu: 'PAUSED', sessiz: 'sound off', izle: 'Watch-only on phones · open on a computer to play', ipucu: 'Slow down before the turn, take it on the inside.', ipucu3: 'Do not run hard into the wall, a wreck or a rival team.' },
+  tr: { baslik: 'HİPODROM', yuk: 'hazırlanıyor…', kos: 'KOŞ!', nefes: 'NEFES', yorgun: 'Atlar yoruldu', tus: [['W', 'hızlan'], ['S', 'dizginle'], ['A D', 'yön'], ['Boşluk', 'kamçı'], ['C', 'kamera']], sira: ['BİRİNCİ', 'İKİNCİ', 'ÜÇÜNCÜ', 'DÖRDÜNCÜ', 'BEŞİNCİ', 'ALTINCI', 'YEDİNCİ', 'SEKİZİNCİ'], tur: 'TUR', sonTur: 'SON TUR', teker: 'TEKERİN KIRILDI', ipucu2: 'Tekerini duvara, metaya ve rakiplere sürtme.',
+    devrildi: 'DEVRİLDİN', carpti: 'ÇARPTIN', yeniden: 'yeniden', durdu: 'DURAKLADI', sessiz: 'ses kapalı', hizlan: 'HIZLAN', dizgin: 'DİZGİN', kamci: 'KAMÇI', cevir: 'Telefonu yan çevir', ipucu: 'Viraja girmeden yavaşla, içeriden dön.', ipucu3: 'Duvara, enkaza ve rakiplerin atlarına hızla çarpma.' },
+  en: { baslik: 'HIPPODROME', yuk: 'getting ready…', kos: 'GO!', nefes: 'STAMINA', yorgun: 'The horses are spent', tus: [['W', 'speed up'], ['S', 'rein in'], ['A D', 'steer'], ['Space', 'whip'], ['C', 'camera']], sira: ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH'], tur: 'LAP', sonTur: 'FINAL LAP', teker: 'WHEEL BROKEN', ipucu2: 'Keep your wheels off the wall, the turning posts and your rivals.',
+    devrildi: 'OVERTURNED', carpti: 'CRASHED', yeniden: 'again', durdu: 'PAUSED', sessiz: 'sound off', hizlan: 'GO', dizgin: 'REIN', kamci: 'WHIP', cevir: 'Rotate your phone', ipucu: 'Slow down before the turn, take it on the inside.', ipucu3: 'Do not run hard into the wall, a wreck or a rival team.' },
 };
 const ROMA = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], RENK = ['#b3271d', '#2c5cae', '#2f8040', '#f1ead8'];
 const CSS = `
@@ -42,6 +42,8 @@ const CSS = `
 #ar .son .s{font-size:3vh;font-variant-numeric:tabular-nums;opacity:.92}
 #ar .son .i{font-size:2.1vh;font-style:italic;opacity:.85;max-width:70vw;text-align:center}
 #ar .son .r{font-size:2.1vh;margin-top:1.6vh}
+#ar .son .dkr{font-size:3.6vh;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-top:3vh;padding:1.8vh 7vh;border:.5vh solid rgba(240,207,121,.8);border-radius:6vh;background:rgba(40,26,12,.5)}
+#ar .son.gor .dkr{pointer-events:auto;touch-action:none}
 #ar .kose{position:absolute;right:3.6vh;bottom:3.4vh;font-size:1.7vh;opacity:0;transition:opacity .4s}
 #ar .yuk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#231810;transition:opacity 1.1s;gap:1.4vh}
 #ar .yuk .c{font-size:9vh;color:#f0cf79;font-weight:700;letter-spacing:.16em}
@@ -57,13 +59,15 @@ export class Arayuz {
     k.innerHTML = `<div class="ust"><div class="yer c">I</div><div class="dort c">/ VIII</div><div class="dizi"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="sure c"><span>0:00.0</span><small></small></div><div class="not"></div>
 <div class="alt"><div class="ad c">${d.nefes}</div><div class="cubuk"><div class="dolu"></div><div class="esik" style="left:22%"></div></div></div>
-<div class="sayi c"></div><div class="tus${dokunmatik ? ' dk' : ''}">${dokunmatik ? `<span>${d.izle}</span>` : d.tus.map(t => `<span><b>${t[0]}</b>${t[1]}</span>`).join('')}</div>
-<div class="son"><div class="b c"></div><div class="a c"></div><div class="s c"></div><div class="i"></div><div class="r"${dokunmatik ? ' style="display:none"' : ''}><b class="c" style="border:.2vh solid;border-radius:.6vh;padding:.1vh .9vh;margin-right:.8vh">R</b>${d.yeniden}</div></div>
+<div class="sayi c"></div><div class="tus">${dokunmatik ? '' : d.tus.map(t => `<span><b>${t[0]}</b>${t[1]}</span>`).join('')}</div>
+<div class="son"><div class="b c"></div><div class="a c"></div><div class="s c"></div><div class="i"></div>${dokunmatik ? `<div class="r dkr c">${d.yeniden}</div>` : `<div class="r"><b class="c" style="border:.2vh solid;border-radius:.6vh;padding:.1vh .9vh;margin-right:.8vh">R</b>${d.yeniden}</div>`}</div>
 <div class="kose"></div><div class="yuk"><div class="c">${d.baslik}</div><span>${d.yuk}</span></div>`;
     const s = c => k.querySelector(c);
     this.e = { ust: s('.ust'), yer: s('.yer'), dizi: [...k.querySelectorAll('.dizi i')], sure: s('.sure'), sureY: s('.sure span'), turY: s('.sure small'), alt: s('.alt'), cubuk: s('.cubuk'), dolu: s('.dolu'), not: s('.not'), sayi: s('.sayi'), tus: s('.tus'), son: s('.son'), sb: s('.son .b'), sa: s('.son .a'), ss: s('.son .s'), si: s('.son .i'), kose: s('.kose'), yuk: s('.yuk') };
     this.sifirla(); this.sus = false; this.dur = false;
   }
+  /** Dokunmatikte sonuç ekranındaki "yeniden" düğmesi. */
+  yenidenBagla(f) { const r = this.e.son.querySelector('.dkr'); if (r) r.addEventListener('pointerdown', e => { e.preventDefault(); if (this.sonGor) f(); }); }
   hazir() { this.e.yuk.style.opacity = 0; setTimeout(() => { this.e.yuk.style.display = 'none'; }, 1200); }
   sifirla() { this.sn = 9; this.notT = 0; this.sonGor = false; this.yer = -1; this.tur = -1; this.e.son.classList.remove('gor'); this.e.sayi.classList.remove('v'); this.dizi = ''; }
   koseYaz() { const y = [this.dur ? this.d.durdu : '', this.sus ? this.d.sessiz : ''].filter(Boolean).join(' · '); this.e.kose.textContent = y; this.e.kose.classList.toggle('gor', !!y); }
@@ -76,7 +80,7 @@ export class Arayuz {
     const sn = kos ? 0 : Math.ceil(y.geri);
     if (sn !== this.sn && sn <= 3) { this.sn = sn; e.sayi.textContent = sn > 0 ? ROMA[sn - 1] : d.kos; e.sayi.classList.remove('v'); void e.sayi.offsetWidth; e.sayi.classList.add('v'); }
     const oyun = kos && b.durum === 'yaris';
-    e.ust.classList.toggle('gor', kos && !this.sonGor); e.sure.classList.toggle('gor', kos && !this.sonGor); e.alt.classList.toggle('gor', oyun); e.tus.classList.toggle('gor', !kos || (this.dk ? y.sure < 9 : oyun && y.sure < 5));
+    e.ust.classList.toggle('gor', kos && !this.sonGor); e.sure.classList.toggle('gor', kos && !this.sonGor); e.alt.classList.toggle('gor', oyun); e.tus.classList.toggle('gor', !this.dk && (!kos || oyun && y.sure < 5));
     if (kos) {
       const sira = y.sira(), yer = sira.indexOf(0), ds = sira.join('');
       if (yer !== this.yer) { this.yer = yer; e.yer.textContent = ROMA[yer]; }

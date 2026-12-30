@@ -14,6 +14,7 @@ export class Ses {
   /** Dosyaları indirir ve çözer; döngüleri başlatır. Tarayıcı ilk tuşa kadar sesi bekletir (uyan). */
   async yukle() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}       // iPhone: sessiz anahtarı açıkken de çalsın (oyunun kendi ses düğmesi var)
     const c = this.ctx = new AC({ latencyHint: 'interactive' }); this.L = await (await fetch('ses/liste.json' + SURUM)).json();
     await Promise.all(Object.keys(this.L).map(async ad => { const ab = await (await fetch('ses/' + ad + '.mp3' + SURUM)).arrayBuffer(); this.T[ad] = await new Promise((res, rej) => c.decodeAudioData(ab, res, rej)); }));
     // ana yol: gruplar → ana → sınırlayıcı → çıkış

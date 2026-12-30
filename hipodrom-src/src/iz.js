@@ -52,6 +52,7 @@ export class Izler {
       blending: THREE.CustomBlending, blendEquation: THREE.ReverseSubtractEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.sol.frustumCulled = false; this.sol.renderOrder = -1; this.sol.visible = false; this.solT = 0;
     this.sahne = new THREE.Scene(); this.sahne.add(this.sol, this.ez.ag, this.oluk.ag); this.ez.ag.renderOrder = 0; this.oluk.ag.renderOrder = 1; this.kam = new THREE.Camera();
+    this.atSon = new Float32Array(32).fill(NaN);     // her ekibin atlarının son yeri
     this.son = new Float32Array(64).fill(NaN);       // her tekerin son yeri (araba başına iki teker)
     this.temiz = false; this.sayac = 0; this._renk = new THREE.Color();
   }
@@ -66,11 +67,18 @@ export class Izler {
     this.oluk.dortgen(px + nx, pz + nz, px - nx, pz - nz, x + nx, z + nz, x - nx, z - nz, Math.min(1, guc) * 0.85, 0.5, false);
   }
   kes(i) { const S = this.son, k = i * 4; S[k] = S[k + 2] = NaN; }
+  /** Dört atın geçtiği şerit: kum eşelenir, tarak izleri silinir. (x, z) atların ortası. */
+  serit(i, x, z) {
+    const S = this.atSon, k = i * 2, px = S[k], pz = S[k + 1]; if (px !== px) { S[k] = x; S[k + 1] = z; return; }
+    const dx = x - px, dz = z - pz, u = Math.hypot(dx, dz); if (u < 0.35) return; S[k] = x; S[k + 1] = z; if (u > 5) return;
+    const E = 2.15, nx = -dz / u * E, nz = dx / u * E; this.ez.dortgen(px + nx, pz + nz, px - nx, pz - nz, x + nx, z + nz, x - nx, z - nz, 0.34, 1, false);
+  }
+  seritKes(i) { this.atSon[i * 2] = NaN; }
   /** Yere basan nal. */
   nal(x, z) { this.ez.nokta(x, z, 0.17, 0.5, 1); }
   /** Sürüklenen enkaz: geniş, sığ bir iz. */
   surt(x, z) { this.oluk.nokta(x, z, 0.62, 0.30, 0.95); this.ez.nokta(x, z, 0.9, 0.25, 1); }
-  sil() { this.temiz = false; this.solT = 0; this.son.fill(NaN); this.oluk.n = 0; this.ez.n = 0; }
+  sil() { this.temiz = false; this.solT = 0; this.son.fill(NaN); this.atSon.fill(NaN); this.oluk.n = 0; this.ez.n = 0; }
   guncelle(renderer, dt = 0) {
     this.solT += dt; this.sol.visible = this.solT > 0.75; if (this.sol.visible) this.solT = 0;
     if (this.temiz && !this.oluk.n && !this.ez.n && !this.sol.visible) return;

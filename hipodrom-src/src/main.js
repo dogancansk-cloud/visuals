@@ -16,12 +16,13 @@ import { Toz } from './toz.js';
 import { F, kazaYap } from './fizik.js';
 import { Arayuz } from './arayuz.js';
 import { Ses } from './ses.js';
+import { Dokun } from './dokun.js';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false, stencil: false });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.setPixelRatio(1); renderer.info.autoReset = false;
-// telefonda oynanmaz (klavye gerekir): yarış kendi kendine koşar, görüntü hafifletilir
+// telefon ve tablet: dokunmatik düğmelerle oynanır (yatay tutuş), görüntü hafifletilir
 const mobil = q.has('mobil') || (matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches);
 const arayuz = new Arayuz(q.get('dil'), mobil);
 
@@ -37,9 +38,9 @@ async function basla() {
   const kapilar = carceres.userData.kapilar || [], sayac = spina.userData.sayac || null; for (const k of kapilar) oynak.add(k.L, k.R); if (sayac) for (const m of [...sayac.yumurta, ...sayac.yunus]) oynak.add(m);
   const kalabalik = kalabalikKur(mal); duran.add(kalabalik.grup);
   const ortak = ortakMalzeme(), ekipler = KISILIK.map((_, i) => { const e = new Ekip(K, i, ortak, i === 0 && !mobil); oynak.add(e.kok); return e; });
-  const isik = new Isik(sahne, mobil ? { yakin: 2048, orta: 1024, uzak: [4096, 1024] } : {}), tuval = new Tuval(renderer, D.kagit), toz = new Toz(D.toz, tuval), kam = new Kamera(kamera), ses = new Ses(q.has('sessiz'));
+  const isik = new Isik(sahne, mobil ? { yakin: 2048, orta: 1024, uzak: [4096, 1024] } : {}), tuval = new Tuval(renderer, D.kagit, mobil), toz = new Toz(D.toz, tuval), kam = new Kamera(kamera), ses = new Ses(q.has('sessiz'));
   const enkaz = new Enkaz(R, 1), izler = mal.izler || null;
-  const oto = q.has('oto') || mobil, yeniYaris = () => new Yaris({ oto, geri: q.has('hizli') ? 0.4 : 5.6, tohum: q.get('tohum') ? +q.get('tohum') : 1 + Math.floor(Math.random() * 500), tur: q.get('tur') ? +q.get('tur') : undefined, enkaz });
+  const oto = q.has('oto'), yeniYaris = () => new Yaris({ oto, geri: q.has('hizli') ? 0.4 : 5.6, tohum: q.get('tohum') ? +q.get('tohum') : 1 + Math.floor(Math.random() * 500), tur: q.get('tur') ? +q.get('tur') : undefined, enkaz });
   let yaris = yeniYaris(), sabit = q.get('kam') ? q.get('kam').split(',').map(Number) : null, durdu = false, kapiA = 0, sayacN = -1;
 
   // iç çözünürlük: piksel sayısı sınırlanır (Retina ekranda tam çözünürlük gereksiz); kareler gecikirse sınır düşer
@@ -50,19 +51,30 @@ async function basla() {
   // tuşlar
   const tus = {}, girdi = { gaz: 0, fren: 0, don: 0, kamci: false }; let kamciIstek = false;
   const yeniden = () => { yaris = yeniYaris(); ekipler.forEach(e => e.sifirla()); kam.sifirla(); toz.n = 0; arayuz.sifirla(); ses.sifirla(); kapiA = 0; sayacN = -1; if (izler) izler.sil(); };
+  const duraklat = () => { durdu = !durdu; arayuz.durdu(durdu); ses.durdur(durdu); return durdu; };
+  const dok = mobil ? new Dokun(arayuz.d, { duraklat, kamera: () => kam.degis(), ses: () => { const k = ses.sessizDegis(); arayuz.sessiz(k); return k; } }) : null;
+  if (dok) {
+    arayuz.yenidenBagla(() => yeniden()); const yon = () => { boyutla(); dok.yon(); };
+    addEventListener('resize', yon); addEventListener('orientationchange', () => setTimeout(yon, 300)); if (window.visualViewport) visualViewport.addEventListener('resize', yon);
+  }
+  let tamEkranDenendi = false;
   addEventListener('keydown', e => {
     if (e.repeat) return; tus[e.code] = true; ses.uyan();
     if (e.code === 'Space') { kamciIstek = true; e.preventDefault(); }
     else if (e.code === 'KeyR') yeniden(); else if (e.code === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } else if (e.code === 'KeyC') kam.degis(); else if (e.code === 'KeyM') arayuz.sessiz(ses.sessizDegis());
-    else if (e.code === 'Escape' || e.code === 'KeyP') { durdu = !durdu; arayuz.durdu(durdu); ses.durdur(durdu); }
+    else if (e.code === 'Escape' || e.code === 'KeyP') duraklat();
     if (e.code.startsWith('Arrow')) e.preventDefault();
   });
   addEventListener('keyup', e => { tus[e.code] = false; });
-  addEventListener('pointerdown', () => ses.uyan());
+  addEventListener('pointerdown', () => {
+    ses.uyan();
+    // Android'de ilk dokunuşta tam ekrana geçmeyi ve yatayda kalmayı dener (iPhone'da böyle bir olanak yok)
+    if (mobil && !tamEkranDenendi) { tamEkranDenendi = true; const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {}); }
+  });
   addEventListener('blur', () => { for (const k in tus) tus[k] = false; });
   const girdiOku = () => {
-    girdi.gaz = tus.KeyW || tus.ArrowUp ? 1 : 0; girdi.fren = tus.KeyS || tus.ArrowDown ? 1 : 0;
-    girdi.don = (tus.KeyA || tus.ArrowLeft ? 1 : 0) - (tus.KeyD || tus.ArrowRight ? 1 : 0); girdi.kamci = kamciIstek; kamciIstek = false;
+    girdi.gaz = tus.KeyW || tus.ArrowUp || (dok && dok.gaz) ? 1 : 0; girdi.fren = tus.KeyS || tus.ArrowDown || (dok && dok.fren) ? 1 : 0;
+    girdi.don = Math.max(-1, Math.min(1, (tus.KeyA || tus.ArrowLeft ? 1 : 0) - (tus.KeyD || tus.ArrowRight ? 1 : 0) + (dok ? dok.don : 0))); girdi.kamci = kamciIstek || (dok !== null && dok.kamciAl()); kamciIstek = false;
   };
 
   const HZ = 1 / 120, _f = new THREE.Vector3(), _p = new THREE.Vector3(), tk = [0, 0, 0, 0], tekerT = new Float32Array(N), bulutT = new Float32Array(N), enkazT = new Float32Array(N);
@@ -80,6 +92,7 @@ async function basla() {
     for (let i = 0; i < N; i++) {
       const b = B[i], e = ekipler[i], vx = Math.sin(b.th) * b.v, vz = Math.cos(b.th) * b.v, yakin = Math.abs(b.x - b0.x) + Math.abs(b.z - b0.z) < 60;
       e.guncelle(b, adt, kamera.position, G.uZaman.value, enkaz);
+      if (izler) { if ((b.durum !== 'kaza' || b.at === 'bosta') && b.v > 1) izler.serit(i, b.x, b.z); else izler.seritKes(i); }
       for (let j = 0; j < e.nal.length; j += 2) { if (i === 0 || Math.random() < (yakin ? 0.6 : 0.25)) toz.nal(e.nal[j], e.nal[j + 1], vx, vz); if (izler && yakin) izler.nal(e.nal[j], e.nal[j + 1]); }
       if (b.durum !== 'kaza' && b.v > 2) {
         const kay = Math.min(1.5, Math.abs(b.u) / 2);
@@ -100,12 +113,23 @@ async function basla() {
     for (let k = 0; k < 4; k++) { const b = B[sec[k]]; G.uEkip.value[k].set(b.x, 0, b.z, b.durum === 'kaza' ? 0.7 : Math.min(1, b.v / 6)); }
     toz.guncelle(adt); if (izler) izler.guncelle(renderer, adt);
   };
+  /** Hız bulanıklığı: akışın çıktığı noktayı (gidilen yön) ve bulanmaması gereken oyuncu ekibini ekrana düşürür. */
+  const hizBulanik = (b) => {
+    const U = tuval.sonM.uniforms, guc = sabit || q.has('net') ? 0 : kam.bulanik; U.uHiz.value.z = guc; if (guc <= 0.004) return;
+    kamera.updateMatrixWorld(); const sn = Math.sin(b.th), cs = Math.cos(b.th), kx = kamera.position.x, kz = kamera.position.z, yar = 2 * Math.tan(kamera.fov * Math.PI / 360);
+    _p.set(kx + sn * 200, 1.2, kz + cs * 200).applyMatrix4(kamera.matrixWorldInverse); if (_p.z > 0) _p.set(kx - sn * 200, 1.2, kz - cs * 200).applyMatrix4(kamera.matrixWorldInverse);
+    _p.applyMatrix4(kamera.projectionMatrix); U.uHiz.value.x = THREE.MathUtils.clamp(_p.x * 0.5 + 0.5, -0.6, 1.6); U.uHiz.value.y = THREE.MathUtils.clamp(_p.y * 0.5 + 0.5, -0.6, 1.6);
+    const koru = (u, x, y, z, R) => { _p.set(x, y, z).applyMatrix4(kamera.matrixWorldInverse); const d = -_p.z; if (d < 0.6) { u.value.w = 0; return; } _p.applyMatrix4(kamera.projectionMatrix); u.value.set(_p.x * 0.5 + 0.5, _p.y * 0.5 + 0.5, R / (d * yar), 1); };
+    koru(U.uKor1, b.ax, 1.25, b.az, 1.7); koru(U.uKor2, b.x, 1.2, b.z, 2.5);
+  };
   const kare = (dt) => {
     // fizik: sabit adımlarla
-    if (!durdu) { birikim += dt; let n = 0; while (birikim >= HZ && n < 10) { girdiOku(); yaris.adim(HZ, girdi); birikim -= HZ; n++; } if (n === 10) birikim = 0; }
-    const B = yaris.B, b0 = B[0], adt = durdu ? 0 : dt;
+    const bekle = durdu || (dok !== null && dok.dik);                      // duraklatıldı ya da telefon dik tutuluyor
+    if (!bekle) { birikim += dt; let n = 0; while (birikim >= HZ && n < 10) { girdiOku(); yaris.adim(HZ, girdi); birikim -= HZ; n++; } if (n === 10) birikim = 0; }
+    const B = yaris.B, b0 = B[0], adt = bekle ? 0 : dt;
     G.uZaman.value += adt;
     if (sabit) kamKur(); else kam.guncelle(b0, adt, yaris, B);
+    hizBulanik(b0);
     sahneGuncelle(adt);
     const son = yaris.lider >= yaris.turlar - 1, hedefCosku = yaris.durum === 'geri' ? 0.45 : b0.durum === 'bitti' ? 0.95 : son ? 0.5 : 0.28;
     cosku += (hedefCosku - cosku) * (1 - Math.exp(-adt * 0.8)); G.uRuzgar.value.set(0, 0.02, -0.10 * Math.min(1, b0.v / F.VMAX), cosku);
@@ -113,7 +137,7 @@ async function basla() {
     for (const b of B) { b.olay.length = 0; b.vurus.length = 0; } for (const p of enkaz.parca) p.vur = 0;
     kalabalik.guncelle(kamera.position, mobil ? 45 : 70); kamera.getWorldDirection(_f); isik.guncelle(_p.set(b0.ax, 0, b0.az), _f);
     renderer.info.reset(); tuval.ciz(sahne, kamera, toz.sahne); bilgi = { cizim: renderer.info.render.calls, ucgen: renderer.info.render.triangles };
-    if (mobil && yaris.sonT > 9) yeniden();
+    if (oto && mobil && yaris.sonT > 9) yeniden();
   };
   let yavas = 0;
   const dongu = () => {
@@ -122,10 +146,10 @@ async function basla() {
     kare(dt); requestAnimationFrame(dongu);
   };
   ses.yukle().catch(e => console.warn('ses yuklenemedi', e));
-  arayuz.hazir(); dongu();
+  arayuz.hazir(); if (dok) dok.goster(true); dongu();
 
   const gl = renderer.getContext(), px = new Uint8Array(4);
-  window.__H = { hazir: true, sayac, izler, G, tuval, renderer, sahne, ekipler, kam, toz, ses, tus, enkaz, O,
+  window.__H = { hazir: true, sayac, izler, dok, G, tuval, renderer, sahne, ekipler, kam, toz, ses, tus, enkaz, O,
     get yaris() { return yaris; }, kam2(a) { sabit = a; }, yeniden, kaza(i, tur, o) { kazaYap(yaris.B[i], tur, o); },
     /** Yarışı sn saniye ileri sarar (çizmeden). */
     ileri(sn) { for (let i = 0; i < sn * 120; i++) { yaris.adim(HZ, girdi); if (i % 2 === 0) { G.uZaman.value += 1 / 60; if (!sabit) kam.guncelle(yaris.B[0], 1 / 60, yaris, yaris.B); sahneGuncelle(1 / 60); } for (const b of yaris.B) { b.olay.length = 0; b.vurus.length = 0; } } return yaris.sira().map(i => 'KMYBkmyb'[i] + yaris.B[i].durum[0] + yaris.B[i].tur + ':' + yaris.B[i].s.toFixed(0)).join(' '); },

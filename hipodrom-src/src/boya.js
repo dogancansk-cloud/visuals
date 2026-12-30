@@ -162,10 +162,14 @@ vec3 Sisle(vec3 r) {
 #ifdef ZEMIN
 // Kum: izler pist boyunca akar, virajda döner. Akış koordinatı x ekseninde simetriktir, hiçbir yerde kopmaz.
 vec2 akis(vec3 w) { float zz = w.z - ${O.SPG.toFixed(1)}; if (zz <= 0.0) return vec2(w.z, abs(w.x)); return vec2(${O.SPG.toFixed(1)} + atan(zz, abs(w.x)) * 20.0, length(vec2(w.x, zz))); }
-float izler(vec2 u, float sik, float en, float tohum, out float kab) {
-  float x = u.y * sik + (fir(vec2(u.x * 0.0045, tohum)).g - 0.5) * 5.0 * sik * 0.55; float id = floor(x); float q = fract(x) - 0.5;
-  float acik = step(0.42, hash1(id * 7.7 + tohum * 31.0)); float k = smoothstep(en, en * 0.25, abs(q)); kab = (q > 0.0 ? 1.0 : -1.0) * k * acik;
-  return k * acik * smoothstep(0.15, 0.6, fir(vec2(u.x * 0.011 + id * 0.37, id * 0.13)).r);
+// Tarak izleri: yarıştan önce kum pist boyunca taranır. Her geçiş 2,2 m enindedir; dişler 13 cm arayla ince çizgi bırakır.
+// Dönen: x diş çizgisi (−1…1), y geçişler arasındaki sınır çizgisi (0…1), z geçişten geçişe ton farkı (−1…1). Uzakta, piksel izden büyüdükçe silinir.
+vec3 tarak(vec2 u) {
+  float y = u.y + (fir(vec2(u.x * 0.004, 0.37)).g - 0.5) * 0.9 + (fir(vec2(u.x * 0.03, 0.71)).r - 0.5) * 0.12; float fw = fwidth(y);
+  float g = y / 2.2; float gq = min(fract(g), 1.0 - fract(g)) * 2.2;
+  float sinir = smoothstep(0.11 + fw, 0.02, gq) * clamp(1.6 - fw / 0.5, 0.0, 1.0);
+  float d = y / 0.13 + hash1(floor(g)) * 3.0; float dis = abs(fract(d) - 0.5) * 4.0 - 1.0;
+  return vec3(dis * clamp(1.0 - fw / 0.04, 0.0, 1.0), sinir, (hash1(floor(g) * 3.7 + 1.3) - 0.5) * 2.0 * clamp(1.5 - fw / 1.4, 0.0, 1.0));
 }
 #endif
 vec3 Albedo(inout vec3 n, out vec3 f1) {
@@ -175,12 +179,17 @@ vec3 Albedo(inout vec3 n, out vec3 f1) {
   #if defined(ZEMIN)
     vec2 u = akis(vW); float uz = length(vW - cameraPosition);
     vec3 a1 = fir(u * vec2(0.05, 0.16)), a2 = fir(u * vec2(0.012, 0.055) + 0.4), a3 = fir(vW.xz * 0.055), ince = fir(u * vec2(0.16, 0.62) + 0.2);
-    float k1, k2; float z1 = izler(u, 1.15, 0.15, 0.13, k1), z2 = izler(u + vec2(0.0, 0.31), 0.72, 0.10, 0.57, k2);
-    float yak = clamp(1.3 - uz / 70.0, 0.0, 1.0); float iz = clamp(z1 * 0.8 + z2 * 0.7, 0.0, 1.0) * mix(0.35, 1.0, yak);
-    a = uRenk; a *= 1.0 + (a1.r - 0.5) * 0.18 + (a2.g - 0.5) * 0.22 + (a3.g - 0.5) * 0.20 + (ince.b - 0.5) * 0.14 * yak;
-    a = mix(a, uRenk2 * (1.0 + (a1.g - 0.5) * 0.5), iz * 0.72); a += uRenk * 0.30 * clamp(-(k1 + k2), 0.0, 1.0) * yak * iz * 2.0;
+    float yak = clamp(1.3 - uz / 70.0, 0.0, 1.0); vec4 t0 = vec4(0.0, 0.0, 0.0, 1.0);
+    #ifdef IZ
+    vec2 iu = (vW.xz - uIzAlan.xy) * uIzAlan.zw; t0 = texture(uIz, iu);                // yarışın bıraktığı izler: r tekerlek oluğu, a eşelenmiş kum
+    #endif
+    float bz = smoothstep(0.06, 0.40, t0.a + t0.r);                                   // 0: taranmış, dokunulmamış kum; 1: atların ve tekerlerin bozduğu kum
+    a = uRenk; a *= 1.0 + ((a1.r - 0.5) * 0.18 + (a2.g - 0.5) * 0.22 + (a3.g - 0.5) * 0.20) * mix(0.5, 1.0, bz) + (ince.b - 0.5) * 0.14 * yak;
+    #ifdef IZ
+    { vec3 tr = tarak(u) * (1.0 - bz); a *= (1.0 + tr.x * 0.11 + tr.z * 0.055) * (1.0 - 0.30 * tr.y); }   // taranmış kum: diş çizgileri, geçiş sınırları, geçişten geçişe ton
+    #endif
     a = mix(a, a * vec3(1.12, 0.97, 0.80), clamp((a2.r - 0.5) * 1.4, 0.0, 1.0)); a = mix(a, a * vec3(0.92, 0.96, 1.0), clamp((0.48 - a3.b) * 1.2, 0.0, 1.0));
-    vec2 h = huc(u * vec2(1.15, 1.5)); float na = smoothstep(0.16, 0.10, h.x) * smoothstep(0.03, 0.09, h.x) * yak * smoothstep(0.42, 0.62, a2.b); a *= 1.0 - 0.38 * na;
+    vec2 h = huc(u * vec2(1.15, 1.5)); float na = smoothstep(0.16, 0.10, h.x) * smoothstep(0.03, 0.09, h.x) * yak * smoothstep(0.42, 0.62, a2.b) * smoothstep(0.10, 0.45, t0.a); a *= 1.0 - 0.38 * na;
     float zs = clamp(vW.z, ${O.SPK.toFixed(1)}, ${O.SPG.toFixed(1)}); float ds = length(vec2(vW.x, vW.z - zs)) - ${O.SP.toFixed(1)};
     float dw = vW.z <= ${O.ZC.toFixed(1)} ? ${O.YAR.toFixed(1)} - abs(vW.x) : ${O.YAR.toFixed(1)} - length(vec2(vW.x, vW.z - ${O.ZC.toFixed(1)}));
     a *= mix(0.66, 1.0, smoothstep(0.0, 1.5, ds + (a1.g - 0.5) * 0.5)) * mix(0.70, 1.0, smoothstep(0.0, 1.8, dw + (a1.b - 0.5) * 0.5));
@@ -188,7 +197,6 @@ vec3 Albedo(inout vec3 n, out vec3 f1) {
     a = mix(a, vec3(0.88, 0.86, 0.80), cz * 0.85);                         // bitiş çizgisi: kireç
     #ifdef IZ
     {                                                                      // yarışın bıraktığı izler
-      vec2 iu = (vW.xz - uIzAlan.xy) * uIzAlan.zw; vec4 t0 = texture(uIz, iu);
       float tx = texture(uIz, iu + vec2(0.13 * uIzAlan.z, 0.0)).r, tz = texture(uIz, iu + vec2(0.0, 0.13 * uIzAlan.w)).r;
       float kab = clamp(((tx - t0.r) * uGunes.x + (tz - t0.r) * uGunes.z) * 3.0, -1.0, 1.0);
       float oluk = smoothstep(0.10, 0.90, t0.r);

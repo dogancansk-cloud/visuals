@@ -161,8 +161,9 @@ export class Ekip {
     if (!kaza) {
       this.araba.position.set(b.ax, 0, b.az); this.araba.rotation.y = b.psi;
       const s = b.fi >= 0 ? -1 : 1; this.yalpa.position.set(s * F.IZ, 0, 0); this.yalpa.rotation.z = b.fi; this.ic.position.set(-s * F.IZ, 0, 0);
-      const sars = hz * (0.012 + 0.03 * Math.min(1, Math.abs(b.u) / 3)); this.zip = Math.sin(zaman * 23 + this.i) * sars + Math.sin(zaman * 37.1 + this.i * 2) * sars * 0.6;
-      this.ic.position.y = Math.abs(this.zip) * 0.8 + b.hop; this.ic.rotation.x = this.zip * 0.6 - b.hopV * 0.03;
+      // araba yaysızdır: kumda tıkırdar, atların adımıyla hafifçe yaylanır (kayarken daha çok)
+      const sars = hz * (0.017 + 0.035 * Math.min(1, Math.abs(b.u) / 3)), zt = zaman + this.i * 3.7; this.zip = Math.sin(zt * 23) * sars + Math.sin(zt * 37.1 + 1.3) * sars * 0.6 + Math.sin(zt * 15.7 + 0.4) * sars * 0.8;
+      this.ic.position.y = Math.abs(this.zip) * 1.1 + 0.012 * hz * (1 + Math.sin(zt * 16.3)) + b.hop; this.ic.rotation.x = this.zip * 0.75 - b.hopV * 0.03; this.ic.rotation.z = Math.sin(zt * 19.3 + 2) * sars * 0.5;
       // hasarlı teker yalpalar
       this.tekerL.rotation.z = b.teker[0] < 0.55 ? Math.sin(this.tekerL.rotation.x) * (0.55 - b.teker[0]) * 0.32 : 0; this.tekerR.rotation.z = b.teker[1] < 0.55 ? Math.sin(this.tekerR.rotation.x) * (0.55 - b.teker[1]) * 0.32 : 0;
       const psiH = dt > 0 ? aci(b.psi - this.psi0) / dt : 0, vl = b.v * Math.cos(aci(b.th - b.psi)); this.psi0 = b.psi;

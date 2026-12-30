@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Ekran son işlemi: sahne → fırça darbesine çevirme (Kuwahara) + ince koyu çizgi → toz → renk, kâğıt, köşe kararması.
+// Ekran son işlemi: sahne → fırça darbesine çevirme (Kuwahara) + ince koyu çizgi → toz → hız bulanıklığı, renk, kâğıt, köşe kararması.
 const TAM = new THREE.BufferGeometry(); TAM.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const VS = /* glsl */`varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -40,9 +40,21 @@ void main() {
 
 const SON_FS = /* glsl */`
 uniform sampler2D tGirdi; uniform sampler2D tKagit; uniform float uDoy; uniform float uKon; uniform float uKose; uniform float uPoz; uniform float uOl; uniform float uKarart;
+uniform sampler2D tDerin; uniform vec2 uNF; uniform vec4 uHiz; uniform vec4 uKor1; uniform vec4 uKor2;
 varying vec2 vUv;
+// Hız bulanıklığı: görüntü, kameranın gittiği noktadan (uHiz.xy) dışa doğru akar; yakın yer çok, uzak az akar (derinlikten).
+// Oyuncunun arabası ve atları kamerayla birlikte gittiği için korunur (uKor1, uKor2: merkez, yarıçap, ağırlık).
+float koru(vec4 k) { return k.w * (1.0 - smoothstep(k.z * 0.8, k.z * 1.7, length((vUv - k.xy) * vec2(uHiz.w, 1.0)))); }
 void main() {
-  vec3 r = texture2D(tGirdi, vUv).rgb * uPoz;
+  vec3 r;
+  if (uHiz.z > 0.004) {
+    float d = texture2D(tDerin, vUv).r; float z = uNF.x / ((1.0 - d) * (1.0 - uNF.x / uNF.y) + uNF.x / uNF.y);
+    vec2 q = vUv - uHiz.xy; float uz = length(q * vec2(uHiz.w, 1.0));
+    vec2 v = q * (uHiz.z * min(0.34 / z, 0.13) * (1.0 - max(koru(uKor1), koru(uKor2))) * smoothstep(0.10, 0.55, uz));
+    float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5; r = vec3(0.0);
+    for (int i = 0; i < TAP; i++) r += texture2D(tGirdi, vUv + v * ((float(i) + 0.5 + j) / float(TAP) - 0.5)).rgb;
+    r *= uPoz / float(TAP);
+  } else r = texture2D(tGirdi, vUv).rgb * uPoz;
   r = (r * (2.51 * r + 0.03)) / (r * (2.43 * r + 0.59) + 0.14);                // film eğrisi
   float g = dot(r, vec3(0.3, 0.56, 0.14)); r = mix(vec3(g) * vec3(1.05, 0.99, 0.90), r, uDoy); r = max(vec3(0.0), (r - 0.24) * uKon + 0.24); r = mix(r, sqrt(r) * 0.42, 0.22 * (1.0 - smoothstep(0.0, 0.10, g)));    // koyular tıkanmasın
   float kagit = texture2D(tKagit, gl_FragCoord.xy / (512.0 * uOl)).r - 0.5; r *= 1.0 + kagit * 0.16;
@@ -52,7 +64,7 @@ void main() {
 }`;
 
 export class Tuval {
-  constructor(renderer, kagit) {
+  constructor(renderer, kagit, hafif = false) {
     this.r = renderer; this.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.ic = 1;
     this.rtA = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthTexture: new THREE.DepthTexture(4, 4) });
     this.rtA.textures[1].minFilter = this.rtA.textures[1].magFilter = THREE.NearestFilter;
@@ -60,7 +72,9 @@ export class Tuval {
     const mal = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
     this.boyaM = mal(BOYA_FS, { tRenk: { value: this.rtA.textures[0] }, tNormal: { value: this.rtA.textures[1] }, tDerin: { value: this.rtA.depthTexture }, uCoz: { value: new THREE.Vector2(4, 4) }, uNF: { value: new THREE.Vector2(0.3, 1500) },
       uBoy: { value: 3.2 }, uCizgi: { value: 1.0 }, uKalin: { value: 1.3 }, uCRenk: { value: new THREE.Vector3(0.105, 0.068, 0.05) }, uHam: { value: 0 } });
-    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.97 }, uKon: { value: 1.15 }, uKose: { value: 0.34 }, uPoz: { value: 0.41 }, uOl: { value: 1 }, uKarart: { value: 0 } });
+    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.97 }, uKon: { value: 1.15 }, uKose: { value: 0.34 }, uPoz: { value: 0.41 }, uOl: { value: 1 }, uKarart: { value: 0 },
+      tDerin: { value: this.rtA.depthTexture }, uNF: { value: new THREE.Vector2(0.3, 1500) }, uHiz: { value: new THREE.Vector4(0.5, 0.5, 0, 1.78) }, uKor1: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) }, uKor2: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) } });
+    this.sonM.defines = { TAP: hafif ? 6 : 9 };
     const sahne = (m) => { const s = new THREE.Scene(), q = new THREE.Mesh(TAM, m); q.frustumCulled = false; s.add(q); return s; };
     this.sahB = sahne(this.boyaM); this.sahS = sahne(this.sonM);
   }
@@ -73,7 +87,7 @@ export class Tuval {
   ciz(sahne, kamera, tozSahne) {
     const r = this.r;
     r.setRenderTarget(this.rtA); r.render(sahne, kamera);
-    this.boyaM.uniforms.uNF.value.set(kamera.near, kamera.far);
+    this.boyaM.uniforms.uNF.value.set(kamera.near, kamera.far); this.sonM.uniforms.uNF.value.set(kamera.near, kamera.far); this.sonM.uniforms.uHiz.value.w = kamera.aspect;
     r.setRenderTarget(this.rtB); r.render(this.sahB, this.kam);
     if (tozSahne) { r.autoClear = false; r.render(tozSahne, kamera); r.autoClear = true; }
     r.setRenderTarget(null); r.render(this.sahS, this.kam);
