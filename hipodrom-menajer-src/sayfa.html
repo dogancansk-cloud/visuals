@@ -9,4 +9,9 @@
 <div id="bas" hidden></div><div id="tak" hidden></div>
 <div id="yar" hidden></div><div id="kat" hidden></div><div id="tam" hidden></div><div id="ipu" hidden role="status"></div><div id="perde"></div>
 <div id="yuk"><i></i><h1>Hipodrom<br>Menajeri</h1></div>
-<script type="module" src="./oyun.js"></script>
+<script>{ // bir şey ters giderse oyuncu boş ekrana bakmasın: açılış yarıda kalırsa sayfa bir kez kendiliğinden yenilenir, yine olmazsa ne yapacağı yazar
+let tr = true, o = 0; try { tr = (localStorage.getItem('hm-dil') || navigator.language || 'tr').startsWith('tr'); } catch {}
+const Y = { ac: ['Oyun açılamadı', 'Bağlantını denetle, sonra yeniden dene.', 'Yeniden dene', 'The game did not open', 'Check your connection, then try again.', 'Try again'], yok: ['Bu tarayıcı oyunu açamıyor', 'Güncel bir Safari, Chrome ya da Firefox gerekiyor.', 'Yeniden dene', 'This browser cannot run the game', 'It needs an up-to-date Safari, Chrome or Firefox.', 'Try again'], kart: ['Görüntü durdu', 'Cihazın oyunun ekranını kapattı. Ahırının kaydı duruyor.', 'Devam et', 'The picture stopped', 'Your device closed the game’s display. Your stable is saved.', 'Continue'] };
+const goster = (k) => { const e = document.createElement('div'), y = Y[k].slice(tr ? 0 : 3); e.id = 'dur'; e.innerHTML = '<h1></h1><p></p><button class="h k by"></button>'; e.children[0].textContent = y[0]; e.children[1].textContent = y[1]; e.children[2].textContent = y[2]; e.children[2].onclick = () => location.reload(); document.body.append(e); };
+window.durdu = (k) => { if (o) return; o = 1; if (k === 'ac') try { if (Date.now() - (+sessionStorage.getItem('hm-bir') || 0) > 90000) { sessionStorage.setItem('hm-bir', Date.now()); location.reload(); setTimeout(() => goster(k), 6000); return; } } catch {} goster(k); }; }</script>
+<script type="module" src="./oyun.js" onerror="durdu('ac')"></script>

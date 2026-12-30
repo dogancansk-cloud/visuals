@@ -26,7 +26,7 @@ void suru(vec3 p, vec3 n){ p *= 4.095875; vec4 a = vec4(0.0), b = a, c = a; int 
   for (int i = 0; i < 4; i++) { float w = aAg[i]; if (w < 0.002) continue; int x = int(aKem[i] + 0.5) * 3; a += w * texelFetch(uKem, ivec2(x, y), 0); b += w * texelFetch(uKem, ivec2(x + 1, y), 0); c += w * texelFetch(uKem, ivec2(x + 2, y), 0); }
   vec4 q = vec4(p, 1.0); sP = vec3(dot(a, q), dot(b, q), dot(c, q)); sN = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n));
   if (aEs > 0.004) { float t = uZ2 * 9.0 + iA.w * 40.0, hz = texelFetch(uKem, ivec2(textureSize(uKem, 0).x - 1, y), 0).x; vec3 X = vec3(a.x, b.x, c.x), Y = vec3(a.y, b.y, c.y), Z = vec3(a.z, b.z, c.z);
-    /* yele (z > 0,3): hızlandıkça geriye ve yukarı akar */ float ye = step(0.3, p.z) * step(1.45, p.y) * step(1.5, aRenk.a * 255.0 / 40.0) * step(aRenk.a * 255.0 / 40.0, 2.5); float e1 = aEs * hz;
+    /* yele (z > 0,3): hızlandıkça geriye ve yukarı akar */ float ye = step(0.0, p.z) * step(1.5, aRenk.a * 255.0 / 40.0) * step(aRenk.a * 255.0 / 40.0, 2.5); float e1 = aEs * hz;
     sP += ye * e1 * (Z * -0.20 + Y * (0.215 + 0.06 * sin(t * 1.55 + p.z * 9.0)) + X * (-sign(p.x) * 0.045 + 0.07 * sin(t * 1.3 + p.z * 12.0)));
     sP += (X * sin(t + p.y * 7.0 + p.z * 5.0) * 0.05 + Y * sin(t * 1.27 + p.z * 9.0) * 0.032) * aEs * (0.25 + 0.75 * hz); }
 }

@@ -125,6 +125,7 @@ canvas.pr{position:absolute;opacity:0;transition:opacity .3s;pointer-events:none
 
 /* ---------- yükleme, perde, haber ---------- */
 #yuk{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(30 * var(--u));transition:opacity .6s;text-align:center;padding:20px}#yuk h1{font-size:calc(62 * var(--u))}#yuk i{display:block;position:relative;overflow:hidden;width:calc(150 * var(--u));height:calc(196 * var(--u));border-radius:calc(75 * var(--u)) calc(75 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u));background:#efedf3}#yuk i::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--y,3%);background:var(--sr);transition:height .4s}
+#dur{position:fixed;inset:0;z-index:70;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(18 * var(--u));text-align:center;padding:24px}#dur h1{font-size:max(34px,calc(54 * var(--u)))}#dur p{max-width:30em;color:var(--g);margin-bottom:calc(10 * var(--u))}
 #perde{position:fixed;inset:0;z-index:50;background:var(--pr);pointer-events:none;visibility:hidden}#perde.acik,#perde.iris{visibility:visible}#perde.acik{pointer-events:auto}
 #ipu{position:fixed;left:50%;top:calc(94 * var(--u) + var(--ust));transform:translateX(-50%);z-index:55;background:var(--m);color:#fff;border-radius:99px;padding:.8em 1.5em;font-weight:700;box-shadow:var(--gl2);max-width:92vw;text-align:center;animation:gel .4s var(--yay)}@keyframes gel{from{opacity:0;transform:translate(-50%,-20px) scale(.92)}}
 

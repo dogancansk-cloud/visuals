@@ -13,7 +13,8 @@ At arabası ahırı yönetme oyunu. "Tarih boyunca Hipodrom" haritasının 500'l
   - `ses.js` ses ve menü müziği (`ses/muzik.mp3`) · `arayuz.js` ve `ekran/` ekranlar · `vitrin.js` menüdeki canlı at ve arabalar, kart resimleri · `hud.js` yarış ekranı · `bicem.css` görünüm · `dil.js` dil seçimi · `ana.js` akış ve kayıt
   - `harita/` haritadan kopyalanan dosyalar (değiştirilmedi); `harita/ham/` haritanın bütün yıllarını içeren çevre verisi. Oyuna yalnız 500 yılının evleri girer (`tools/veri_ayikla.py`) · `sayfa.html` sayfa ve görünüm · `ses/kaynaklar.txt` her sesin kaynağı
 - `model-atolyesi/`: at, arabacı ve araba modellerini oyunun biçimine çevirir (`model.mjs`, ham modeller `ham/`). `at/`: atın iskeleti, derisi, yelesi ve koşumu (`at_yap.py`, `kosum.py`), koşuları `at_hareket.mjs`. `muzik/muzik.py`: menü müziği (Seikilos ezgisinden uyarlama, bilgisayarda çalındı).
-- `menu-tasarimlari/`: seçim için hazırlanan üç menü tasarımı.
+- `menu-tasarimlari/`: hazırlanan üç menü tasarımı. Seçilen: 2, Kart koleksiyonu (oyundaki menü bu).
+- `ekran/yeni/`: son hâlden seçme görüntüler ve 30 saniyelik video. `ekran/secme/`: ilk hâlinden kalanlar.
 - `blender/`, `kaynak/`, `cikti/`: at modelinin Blender betiği ve girdisi.
 - `ses-kaynak/`: indirilen ham kayıtlar (hepsi CC0) · `kurulum/`: arama ve indirme betikleri.
 
@@ -28,8 +29,11 @@ node tools/uc_sezon_sim.mjs beyaz 20                # üç sezon üst üste
 node tools/divers_sim.mjs 14 mavi                   # ek yarışın kazanılma oranı
 node tools/serit.mjs ad=x mod=aksiyon sn=30 fps=1.5 git=20     # aksiyon kamerasından kare kare görüntü
 bash tools/hava.sh ; bash tools/hud_denet.sh          # sekiz yarışın ışığı ; yarış ekranının yazı denetimi
+node tools/film.mjs ad=x plan=yan:9,aksiyon:21        # sesli video: ../ekran/x.mp4 (yalnız sahne)
+node tools/ios.mjs <benzetici kimliği>                # iPhone benzeticisinin Safari'sinde baştan sona oynar (önce xcrun simctl boot)
 node tools/dene.mjs sayfa=dist/index.html q=dene js="fetch('../tools/kurgu.js').then(r=>r.text()).then(t=>{(0,eval)(t);return kurgu(3)})"   # yayın kamerası kör kalıyor mu (3 yarış)
 cd ../model-atolyesi && npm install && node model.mjs ../oyun-src/model   # modeller değişirse
+cd at && python3 agirlik.py && python3 at_yap.py && cd ..                 # atın biçimi, yelesi, koşumu değişirse (numpy, scipy ister; sonra model.mjs)
 ```
 
 ## Siteye koymak ve çekim
@@ -38,6 +42,6 @@ cd oyun-src && node tools/site.mjs <visuals deposunun kopyası>   # hipodrom-men
 node tools/canli.mjs https://dogancansk.com/visuals/hipodrom-menajer/ [tel]   # canlı oyunu baştan bir yarış oynar, hata ve kare hızı yazar
 node tools/foto.mjs <liste.js>                                   # oyundan temiz kesit ve sahne fotoğrafı (tools/foto_sayfa.js)
 ```
-Adres: https://dogancansk.com/visuals/hipodrom-menajer/ (deneme, arama motorlarına kapalı).
+Adres: https://dogancansk.com/visuals/hipodrom-menajer/ (deneme, arama motorlarına kapalı, GoatCounter var). Model dosyasının adında içerik damgası var; `site.mjs` bir önceki sürümün modelini de bırakır ki yayın geçişinde açık kalan eski sayfa bozulmasın.
 
 `?dene` adres eki deneme kancalarını açar (`AKIS`, `R`, `K`, `HUD`, `SES`, `al()`, `ileri(sn)`); `&tel` telefon kipidir.
