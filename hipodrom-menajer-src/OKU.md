@@ -27,4 +27,13 @@ node tools/divers_sim.mjs 14 mavi                   # ek yarışın kazanılma o
 node tools/dene.mjs sayfa=dist/index.html q=dene js="fetch('../tools/kurgu.js').then(r=>r.text()).then(t=>{(0,eval)(t);return kurgu(3)})"   # yayın kamerası kör kalıyor mu (3 yarış)
 cd ../model-atolyesi && npm install && node model.mjs ../oyun-src/model   # modeller değişirse
 ```
+
+## Siteye koymak ve çekim
+```
+cd oyun-src && node tools/site.mjs <visuals deposunun kopyası>   # hipodrom-menajer/ ve hipodrom-menajer-src/ klasörlerini yeniler, sonra commit ve push
+node tools/canli.mjs https://dogancansk.com/visuals/hipodrom-menajer/ [tel]   # canlı oyunu baştan bir yarış oynar, hata ve kare hızı yazar
+node tools/foto.mjs <liste.js>                                   # oyundan temiz kesit ve sahne fotoğrafı (tools/foto_sayfa.js)
+```
+Adres: https://dogancansk.com/visuals/hipodrom-menajer/ (deneme, arama motorlarına kapalı).
+
 `?dene` adres eki deneme kancalarını açar (`AKIS`, `R`, `K`, `HUD`, `SES`, `al()`, `ileri(sn)`); `&tel` telefon kipidir.
