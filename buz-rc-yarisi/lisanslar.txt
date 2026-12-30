@@ -1,0 +1,30 @@
+BUZDA RC YARIŞI · SES KAYNAKLARI
+
+Oyundaki sesler gerçek kayıtlardan yapıldı. Aşağıdaki kayıtların hepsini sahipleri kamu malı ilan etmiş (Creative Commons 0):
+kopyalanabilir, değiştirilebilir, ticari işte kullanılabilir; kaynak gösterme zorunluluğu yoktur. Liste emeğe saygı için tutuluyor.
+Her kaydın lisansı 30 Aralık 2026 günü kendi sayfasından okundu.
+
+motor (üç devirde döngü)                 "Electric Motor Whir.aif", jasonLON · freesound.org/s/125401
+gövdenin yere vurması                    "Plastic Hit 1.wav", bellick · freesound.org/s/151470
+araç seçince kumanda sesi                "RC Transmitter Start-Up Beeps", Exacom · freesound.org/s/262770
+ince buzun çatlaması                     "Ice 2", JarredGibb · freesound.org/s/263913
+suya düşme                               "splash water", blukotek · freesound.org/s/269251
+suya düşme                               "Water Splash", alegemaate · freesound.org/s/364700
+suya düşme                               "Splash 1", lurpsis · freesound.org/s/444017
+suya düşme                               "Splash 4", lurpsis · freesound.org/s/444018
+aktarma sesi (gerçek RC araba)           "Driving sounds of remoted controlled toy car", noiseloop · freesound.org/s/455105
+çarpma                                   "Small Plastic Break Sounds SFX.wav", knoptop · freesound.org/s/504585
+buzlu yüzeyde ve kırık buzda çıtırtı     "imp_01.wav", blaukreuz · freesound.org/s/52143
+sert inişte buzun gümlemesi              "imp_12.wav", blaukreuz · freesound.org/s/52146
+donmuş gölün ötmesi                      "imp_13.wav", blaukreuz · freesound.org/s/52147
+donmuş gölün ötmesi                      "ski_01.wav", blaukreuz · freesound.org/s/52148
+donmuş gölün ötmesi                      "ski_02.wav", blaukreuz · freesound.org/s/52149
+donmuş gölün ötmesi                      "ski_03.wav", blaukreuz · freesound.org/s/52150
+donmuş gölün ötmesi                      "ski_04.wav", blaukreuz · freesound.org/s/52151
+tekerin buzda kayması                    "Ice Skating.wav", Santi171 · freesound.org/s/655958
+dişli sesi ve direksiyon servosu         "Servo motor working", D31V228 · freesound.org/s/723999
+dağ rüzgârı                              "windy mountain plains", dwightsabeast · freesound.org/s/321412
+kara girince çıkan ses                   Kenney, Impact Sounds · kenney.nl/assets/impact-sounds
+
+Hesapla üretilen sesler: kar üstünde teker, kulak yanından geçen hava, geri sayım, tur ve bitiş sesleri.
+Kayıtlar oyuna işlenirken kesildi, düzeyleri eşitlendi, motor ve dişli kaydının devri sabitlenip döngü yapıldı (tools/ses/uret.py).
