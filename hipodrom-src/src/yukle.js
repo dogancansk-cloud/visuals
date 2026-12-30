@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Model, doku ve ses dosyalarının adı değişmez; içerik değişince bu sayı artırılır ki tarayıcı eskisini kullanmasın.
-export const SURUM = '?s=3';
+export const SURUM = '?s=4';
 
 /** Modelleri (at, sürücü, araba, heykeller) ve dokuları yükler. */
 export async function modelleriYukle() {

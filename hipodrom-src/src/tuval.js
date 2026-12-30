@@ -41,7 +41,7 @@ void main() {
 }`;
 
 const SON_FS = /* glsl */`
-uniform sampler2D tGirdi; uniform sampler2D tKagit; uniform float uDoy; uniform float uKon; uniform float uKose; uniform float uPoz; uniform float uOl; uniform float uKarart;
+uniform sampler2D tGirdi; uniform sampler2D tKagit; uniform float uDoy; uniform float uKon; uniform float uKose; uniform float uPoz; uniform float uOl; uniform float uKarart; uniform float uTaban; uniform float uKaldir;
 uniform sampler2D tDerin; uniform vec2 uNF; uniform vec4 uHiz; uniform vec4 uKor1; uniform vec4 uKor2;
 varying vec2 vUv;
 // Hız bulanıklığı: görüntü, kameranın gittiği noktadan (uHiz.xy) dışa doğru akar; yakın yer çok, uzak az akar (derinlikten).
@@ -58,7 +58,11 @@ void main() {
     r *= uPoz / float(TAP);
   } else r = texture2D(tGirdi, vUv).rgb * uPoz;
   r = (r * (2.51 * r + 0.03)) / (r * (2.43 * r + 0.59) + 0.14);                // film eğrisi
-  float g = dot(r, vec3(0.3, 0.56, 0.14)); r = mix(vec3(g) * vec3(1.05, 0.99, 0.90), r, uDoy); r = max(vec3(0.0), (r - 0.24) * uKon + 0.24); r = mix(r, sqrt(r) * 0.42, 0.22 * (1.0 - smoothstep(0.0, 0.10, g)));    // koyular tıkanmasın
+  float g = dot(r, vec3(0.3, 0.56, 0.14)); r = mix(vec3(g) * vec3(1.05, 0.99, 0.90), r, uDoy);
+  // Kontrast: ortanın üstü doğrusal, altı üs eğrisi. Doğrusal kontrast koyu renklerde zayıf kanalı sıfıra kırpıyordu;
+  // koyu kırmızı, kahve, mavi o zaman saf renge dönüyor (deri kırmızı, doru at turuncu). Üs eğrisi hiçbir kanalı sıfırlamaz.
+  r = mix(0.24 * pow(max(r, vec3(0.0)) / 0.24, vec3(uTaban)), (r - 0.24) * uKon + 0.24, step(vec3(0.24), r));
+  r = mix(r, sqrt(r) * 0.42, uKaldir * (1.0 - smoothstep(0.0, 0.10, g)));    // koyular tıkanmasın
   float kagit = texture2D(tKagit, gl_FragCoord.xy / (512.0 * uOl)).r - 0.5; r *= 1.0 + kagit * 0.16;
   vec2 q = vUv - 0.5; r *= 1.0 - uKose * smoothstep(0.28, 0.85, dot(q, q) * 2.3);
   r = pow(clamp(r, 0.0, 1.0), vec3(1.0 / 2.2));
@@ -76,7 +80,7 @@ export class Tuval {
     const mal = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
     this.boyaM = mal(BOYA_FS, { tRenk: { value: this.rtA.textures[0] }, tNormal: { value: this.rtA.textures[1] }, tDerin: { value: this.rtA.depthTexture }, uCoz: { value: new THREE.Vector2(4, 4) }, uNF: { value: new THREE.Vector2(0.3, 1500) },
       uBoy: { value: 3.2 }, uCizgi: { value: 1.0 }, uKalin: { value: 1.3 }, uCRenk: { value: new THREE.Vector3(0.105, 0.068, 0.05) }, uHam: { value: 0 } });
-    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.99 }, uKon: { value: 1.21 }, uKose: { value: 0.34 }, uPoz: { value: 0.375 }, uOl: { value: 1 }, uKarart: { value: 0 },
+    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.99 }, uKon: { value: 1.21 }, uKose: { value: 0.34 }, uPoz: { value: 0.375 }, uOl: { value: 1 }, uKarart: { value: 0 }, uTaban: { value: 1.5 }, uKaldir: { value: 0.06 },
       tDerin: { value: this.rtA.depthTexture }, uNF: { value: new THREE.Vector2(0.3, 1500) }, uHiz: { value: new THREE.Vector4(0.5, 0.5, 0, 1.78) }, uKor1: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) }, uKor2: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) } });
     this.sonM.defines = { TAP: hafif ? 6 : 9 };
     const sahne = (m) => { const s = new THREE.Scene(), q = new THREE.Mesh(TAM, m); q.frustumCulled = false; s.add(q); return s; };
