@@ -1,13 +1,13 @@
 // Tribün kalabalığı: binlerce oturan seyirci. Yerleri değişmez, işlemciye yük olmaz: her parça tek çizimdir; oturma ve tezahürat klipleri gölgelendiricide seçilir.
 // Coşku: uCos.x genel coşku (0–1), uCos.y odak çevresinde ek coşku; uOdak: (x, z, –, yarıçap) — ör. öndeki araba.
 import * as THREE from 'three';
-import { TAU, clamp, rnd, hash } from './ortak.js?v=2';
-import { iskeletYama } from './iskelet.js?v=2';
-import { isikYama } from './malzeme.js?v=2';
-import { KM } from './klip.js?v=2';
-import { KIYAFET } from './kiyafet.js?v=2';
-import { insan } from './insan.js?v=2';
-import { goz, koltuk, SIRA, NG, N1, N2, KB0, KB1, PARCA, parcaNo } from './hipodrom.js?v=2';
+import { TAU, clamp, rnd, hash } from './ortak.js?v=3';
+import { iskeletYama } from './iskelet.js?v=3';
+import { isikYama } from './malzeme.js?v=3';
+import { KM } from './klip.js?v=3';
+import { KIYAFET } from './kiyafet.js?v=3';
+import { insan } from './insan.js?v=3';
+import { goz, koltuk, SIRA, NG, N1, N2, KB0, KB1, PARCA, parcaNo } from './hipodrom.js?v=3';
 // sade figürler: paylaşılan köşeler, yumuşak normaller. yuva: 1 giysi, 2 ikinci kumaş, 3 ten, 4 saç
 function sade(kat) { const P = [], N = [], C = [], K = [], I = [], k = KM, ekle = (R, renk, km, kapa) => { const b0 = P.length / 3; R.forEach(([r, y, z = 0, sx = 1, sz = 1, kk], j) => { for (let i = 0; i < 4; i++) { const a = (TAU * (i + 0.5)) / 4, c = Math.sin(a), s = Math.cos(a); P.push(c * r * sx + (R.x || 0), y, z + s * r * sz); const l = Math.hypot(c, 0.25, s); N.push(c / l, 0.25 / l, s / l); C.push(renk[0], renk[1], renk[2], renk[3] * 40); K.push(kk ?? km); } if (j) for (let i = 0; i < 4; i++) { const a = b0 + (j - 1) * 4 + i, b = b0 + (j - 1) * 4 + ((i + 1) % 4), c = a + 4, d = b + 4; I.push(a, b, d, a, d, c); } }); if (kapa) { const b = b0 + (R.length - 1) * 4; I.push(b, b + 1, b + 2, b, b + 2, b + 3); } };
   const G = [255, 255, 255, 1], T = [255, 255, 255, 3], S = [255, 255, 255, 4], B = [255, 255, 255, 2]; if (kat === 0) { ekle([[0.23, 0.88, 0, 1, 0.8], [0.25, 1.32, 0, 1, 0.7], [0.07, 1.47, 0, 1, 1]], G, k.gov); ekle([[0.09, 1.48], [0.135, 1.6], [0.06, 1.73]], T, k.bas, 1); ekle([[0.148, 1.62, -0.025], [0.1, 1.75, -0.015]], S, k.bas, 1); for (const [x, u, a] of [[-0.2, k.sagU, k.sagA], [0.2, k.solU, k.solA]]) { const R = [[0.065, 1.38, 0, 1, 1, u], [0.055, 1.08, 0, 1, 1, u]]; R.x = x; ekle(R, G, u); const Q = [[0.05, 1.1, 0, 1, 1, a], [0.045, 0.78, 0, 1, 1, a]]; Q.x = x * 1.05; ekle(Q, T, a, 1); } for (const [x, u, a] of [[-0.09, k.sBut, k.sBal], [0.09, k.lBut, k.lBal]]) { const R = [[0.12, 0.94, 0, 1, 1, u], [0.09, 0.5, 0, 1, 1, u]]; R.x = x; ekle(R, G, u); const Q = [[0.08, 0.5, 0, 1, 1, a], [0.055, 0.03, 0, 1, 1, a]]; Q.x = x; ekle(Q, B, a); } }

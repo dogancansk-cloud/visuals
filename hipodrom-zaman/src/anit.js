@@ -1,14 +1,14 @@
 // Anıtlar: Dikilitaş ve kaidesi, Yılanlı Sütun, Örme Dikilitaş, orta setin heykelleri, tur sayaçları, başlangıç kapılarının üstündeki tunç dört at, teras heykelleri.
 // Dikilitaş ve kaide ölçüleri "Dikilitaş nasıl dikildi?" sayfasındaki kaynaklı ölçülerdir (dikilitas_3d.html).
 import * as THREE from 'three';
-import { Tasci } from './tasci.js?v=3';
-import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=3';
-import { yapiMalzeme, isikYama } from './malzeme.js?v=3';
-import { poz, insanFk } from './klip.js?v=3';
-import { insan } from './insan.js?v=3';
-import { hayvanFk, dortayak, OL, KAR } from './hayvan.js?v=3';
-import { SPY, goz, NG, N1, N2, KB0, KB1 } from './hipodrom.js?v=3';
-import { tOf, pay } from './zaman.js?v=3';
+import { Tasci } from './tasci.js?v=4';
+import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=4';
+import { yapiMalzeme, isikYama } from './malzeme.js?v=4';
+import { poz, insanFk } from './klip.js?v=4';
+import { insan } from './insan.js?v=4';
+import { hayvanFk, dortayak, OL, KAR } from './hayvan.js?v=4';
+import { SPY, goz, NG, N1, N2, KB0, KB1 } from './hipodrom.js?v=4';
+import { tOf, pay } from './zaman.js?v=4';
 const TUNC = [138, 108, 66], PATINA = [88, 122, 104], ALTIN = [222, 176, 74], MERMER = [238, 232, 218], M2 = [206, 194, 170], GRANIT = [192, 146, 128];
 
 // ---------- donmuş duruş: iskeletli kalıbı heykele çevirir ----------

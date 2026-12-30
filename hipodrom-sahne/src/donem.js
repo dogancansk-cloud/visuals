@@ -1,5 +1,5 @@
 // Duraklar: her yılın fiziksel hâli (zemin dolgusu, Hipodrom'un kesimi, anıtlar, hava, ağaçlar). Olaylar ve kişiler sahne dosyalarında.
-import { TAM } from './hipodrom.js?v=2';
+import { TAM } from './hipodrom.js?v=3';
 const S = (a, b, c) => ({ parca: [...a, ...b, ...c] }), YOK7 = Array(7).fill(-99);
 // anıt hâlleri
 const A0 = { dikilitas: 0, yilan: 0, kazan: 0, orme: 0, heykel: 0, sayac: 0, dortat: 0, teras: 0 }, BIZ = { dikilitas: 1, yilan: 1, kazan: 0, orme: 1, heykel: 1, sayac: 1, dortat: 1, teras: 1 }, ERKEN = { ...BIZ, orme: 2 } /* yaldızlı levhalar 10. yüzyılda, VII. Konstantinos'un onarımında */, OSM = { ...A0, dikilitas: 1, yilan: 1, orme: 2 }, YENI = { ...OSM, yilan: 2 };

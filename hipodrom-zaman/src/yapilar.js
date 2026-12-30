@@ -1,12 +1,12 @@
 // Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.binz). Her yapının (ayrı ömürlü parçaları varsa her parçanın) ömrü olay.js'teki YAPI çizelgesinden okunur:
 // yapılırken taş taş yükselir, yanınca kararıp çöker, harabeyken otlanır, sökülünce iner.
 import * as THREE from 'three';
-import { al } from './ac.js?v=3';
-import { yapiMalzeme } from './malzeme.js?v=3';
-import { YAPI, yapiSerit } from './olay.js?v=3';
-import { hash } from './ortak.js?v=3';
-import { tOf } from './zaman.js?v=3';
-import { avluDuzelt, SIL } from './onarim.js?v=3';
+import { al } from './ac.js?v=4';
+import { yapiMalzeme } from './malzeme.js?v=4';
+import { YAPI, yapiSerit } from './olay.js?v=4';
+import { hash } from './ortak.js?v=4';
+import { tOf } from './zaman.js?v=4';
+import { avluDuzelt, SIL } from './onarim.js?v=4';
 const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 const KIRP = { sultanahmet: 20730 };                                                         // sondaki 25 üçgen: kesilirken yarım kalmış bir yapı (yerine ekyapi.js'te Hünkâr Kasrı kuruldu)
 const GIZ = { 'cemberlitas-heykel': ['govde'], 'cemberlitas-hac': ['govde'], kucukayasofya: ['m0'] };                // m0: kesilirken yarım kalmış ikinci minare (caminin tek minaresi var)

@@ -1,6 +1,6 @@
 // İnsan iskeleti ve hareketleri. Poz: açılar radyan. kol/bacak "salınım" + öne; "aç" + dışa; dirsek ve diz bükülmesi +.
-import { Iskelet, T3, RX, RY, RZ, S3, carp, etrafinda } from './iskelet.js?v=3';
-import { TAU, PI, lerp, yum, clamp } from './ortak.js?v=3';
+import { Iskelet, T3, RX, RY, RZ, S3, carp, etrafinda } from './iskelet.js?v=4';
+import { TAU, PI, lerp, yum, clamp } from './ortak.js?v=4';
 export const KM = { kok: 0, gov: 1, bas: 2, sagU: 3, sagA: 4, solU: 5, solA: 6, sBut: 7, sBal: 8, lBut: 9, lBal: 10, etek: 11, sagE: 12, solE: 13, pel: 14, yer: 15 };
 export const PV = { kalca: [0, 0.92, 0], bel: [0, 0.95, 0], boyun: [0, 1.45, 0], sagO: [-0.185, 1.36, 0], sagD: [-0.205, 1.09, 0], sagEl: [-0.215, 0.82, 0.01], solO: [0.185, 1.36, 0], solD: [0.205, 1.09, 0], solEl: [0.215, 0.82, 0.01], sBut: [-0.09, 0.9, 0], sDiz: [-0.09, 0.49, 0], lBut: [0.09, 0.9, 0], lDiz: [0.09, 0.49, 0], pel: [0, 1.38, -0.1] };
 const poz = (o) => ({ x: 0, y: 0, z: 0, yat: 0, don: 0, yan: 0, gov: [0, 0, 0], bas: [0, 0, 0], sag: [0, 0.08, 0.12, 0], sol: [0, 0.08, 0.12, 0], sb: [0, 0, 0], lb: [0, 0, 0], et: [0, 1, 1], se: null, le: null, pel: 0.04, ...o });

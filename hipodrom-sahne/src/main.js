@@ -1,26 +1,26 @@
-// Tarih boyunca Hipodrom: 21 durak, her birinde yaşayan bir sahne. Bir sahnenin bütün kişileri tek bir sahne zamanının işlevidir; film ("İzle") aynı zamanı kamera çekimleriyle gezer.
+// Hipodrom yıl yıl: 21 durak, her birinde yaşayan bir sahne. Bir sahnenin bütün kişileri tek bir sahne zamanının işlevidir; film ("İzle") aynı zamanı kamera çekimleriyle gezer.
 import * as THREE from 'three';
 import { OrbitControls } from '../../istanbul3d-v2/lib/OrbitControls.js';
-import { clamp, lerp, sstep, TAU, PI, O, DENIZ } from './ortak.js?v=2';
-import { havaKur, U, denizMalzeme, iskeletMalzeme } from './malzeme.js?v=2';
-import { Kadro } from './iskelet.js?v=2';
-import { insanIskelet } from './klip.js?v=2';
-import { giydir, KIYAFET } from './kiyafet.js?v=2';
-import { hayvanKur } from './hayvan.js?v=2';
-import { cevreKur } from './cevre.js?v=2';
-import { hipodromKur, profil, SPY } from './hipodrom.js?v=2';
-import { anitKur } from './anit.js?v=2';
-import { yapilarKur } from './yapilar.js?v=2';
-import { tribunKur } from './tribun.js?v=2';
-import { efektKur } from './efekt.js?v=2';
-import { yardim } from './yardim.js?v=2';
-import { DURAK } from './donem.js?v=2';
-import { METIN, YER, CAG, YONTEM, KAYNAK } from './veri.js?v=2';
-import { installNotes } from './notes.js?v=2';
-import { sesKur } from './ses.js?v=2';
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), V = '?v=2', PHONE = Q.has('tel') || matchMedia('(pointer:coarse)').matches || innerWidth < 760, DENE = Q.has('dene');
+import { clamp, lerp, sstep, TAU, PI, O, DENIZ } from './ortak.js?v=3';
+import { havaKur, U, denizMalzeme, iskeletMalzeme } from './malzeme.js?v=3';
+import { Kadro } from './iskelet.js?v=3';
+import { insanIskelet } from './klip.js?v=3';
+import { giydir, KIYAFET } from './kiyafet.js?v=3';
+import { hayvanKur } from './hayvan.js?v=3';
+import { cevreKur } from './cevre.js?v=3';
+import { hipodromKur, profil, SPY } from './hipodrom.js?v=3';
+import { anitKur } from './anit.js?v=3';
+import { yapilarKur } from './yapilar.js?v=3';
+import { tribunKur } from './tribun.js?v=3';
+import { efektKur } from './efekt.js?v=3';
+import { yardim } from './yardim.js?v=3';
+import { DURAK } from './donem.js?v=3';
+import { METIN, YER, CAG, YONTEM, KAYNAK } from './veri.js?v=3';
+import { installNotes } from './notes.js?v=3';
+import { sesKur } from './ses.js?v=3';
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), V = '?v=3', PHONE = Q.has('tel') || matchMedia('(pointer:coarse)').matches || innerWidth < 760, DENE = Q.has('dene');
 let DIL = Q.get('dil') || (() => { try { return localStorage.getItem('hip_dil') || localStorage.getItem('izm_dil'); } catch (e) { return null; } })() || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en'); const T_ = (o) => (o ? o[DIL] ?? o.tr : ''), iki = (tr, en) => (DIL === 'tr' ? tr : en);
-const yukle = (f) => $('load').querySelector('i').style.setProperty('--y', f + '%'); $('load').querySelector('span').textContent = iki('Hipodrom kuruluyor…', 'Building the Hippodrome…'); $('load').querySelector('b').textContent = iki('Tarih boyunca Hipodrom', 'The Hippodrome through history');
+const yukle = (f) => $('load').querySelector('i').style.setProperty('--y', f + '%'); $('load').querySelector('span').textContent = iki('Hipodrom kuruluyor…', 'Building the Hippodrome…'); $('load').querySelector('b').textContent = iki('Hipodrom yıl yıl', 'The Hippodrome, year by year');
 const nefes = () => new Promise((r) => setTimeout(r, 0));
 
 // ---------- sahne, kamera ----------

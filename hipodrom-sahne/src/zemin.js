@@ -1,5 +1,5 @@
 // Zemin boyası: her dönemin kum, taş, toprak, çim ve yolları iki boyutlu bir tuvale çizilir; arazi ve meydan bu tuvali giyer. Birim metre, eksen sayfanın eksenidir.
-import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=2';
+import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=3';
 export const ZB = { X: -640, Z: -640, W: 1440, H: 1160 };
 export function zeminBoya(c, yil, B, evAlti) {
   const r = rnd(17), dik = (x0, z0, x1, z1, k) => { c.fillStyle = k; c.fillRect(x0, z0, x1 - x0, z1 - z0); }, cok = (P, k) => { c.fillStyle = k; c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fill(); }, cizgi = (P, w, k, cap = 'round') => { c.strokeStyle = k; c.lineWidth = w; c.lineCap = cap; c.lineJoin = 'round'; c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }, dai = (x, z, q, k) => { c.fillStyle = k; c.beginPath(); c.arc(x, z, q, 0, TAU); c.fill(); };

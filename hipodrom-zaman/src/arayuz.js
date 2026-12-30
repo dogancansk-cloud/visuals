@@ -1,19 +1,19 @@
 // Arayüz: zaman çubuğu (altında "ne kadarı ayakta" grafiği), olay çipleri, kart ve küçük plan, "Şu an" listesi, etiketler, bilgi kartı, dil, ses, hata notu.
 // Zamanı değiştirmez; yalnız main.js'teki git() / oynat() / olaya() işlevlerini çağırır.
-import { clamp, lerp, O } from './ortak.js?v=3';
-import { TOP, tOf, yilOf } from './zaman.js?v=3';
-import { GOZ, LOCAS, KAPIS, SPINAS, YAPI, DOLGU, KIYI, ayakta, LOCA_, KAV } from './olay.js?v=3';
-import { goz, NG, KXM } from './hipodrom.js?v=3';
-import { OLAY, DONEM, YER, AD, OMUR, KAYNAK, YONTEM, AYLAR } from './veri.js?v=3';
-import { sesCizelge } from './sescizelge.js?v=3';
-import { installNotes } from './notes.js?v=3';
+import { clamp, lerp, O } from './ortak.js?v=4';
+import { TOP, tOf, yilOf } from './zaman.js?v=4';
+import { GOZ, LOCAS, KAPIS, SPINAS, YAPI, DOLGU, KIYI, ayakta, LOCA_, KAV } from './olay.js?v=4';
+import { goz, NG, KXM } from './hipodrom.js?v=4';
+import { OLAY, DONEM, YER, AD, OMUR, KAYNAK, YONTEM, AYLAR } from './veri.js?v=4';
+import { sesCizelge } from './sescizelge.js?v=4';
+import { installNotes } from './notes.js?v=4';
 const RENK = { yap: '#3f9a48', onar: '#c99a1c', yan: '#e2702a', yik: '#c0392b', cok: '#c0392b', sok: '#c0392b', patla: '#e2702a', bak: '#8a7a68', sen: '#7a5aa6' }, HARF = { y: 'yap', f: 'yan', k: 'yik', o: 'onar', '-': 'bak' };
 const DUR = { yap: ['yapılıyor', 'being built'], onar: ['onarılıyor', 'under repair'], yan: ['yanıyor', 'on fire'], cok: ['çöküyor', 'collapsing'], sok: ['sökülüyor', 'being dismantled'], patla: ['patlıyor', 'exploding'], bak: ['harap oluyor', 'falling into ruin'] }, ONEM = { bak: 1, sok: 2, onar: 3, yap: 4, cok: 6, patla: 7, yan: 5 }, YZDE = { yap: 1, onar: 1, sok: 1 };
 export function arayuzKur(o) {
   const { S, Y, cam, ctl, renderer, scene, SES, PHONE, DENE, Q, THREE, git, oynat, olaya, durdur, yuruAc, yuruKapat, yakin } = o, $ = (id) => document.getElementById(id), DPR = Math.min(2, devicePixelRatio || 1);
   let DIL = Q.get('dil') || (() => { try { return localStorage.getItem('hip_dil') || localStorage.getItem('izm_dil'); } catch (e) { return null; } })() || ((navigator.language || 'tr').toLowerCase().startsWith('tr') ? 'tr' : 'en'); if (DIL !== 'en') DIL = 'tr';
   const T_ = (q) => (q ? q[DIL] ?? q.tr : ''), iki = (tr, en) => (DIL === 'tr' ? tr : en), di = (L) => (DIL === 'tr' ? L[0] : L[1]), yz = (n) => iki('%' + n, n + '%'), dz = (e, s) => { if (e._s !== s) { e._s = s; e.textContent = s; } };
-  const say = (ad, ek) => { if (DENE) return; try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: 'hipodrom-zaman-' + ad + (ek ? '-' + ek : ''), title: 'Hipodrom yıl yıl: ' + ad, event: true }); } catch (e) { /* yok */ } };
+  const say = (ad, ek) => { if (DENE) return; try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: 'hipodrom-zaman-' + ad + (ek ? '-' + ek : ''), title: 'Tarih boyunca Hipodrom: ' + ad, event: true }); } catch (e) { /* yok */ } };
   const EV = OLAY.map((e, i) => ({ e, i, a: tOf(e.y0), b: tOf(e.y1) })), DN = DONEM.map((d) => ({ d, a: d.y ? tOf(d.y) : -1 }));
 
   // ---------- hangi olay, hangi dönem ----------
@@ -78,7 +78,7 @@ export function arayuzKur(o) {
   // "Tarih boyunca İstanbul" haritasından ?zaman=<yıl> ile gelindiyse geri düğmesi o haritaya aynı yılda döner
   const ZAMAN = isFinite(parseFloat(Q.get('zaman'))) ? parseFloat(Q.get('zaman')) : null, geriYaz = () => { $('b-geri').href = ZAMAN === null ? '../' : `../istanbul-zaman/?yil=${ZAMAN}&dil=${DIL}`; };
   $('b-dil').onclick = () => { DIL = DIL === 'tr' ? 'en' : 'tr'; try { localStorage.setItem('hip_dil', DIL); } catch (e) { /* yok */ } dilYaz(); };
-  function dilYaz() { document.documentElement.lang = DIL; geriYaz(); $('b-dil').textContent = DIL === 'tr' ? 'EN' : 'TR'; for (const el of document.querySelectorAll('[data-tr]')) el.textContent = el.dataset[DIL]; for (const el of document.querySelectorAll('[data-ttr]')) { const s = iki(el.dataset.ttr, el.dataset.ten); el.title = s; el.setAttribute('aria-label', s); } { const n = document.querySelector('.x-note-t'); if (n) n.textContent = iki(' Hata bildir', ' Report an error'); } document.title = iki('Hipodrom yıl yıl · Sultanahmet Meydanı 3B zaman çubuğu', 'The Hippodrome, year by year · 3D time slider'); cipYaz(); for (const l of LB) { l.w = 0; dz(l.s, T_(l.y.ad)); l.d._s = null; l.u = undefined; } if (simdi) konuYaz(simdi); if (secili) sec(secili); sesYaz(); oynaYaz(); canli(true); }
+  function dilYaz() { document.documentElement.lang = DIL; geriYaz(); $('b-dil').textContent = DIL === 'tr' ? 'EN' : 'TR'; for (const el of document.querySelectorAll('[data-tr]')) el.textContent = el.dataset[DIL]; for (const el of document.querySelectorAll('[data-ttr]')) { const s = iki(el.dataset.ttr, el.dataset.ten); el.title = s; el.setAttribute('aria-label', s); } { const n = document.querySelector('.x-note-t'); if (n) n.textContent = iki(' Hata bildir', ' Report an error'); } document.title = iki('Tarih boyunca Hipodrom · Sultanahmet Meydanı 3B zaman çubuğu', 'The Hippodrome through history · 3D time slider'); cipYaz(); for (const l of LB) { l.w = 0; dz(l.s, T_(l.y.ad)); l.d._s = null; l.u = undefined; } if (simdi) konuYaz(simdi); if (secili) sec(secili); sesYaz(); oynaYaz(); canli(true); }
   $('b-kaynak').onclick = () => { const k = $('kaynak'); k.hidden = false; $('ky-ic').innerHTML = `<button class="kapat" id="ky-kapat" aria-label="${iki('Kapat', 'Close')}">✕</button><h2>${iki('Kaynaklar ve yöntem', 'Sources and method')}</h2>${T_(YONTEM)}<ul>${Object.values(KAYNAK).map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener">${s.ad}</a></li>`).join('')}</ul>`; $('ky-kapat').onclick = () => { k.hidden = true; }; }; $('kaynak').addEventListener('click', (e) => { if (e.target.id === 'kaynak') e.target.hidden = true; });
   let yakinda = null; const evKam = () => { yakinda = null; bakYaz(); o.evKam(); }, bakYaz = () => { const m = simdi && (simdi.e || simdi.d); $('k-bak').textContent = yakinda && yakinda === m ? iki('Uzaklaş', 'Zoom out') : iki('Yakından bak', 'Look closer'); }; $('k-bak').onclick = () => { const m = simdi.e || simdi.d; if (yakinda === m) return evKam(); yakinda = m; bakYaz(); yakin(m.bak); say('yakin'); };
   $('k-bas').onclick = () => { const k = $('kart').classList.toggle('kapali'); $('k-kat').setAttribute('aria-expanded', String(!k)); o.bosAlan(); }; $('b-ev').onclick = evKam; $('iz').checked = o.IZ.acik; $('iz').onchange = () => { o.IZ.acik = $('iz').checked; }; $('b-yuru').onclick = () => (S.yuru.on ? yuruKapat() : yuruAc()); $('b-cik').onclick = () => yuruKapat();

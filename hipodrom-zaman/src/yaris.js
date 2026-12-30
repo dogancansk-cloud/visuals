@@ -1,8 +1,8 @@
 // Araba yarışı: kapılardan bitişe önceden (ve her açılışta aynı) hesaplanır. Arabalar iç kulvarı ister, öndekini dıştan geçer, dönüşte yavaşlar.
 // Yön: kapılardan çıkınca −z yanından gidiş, kavisli uçta sola dönüş, +z yanından (locanın önünden) geliş.
-import { O, PI, clamp, lerp, rnd, hash, sstep } from './ortak.js?v=3';
-import { Hat, uyum } from './yardim.js?v=3';
-import { KXM } from './hipodrom.js?v=3';
+import { O, PI, clamp, lerp, rnd, hash, sstep } from './ortak.js?v=4';
+import { Hat, uyum } from './yardim.js?v=4';
+import { KXM } from './hipodrom.js?v=4';
 const A = O.S1 - O.S0, R0 = 14, YAY = PI * R0; export const TUR = 2 * (A + YAY); const DT = 0.1, GW = (79.5 - 7) / 12;
 export const kapiZ = (k) => 39.75 - (k * GW + (k > 5 ? 7 : 0) + GW / 2);
 // s: başlangıç çizgisinden beri gidilen yol (tur boyu TUR), d: orta setin ekseninden uzaklık → [x, z, yön]

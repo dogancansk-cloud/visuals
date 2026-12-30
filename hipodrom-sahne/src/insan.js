@@ -1,7 +1,7 @@
 // Kıyafetler: her figür türü, ortak bir gövde kalıbından parçalarla kurulur (tunik, kaftan, zırh, sarık, börk, fes…). Renk yuvası (4. değer): 0 sabit, 1 ana kumaş, 2 ikinci kumaş, 3 ten, 4 saç, 5 karışık koyu kumaş.
-import { Yont } from './iskelet.js?v=2';
-import { KM } from './klip.js?v=2';
-import { TAU, PI } from './ortak.js?v=2';
+import { Yont } from './iskelet.js?v=3';
+import { KM } from './klip.js?v=3';
+import { TAU, PI } from './ortak.js?v=3';
 const k = KM, R1 = [255, 255, 255, 1], R2 = [255, 255, 255, 2], TEN = [255, 255, 255, 3], SAC = [255, 255, 255, 4], KOY = [255, 255, 255, 5], T = (r, f) => [r[0] * f, r[1] * f, r[2] * f, r[3]];
 const C = { DERI: [96, 62, 40], DERI2: [62, 42, 30], DEMIR: [168, 172, 180], DEMIR2: [128, 134, 144], ALTIN: [226, 180, 70], TUNC: [186, 136, 72], AHSAP: [142, 98, 60], BEYAZ: [240, 236, 226], KREM: [226, 210, 180], SIYAH: [38, 36, 40], KIRMIZI: [178, 40, 38], MOR: [112, 34, 72], MAVI: [44, 78, 146], YESIL: [48, 110, 64], KEMIK: [232, 222, 196], GRI: [120, 122, 128], KURK: [186, 160, 128], MUM: [246, 238, 214] };
 export const RENK = C;

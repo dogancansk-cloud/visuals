@@ -1,8 +1,8 @@
 // 2026: bugünkü meydan. Rehberli öbekler, fotoğraf çekenler, simitçiler, kediler, güvercinler, havuz, T1 tramvayı.
-import { PI, TAU, rnd, hash } from '../ortak.js?v=2';
-import { kamYol, yonel, Hat } from '../yardim.js?v=2';
-import { ortam, park, bank, tramvay } from '../ortam.js?v=2';
-import { esya } from '../esya.js?v=2';
+import { PI, TAU, rnd, hash } from '../ortak.js?v=3';
+import { kamYol, yonel, Hat } from '../yardim.js?v=3';
+import { ortam, park, bank, tramvay } from '../ortam.js?v=3';
+import { esya } from '../esya.js?v=3';
 export default (ctx) => {
   const { yeni, topluluk, alay, gezgin, EF, SES, TR, zemin, az, PHONE } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(2026), y0 = zemin(0, 30), T = 150;
   const GZ = ['turist', 'turist2', 'turistK', 'turistK2', 'turist', 'turistK', 'yerli', 'yerliK', 'turistF', 'turistK2'], YR = ['yerli', 'yerliK', 'yerli', 'turist2', 'yerliK'];

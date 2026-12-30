@@ -1,6 +1,6 @@
 // Gökyüzü: olağan gün; büyük yangınlarda duman, 1660'ta gece, 1582 şenliğinin son saatlerinde akşam ve gece. Güneş, zaman akarken ağır ağır yer değiştirir.
-import { clamp, TAU } from './ortak.js?v=3';
-import { tOf } from './zaman.js?v=3';
+import { clamp, TAU } from './ortak.js?v=4';
+import { tOf } from './zaman.js?v=4';
 // [hava, ilk yıl, son yıl, ağırlık, geçiş (sn)]
 const L = [
   ['duman', 404.47, 404.6, 0.7, 1], ['duman', 406.81, 406.87, 0.5, 0.7], ['duman', 465.675, 465.72, 0.8, 0.8], ['duman', 475.02, 475.13, 0.6, 0.8], ['duman', 491.02, 491.11, 0.45, 0.8], ['duman', 497.93, 498.04, 0.5, 0.8], ['duman', 506.94, 507.09, 0.45, 0.8], ['duman', 532.034, 532.07, 0.92, 1.2], ['duman', 603.03, 603.14, 0.6, 0.8],

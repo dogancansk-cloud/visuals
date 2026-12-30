@@ -1,5 +1,5 @@
 // Ses: dosya yok, hepsi tarayıcıda üretilir (WebAudio). Kapalı başlar. Sahneler her karede katmanların şiddetini verir: SES.ayar({kalabalik: 0.4, nal: 0.7, …}); tek vuruşlar: SES.vur('top').
-import { clamp } from './ortak.js?v=2';
+import { clamp } from './ortak.js?v=3';
 export function sesKur() {
   let A = null, ana = null, L = {}, acik = false, H = {}, sayac = {}, gur = null; const adlar = ['kalabalik', 'tezahurat', 'nal', 'ates', 'ruzgar', 'marti', 'mehter', 'kilic', 'cekic', 'tramvay', 'su', 'ayak'];
   const gurultu = (kahve) => { const n = A.sampleRate * 3, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); let s = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (kahve) { s = (s + 0.02 * w) / 1.02; d[i] = s * 3.4; } else d[i] = w; } for (let i = 0; i < 2000; i++) { const f = i / 2000; d[i] = d[i] * f + d[n - 2000 + i] * (1 - f); } return b; };

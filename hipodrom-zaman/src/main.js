@@ -1,32 +1,32 @@
-// Tarih boyunca Hipodrom, yıl çubuklu sürüm: ne zaman ne kadarı yapıldı, yandı, yıkıldı, yeniden yapıldı.
+// Tarih boyunca Hipodrom (yıl çubuklu sayfa): ne zaman ne kadarı yapıldı, yandı, yıkıldı, yeniden yapıldı.
 // Çubuk τ (saniye) üstündedir; sayfadaki her yapının, evin, ağacın, ateşin hâli yalnız τ'nun işlevidir. İnsanların, alevlerin, bayrakların kıpırtısı ise gerçek saatle akar.
 import * as THREE from 'three';
 import { OrbitControls } from '../../istanbul3d-v2/lib/OrbitControls.js';
-import { clamp, lerp, sstep, PI, O, DENIZ } from './ortak.js?v=3';
-import { havaKur, U, denizMalzeme, iskeletMalzeme } from './malzeme.js?v=3';
-import { Kadro } from './iskelet.js?v=3';
-import { insanIskelet } from './klip.js?v=3';
-import { giydir, KIYAFET } from './kiyafet.js?v=3';
-import { hayvanKur } from './hayvan.js?v=3';
-import { cevreKur } from './cevre.js?v=3';
-import { hipodromKur, profil, SPY, GD, GN, KB0, KB1 } from './hipodrom.js?v=3';
-import { anitKur } from './anit.js?v=3';
-import { yapilarKur } from './yapilar.js?v=3';
-import { ekYapilar } from './ekyapi.js?v=3';
-import { avluKur, avluKot, ufakOnarim } from './onarim.js?v=3';
-import { tribunKur } from './tribun.js?v=3';
-import { efektKur } from './efekt.js?v=3';
-import { yardim } from './yardim.js?v=3';
-import { GOZ, LOCAS, KAPIS, SPINAS, SU, DOLGU, KIYI, ayakta } from './olay.js?v=3';
-import { TOP, tOf, yilOf } from './zaman.js?v=3';
-import { sesKur } from './ses.js?v=3';
-import { insaatKur } from './insaat.js?v=3';
-import { yasamKur } from './yasam.js?v=3';
-import { havaCizelge } from './havacizelge.js?v=3';
-import { arayuzKur } from './arayuz.js?v=3';
-import { izKur } from './iz.js?v=3';
-import { sahilKur } from './sahil.js?v=3';
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), V = '?v=3', PHONE = Q.has('tel') || matchMedia('(pointer:coarse)').matches || innerWidth < 760, DENE = Q.has('dene');
+import { clamp, lerp, sstep, PI, O, DENIZ } from './ortak.js?v=4';
+import { havaKur, U, denizMalzeme, iskeletMalzeme } from './malzeme.js?v=4';
+import { Kadro } from './iskelet.js?v=4';
+import { insanIskelet } from './klip.js?v=4';
+import { giydir, KIYAFET } from './kiyafet.js?v=4';
+import { hayvanKur } from './hayvan.js?v=4';
+import { cevreKur } from './cevre.js?v=4';
+import { hipodromKur, profil, SPY, GD, GN, KB0, KB1 } from './hipodrom.js?v=4';
+import { anitKur } from './anit.js?v=4';
+import { yapilarKur } from './yapilar.js?v=4';
+import { ekYapilar } from './ekyapi.js?v=4';
+import { avluKur, avluKot, ufakOnarim } from './onarim.js?v=4';
+import { tribunKur } from './tribun.js?v=4';
+import { efektKur } from './efekt.js?v=4';
+import { yardim } from './yardim.js?v=4';
+import { GOZ, LOCAS, KAPIS, SPINAS, SU, DOLGU, KIYI, ayakta } from './olay.js?v=4';
+import { TOP, tOf, yilOf } from './zaman.js?v=4';
+import { sesKur } from './ses.js?v=4';
+import { insaatKur } from './insaat.js?v=4';
+import { yasamKur } from './yasam.js?v=4';
+import { havaCizelge } from './havacizelge.js?v=4';
+import { arayuzKur } from './arayuz.js?v=4';
+import { izKur } from './iz.js?v=4';
+import { sahilKur } from './sahil.js?v=4';
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), V = '?v=4', PHONE = Q.has('tel') || matchMedia('(pointer:coarse)').matches || innerWidth < 760, DENE = Q.has('dene');
 const yukle = (f) => $('load').querySelector('i').style.setProperty('--y', f + '%'), nefes = () => new Promise((r) => setTimeout(r, 0));
 
 // ---------- sahne, kamera ----------

@@ -1,8 +1,8 @@
 // 1530: üç şehzadenin sünnet şenliği. Otağın önünde gösteriler, ziyafet, saçılan altınlar.
-import { PI, TAU, sstep, rnd } from '../ortak.js?v=2';
-import { kamYol, Hat } from '../yardim.js?v=2';
-import { ortam } from '../ortam.js?v=2';
-import { esya, KIR, MAV, YES, ALT, BEY, AHS2, AHS3 } from '../esya.js?v=2';
+import { PI, TAU, sstep, rnd } from '../ortak.js?v=3';
+import { kamYol, Hat } from '../yardim.js?v=3';
+import { ortam } from '../ortam.js?v=3';
+import { esya, KIR, MAV, YES, ALT, BEY, AHS2, AHS3 } from '../esya.js?v=3';
 export default (ctx) => {
   const { yeni, alay, binici, sira, EF, SES, az } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1530), y0 = ctx.zemin(0, 20), T = 164, OX = 40, SACI = [78, 118];
   // otağlar: ortada padişahınki, yanlarında daha küçükleri

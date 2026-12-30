@@ -1,8 +1,8 @@
 // 1524: İbrahim Paşa'nın düğünü. Nahıllar, mehter, köçekler, ziyafet çadırları; alay meydanı dolaşır.
-import { PI, TAU, clamp, rnd } from '../ortak.js?v=2';
-import { kamYol, Hat } from '../yardim.js?v=2';
-import { ortam } from '../ortam.js?v=2';
-import { esya, KIR, MAV, YES, ALT, BEY, AHS2 } from '../esya.js?v=2';
+import { PI, TAU, clamp, rnd } from '../ortak.js?v=3';
+import { kamYol, Hat } from '../yardim.js?v=3';
+import { ortam } from '../ortam.js?v=3';
+import { esya, KIR, MAV, YES, ALT, BEY, AHS2 } from '../esya.js?v=3';
 export default (ctx) => {
   const { yeni, alay, binici, topluluk, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1524), y0 = ctx.zemin(0, 20);
   // alay yolu: meydanı dolaşan kapalı çevrim

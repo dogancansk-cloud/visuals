@@ -1,8 +1,8 @@
 // 330: yeni başkentin açılışı. İmparatorun yaldızlı heykeli arabada, çevresinde beyaz mumlu askerler; pisti dolaşıp locanın önünde durur.
-import { PI, TAU, clamp, sstep, rnd, hash } from '../ortak.js?v=2';
-import { kamYol, Hat } from '../yardim.js?v=2';
-import { ortam } from '../ortam.js?v=2';
-import { KXM } from '../hipodrom.js?v=2';
+import { PI, TAU, clamp, sstep, rnd, hash } from '../ortak.js?v=3';
+import { kamYol, Hat } from '../yardim.js?v=3';
+import { ortam } from '../ortam.js?v=3';
+import { KXM } from '../hipodrom.js?v=3';
 export default (ctx) => {
   const { yeni, alay, kosum, topluluk, TR, EF, SES, az } = ctx, or = ortam(ctx), V = 1.35, r = rnd(330);
   // yol: kapıdan çıkış, −z yanı, kavisli uç, +z yanı, locanın önü

@@ -74,12 +74,12 @@ export function installNotes(M, bar) {
   }
   // tek .html dosyası: başta okunur liste, sonda makinenin okuyacağı JSON
   async function share(list) {
-    const d = new Date(), name = `hipodrom-yil-yil-notlari-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.html`;
+    const d = new Date(), name = `tarih-boyunca-hipodrom-notlari-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.html`;
     const items = list.map((n, i) => `<section><h2>${i + 1}. ${esc(n.text)}</h2>${n.img ? `<img src="${n.img}" alt="">` : ''}<p>en yakın yer: ${esc(n.near || '—')} (${n.nearDist} m)${n.selected ? ' · açık bilgi sayfası: ' + esc(n.selected) : ''} · haritadaki yıl ${esc(n.hourText)}<br>bakılan nokta x ${n.tx}, z ${n.tz} · kamera ${n.px}, ${n.py}, ${n.pz} · ${n.when} · ekran ${n.screen}<br><a href="${esc(link(n))}">Bu görünüme git</a></p></section>`).join('\n');
     const data = JSON.stringify(list.map(({ img, ...r }) => ({ ...r, hasImg: !!img })));
     const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harita notları · ${stamp(d)}</title>
 <style>body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:900px;padding:16px;background:#f4f2ee;color:#1d1d1f}section{background:#fff;border-radius:10px;padding:12px;margin:0 0 14px;box-shadow:0 1px 3px #0002}h2{font-size:17px;margin:0 0 8px}img{width:100%;border-radius:6px;display:block}p{margin:8px 0 0;color:#555;font-size:13px}</style></head>
-<body><h1>Hipodrom yıl yıl · ${list.length} not · ${stamp(d)}</h1>\n${items}\n<script type="application/json" id="notes-data">${data.replace(/</g, '\\u003c')}</script></body></html>`;
+<body><h1>Tarih boyunca Hipodrom · ${list.length} not · ${stamp(d)}</h1>\n${items}\n<script type="application/json" id="notes-data">${data.replace(/</g, '\\u003c')}</script></body></html>`;
     const file = new File([html], name, { type: 'text/html' });
     const after = () => { const h = el.querySelector('.nhint'); if (h) h.textContent = 'Dosya hazır. Sohbete ekledikten sonra notları “Hepsini sil” ile temizleyebilirsin.'; };
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Harita notları' }); after(); return; } } catch (e) { if (e.name === 'AbortError') return; }

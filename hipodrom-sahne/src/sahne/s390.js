@@ -1,10 +1,10 @@
 // 390: Dikilitaş dikiliyor. Bir ay, bir buçuk dakikada: taş ahşap ızgaralarla kaldırılır, sonra bocurgatlarla ayağa çekilir.
-import { PI, TAU, clamp, lerp, sstep, yum, rnd } from '../ortak.js?v=2';
-import { kamYol, uyum } from '../yardim.js?v=2';
-import { ortam } from '../ortam.js?v=2';
-import { esya, AHS, AHS2, AHS3 } from '../esya.js?v=2';
-import { DK } from '../anit.js?v=2';
-import { KXM } from '../hipodrom.js?v=2';
+import { PI, TAU, clamp, lerp, sstep, yum, rnd } from '../ortak.js?v=3';
+import { kamYol, uyum } from '../yardim.js?v=3';
+import { ortam } from '../ortam.js?v=3';
+import { esya, AHS, AHS2, AHS3 } from '../esya.js?v=3';
+import { DK } from '../anit.js?v=3';
+import { KXM } from '../hipodrom.js?v=3';
 export default (ctx) => {
   const { yeni, topluluk, sira, TR, A, EF, SES, az } = ctx, or = ortam(ctx), E = esya(ctx), r = rnd(390), t = E.yeni(), W = DK.W0 / 2, Y0 = DK.Y, L = DK.L;
   // zaman: 0–6 bekleme, 6–50 ızgarada yükselme, 52–60 kaideye sürme, 64–118 dikme, 118–124 oturma, 124–160 kutlama

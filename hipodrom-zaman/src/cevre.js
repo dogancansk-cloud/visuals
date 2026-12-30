@@ -1,12 +1,12 @@
 // Meydanın çevresi: arazi, deniz kıyısı, sıradan evler, ağaçlar ve boyalı zemin. Hepsi zaman çubuğuna (τ) bağlıdır: evler yükselir, yanar, söker; toprak yükselir; zemin boyası dönemden döneme erir.
 // Veri: data/cevre.binz (araçlar: hipodrom-zaman-src/README.md).
 import * as THREE from 'three';
-import { al } from './ac.js?v=3';
-import { surUzak, clamp, lerp, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=3';
-import { isikYama, U } from './malzeme.js?v=3';
-import { zeminBoya, ZB, BOYA } from './zemin.js?v=3';
-import { tOf, uTau, TOP } from './zaman.js?v=3';
-import { YAPI } from './olay.js?v=3';
+import { al } from './ac.js?v=4';
+import { surUzak, clamp, lerp, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=4';
+import { isikYama, U } from './malzeme.js?v=4';
+import { zeminBoya, ZB, BOYA } from './zemin.js?v=4';
+import { tOf, uTau, TOP } from './zaman.js?v=4';
+import { YAPI } from './olay.js?v=4';
 
 const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 // ---------- mahalle yangınları: [yıl aralığı, çıkış noktası, yanan alan (x, z) => 0–1, veride ölüm yılı olarak yazılı mı] ----------

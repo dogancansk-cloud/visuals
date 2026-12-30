@@ -1,9 +1,9 @@
 // Etkiler: yangın (alev, duman, kıvılcım), toz ve parçacıklar, soluk kırmızı kan lekeleri, dalgalanan bayraklar, kuşlar, atılan taşlar, ip.
 // Yangın, leke, bayrak, kuş ve taşlar bütünüyle ekran kartında, zamana bağlı çizilir (sahne ileri geri sarılınca bozulmaz). Toz ve havai fişek serbest parçacık havuzudur.
 import * as THREE from 'three';
-import { TAU, PI, clamp, rnd, hash, sstep } from './ortak.js?v=2';
-import { U, NA, GUR, isikYama } from './malzeme.js?v=2';
-import { uT } from './iskelet.js?v=2';
+import { TAU, PI, clamp, rnd, hash, sstep } from './ortak.js?v=3';
+import { U, NA, GUR, isikYama } from './malzeme.js?v=3';
+import { uT } from './iskelet.js?v=3';
 const KARE = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const SIS = { v: 'varying float vS;', vs: 'vS = length(mv.xyz);', p: 'varying float vS; uniform vec3 uFogC; uniform float uFogD;', k: 'float sis = 1.0 - exp(-uFogD * uFogD * vS * vS);' };
 const ORTU = { uFogC: { value: new THREE.Color() }, uFogD: { value: 0.0005 }, uIsik: { value: new THREE.Color(1, 1, 1) } };

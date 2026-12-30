@@ -1,8 +1,8 @@
 // Sahne eşyası: çadır, vinç, iskele, kürsü, sofra, nahıl, yük… Tasci ile kurulur, sahne değişince silinir. Bütün konumlar sayfa ekseninde, metre.
 import * as THREE from 'three';
-import { TAU, PI, clamp, lerp, rnd, hash } from './ortak.js?v=2';
-import { Tasci } from './tasci.js?v=2';
-import { yapiMalzeme, isikYama } from './malzeme.js?v=2';
+import { TAU, PI, clamp, lerp, rnd, hash } from './ortak.js?v=3';
+import { Tasci } from './tasci.js?v=3';
+import { yapiMalzeme, isikYama } from './malzeme.js?v=3';
 export const AHS = [150, 108, 68], AHS2 = [118, 82, 52], AHS3 = [178, 138, 92], TAS = [214, 204, 184], TAS2 = [196, 184, 160], IP = [196, 172, 126], ALT = [218, 172, 70], KIR = [176, 48, 44], MAV = [58, 92, 148], YES = [66, 122, 78], BEY = [238, 232, 218], DEM = [92, 94, 100], TUNC = [140, 104, 58], KOY = [58, 50, 46];
 let MAL = null;
 export function esya(ctx) {

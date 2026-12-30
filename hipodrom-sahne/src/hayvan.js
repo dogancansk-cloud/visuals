@@ -1,7 +1,7 @@
 // Atlar, öteki hayvanlar ve tekerlekliler: aynı iskelet motoruyla. +z ileri. Renk yuvası: 1 ana renk, 2 ikinci (yele / kumaş), 3 takım rengi.
-import { Yont, Iskelet, T3, RX, RY, RZ, carp, etrafinda } from './iskelet.js?v=2';
-import { iskeletMalzeme } from './malzeme.js?v=2';
-import { TAU, PI, yum, clamp, lerp } from './ortak.js?v=2';
+import { Yont, Iskelet, T3, RX, RY, RZ, carp, etrafinda } from './iskelet.js?v=3';
+import { iskeletMalzeme } from './malzeme.js?v=3';
+import { TAU, PI, yum, clamp, lerp } from './ortak.js?v=3';
 const R1 = [255, 255, 255, 1], R2 = [255, 255, 255, 2], R3 = [255, 255, 255, 3], T = (r, f) => [r[0] * f, r[1] * f, r[2] * f, r[3]], S = (t, f = 0) => Math.sin(TAU * (t + f)), poz2 = (v) => Math.max(0, v);
 const B = { kok: 0, boy: 1, bas: 2, OS: 3, OSa: 4, OL: 5, OLa: 6, AS: 7, ASa: 8, AL: 9, ALa: 10, kuy: 11, ek: 12 };
 // x = sabit düzlemindeki merkez çizgisi boyunca elips kesitli gövde: P = [[y, z, rx, ry, renk?, kemik?]…]

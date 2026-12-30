@@ -3,7 +3,7 @@
 // 2) Oyuncu: ya anahtar kareleri (K: zaman, yer, yön, klip) ya da kendi hareket işlevi (fn) olan bir figür. Durumu yalnız sahne zamanına bağlıdır: ileri, geri, baştan aynı oynar.
 // 3) Uzaklığa göre üç ayrıntı düzeyi; görünmeyenler çizilmez.
 import * as THREE from 'three';
-import { TAU, PI, clamp, aciFark, yum, hash } from './ortak.js?v=3';
+import { TAU, PI, clamp, aciFark, yum, hash } from './ortak.js?v=4';
 
 // ---------- gövde yontma: üçgen, normal, renk, kemik ----------
 export class Yont {

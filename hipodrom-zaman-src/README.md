@@ -1,8 +1,10 @@
-# Hipodrom yıl yıl — kaynak
+# Tarih boyunca Hipodrom — kaynak
+
+> **Ad değişti (30.12.2026):** Doğancan'ın isteğiyle iki Hipodrom projesi yalnız adlarını değiştirdi. 21 sahneli sayfa (`hipodrom-sahne/`) artık **"Hipodrom yıl yıl"**, yıl çubuklu sayfa (`hipodrom-zaman/`) artık **"Tarih boyunca Hipodrom"**. Adresler, klasörler ve sayaç adları projede kaldı.
 
 Yayın klasörü: `../hipodrom-zaman/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları ilk sürümünkinin aynısıdır (`../hipodrom-sahne-src/tools/` üretir); yalnız `cevre.binz` ve `cevre.json` `tools/kiyi_ek.py` ile değişir: 1786 kıyı çizgisi eklenir, taş döşemeli alanlarda (forum, Mese, ilk Ayasofya'nın avlusu) arazi döşemenin altına oturtulur (`tools/doseme.json`), büyük yapıların ve avluların içine düşen evler ile ağaçlar listelenir (`tools/cakisma.json` → `cak`; o yapı ayaktayken çizilmezler).
 
-**İki ayrı sayfa:** `hipodrom-sahne/` = "Tarih boyunca Hipodrom", 21 durak ve kısa filmler. `hipodrom-zaman/` = bu sayfa: serbest zaman çubuğu, timelapse. Doğancan'ın isteği: *"ikisi ayrı ayrı olsun gerekirse. karışmasın. farklı stiller çünkü."* Birinde yapılan değişiklik ötekine taşınmaz; ortak dosya yoktur (three.js dışında).
+**İki ayrı sayfa:** `hipodrom-sahne/` = "Hipodrom yıl yıl", 21 durak ve kısa filmler. `hipodrom-zaman/` = bu sayfa: serbest zaman çubuğu, timelapse. Doğancan'ın isteği: *"ikisi ayrı ayrı olsun gerekirse. karışmasın. farklı stiller çünkü."* Birinde yapılan değişiklik ötekine taşınmaz; ortak dosya yoktur (three.js dışında).
 
 ## Ne yapar
 

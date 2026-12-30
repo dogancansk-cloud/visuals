@@ -1,9 +1,9 @@
 // Meydanın çevresi: arazi, deniz, sıradan evler (yıl yıl), ağaçlar ve boyalı zemin. Veri: data/cevre.binz (hipodrom-sahne-src/tools/cevre.py).
 import * as THREE from 'three';
-import { al } from './ac.js?v=2';
-import { clamp, lerp, sstep, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=2';
-import { isikYama, U, GUR } from './malzeme.js?v=2';
-import { zeminBoya, ZB } from './zemin.js?v=2';
+import { al } from './ac.js?v=3';
+import { clamp, lerp, sstep, lin, rnd, hash, O, DENIZ, TAU, PI, CUKUR, RAY } from './ortak.js?v=3';
+import { isikYama, U, GUR } from './malzeme.js?v=3';
+import { zeminBoya, ZB } from './zemin.js?v=3';
 
 const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 export async function cevreKur({ scene, PHONE, renderer, V }) {

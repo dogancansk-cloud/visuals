@@ -1,10 +1,10 @@
 // 1162: Kılıç Arslan'ın ziyareti. Yarışlar, konuklar; başlangıç kapılarının üstündeki kuleden uçmayı deneyen Türk.
-import { PI, clamp, lerp, sstep, rnd } from '../ortak.js?v=2';
-import { kamYol } from '../yardim.js?v=2';
-import { ortam } from '../ortam.js?v=2';
-import { esya, ALT } from '../esya.js?v=2';
-import { kosu, yarisCiz } from '../yaris.js?v=2';
-import { KXM } from '../hipodrom.js?v=2';
+import { PI, clamp, lerp, sstep, rnd } from '../ortak.js?v=3';
+import { kamYol } from '../yardim.js?v=3';
+import { ortam } from '../ortam.js?v=3';
+import { esya, ALT } from '../esya.js?v=3';
+import { kosu, yarisCiz } from '../yaris.js?v=3';
+import { KXM } from '../hipodrom.js?v=3';
 export default (ctx) => {
   const { yeni, sira, topluluk, HY, TR, A, EF, SES } = ctx, or = ortam(ctx), E = esya(ctx), r = rnd(1162), tU = 46, T0 = 104, t = E.yeni();
   const y = kosu({ t0: T0, turlar: 3, kazanan: 0, tohum: 12, takim: [[10, 5.2, 'yesil', 0.3], [9, 4, 'mavi', 0.2], [7, 2.8, 'beyaz', 0], [6, 1.6, 'kirmizi', 0.1], [5, 0.4, 'mavi', 0]] }), YR = yarisCiz(ctx, y, { kazanan: 0 }), T = y.bitis + 34;

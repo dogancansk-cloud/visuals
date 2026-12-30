@@ -1,9 +1,9 @@
 // Zaman çizelgesi: Hipodrom'un her gözünün ve çevredeki her yapının ne zaman yapıldığı, yandığı, yıkıldığı, onarıldığı, söküldüğü.
 // Yılların kaynağı veri.js'teki metinlerde. Yangının hangi gözleri tuttuğu, bir işin yıl içindeki sırası ve ara yükseklikler canlandırmadır.
-import { Serit } from './serit.js?v=3';
-import { tOf, egri } from './zaman.js?v=3';
-import { hash, lerp, clamp } from './ortak.js?v=3';
-import { N1, N2, NG, KB0, KB1, parcaNo } from './hipodrom.js?v=3';
+import { Serit } from './serit.js?v=4';
+import { tOf, egri } from './zaman.js?v=4';
+import { hash, lerp, clamp } from './ortak.js?v=4';
+import { N1, N2, NG, KB0, KB1, parcaNo } from './hipodrom.js?v=4';
 
 // ---------- Hipodrom: gözler. A yanı 0–55 (kuzeybatı, Mese yönü; 0 başlangıç kapılarında), kavis 56–80, B yanı 81–136 (saray yönü; 136 başlangıç kapılarında) ----------
 export const GOZ = Array.from({ length: NG }, () => new Serit({ h: -99, r: 0.4, w: 1 })), KAV = (i) => i >= N1 && i < N1 + N2, LOCA_ = (i) => i >= KB0 && i < KB1;

@@ -1,7 +1,7 @@
 // Hipodrom'un izi: yapı toprağın altında kaldıktan sonra (1611'den bugüne) yerini gösteren kesik çizgi. Haritaya konmuş bir işarettir; o yıllarda görünen bir şey değildir.
 import * as THREE from 'three';
-import { O, PI, clamp } from './ortak.js?v=3';
-import { tOf } from './zaman.js?v=3';
+import { O, PI, clamp } from './ortak.js?v=4';
+import { tOf } from './zaman.js?v=4';
 export function izKur(scene) {
   const P = [], A = [], serit = (L, w, a, kap) => { let s = 0; const n = L.length; for (let i = 0; i + 1 < n; i++) { const [x0, z0] = L[i], [x1, z1] = L[i + 1], d = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / d) * w * 0.5, nz = ((x1 - x0) / d) * w * 0.5, q = [[x0 + nx, z0 + nz, s], [x0 - nx, z0 - nz, s], [x1 - nx, z1 - nz, s + d], [x1 + nx, z1 + nz, s + d]]; for (const k of [0, 1, 2, 0, 2, 3]) { P.push(q[k][0], 0, q[k][1]); A.push(q[k][2], a); } s += d; } void kap; };
   const U_ = (r, x1) => { const L = [[x1, -r]]; for (let x = x1 - 12; x > O.US; x -= 12) L.push([x, -r]); for (let i = 0; i <= 40; i++) { const a = -PI / 2 - (PI * i) / 40; L.push([O.US + Math.cos(a) * r, Math.sin(a) * r]); } for (let x = O.US + 12; x < x1; x += 12) L.push([x, r]); L.push([x1, r]); return L; };

@@ -1,7 +1,7 @@
 // Meydanın çevresindeki büyük yapılar: hazır pişirilmiş ağlar (data/yapi.json + y_*.binz; hipodrom-sahne-src/tools/pisir.mjs). Paketler gerektikçe iner.
 import * as THREE from 'three';
-import { al } from './ac.js?v=2';
-import { yapiMalzeme } from './malzeme.js?v=2';
+import { al } from './ac.js?v=3';
+import { yapiMalzeme } from './malzeme.js?v=3';
 const VERI = new URL('../data/', import.meta.url).href; // veri klasörü kodun yanındadır: sayfa hangi adresten açılırsa açılsın aynı dosyalar iner
 const SEV = { t: 1, h: 0.7, r: 0.28 };
 export const durum = (yas, yil) => { if (!yas || yil < yas[0][0]) return null; let i = 0; while (i + 1 < yas.length && yas[i + 1][0] <= yil) i++; const [y, s, o] = yas[i]; if (s === 'y' || s === 'g') return null; if (s === 'i') { const y1 = yas[i + 1] ? yas[i + 1][0] : y + 10; return { s: 'i', l: Math.min(1, Math.max(0.05, (yil - y) / (y1 - y))), p: (yas[i + 1] && yas[i + 1][2] && yas[i + 1][2].p) || {} }; } return { s, l: (o && o.l) ?? SEV[s] ?? 1, p: (o && o.p) || {} }; };

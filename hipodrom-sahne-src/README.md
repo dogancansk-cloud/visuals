@@ -1,4 +1,6 @@
-# Tarih boyunca Hipodrom — kaynak
+# Hipodrom yıl yıl — kaynak
+
+> **Ad değişti (30.12.2026):** Doğancan'ın isteğiyle iki Hipodrom projesi yalnız adlarını değiştirdi. 21 sahneli sayfa (`hipodrom-sahne/`) artık **"Hipodrom yıl yıl"**, yıl çubuklu sayfa (`hipodrom-zaman/`) artık **"Tarih boyunca Hipodrom"**. Adresler, klasörler ve sayaç adları projede kaldı.
 
 Yayın klasörü: `../hipodrom-sahne/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları buradaki araçlarla üretilir.
 Adres: `https://dogancansk.com/visuals/hipodrom-sahne/` · "Tarih boyunca İstanbul" (`istanbul-zaman/`) haritasında Hipodrom'a tıklayınca `?yil=<yıl>&zaman=<yıl>` ile açılır; geri düğmesi o yıla döner.

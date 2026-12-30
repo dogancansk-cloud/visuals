@@ -1,8 +1,8 @@
 // 1912: İshakpaşa yangını. Alev caminin arkasından denize doğru yayılır; tulumbacılar koşar, aileler eşyasını meydana taşır.
-import { PI, TAU, rnd, hash } from '../ortak.js?v=2';
-import { kamYol, Hat } from '../yardim.js?v=2';
-import { ortam, park, tramvay } from '../ortam.js?v=2';
-import { esya } from '../esya.js?v=2';
+import { PI, TAU, rnd, hash } from '../ortak.js?v=3';
+import { kamYol, Hat } from '../yardim.js?v=3';
+import { ortam, park, tramvay } from '../ortam.js?v=3';
+import { esya } from '../esya.js?v=3';
 export default (ctx) => {
   const { yeni, alay, topluluk, EF, SES, C, az, PHONE } = ctx, or = ortam(ctx), E = esya(ctx), t = E.yeni(), r = rnd(1912), y0 = ctx.zemin(0, 30), T = 168;
   const HK = ['efendi', 'hanim', 'carsafli', 'efendi', 'paltolu', 'ogrenci', 'carsafli2', 'esnaf', 'kalpakli'];

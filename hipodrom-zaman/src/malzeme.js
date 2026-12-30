@@ -1,7 +1,7 @@
 // Malzemeler ve hava: taş / tuğla yüzey, boyalı zemin, deniz, gökyüzü, yangın ışığı. Doku dosyası yok; hepsi gölgelendiricide çizilir.
 import * as THREE from 'three';
-import { clamp, lerp, yon, lin } from './ortak.js?v=3';
-import { iskeletYama } from './iskelet.js?v=3';
+import { clamp, lerp, yon, lin } from './ortak.js?v=4';
+import { iskeletYama } from './iskelet.js?v=4';
 export const NA = 6;                                                                            // aynı anda en çok kaç ateş çevresini aydınlatır
 export const U = { uAtes: { value: Array.from({ length: NA }, () => new THREE.Vector4(0, -999, 0, 1)) }, uAtesG: { value: new Float32Array(NA) }, uAtesK: { value: new THREE.Color(1.0, 0.42, 0.12) }, uZ: { value: 0 }, uGece: { value: 0 }, uIslak: { value: 0 } };
 export const GUR = `
