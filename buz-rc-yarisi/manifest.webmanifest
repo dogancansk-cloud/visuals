@@ -1,7 +1,7 @@
 {
   "name": "Buzda RC yarışı · RC Ice Racing",
   "short_name": "Buzda RC",
-  "description": "Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan.",
+  "description": "Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan, müzik yarışa göre akıyor.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

@@ -1,8 +1,14 @@
-BUZDA RC YARIŞI · SES KAYNAKLARI
+BUZDA RC YARIŞI · MÜZİK VE SES KAYNAKLARI
 
+MÜZİK
+"Black Diamond", Joth · opengameart.org/content/black-diamond · opengameart.org/users/joth
+Bestecisi parçayı kamu malı ilan etmiş (Creative Commons 0): kopyalanabilir, değiştirilebilir, ticari işte kullanılabilir; kaynak göstermek zorunlu değil.
+Oyunda parçanın ilk 96 ölçüsü kullanılıyor; hangi bölümün ne zaman çalacağına yarış karar veriyor (tools/ses/muzik.py, src/muzik.js).
+
+SESLER
 Oyundaki sesler gerçek kayıtlardan yapıldı. Aşağıdaki kayıtların hepsini sahipleri kamu malı ilan etmiş (Creative Commons 0):
 kopyalanabilir, değiştirilebilir, ticari işte kullanılabilir; kaynak gösterme zorunluluğu yoktur. Liste emeğe saygı için tutuluyor.
-Her kaydın lisansı 30 Aralık 2026 günü kendi sayfasından okundu.
+freesound.org kayıtlarının lisansı 30 Aralık 2026 günü kendi sayfasından, Kenney paketlerininki paketin lisans dosyasından okundu.
 
 motor (üç devirde döngü)                 "Electric Motor Whir.aif", jasonLON · freesound.org/s/125401
 gövdenin yere vurması                    "Plastic Hit 1.wav", bellick · freesound.org/s/151470
@@ -25,6 +31,9 @@ tekerin buzda kayması                    "Ice Skating.wav", Santi171 · freesou
 dişli sesi ve direksiyon servosu         "Servo motor working", D31V228 · freesound.org/s/723999
 dağ rüzgârı                              "windy mountain plains", dwightsabeast · freesound.org/s/321412
 kara girince çıkan ses                   Kenney, Impact Sounds · kenney.nl/assets/impact-sounds
+ağır inişte gövde sesi                   Kenney, Impact Sounds · kenney.nl/assets/impact-sounds
+düğme sesleri                            Kenney, Interface Sounds · kenney.nl/assets/interface-sounds
+rampadan uçunca hava sesi                qubodup, Wind, hit, time morph · opengameart.org/content/wind-hit-time-morph
 
-Hesapla üretilen sesler: kar üstünde teker, kulak yanından geçen hava, geri sayım, tur ve bitiş sesleri.
+Hesapla üretilen sesler: kar üstünde teker, kulak yanından geçen hava, geri sayım, tur, son tur çanı, ters yön ve bitiş sesleri (hepsi müziğin tonuna akortlu).
 Kayıtlar oyuna işlenirken kesildi, düzeyleri eşitlendi, motor ve dişli kaydının devri sabitlenip döngü yapıldı (tools/ses/uret.py).
