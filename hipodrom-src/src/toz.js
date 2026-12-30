@@ -34,7 +34,7 @@ export class Toz {
     this.aYer = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.aEk = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
     this.aYer.setUsage(THREE.DynamicDrawUsage); this.aEk.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iYer', this.aYer); g.setAttribute('iEk', this.aEk); g.instanceCount = 0; this.g = g;
     this.mal = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { tToz: { value: doku }, tDerin: { value: tuval.rtA.depthTexture }, uCoz: tuval.boyaM.uniforms.uCoz, uNF: tuval.boyaM.uniforms.uNF, uGU: G.uGU, uGUM: G.uGUM, uRenk: { value: new THREE.Vector3(1.30, 0.97, 0.62) }, uGolge: { value: new THREE.Vector3(0.44, 0.32, 0.21) } } });
+      uniforms: { tToz: { value: doku }, tDerin: { value: tuval.rtA.depthTexture }, uCoz: tuval.boyaM.uniforms.uCoz, uNF: tuval.boyaM.uniforms.uNF, uGU: G.uGU, uGUM: G.uGUM, uRenk: { value: new THREE.Vector3(1.14, 0.84, 0.52) }, uGolge: { value: new THREE.Vector3(0.40, 0.29, 0.19) } } });
     const ag = new THREE.Mesh(g, this.mal); ag.frustumCulled = false; this.sahne.add(ag);
   }
   ekle(x, y, z, vx, vy, vz, b0, b1, omur, alfa) {
@@ -46,7 +46,7 @@ export class Toz {
   /** Teker izi: kayarken büyür. */
   teker(x, z, vx, vz, kay) { const r = Math.random; this.ekle(x + (r() - 0.5) * 0.3, 0.18, z + (r() - 0.5) * 0.3, vx * 0.22 + (r() - 0.5), 0.5 + r() * 0.8 + kay * 0.5, vz * 0.22 + (r() - 0.5), 0.4, 1.6 + kay * 1.5 + r() * 0.8, 1.0 + r() * 0.7 + kay * 0.4, 0.85 + kay * 0.2); }
   /** Arabanın ardında kalan iri bulut. */
-  bulut(x, z, vx, vz, g) { const r = Math.random; this.ekle(x + (r() - 0.5) * 1.6, 0.5 + r() * 0.5, z + (r() - 0.5) * 1.6, vx * 0.12 + (r() - 0.5) * 0.6, 0.35 + r() * 0.5, vz * 0.12 + (r() - 0.5) * 0.6, 1.0, 3.4 + r() * 2.2, 2.4 + r() * 1.6, 1.1 * g); }
+  bulut(x, z, vx, vz, g) { const r = Math.random; this.ekle(x + (r() - 0.5) * 1.6, 0.5 + r() * 0.5, z + (r() - 0.5) * 1.6, vx * 0.12 + (r() - 0.5) * 0.6, 0.35 + r() * 0.5, vz * 0.12 + (r() - 0.5) * 0.6, 1.0, 3.0 + r() * 1.9, 2.2 + r() * 1.4, 0.66 * g); }
   patla(x, z, vx, vz, k = 1) { const r = Math.random; for (let i = 0; i < 34 * k; i++) this.ekle(x + (r() - 0.5) * 2.5, 0.3 + r() * 1.2, z + (r() - 0.5) * 2.5, vx * 0.5 * r() + (r() - 0.5) * 5, 1 + r() * 3, vz * 0.5 * r() + (r() - 0.5) * 5, 0.7, 2.5 + r() * 2.5, 1.4 + r() * 1.6, 0.9); }
   guncelle(dt) {
     const Y = this.aYer.array, E = this.aEk.array, sur = Math.exp(-dt * 1.6); let j = 0;

@@ -28,7 +28,7 @@ export function malzemeler(D, o = {}) {
     ahsap: boya({ ad: 'ahsap', olcek: 0.8, firca: 0.5, leke: 0.4 }),
     su: boya({ ad: 'su', tur: ['SU'], olcek: 0.3, firca: 0.2, leke: 0.2, tarama: 0, parlak: [0.9, 0.8, 0.6, 40] }),
     kum: boya({ ad: 'kum', tur: ['ZEMIN'], renk: R.kum, renk2: [0.38, 0.25, 0.145], tarama: 0.15, iz: izler }),
-    kalabalik: boya({ ad: 'kalabalik', tur: ['KALABALIK'], olcek: 0.8, firca: 0.30, leke: 0.20, tarama: 0.35, cizgi: 0.5 }),
+    kalabalik: boya({ ad: 'kalabalik', tur: ['KALABALIK', 'UZAK'], olcek: 0.8, firca: 0.30, leke: 0.20, tarama: 0.35, cizgi: 0.5 }),
     kalabalikYakin: boya({ ad: 'kalabalikYakin', tur: ['KALABALIK'], cift: 'duz', olcek: 0.8, firca: 0.30, leke: 0.20, tarama: 0.35, cizgi: 0.6 }),
     uzak: boya({ ad: 'uzak', olcek: 0.05, firca: 0.30, leke: 0.40, tarama: 0.10, cizgi: 0.6 }),
   };
@@ -41,6 +41,8 @@ export function cerceve(m, f) {
   return { x: O.YAR, z: O.ZC - (m - O.NDUZ - O.NYAY + f) * O.MOD, nx: 1, nz: 0, yol: O.NDUZ * O.MOD + Math.PI * O.YAR + (m - O.NDUZ - O.NYAY + f) * O.MOD };
 }
 export const P = (s, d, h) => [s.x + s.nx * d, h, s.z + s.nz * d];
+/** Gezinti yolu (kuşak): oturma sıralarını alt ve üst kata ayıran düz yol; bu sıra ve bir üstü basamak değildir. */
+export const GEZI = 12;
 export const katMi = (m) => m === O.KATM || m === O.KATM + 1;
 export const yayMi = (m) => m >= O.NDUZ && m < O.NDUZ + O.NYAY;
 /** Kapı olan modüller (podyumda kemerli geçit). */
@@ -51,7 +53,12 @@ const k = f => ton(R.mermer, f), kt = f => ton(R.tas, f);
 const ANA = (() => {
   const p = [[-0.14, 0, kt(0.78), kt(0.95), 'tas'], [-0.14, 0.45, kt(0.98), null, 'tas'], [0, 0.45, kt(0.84), kt(1.0), 'tas'], [0, O.POD - 0.30, kt(0.74), null, 'tas'], [-0.16, O.POD - 0.30, kt(1.0), null, 'tas'], [-0.16, O.POD, kt(1.02), null, 'tas'],
     [-0.05, O.POD, kt(0.95), kt(1.02), 'tas'], [-0.05, O.POD + 0.95, kt(1.04), null, 'mer'], [0.27, O.POD + 0.95, k(0.84), k(0.70), 'mer'], [0.27, O.POD, k(0.80), k(0.88), 'mer']];
-  for (let r = 0; r < O.SIRA; r++) { const d = O.YURU + r * O.BAS, h = O.POD + r * O.YUK; p.push([d, h, k(0.50), k(0.62), 'mer'], [d, h + O.YUK, k(0.74), k(0.66), 'mer']); }
+  for (let r = 0; r < O.SIRA; r++) {
+    const d = O.YURU + r * O.BAS, h = O.POD + r * O.YUK;
+    if (r === GEZI || r === GEZI + 1) continue;                                                       // gezinti yolu: üç basamak derinliğinde düz
+    if (r === GEZI + 2) { p.push([d, O.POD + GEZI * O.YUK, k(0.88), k(1.0), 'mer'], [d, h + O.YUK, k(0.80), k(0.70), 'mer']); continue; }   // kuşak duvarı: üst katın önü
+    p.push([d, h, k(0.50), k(0.62), 'mer'], [d, h + O.YUK, k(0.74), k(0.66), 'mer']);
+  }
   p.push([O.DER, O.TEPE, k(0.82), k(0.76), 'mer'], [O.DER + O.GAL - 0.35, O.TEPE, k(0.72), k(0.9), 'mer'], [O.DER + O.GAL - 0.35, O.TEPE + 1.0, k(1.0), null, 'mer'], [O.DER + O.GAL, O.TEPE + 1.0, kt(0.95), kt(0.60), 'tas'], [O.DER + O.GAL, -14]);
   return p;
 })();
@@ -97,6 +104,22 @@ function kapiEkle(ors, m) {
   ors.mer.kutu(st.x - st.nx * 0.24, 1.45 + 1.4 + 0.21, st.z - st.nz * 0.24, 0.34, 0.46, 0.12, k(1.08), { ry: Math.atan2(st.nx, st.nz) });
 }
 
+/** Seyircilerin tuttuğu flamalar: sırıkta dalgalanan düz bez. Takım bölümlerinde takım renginde ve sık, öbür yerlerde seyrek. */
+const FLAMA = [R.mavi, R.yesil, R.kizil, R.beyaz, [0.62, 0.42, 0.12], [0.50, 0.20, 0.10]], FLAMA_BOLUM = { 13: 0, 14: 0, 15: 0, 16: 0, 17: 2, 18: 3, 19: 1, 20: 1, 21: 1, 22: 1 };
+function flamaEkle(ors, m) {
+  const tk = FLAMA_BOLUM[m], n = tk !== undefined ? 7 : 2; let t = m * 12.9898;
+  const rs = () => { t += 1.7; const x = Math.sin(t * 43.3) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) {
+    let r = 2 + Math.floor(rs() * (O.SIRA - 4)); if (r === GEZI || r === GEZI + 1) r += 2;
+    const st = cerceve(m, 0.1 + 0.8 * (i + rs() * 0.7) / n), d = O.YURU + r * O.BAS + 0.3, y0 = O.POD + (r + 1) * O.YUK + 0.9, boy = 2.5 + rs() * 0.9, tx = st.nz, tz = -st.nx;
+    const renk = tk !== undefined && rs() < 0.85 ? FLAMA[tk] : FLAMA[Math.floor(rs() * FLAMA.length)], kc = ton(renk, 0.85 + rs() * 0.3), yon = rs() < 0.5 ? 1 : -1, en = 0.85 + rs() * 0.4, yuk = 0.55 + rs() * 0.2;
+    const x0 = st.x + st.nx * d, z0 = st.z + st.nz * d, pp = P(st, d, y0 + boy / 2); ors.ah.kutu(pp[0], pp[1], pp[2], 0.045, boy, 0.045, ton(R.ahsap, 0.8));
+    const g = [], nx = 4, ny = 2;
+    for (let j = 0; j <= ny; j++) { const row = []; for (let a = 0; a <= nx; a++) { const s = a / nx * en * yon, yy = y0 + boy - 0.04 - j / ny * yuk * (1 - 0.25 * a / nx); row.push(ors.bay.v(x0 + tx * s, yy, z0 + tz * s, [kc[0], kc[1], kc[2], Math.pow(a / nx, 1.2) * 1.4], 0, 0)); } g.push(row); }
+    for (let j = 0; j < ny; j++) for (let a = 0; a < nx; a++) ors.bay.i.push(g[j][a], g[j + 1][a], g[j + 1][a + 1], g[j][a], g[j + 1][a + 1], g[j][a + 1]);
+  }
+}
+
 /** Malzeme başına bir şekil kurucu; orBas hepsini ağa çevirip gruba ekler. */
 export const yeniOr = () => ({ tas: new Or(), mer: new Or(), kir: new Or(), ah: new Or(), bay: new Or(), alt: new Or(), bro: new Or(), su: new Or(), gra: new Or(), kab: new Or(), orm: new Or() });
 const ESLE = { tas: 'tas', mer: 'mermer', kir: 'kiremit', ah: 'ahsap', bay: 'bayrak', alt: 'altin', bro: 'bronz', su: 'su', gra: 'granit', kab: 'kabartma', orm: 'orme' };
@@ -130,13 +153,18 @@ export function tribunKur(mal) {
     if (!kat) {
       // merdiven: modül başında ara basamaklar
       const st = cerceve(m, 0), ry = Math.atan2(st.nx, st.nz);
-      for (let r = 0; r < O.SIRA; r++) { const p = P(st, O.YURU + r * O.BAS - O.BAS / 4, O.POD + r * O.YUK + O.YUK / 4); ors.mer.kutu(p[0], p[1], p[2], 0.95, O.YUK / 2, O.BAS / 2, k(0.93), { ry, alt: 0.72 }); }
+      for (let r = 0; r < O.SIRA; r++) {
+        if (r === GEZI || r === GEZI + 1) continue;
+        if (r === GEZI + 2) { const hg = O.POD + GEZI * O.YUK, dg = O.YURU + r * O.BAS; for (const [dd, yy] of [[0.48, 1], [0.16, 2]]) { const p = P(st, dg - dd, hg + yy * O.YUK / 2); ors.mer.kutu(p[0], p[1], p[2], 0.95, yy * O.YUK, 0.32, k(0.93), { ry, alt: 0.72 }); } continue; }   // kuşak duvarına çıkan iki basamak
+        const p = P(st, O.YURU + r * O.BAS - O.BAS / 4, O.POD + r * O.YUK + O.YUK / 4); ors.mer.kutu(p[0], p[1], p[2], 0.95, O.YUK / 2, O.BAS / 2, k(0.93), { ry, alt: 0.72 });
+      }
       // sütunlar: ön ve arka sıra
       for (const f of [0.125, 0.375, 0.625, 0.875]) { const s = cerceve(m, f); sutunlar.push(P(s, O.DER + 0.45, O.TEPE), P(s, O.DER + O.GAL - 0.45, O.TEPE)); }
       // bayraklar: podyumda ve galeride
       if (KAPILAR.includes(m)) kapiEkle(ors, m);
       else if (m % 2 === 1) bayrakEkle(ors.bay, cerceve(m, 0.5), -0.21, O.POD + 0.82, 1.8, 2.9, ton(R.kizil, 0.9 + 0.2 * ((m * 7) % 3) / 2));
       if (m % 2 === 0) bayrakEkle(ors.bay, cerceve(m, 0.5), O.DER + 0.08, SH - 0.05, 1.3, 3.5, ton(R.kizil, 1.0), { amblemUst: 0.6 });
+      flamaEkle(ors, m);
     }
     if (m % 4 === 3 || m === O.NM - 1) { orBas(grup, ors, mal, 'tribun'); ors = yeniOr(); }
   }

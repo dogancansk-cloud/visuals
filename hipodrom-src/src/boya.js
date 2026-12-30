@@ -10,7 +10,7 @@ export const G = {
   uZaman: { value: 0 }, uRuzgar: { value: new THREE.Vector4(0, 0, 0, 0.25) },   // xyz: yele/etek akışı (at uzayı), w: seyirci coşkusu
   uGunes: { value: V3(0.893, 0.407, -0.19).normalize() },
   uIsik: { value: V3(1.31, 1.065, 0.785) }, uGok: { value: V3(0.43, 0.425, 0.44) }, uYer: { value: V3(0.345, 0.27, 0.20) },
-  uSis: { value: new THREE.Vector4(1.45, 1.22, 0.90, 0.0011) }, uSisGunes: { value: V3(2.0, 1.5, 0.9) },
+  uSis: { value: new THREE.Vector4(1.28, 1.06, 0.78, 0.0008) }, uSisGunes: { value: V3(2.0, 1.5, 0.9) },
   uFirca: { value: null },
   uGY: { value: null }, uGO: { value: null }, uGU: { value: null },
   uGYM: { value: new THREE.Matrix4() }, uGOM: { value: new THREE.Matrix4() }, uGUM: { value: new THREE.Matrix4() },
@@ -23,7 +23,7 @@ const VS = /* glsl */`
 #include <skinning_pars_vertex>
 attribute vec4 aRenk;
 #ifdef KALABALIK
-attribute vec4 iYer; attribute vec4 iRenk; attribute vec4 iEk; attribute vec3 aKol;
+attribute vec4 iYer; attribute vec4 iRenk; attribute vec4 iRenk2; attribute vec4 iEk; attribute vec3 aKol;
 uniform vec4 uEkip[4];
 #endif
 uniform float uZaman; uniform vec4 uRuzgar; uniform float uEsnek;
@@ -44,25 +44,43 @@ void main() {
   #include <skinnormal_vertex>
   #include <skinning_vertex>
   #ifdef KALABALIK
-    float s = iRenk.a;
-    float yakin = 0.0;
-    for (int i = 0; i < 4; i++) { float d = distance(iYer.xz, uEkip[i].xz); yakin = max(yakin, uEkip[i].w * (1.0 - smoothstep(14.0, 60.0, d))); }
+    float s = iRenk.a; float parca = aRenk.a;
+    // en yakın arabalar: coşku (yakin) ve bakılan yön (enY). Seyirci gövdesini geçen arabalara çevirir.
+    float yakin = 0.0, enW = 0.0; vec2 enY = vec2(0.0, 1.0);
+    for (int i = 0; i < 4; i++) {
+      vec2 dv = uEkip[i].xz - iYer.xz; float d = length(dv); yakin = max(yakin, uEkip[i].w * (1.0 - smoothstep(14.0, 60.0, d)));
+      #ifndef UZAK
+      float ww = uEkip[i].w * (1.0 - smoothstep(30.0, 170.0, d)); if (ww > enW) { enW = ww; enY = dv; }
+      #endif
+    }
     float istek = uRuzgar.w * 0.9 + yakin * 0.85;
     float dalga = 0.5 + 0.5 * sin(uZaman * (0.7 + s * 0.9) + s * 40.0 + (iYer.x + iYer.z) * 0.05);
     float kalk = smoothstep(0.35, 0.75, istek + (dalga - 0.5) * 0.5 - h1(s * 91.7) * 0.55 + 0.2);
     float zip = abs(sin(uZaman * (4.0 + s * 3.0) + s * 60.0)) * kalk * (0.03 + 0.10 * istek);
-    float kol = kalk * step(0.3, h1(s * 17.3)) * (0.6 + 0.4 * sin(uZaman * (5.0 + s * 4.0) + s * 30.0));
-    vec3 q = transformed + aKol * kol;
+    float kol = max(kalk, 0.55 * smoothstep(0.80, 1.0, dalga) * step(h1(s * 61.3), 0.30)) * step(0.3, h1(s * 17.3)) * (0.6 + 0.4 * sin(uZaman * (5.0 + s * 4.0) + s * 30.0));   // otururken de ara sıra kol kalkar
+    float tek = step(0.55, h1(s * 29.3));                                                        // yarısı tek kolunu sallar
+    vec3 q = transformed + aKol * kol * mix(1.0, step(position.x, 0.0), tek);
+    q.x += aKol.y * kol * 0.11 * sin(uZaman * (6.0 + s * 5.0) + s * 20.0);                       // kalkan kol sağa sola
+    #ifndef UZAK
+    if (parca > 3.5) {                                                                           // mendil: beşte birinde; kol kalkınca açılır, dalgalanır
+      float gos = step(h1(s * 23.1), 0.22) * smoothstep(0.2, 0.6, kol);
+      q += vec3(uv.x + 0.25 * uv.y * sin(uZaman * 11.0 + s * 9.0 + uv.x * 9.0), uv.y, 0.04 * sin(uZaman * 9.0 + uv.x * 20.0 + s * 4.0)) * gos;
+    }
+    #endif
     q.y *= iEk.y;
     q.x += sin(uZaman * (1.5 + s) + s * 50.0) * 0.03 * q.y;
     q.y += zip - iEk.z * (1.0 - kalk);
-    float c = cos(iYer.w), si = sin(iYer.w);
+    float aci = iYer.w;
+    #ifndef UZAK
+    { float ah = atan(enY.x, enY.y), da = atan(sin(ah - aci), cos(ah - aci)); aci += clamp(da, -1.3, 1.3) * enW * (0.45 + 0.55 * h1(s * 5.1)); }   // yakındakiler arabaları izler
+    #endif
+    float c = cos(aci), si = sin(aci);
     vec3 wn = vec3(objectNormal.x * c + objectNormal.z * si, objectNormal.y, -objectNormal.x * si + objectNormal.z * c);
     vec4 w = vec4(iYer.xyz + vec3(q.x * c + q.z * si, q.y, -q.x * si + q.z * c), 1.0);
-    float parca = aRenk.a;
-    vec3 ten = mix(vec3(0.60, 0.40, 0.28), vec3(0.36, 0.23, 0.15), iEk.x);
-    vec3 sac = mix(vec3(0.09, 0.065, 0.05), vec3(0.40, 0.31, 0.22), h1(s * 7.7) * h1(s * 3.1));
-    vC = vec4(parca < 0.5 ? iRenk.rgb * aRenk.rgb : (parca < 1.5 ? ten * aRenk.rgb : sac), 1.0);
+    vec3 ten = mix(vec3(0.50, 0.345, 0.255), vec3(0.31, 0.20, 0.14), iEk.x);
+    vec3 sac = iRenk2.a > 0.5 ? iRenk2.rgb : mix(vec3(0.085, 0.06, 0.045), vec3(0.42, 0.34, 0.26), h1(s * 7.7) * h1(s * 3.1));     // örtülü baş ya da saç
+    vec3 renk = parca < 0.5 ? iRenk.rgb : (parca < 1.5 ? ten : (parca < 2.5 ? sac : (parca < 3.5 ? iRenk2.rgb : mix(vec3(0.84, 0.81, 0.72), iRenk2.rgb, 0.45))));
+    vC = vec4(renk * aRenk.rgb, 1.0);
   #else
     #ifdef USE_INSTANCING
       mat4 mm = modelMatrix * instanceMatrix;
@@ -141,7 +159,19 @@ vec3 Aydinlat(vec3 alb, vec3 n, vec3 f1) {
   float g2 = smoothstep(0.22, 0.78, gg + boz * 0.55);
   float is = smoothstep(-0.12, 0.62, ndl + boz * 0.42) * g2;
   vec3 cev = mix(uYer, uGok, n.y * 0.5 + 0.5); cev *= 1.0 + 0.25 * clamp(ndl * 0.5 + 0.5, 0.0, 1.0);
+  #ifdef KALABALIK
+  cev += vec3(0.36, 0.345, 0.32);                                        // pistin kumundan tribüne vuran ışık: gölgedeki kalabalık kararmasın
+  #endif
+  #ifdef KISI
+  // At, sürücü, araba: boyalı biçim. Işıkta düz kalmaz (güneşe dönük yüz en açık), güneşe sırtı dönük yüzde çekirdek gölge, alttan kumun sıcak yansısı.
+  is *= 0.64 + 0.36 * clamp(ndl * 1.2, 0.0, 1.0);
+  cev *= mix(0.68, 1.0, smoothstep(-0.75, 0.30, ndl + boz * 0.3));
+  cev += uIsik * vec3(0.46, 0.36, 0.24) * (max(0.0, -n.y) * 0.34 + 0.04);
+  #endif
   vec3 r = alb * (cev + uIsik * is);
+  #ifdef KALABALIK
+  r = max(vec3(0.0), mix(vec3(dot(r, vec3(0.3, 0.56, 0.14))), r, 1.08));                    // giysi renkleri canlı kalsın
+  #endif
   float kar = 1.0 - clamp(is * 1.6 + dot(cev, vec3(0.33)) * 0.25, 0.0, 1.0);
   r *= 1.0 - kar * smoothstep(0.52, 0.30, f1.b) * uTarama;               // gölgede çapraz tarama
   vec3 V = normalize(cameraPosition - vW);
@@ -209,10 +239,14 @@ vec3 Albedo(inout vec3 n, out vec3 f1) {
     f1 = a1; f1.r = mix(a1.r, a3.r, 0.5);
     return clamp(a, 0.0, 1.0);
   #elif defined(AT)
-    // köşe rengi: r koyuluk (bacak, burun, yele), g dip gölgesi, b benek
-    vec2 h = huc(vec2(vDur.z * 13.0 + vDur.x * 4.0, vDur.y * 13.0) + f1.rg * 0.7); float ben = smoothstep(0.12, 0.44, h.y - h.x) * vC.b;
+    // köşe rengi: r koyuluk (bacak, burun, yele), g dip gölgesi, b benek maskesi, a eğrilik (çukur < 0.5 < tümsek)
+    // Kır don: koyu ağın içinde açık benekler (10 cm), sağrıya doğru koyulaşır; iri lekeler tonu oynatır. Doru ve yağızda benek yok, ton oynar.
+    vec2 h = huc(vec2(vDur.z * 9.0 + vDur.x * 3.0, vDur.y * 9.0) + (f2.rg - 0.5) * 1.1);
+    float ben = smoothstep(0.46, 0.10, h.x) * smoothstep(0.30, 0.62, f2.r + (f1.g - 0.5) * 0.3);            // yumuşak açık benek, öbek öbek
     float k = clamp(vC.r + (f1.r - 0.5) * 0.22 + (f2.g - 0.5) * 0.18, 0.0, 1.0);
-    a = mix(uRenk * mix(1.0, 0.86 + 0.26 * ben, uBenek), uRenk2, k) * mix(0.42, 1.0, vC.g);
+    float ton = 1.0 + uBenek * vC.b * (ben * 0.25 - 0.08 - 0.20 * smoothstep(0.15, -0.85, vDur.z)) + (f2.b - 0.5) * 0.24 * (1.0 - 0.4 * uBenek);
+    ton *= mix(0.80, 1.0, smoothstep(0.72, 1.42, vDur.y));                                                  // karın ve bacak üstü bir ton koyu
+    a = mix(uRenk * ton, uRenk2, k) * mix(0.46, 1.0, vC.g) * (1.0 + (vC.a - 0.5) * 0.80);
   #else
     a = vC.rgb * uRenk;
   #endif

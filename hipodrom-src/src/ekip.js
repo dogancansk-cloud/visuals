@@ -10,28 +10,28 @@ const _a = V(), _b = V(), _c = V(), _d = V(), _q = new THREE.Quaternion();
 const yumus = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
 export const TAKIMLAR = [
-  { ad: 'kirmizi', renk: [0.50, 0.075, 0.06], at: [[0.60, 0.60, 0.62], [0.15, 0.145, 0.15], 1], yele: [3.0, 3.0, 3.2] },      // demir kırı atlar
-  { ad: 'mavi', renk: [0.10, 0.20, 0.44], at: [[0.40, 0.21, 0.11], [0.06, 0.045, 0.04], 0], yele: [1.0, 0.85, 0.8] },        // doru
-  { ad: 'yesil', renk: [0.13, 0.33, 0.16], at: [[0.25, 0.155, 0.10], [0.055, 0.045, 0.04], 0], yele: [0.9, 0.8, 0.8] },     // yağız
-  { ad: 'beyaz', renk: [0.84, 0.80, 0.70], at: [[0.80, 0.78, 0.73], [0.40, 0.38, 0.36], 0.3], yele: [11, 10.5, 10] },         // kır
+  { ad: 'kirmizi', renk: [0.345, 0.040, 0.034], at: [[0.455, 0.455, 0.48], [0.105, 0.10, 0.108], 1], yele: [1.9, 2.05, 2.5] },    // demir kırı atlar
+  { ad: 'mavi', renk: [0.062, 0.135, 0.33], at: [[0.27, 0.122, 0.060], [0.042, 0.033, 0.03], 0], yele: [0.75, 0.62, 0.58] },   // doru: kızıl kahve gövde, kara yele ve bacak
+  { ad: 'yesil', renk: [0.080, 0.215, 0.10], at: [[0.155, 0.095, 0.060], [0.04, 0.033, 0.03], 0], yele: [0.7, 0.62, 0.6] },     // yağız
+  { ad: 'beyaz', renk: [0.70, 0.66, 0.555], at: [[0.585, 0.57, 0.525], [0.27, 0.255, 0.24], 0.5], yele: [6.4, 6.1, 5.8] },      // kır (açık)
 ];
 const AT_X = [1.35, 0.45, -0.45, -1.35], AT_Z = [-0.14, 0, 0, -0.14], AT_FAZ = [0.0, 0.33, 0.61, 0.17];
 
 export function ortakMalzeme() {
   return {
-    kosum: boya({ ad: 'kosum', tur: ['DURUS'], olcek: 2.4, firca: 0.3, leke: 0.3, tarama: 0.3, parlak: [0.26, 0.19, 0.08, 16] }),
-    kasa: boya({ ad: 'kasa', tur: ['DURUS'], olcek: 1.8, firca: 0.4, leke: 0.36, tarama: 0.4, parlak: [0.20, 0.15, 0.06, 14] }),
-    deri: boya({ ad: 'deri', tur: ['DURUS'], olcek: 2.6, firca: 0.3, leke: 0.3, tarama: 0.4 }),
-    kayis: boya({ ad: 'kayis', cift: true, renk: [0.15, 0.09, 0.055], olcek: 3, firca: 0.2, leke: 0.2, tarama: 0 }),
+    kosum: boya({ ad: 'kosum', tur: ['DURUS', 'KISI'], olcek: 2.4, firca: 0.3, leke: 0.3, tarama: 0.15, parlak: [0.26, 0.19, 0.08, 16] }),
+    kasa: boya({ ad: 'kasa', tur: ['DURUS', 'KISI'], olcek: 1.8, firca: 0.4, leke: 0.36, tarama: 0.2, parlak: [0.20, 0.15, 0.06, 14] }),
+    deri: boya({ ad: 'deri', tur: ['DURUS', 'KISI'], olcek: 2.6, firca: 0.3, leke: 0.3, tarama: 0.15 }),
+    kayis: boya({ ad: 'kayis', cift: true, renk: [0.20, 0.135, 0.085], olcek: 3, firca: 0.2, leke: 0.2, tarama: 0, cizgi: 0.16 }),
   };
 }
 function takimMalzeme(t) {
   const [renk, renk2, benek] = t.at;
   return {
-    govde: boya({ ad: 'at_' + t.ad, tur: ['AT', 'DURUS'], renk, renk2, benek, olcek: 1.3, firca: 0.34, leke: 0.30, tarama: 0.40 }),
-    sac: boya({ ad: 'yele_' + t.ad, tur: ['RUZGAR', 'DURUS'], cift: true, renk: t.yele, olcek: 2.0, firca: 0.4, leke: 0.3, tarama: 0.3, esnek: 0.45 }),
-    takim: boya({ ad: 'kasa_' + t.ad, tur: ['DURUS'], renk: t.renk, olcek: 1.6, firca: 0.36, leke: 0.36, tarama: 0.35 }),
-    tunik: boya({ ad: 'tunik_' + t.ad, tur: ['RUZGAR', 'DURUS'], renk: t.renk, olcek: 2.2, firca: 0.36, leke: 0.3, tarama: 0.35, esnek: 0.6 }),
+    govde: boya({ ad: 'at_' + t.ad, tur: ['AT', 'DURUS', 'KISI'], renk, renk2, benek, olcek: 1.3, firca: 0.26, leke: 0.24, tarama: 0.14 }),
+    sac: boya({ ad: 'yele_' + t.ad, tur: ['RUZGAR', 'DURUS', 'KISI'], cift: true, renk: t.yele, olcek: 2.0, firca: 0.4, leke: 0.3, tarama: 0.1, esnek: 0.45, cizgi: 0.5 }),
+    takim: boya({ ad: 'kasa_' + t.ad, tur: ['DURUS', 'KISI'], cift: true, renk: t.renk, olcek: 1.6, firca: 0.36, leke: 0.36, tarama: 0.2 }),
+    tunik: boya({ ad: 'tunik_' + t.ad, tur: ['RUZGAR', 'DURUS', 'KISI'], renk: t.renk, olcek: 2.2, firca: 0.36, leke: 0.3, tarama: 0.18, esnek: 0.6 }),
   };
 }
 
@@ -41,13 +41,14 @@ function atKur(K, mal, ortak, ayrinti) {
     if (!o.isSkinnedMesh) return; o.frustumCulled = false; isk = o.skeleton;
     if (o.name === 'AtGovde') { o.material = mal.govde; o.visible = ayrinti; o.castShadow = ayrinti; }
     else if (o.name === 'AtGovde_1') { o.material = mal.govde; o.visible = !ayrinti; o.castShadow = !ayrinti; }
-    else if (o.name === 'AtKosum') o.material = ortak.kosum; else if (o.name === 'AtSac') o.material = mal.sac;
+    else if (o.name === 'AtKosum') { o.material = ortak.kosum; o.visible = ayrinti; } else if (o.name === 'AtKosum_1') { o.material = ortak.kosum; o.visible = !ayrinti; }
+    else if (o.name === 'AtSac') o.material = mal.sac;
   });
   const mikser = new THREE.AnimationMixer(kok), h = {};
   for (const c of K.at.animations) { h[c.name] = mikser.clipAction(c); if (c.name === 'Dusme' || c.name === 'Sicra') { h[c.name].setLoop(THREE.LoopOnce, 1); h[c.name].clampWhenFinished = c.name === 'Dusme'; } else h[c.name].play(); h[c.name].setEffectiveWeight(0); }
   const kemik = ad => isk.bones.find(b => b.name === ad), yerel = (b, x, y, z) => V(x, y, z).applyMatrix4(isk.boneInverses[isk.bones.indexOf(b)]);
   const bas = kemik('Head'), govde = kemik('Torso2');
-  return { kok, mikser, h, bas, govde, gemL: yerel(bas, 0.075, 1.60, 1.47), gemR: yerel(bas, -0.075, 1.60, 1.47), kolanL: yerel(govde, 0.33, 1.05, 0.30), kolanR: yerel(govde, -0.33, 1.05, 0.30),
+  return { kok, mikser, h, bas, govde, gemL: yerel(bas, 0.088, 1.565, 1.555), gemR: yerel(bas, -0.088, 1.565, 1.555), kolanL: yerel(govde, 0.37, 1.06, 0.36), kolanR: yerel(govde, -0.37, 1.06, 0.36),
     ayak: ['FFL', 'FFR', 'FFBL', 'FFBR'].map(kemik), havada: [true, true, true, true], sure: K.at.animations.find(c => c.name === 'Dortnala').duration };
 }
 
@@ -62,7 +63,7 @@ function surucuKur(K, mal, ortak) {
     sira.push(k[o.name]);
   });
   const yon = (a, b) => k[b].p.clone().sub(k[a].p).normalize();
-  for (const s of ['L', 'R']) { k['UstKol' + s].yon = yon('UstKol' + s, 'OnKol' + s); k['OnKol' + s].yon = yon('OnKol' + s, 'El' + s); k['El' + s].yon = yon('El' + s, 'Parmak' + s); k['Uyluk' + s].yon = yon('Uyluk' + s, 'Baldir' + s); k['Baldir' + s].yon = yon('Baldir' + s, 'Ayak' + s); }
+  for (const s of ['L', 'R']) { k['UstKol' + s].yon = yon('UstKol' + s, 'OnKol' + s); k['OnKol' + s].yon = yon('OnKol' + s, 'El' + s); k['El' + s].yon = yon('El' + s, 'Parmak' + s); k['Parmak' + s].yon = k['El' + s].yon.clone(); k['Uyluk' + s].yon = yon('Uyluk' + s, 'Baldir' + s); k['Baldir' + s].yon = yon('Baldir' + s, 'Ayak' + s); }
   return { kok, k, sira };
 }
 // Duruş: her kemiğe model uzayında dönme verilir (D); verilmeyen kemik üstündekini izler.
@@ -88,7 +89,7 @@ function surusPozu(S, p) {
       ux = ux * w0 - 0.30 * w1 - 0.28 * w2; uy = uy * w0 + 0.35 * w1 - 0.20 * w2; uz = uz * w0 - 0.35 * w1 + 0.90 * w2;
       ox = ox * w0 - 0.15 * w1 - 0.12 * w2; oy = oy * w0 + 0.90 * w1 - 0.35 * w2; oz = oz * w0 - 0.30 * w1 + 0.93 * w2;
     }
-    yonel(k['UstKol' + s], ux, uy, uz); yonel(k['OnKol' + s], ox, oy, oz); yonel(k['El' + s], ox, oy - 0.08, oz);
+    yonel(k['UstKol' + s], ux, uy, uz); yonel(k['OnKol' + s], ox, oy, oz); yonel(k['El' + s], ox, oy - 0.08, oz); yonel(k['Parmak' + s], -i * 0.30, -0.80, -0.35);   // parmaklar dizgini kavrar
   }
   pozUygula(S);
 }
@@ -181,8 +182,8 @@ export class Ekip {
       const S = this.surucu.k, eL = S.ElL.b.getWorldPosition(_a).clone(), eR = S.ElR.b.getWorldPosition(_a).clone();
       this.at.forEach((a, j) => {
         const el = j < 2 ? eL : eR, sark = 0.10 + 0.10 * (1 - hz);
-        ky.koy(_a.copy(a.gemL).applyMatrix4(a.bas.matrixWorld), el, sark, 0.03, kam); ky.koy(_b.copy(a.gemR).applyMatrix4(a.bas.matrixWorld), el, sark, 0.03, kam);
-        if (j === 0 || j === 3) for (const [kp, x] of [[a.kolanL, j === 0 ? 0.62 : -0.40], [a.kolanR, j === 0 ? 0.40 : -0.62]]) ky.koy(_a.copy(kp).applyMatrix4(a.govde.matrixWorld), _b.set(x, 0.66, 0.50).applyMatrix4(this.ic.matrixWorld), 0.05, 0.04, kam);
+        ky.koy(_a.copy(a.gemL).applyMatrix4(a.bas.matrixWorld), el, sark, 0.017, kam); ky.koy(_b.copy(a.gemR).applyMatrix4(a.bas.matrixWorld), el, sark, 0.017, kam);
+        if (j === 0 || j === 3) for (const [kp, x] of [[a.kolanL, j === 0 ? 0.62 : -0.40], [a.kolanR, j === 0 ? 0.40 : -0.62]]) ky.koy(_a.copy(kp).applyMatrix4(a.govde.matrixWorld), _b.set(x, 0.66, 0.50).applyMatrix4(this.ic.matrixWorld), 0.05, 0.026, kam);
       });
       // kamçı: sağ elden yukarı-öne sap, ucunda gecikmeyle izleyen kayış
       S.ParmakR.b.getWorldPosition(_b); _c.copy(_b).sub(eR).normalize(); const sapUc = _d.copy(_b).addScaledVector(_c, 0.55).clone();

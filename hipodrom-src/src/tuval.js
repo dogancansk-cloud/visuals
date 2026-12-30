@@ -29,11 +29,13 @@ void main() {
   float il = IZ(vUv - vec2(e.x, 0.0)), ir = IZ(vUv + vec2(e.x, 0.0)), it = IZ(vUv + vec2(0.0, e.y)), ib = IZ(vUv - vec2(0.0, e.y));
   float de = max(abs(il + ir - 2.0 * i0), abs(it + ib - 2.0 * i0)) / max(max(i0, max(max(il, ir), max(it, ib))), 1e-7);
   vec4 n0 = texture2D(tNormal, vUv);
-  vec3 nl = texture2D(tNormal, vUv - vec2(e.x, 0.0)).xyz, nr = texture2D(tNormal, vUv + vec2(e.x, 0.0)).xyz, nt = texture2D(tNormal, vUv + vec2(0.0, e.y)).xyz, nb = texture2D(tNormal, vUv - vec2(0.0, e.y)).xyz;
-  float ne = max(length(nl - nr), length(nt - nb)) * 2.0;
+  vec4 nl = texture2D(tNormal, vUv - vec2(e.x, 0.0)), nr = texture2D(tNormal, vUv + vec2(e.x, 0.0)), nt = texture2D(tNormal, vUv + vec2(0.0, e.y)), nb = texture2D(tNormal, vUv - vec2(0.0, e.y));
+  float ne = max(length(nl.xyz - nr.xyz), length(nt.xyz - nb.xyz)) * 2.0;
   float zn = uNF.x / max(max(i0, max(il, ir)), max(it, ib));                      // en yakın komşunun uzaklığı
-  float c = max(smoothstep(0.012, 0.05, de), smoothstep(0.45, 1.2, ne) * clamp(1.2 - zn / 95.0, 0.0, 1.0) * 0.85);
-  c *= mix(1.0, 0.38, clamp(zn / 230.0, 0.0, 1.0)) * max(n0.a, step(0.02, de) * 0.6);
+  // siluet çizgisinin kalınlığını öndeki yüzey belirler (ince dizgin, yele gibi şeyler çevresini karartmasın); iç kenarınkini yüzeyin kendisi
+  float sa = n0.a, im = i0; if (il > im) { im = il; sa = nl.a; } if (ir > im) { im = ir; sa = nr.a; } if (it > im) { im = it; sa = nt.a; } if (ib > im) { im = ib; sa = nb.a; }
+  float c = max(smoothstep(0.012, 0.05, de) * sa, smoothstep(0.45, 1.2, ne) * clamp(1.2 - zn / 95.0, 0.0, 1.0) * 0.85 * n0.a);
+  c *= mix(1.0, 0.38, clamp(zn / 230.0, 0.0, 1.0));
   r = mix(r, uCRenk * (0.6 + 0.8 * dot(r, vec3(0.33))), clamp(c * uCizgi, 0.0, 1.0));
   gl_FragColor = vec4(r, 1.0);
 }`;
@@ -59,7 +61,9 @@ void main() {
   float g = dot(r, vec3(0.3, 0.56, 0.14)); r = mix(vec3(g) * vec3(1.05, 0.99, 0.90), r, uDoy); r = max(vec3(0.0), (r - 0.24) * uKon + 0.24); r = mix(r, sqrt(r) * 0.42, 0.22 * (1.0 - smoothstep(0.0, 0.10, g)));    // koyular tıkanmasın
   float kagit = texture2D(tKagit, gl_FragCoord.xy / (512.0 * uOl)).r - 0.5; r *= 1.0 + kagit * 0.16;
   vec2 q = vUv - 0.5; r *= 1.0 - uKose * smoothstep(0.28, 0.85, dot(q, q) * 2.3);
-  r = pow(clamp(r, 0.0, 1.0), vec3(1.0 / 2.2)) * (1.0 - uKarart);
+  r = pow(clamp(r, 0.0, 1.0), vec3(1.0 / 2.2));
+  r = r * 0.945 + vec3(0.058, 0.050, 0.042);                                   // boyada saf siyah olmaz: en koyu yer sıcak koyu kahve
+  r *= 1.0 - uKarart;
   gl_FragColor = vec4(r, 1.0);
 }`;
 
@@ -72,7 +76,7 @@ export class Tuval {
     const mal = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
     this.boyaM = mal(BOYA_FS, { tRenk: { value: this.rtA.textures[0] }, tNormal: { value: this.rtA.textures[1] }, tDerin: { value: this.rtA.depthTexture }, uCoz: { value: new THREE.Vector2(4, 4) }, uNF: { value: new THREE.Vector2(0.3, 1500) },
       uBoy: { value: 3.2 }, uCizgi: { value: 1.0 }, uKalin: { value: 1.3 }, uCRenk: { value: new THREE.Vector3(0.105, 0.068, 0.05) }, uHam: { value: 0 } });
-    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.97 }, uKon: { value: 1.15 }, uKose: { value: 0.34 }, uPoz: { value: 0.41 }, uOl: { value: 1 }, uKarart: { value: 0 },
+    this.sonM = mal(SON_FS, { tGirdi: { value: this.rtB.texture }, tKagit: { value: kagit }, uDoy: { value: 0.99 }, uKon: { value: 1.21 }, uKose: { value: 0.34 }, uPoz: { value: 0.375 }, uOl: { value: 1 }, uKarart: { value: 0 },
       tDerin: { value: this.rtA.depthTexture }, uNF: { value: new THREE.Vector2(0.3, 1500) }, uHiz: { value: new THREE.Vector4(0.5, 0.5, 0, 1.78) }, uKor1: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) }, uKor2: { value: new THREE.Vector4(0.5, 0.4, 0.1, 0) } });
     this.sonM.defines = { TAP: hafif ? 6 : 9 };
     const sahne = (m) => { const s = new THREE.Scene(), q = new THREE.Mesh(TAM, m); q.frustumCulled = false; s.add(q); return s; };
