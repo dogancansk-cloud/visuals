@@ -1,5 +1,5 @@
 // Zemin boyası: her dönemin kum, taş, toprak, çim ve yolları iki boyutlu bir tuvale çizilir; arazi ve meydan bu tuvali giyer. Birim metre, eksen sayfanın eksenidir.
-import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=1';
+import { rnd, TAU, PI, O, RAY, CUKUR } from './ortak.js?v=2';
 export const ZB = { X: -640, Z: -640, W: 1440, H: 1160 };
 // dönem boyaları: [boyanan yıl, belirmeye başladığı yıl, tam göründüğü yıl]
 export const BOYA = [[195, null, null], [203, 196.05, 197.6], [500, 325.6, 330.2], [1240, 1204.35, 1240], [1453, 1290, 1400], [1550, 1488, 1515], [1700, 1609.8, 1613.5], [1860, 1855.7, 1857], [1901, 1868, 1874], [2026, 1950.5, 1962]];
@@ -34,5 +34,5 @@ export function zeminBoya(c, yil, B, evAlti) {
     if (B) { for (const [w, ya, P] of B.yol) if (w && !ya) cizgi(P, w + 2.4, '#cfc8ba'); for (const [w, ya, P] of B.yol) if (w && !ya) cizgi(P, w, '#8d8a86'); for (const P of B.park) cok(P, '#86a052'); for (const [w, ya, P] of B.yol) { if (!w) cok(P, '#cbc3b2'); else if (ya) cizgi(P, w, '#d4ccbc'); } for (const P of B.ray) { cizgi(P, 7.4, '#a7a199'); for (const s of [-2.45, -1.0, 1.0, 2.45]) cizgi(P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - ((b[1] - a[1]) / l) * s, p[1] + ((b[0] - a[0]) / l) * s]; }), 0.42, '#5a5753', 'butt'); } }
     for (const [x, h] of CUKUR) dik(x - h - 1.4, -h - 1.4, x + h + 1.4, h + 1.4, '#b1a896'); dik(14, 62, 27, 92, '#d9d2c2'); for (const [x0, z0, x1, z1] of [[-56, 70, -20, 204], [66, 70, 98, 204]]) dik(x0, z0, x1, z1, '#86a052'); }
   if (yil >= 1872) { const ot = (P, s) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - ((b[1] - a[1]) / l) * s, p[1] + ((b[0] - a[0]) / l) * s]; }), Y = []; for (let i = 0; i + 1 < RAY.length; i++) { const p = RAY[Math.max(0, i - 1)], q = RAY[i], a = RAY[i + 1], b = RAY[Math.min(RAY.length - 1, i + 2)]; for (let k = 0; k < 8; k++) { const t = k / 8, h = (u) => { const m0 = 0.5 * (a[u] - p[u]), m1 = 0.5 * (b[u] - q[u]), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * q[u] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * a[u] + (t3 - t2) * m1; }; Y.push([h(0), h(1)]); } } Y.push(RAY[RAY.length - 1]); cizgi(Y, bug ? 11 : 9, bug ? '#bdb6a9' : '#b3aa99'); if (bug) cizgi(Y, 7.6, '#a8a299'); for (const s of [-2.45, -1.0, 1.0, 2.45]) cizgi(ot(Y, s), 0.36, '#5c5955', 'butt'); }
-  if (yil >= 1600 && yil < 1960) dik(395, 54, 560, 200, '#bfb294'); if (biz) dik(400, 40, 560, 200, '#d2c5a8');
+  if (yil >= 1600 && yil < 1960) dik(395, 54, 560, 200, '#bfb294'); if (biz && yil >= 300) dik(400, 40, 560, 200, '#d2c5a8');
 }

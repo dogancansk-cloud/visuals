@@ -1,6 +1,6 @@
 // Zaman ekseni. Çubuğun kendisi saniyedir (τ): yıl, τ'nun işlevidir. Olaysız yüzyıllar hızlı geçer, yangın ve yapım yıllarında akış yavaşlar.
 // Sayfadaki her şey yalnız τ'ya bağlıdır; çubuk ileri de geri de çekilse aynı yılda aynı görüntü çıkar.
-import { clamp, lerp } from './ortak.js?v=1';
+import { clamp, lerp } from './ortak.js?v=2';
 // [yıl, bir önceki düğümden bu yana geçen saniye]
 const AK = [
   [190, 0], [196, 3.5], [203, 12], [324, 5], [330.4, 17], [346, 1.4], [360.1, 3], [390, 3], [390.7, 6.5], [396, 3], [404.46, 1.4], [404.6, 4], [406.8, 1.2], [406.87, 3], [410, 2.4], [415.8, 3], [433, 3], [465.67, 1.4], [465.72, 4.2], [475.01, 1.8], [475.15, 3], [491, 2],

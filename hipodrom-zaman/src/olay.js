@@ -1,9 +1,9 @@
 // Zaman çizelgesi: Hipodrom'un her gözünün ve çevredeki her yapının ne zaman yapıldığı, yandığı, yıkıldığı, onarıldığı, söküldüğü.
 // Yılların kaynağı veri.js'teki metinlerde. Yangının hangi gözleri tuttuğu, bir işin yıl içindeki sırası ve ara yükseklikler canlandırmadır.
-import { Serit } from './serit.js?v=1';
-import { tOf, egri } from './zaman.js?v=1';
-import { hash, lerp, clamp } from './ortak.js?v=1';
-import { N1, N2, NG, KB0, KB1, parcaNo } from './hipodrom.js?v=1';
+import { Serit } from './serit.js?v=2';
+import { tOf, egri } from './zaman.js?v=2';
+import { hash, lerp, clamp } from './ortak.js?v=2';
+import { N1, N2, NG, KB0, KB1, parcaNo } from './hipodrom.js?v=2';
 
 // ---------- Hipodrom: gözler. A yanı 0–55 (kuzeybatı, Mese yönü; 0 başlangıç kapılarında), kavis 56–80, B yanı 81–136 (saray yönü; 136 başlangıç kapılarında) ----------
 export const GOZ = Array.from({ length: NG }, () => new Serit({ h: -99, r: 0.4, w: 1 })), KAV = (i) => i >= N1 && i < N1 + N2, LOCA_ = (i) => i >= KB0 && i < KB1;
@@ -74,11 +74,11 @@ export const YAPI = {
   bukoleon: [['yap', 838, 842], ['bak', 1206, 1450, { h: 0.5, o: 0.4 }], ['sok', 1870, 1873, { h: 0.16 }]],
   'marmara-sur': [['yap', 435, 439], ['sok', 1869, 1873, { h: 0.72, r: 1.3 }], ['sok', 1957, 1959, { h: 0.58, r: 1.6 }]],
   mangana: [['yap', 1042, 1047], ['bak', 1206, 1450, { h: 0.4, o: 0.5 }], ['sok', 1466, 1478, { h: 0 }]],
-  kucukayasofya: { ana: [['yap', 527, 536]], m0: [['yap', 1503, 1506]], m1: [['yap', 1503, 1506]] },
+  kucukayasofya: { ana: [['yap', 527, 536]], m1: [['yap', 1503, 1506]] },
   topkapi: [['yap', 1459, 1478]], surisultani: [['yap', 1465, 1478]], firuzaga: [['yap', 1489.6, 1491.4]], sokolluk: [['yap', 1569, 1572]], haseki: [['yap', 1555, 1557]],
   ibrahimpasa: [['yap', 1520.6, 1523.6], ['yan', 1652.89, 1652.94, { h: 0.74 }], ['onar', 1653.2, 1657], ['yan', 1741.01, 1741.08, { h: 0.72 }], ['bak', 1742, 1760, { h: 0.78, s: 0.12, o: 0.2 }], ['onar', 1966, 1983.4]],
   iparka: [['yap', 1521, 1524.3], ['yan', 1652.89, 1652.94, { h: 0.5 }], ['onar', 1653.2, 1658], ['yan', 1741.01, 1741.08, { h: 0.55 }], ['bak', 1742, 1780, { h: 0.52, s: 0.15, o: 0.5 }], ['sok', 1939.05, 1940.1, { h: 0 }]],
-  sultanahmet: [['yap', 1609.8, 1617.2]], disavlu: [['yap', 1615.4, 1617.5]], turbe: [['yap', 1617.6, 1619.9]], cevrikalfa: [['yap', 1817, 1819]],
+  sultanahmet: [['yap', 1609.8, 1617.2]], hunkar: [['yap', 1614.6, 1617.1]], disavlu: [['yap', 1615.4, 1617.5]], turbe: [['yap', 1617.6, 1619.9]], cevrikalfa: [['yap', 1817, 1819]],
   sergi: [['yap', 1862.9, 1863.16], ['sok', 1866.52, 1867.1, { h: 0 }]], sergiek: [['yap', 1863.12, 1863.34], ['sok', 1866.5, 1866.9, { h: 0 }]],
   orman: [['yap', 1896.4, 1900.6]], almancesme: [['yap', 1899.8, 1901.07]], defterhane: [['yap', 1904, 1908.4]], adliye: [['yap', 1951.2, 1955.5]], localar: [['yap', 1582.4, 1582.43], ['sok', 1582.55, 1582.7, { h: 0 }]],
   // sayfada kurulanlar (ekyapi.js)

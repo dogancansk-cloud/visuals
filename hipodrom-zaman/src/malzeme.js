@@ -1,7 +1,7 @@
 // Malzemeler ve hava: taş / tuğla yüzey, boyalı zemin, deniz, gökyüzü, yangın ışığı. Doku dosyası yok; hepsi gölgelendiricide çizilir.
 import * as THREE from 'three';
-import { clamp, lerp, yon, lin } from './ortak.js?v=1';
-import { iskeletYama } from './iskelet.js?v=1';
+import { clamp, lerp, yon, lin } from './ortak.js?v=2';
+import { iskeletYama } from './iskelet.js?v=2';
 export const NA = 6;                                                                            // aynı anda en çok kaç ateş çevresini aydınlatır
 export const U = { uAtes: { value: Array.from({ length: NA }, () => new THREE.Vector4(0, -999, 0, 1)) }, uAtesG: { value: new Float32Array(NA) }, uAtesK: { value: new THREE.Color(1.0, 0.42, 0.12) }, uZ: { value: 0 }, uGece: { value: 0 }, uIslak: { value: 0 } };
 export const GUR = `
@@ -23,12 +23,13 @@ export function isikYama(sh, ek = {}) { Object.assign(sh.uniforms, { uAtes: U.uA
 export function iskeletMalzeme(isk) { const tex = isk.doku(); isk.mat = [0, 1].map((uz) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide }); m.onBeforeCompile = (sh) => { iskeletYama(sh, tex, uz); isikYama(sh, { vBas: 'varying float vParla;', pBas: 'varying float vParla;', v: (s) => s.replace('vColor = iskRenk();', 'vColor = iskRenk(); vParla = step(5.5, aRenk.a * 255.0 / 40.0);'), isi: 'totalEmissiveRadiance += vColor * vParla * 3.2;' }); }; m.customProgramCacheKey = () => 'isk' + uz; return m; });
   isk.derin = [0, 1].map((uz) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { sh.uniforms.uKem = { value: tex }; iskeletYama(sh, tex, uz); sh.vertexShader = sh.vertexShader.replace('vec3 transformed = iP;', 'iskelet(position, normal); vec3 transformed = iP;'); }; m.customProgramCacheKey = () => 'iskd' + uz; return m; }); return isk; }
 
+// (1.083: tam 45° duran yüzlerde taş örgüsünün yönü noktadan noktaya değişip benek yapmasın)
 // ---------- yapılar: köşe renkli, taş sıraları ve leke; uKes: (kesim yüksekliği, pürüz, taban, is). Pürüz < 0: yapım hâli, taş sıraları tek tek örülür ----------
 // k: kesimi başka yerden okumak için { bas: ek GLSL, once: okuma satırı, x, r, is: ifadeler, uni: uniform'lar }
 const kesp = (k) => `${k.once || ''} float kx_ = ${k.x || 'uKes.x'}, kr_ = ${k.r || 'uKes.y'}; if (kr_ < 0.0 && kx_ < 900.0) { float kk_ = kx_ / 0.62, kt_ = floor(kk_), ku_ = fract((vWp.x * 0.74 + vWp.z * 0.67) * 0.062 + eh(vec2(kt_, 7.0))); kx_ = (kt_ + step(floor(ku_ * 9.0) / 9.0, kk_ - kt_)) * 0.62; kr_ = 0.0; } if (kx_ < 900.0 && vWp.y > kx_ + kr_ * (ef(vWp.xz * 0.16) - 0.5) * 2.0) discard;`;
 const YAPIP = (k) => `
 { ${kesp(k)}
-  vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float uz = distance(cameraPosition, vWp), yk = 1.0 - smoothstep(45.0, 150.0, uz), dik = 1.0 - smoothstep(0.5, 0.8, abs(fn.y)); vec2 q = abs(fn.y) > 0.65 ? vWp.xz : abs(fn.x) > abs(fn.z) ? vWp.zy : vWp.xy; ${k.renk || ''}
+  vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float uz = distance(cameraPosition, vWp), yk = 1.0 - smoothstep(45.0, 150.0, uz), dik = 1.0 - smoothstep(0.5, 0.8, abs(fn.y)); vec2 q = abs(fn.y) > 0.65 ? vWp.xz : abs(fn.x) * 1.083 > abs(fn.z) ? vWp.zy : vWp.xy; ${k.renk || ''}
   diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.86); float leke = ef(q * 0.11), ince = en(q * 2.6); diffuseColor.rgb *= 0.86 + 0.24 * leke + 0.06 * (ince - 0.5) * yk;
   if (yk > 0.01) { float sr = dik > 0.5 ? 0.62 : 1.1, r = floor(q.y / sr), fy = fract(q.y / sr), bx = q.x / (sr * 2.1) + eh(vec2(r, 3.0)) * 4.0, fx = fract(bx), kn = min(min(fy, 1.0 - fy) * sr, min(fx, 1.0 - fx) * sr * 2.1), fw = max(fwidth(q.x) + fwidth(q.y), 0.02); diffuseColor.rgb *= 1.0 - 0.2 * uDoku * yk * (1.0 - smoothstep(0.012, 0.03 + fw, kn)); diffuseColor.rgb *= 1.0 + 0.1 * uDoku * yk * (eh(vec2(floor(bx), r)) - 0.5); }
   diffuseColor.rgb *= mix(1.0, 0.8 + 0.2 * smoothstep(0.0, 3.5, vWp.y - uKes.z), dik * step(-90.0, uKes.z)); float is_ = ${k.is || 'uKes.w'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.013), is_ * (0.45 + 0.55 * smoothstep(0.35, 0.65, ef(vWp.xz * 0.09 + vWp.y * 0.13)))); ${k.son || 'if (uOt > 0.01) { float yy_ = smoothstep(0.45, 0.8, abs(fn.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.17, 0.05) * (0.7 + 0.7 * ef(vWp.xz * 0.5)), uOt * (0.25 + 0.6 * yy_) * smoothstep(0.42, 0.62, ef(vWp.xz * 0.21 + vWp.y * 0.13))); }'} }`;

@@ -1,7 +1,7 @@
 // Bir yapının (ya da Hipodrom'un tek bir gözünün) ömrü: art arda gelen işler. Her iş τ üstünde bir aralıktır ve durumu bir hâlden ötekine götürür.
 // durum: h kesim (0–1 oran ya da metre), s is, w ahşap, k iç toprak, o ot, r pürüz; iş sürerken: tur ('yap', 'onar', 'yan', 'cok', 'sok', 'bak'), p (0–1)
-import { clamp, lerp } from './ortak.js?v=1';
-import { tOf } from './zaman.js?v=1';
+import { clamp, lerp } from './ortak.js?v=2';
+import { tOf } from './zaman.js?v=2';
 const YUM = { duz: (f) => f, yum: (f) => f * f * (3 - 2 * f), cok: (f) => (f < 0.35 ? 0.06 * (f / 0.35) : 0.06 + 0.94 * Math.min(1, ((f - 0.35) / 0.4) ** 2)) };
 export class Serit {
   constructor(d) { this.S = []; this.d = { h: 0, s: 0, w: 0, k: 0, o: 0, r: 0, ...d }; this.ilk = { ...this.d }; }

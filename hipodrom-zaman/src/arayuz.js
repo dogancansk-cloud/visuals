@@ -1,12 +1,12 @@
 // Arayüz: zaman çubuğu (altında "ne kadarı ayakta" grafiği), olay çipleri, kart ve küçük plan, "Şu an" listesi, etiketler, bilgi kartı, dil, ses, hata notu.
 // Zamanı değiştirmez; yalnız main.js'teki git() / oynat() / olaya() işlevlerini çağırır.
-import { clamp, lerp, O } from './ortak.js?v=1';
-import { TOP, tOf, yilOf } from './zaman.js?v=1';
-import { GOZ, LOCAS, KAPIS, SPINAS, YAPI, DOLGU, KIYI, ayakta, LOCA_, KAV } from './olay.js?v=1';
-import { goz, NG, KXM } from './hipodrom.js?v=1';
-import { OLAY, DONEM, YER, AD, OMUR, KAYNAK, YONTEM, AYLAR } from './veri.js?v=1';
-import { sesCizelge } from './sescizelge.js?v=1';
-import { installNotes } from './notes.js?v=1';
+import { clamp, lerp, O } from './ortak.js?v=2';
+import { TOP, tOf, yilOf } from './zaman.js?v=2';
+import { GOZ, LOCAS, KAPIS, SPINAS, YAPI, DOLGU, KIYI, ayakta, LOCA_, KAV } from './olay.js?v=2';
+import { goz, NG, KXM } from './hipodrom.js?v=2';
+import { OLAY, DONEM, YER, AD, OMUR, KAYNAK, YONTEM, AYLAR } from './veri.js?v=2';
+import { sesCizelge } from './sescizelge.js?v=2';
+import { installNotes } from './notes.js?v=2';
 const RENK = { yap: '#3f9a48', onar: '#c99a1c', yan: '#e2702a', yik: '#c0392b', cok: '#c0392b', sok: '#c0392b', patla: '#e2702a', bak: '#8a7a68', sen: '#7a5aa6' }, HARF = { y: 'yap', f: 'yan', k: 'yik', o: 'onar', '-': 'bak' };
 const DUR = { yap: ['yapılıyor', 'being built'], onar: ['onarılıyor', 'under repair'], yan: ['yanıyor', 'on fire'], cok: ['çöküyor', 'collapsing'], sok: ['sökülüyor', 'being dismantled'], patla: ['patlıyor', 'exploding'], bak: ['harap oluyor', 'falling into ruin'] }, ONEM = { bak: 1, sok: 2, onar: 3, yap: 4, cok: 6, patla: 7, yan: 5 }, YZDE = { yap: 1, onar: 1, sok: 1 };
 export function arayuzKur(o) {

@@ -1,6 +1,6 @@
 // Taşçı: köşe başına konum, normal, ekran rengi (0–255) yazan küçük geometri kurucusu. Renk gölgelendiricide doğrusala çevrilir (yapiMalzeme).
 import * as THREE from 'three';
-import { TAU, PI, clamp } from './ortak.js?v=1';
+import { TAU, PI, clamp } from './ortak.js?v=2';
 export class Tasci {
   constructor() { this.p = []; this.n = []; this.c = []; }
   get uc() { return this.p.length / 9; }

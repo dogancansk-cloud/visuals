@@ -1,14 +1,14 @@
 // Şantiye ve yıkım: iskeleler, taş yığınları, çarklı vinçler, işçiler, kağnılar, toz; yangınların alevleri. Hepsi olay.js'teki ömür çizelgelerinden türetilir:
 // bir duvar nerede yükseliyorsa iskele ve işçi oradadır, nerede sökülüyorsa taşlar oradan taşınır.
 import * as THREE from 'three';
-import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=1';
-import { Tasci } from './tasci.js?v=1';
-import { isikYama, yapiMalzeme } from './malzeme.js?v=1';
-import { GOZ, KAV, LOCA_, LOCAS, KAPIS, ATES, DOLGU } from './olay.js?v=1';
-import { goz, NG, N1, N2, KXM } from './hipodrom.js?v=1';
-import { halka } from './yapilar.js?v=1';
-import { tOf, uTau, TOP, yilOf } from './zaman.js?v=1';
-import { Hat } from './yardim.js?v=1';
+import { TAU, PI, O, clamp, lerp, rnd, hash } from './ortak.js?v=2';
+import { Tasci } from './tasci.js?v=2';
+import { isikYama, yapiMalzeme } from './malzeme.js?v=2';
+import { GOZ, KAV, LOCA_, LOCAS, KAPIS, ATES, DOLGU } from './olay.js?v=2';
+import { goz, NG, N1, N2, KXM } from './hipodrom.js?v=2';
+import { halka } from './yapilar.js?v=2';
+import { tOf, uTau, TOP, yilOf } from './zaman.js?v=2';
+import { Hat } from './yardim.js?v=2';
 const AH1 = [150, 108, 68], AH2 = [118, 82, 52], AH3 = [178, 138, 92], TAS = [214, 204, 184], IPR = [196, 172, 126];
 
 // ---------- ömürlü örnekler: her örnek τ0'da belirir, τ1'de kaybolur; yalnız yakın penceredekiler ekran kartındadır ----------
@@ -24,7 +24,8 @@ class Omurlu {
   adim(t) { if (!(this.pb < this.pa || t < this.pa + 0.8 || t > this.pb - 0.8)) return; const a = t - 7, b = t + 7; this.pa = a < 0 ? -20 : a; this.pb = b > TOP ? TOP + 20 : b; let c = 0; for (const q of this.L) if (q[8] < this.pb && q[9] > this.pa) { this.F.set(q, 12 * c); c++; } this.g.instanceCount = c; this.m.visible = c > 0; this.b.clearUpdateRanges(); this.b.addUpdateRange(0, c * 12); this.b.needsUpdate = true; }
 }
 // birim köşe + metre payı ile kutu geometrisi
-function kutular(L) { const P = [], N = [], Of = [], C = [], Y = [[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]]]; for (const { u0, u1, a0, a1, k } of L) for (const [a, b, c, d, n] of Y) for (const v of [a, b, c, a, c, d]) { P.push(v[0] ? u1[0] : u0[0], v[1] ? u1[1] : u0[1], v[2] ? u1[2] : u0[2]); Of.push(v[0] ? a1[0] : a0[0], v[1] ? a1[1] : a0[1], v[2] ? a1[2] : a0[2]); N.push(...n); C.push(k[0] / 255, k[1] / 255, k[2] / 255); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(Of, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
+const disa = (a, b, c, n) => { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]); return (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] > 0; };          // üçgen dışarı mı bakıyor
+function kutular(L) { const P = [], N = [], Of = [], C = [], Y = [[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]]]; for (const { u0, u1, a0, a1, k } of L) for (const [a, b, c, d, n] of Y) for (const v of disa(a, b, c, n) ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) { P.push(v[0] ? u1[0] : u0[0], v[1] ? u1[1] : u0[1], v[2] ? u1[2] : u0[2]); Of.push(v[0] ? a1[0] : a0[0], v[1] ? a1[1] : a0[1], v[2] ? a1[2] : a0[2]); N.push(...n); C.push(k[0] / 255, k[1] / 255, k[2] / 255); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(Of, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }
 const ISKG = () => { const r = 0.075, L = []; for (const x of [-0.5, 0.5]) for (const z of [0, 1]) if (!(x > 0 && z === 0)) L.push({ u0: [x, 0, z], u1: [x, 1, z], a0: [-r, 0, -r], a1: [r, 0.95, r], k: AH2 }); L.push({ u0: [-0.5, 1, 0], u1: [0.5, 1, 1], a0: [-0.1, -0.1, -0.1], a1: [0.1, 0, 0.15], k: AH3 }, { u0: [-0.5, 1, 1], u1: [0.5, 1, 1], a0: [0, 0.8, -0.04], a1: [0, 0.9, 0.04], k: AH1 }, { u0: [-0.5, 0, 1], u1: [0.5, 0, 1], a0: [0, 0.02, -0.05], a1: [0, 0.13, 0.05], k: AH2 }); return kutular(L); };
 const BLKG = () => kutular([{ u0: [-0.5, 0, -0.5], u1: [0.5, 1, 0.5], a0: [0, 0, 0], a1: [0, 0, 0], k: TAS }]);
 

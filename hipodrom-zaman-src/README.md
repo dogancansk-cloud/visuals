@@ -1,6 +1,6 @@
 # Hipodrom yıl yıl — kaynak
 
-Yayın klasörü: `../hipodrom-zaman/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları ilk sürümünkinin aynısıdır (`../hipodrom-sahne-src/tools/` üretir); yalnız `cevre.binz`'in sonuna 1786 kıyı çizgisi eklenmiştir (`tools/kiyi_ek.py`).
+Yayın klasörü: `../hipodrom-zaman/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları ilk sürümünkinin aynısıdır (`../hipodrom-sahne-src/tools/` üretir); yalnız `cevre.binz` ve `cevre.json` `tools/kiyi_ek.py` ile değişir: 1786 kıyı çizgisi eklenir, taş döşemeli alanlarda (forum, Mese, ilk Ayasofya'nın avlusu) arazi döşemenin altına oturtulur (`tools/doseme.json`), büyük yapıların ve avluların içine düşen evler ile ağaçlar listelenir (`tools/cakisma.json` → `cak`; o yapı ayaktayken çizilmezler).
 
 **İki ayrı sayfa:** `hipodrom-sahne/` = "Tarih boyunca Hipodrom", 21 durak ve kısa filmler. `hipodrom-zaman/` = bu sayfa: serbest zaman çubuğu, timelapse. Doğancan'ın isteği: *"ikisi ayrı ayrı olsun gerekirse. karışmasın. farklı stiller çünkü."* Birinde yapılan değişiklik ötekine taşınmaz; ortak dosya yoktur (three.js dışında).
 
@@ -26,6 +26,7 @@ Yayın klasörü: `../hipodrom-zaman/`. `src/` altındaki JS dosyaları elle yaz
 | `yasam.js` | dönem dönem insanlar, yarışlar, şenlikler, miting, park, tramvay |
 | `cevre.js`, `zemin.js` | arazi, evler (yanan mahalleler dahil), ağaçlar, boyanan zemin |
 | `hipodrom.js`, `anit.js`, `yapilar.js`, `ekyapi.js` | yapıların kendisi; kesim yüksekliği ekran kartında |
+| `onarim.js` | hazır ağlardaki eksiklerin onarımı: Sultanahmet Camii'nin iç avlusu (revak, döşeme, şadırvan), Alman Çeşmesi'nin kemerleri, Haseki Hamamı'nın başlıkları, Firuz Ağa Camii'nin subasmanı |
 | `sahil.js` | Marmara kıyısı: 1872 demiryolu, 1957–59 sahil yolu (surların önünden, deniz tarafından geçer) |
 | `iz.js` | 1611'den sonra Hipodrom'un eski yerini gösteren kesik çizgi (işaret, gerçek değil; karttan kapanır) |
 | `sescizelge.js`, `havacizelge.js` | hangi yılda hangi ses, hangi gökyüzü |
@@ -43,3 +44,11 @@ Bir yapının yılı değişecekse **yalnız** `olay.js`'teki satırı değişti
 ## Deneme
 
 `?dene` döngüyü durdurup denetim işlevlerini açar: `kos(yıl, {n, dt, tau})`, `bak(px,py,pz,tx,ty,tz,fov)`, `ev()`. `?yil=1524.42` o ana açılır; `?cam=…`, `?tel`, `?dil=en`.
+
+## Görüntü hataları için öğrenilenler (30.12.2026, telefonda görülenler)
+
+- **Üst üste iki yüzey** arasında en az 10 cm bırakılır; yakın kesme düzlemi kameranın uzaklığıyla büyür (`main.js`), yoksa telefonda çatılar tırtıklanır.
+- Çift yüzlü malzemede üçgenin sarımı verilen normale uymuyorsa yüzey yanlış aydınlanır (yarısı kararan çatılar). `Tasci` bunu kendisi düzeltir; elle yazılan kalıplarda dikkat.
+- Parça başına sabit olması gereken değer (evin tohumu, eni) gölgelendiricide **basamağa yuvarlanır** ya da sınır değerden kaydırılır; yoksa ara değerleme gürültüsü pencereleri benek benek yapar.
+- Taş örgüsünün yönü tam 45° duran yüzde kararsızdır (`malzeme.js`, 1.083).
+- Çözünürlük `KADEME` basamaklarıyla iner; işe yaramazsa geri alınır (30 kare sınırı, pil tasarrufu).

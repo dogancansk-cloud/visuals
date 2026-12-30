@@ -1,15 +1,15 @@
 // Yaşam: her dönemin insanları, yarışlar ve tribünler, harabedeki keçiler, cirit, düğün ve şenlikler, sergi, park, miting, tramvaylar.
 // Her öbek yalnız kendi yıllarında görünür; kıpırtısı gerçek saatle akar (çubuk durunca da meydan yaşamayı sürdürür).
 import * as THREE from 'three';
-import { TAU, PI, O, clamp, lerp, rnd, hash, yum, sstep } from './ortak.js?v=1';
-import { tOf } from './zaman.js?v=1';
-import { DOLGU } from './olay.js?v=1';
-import { ortam, park, bank, tramvay } from './ortam.js?v=1';
-import { esya, KIR, MAV, YES, ALT, BEY, AHS, AHS2, AHS3, TAS, TAS2 } from './esya.js?v=1';
-import { yardim, Hat, yonel } from './yardim.js?v=1';
-import { talim } from './yaris.js?v=1';
-import { TARAF } from './tribun.js?v=1';
-import { KXM, N1, N2, SPY } from './hipodrom.js?v=1';
+import { TAU, PI, O, clamp, lerp, rnd, hash, yum, sstep } from './ortak.js?v=2';
+import { tOf } from './zaman.js?v=2';
+import { DOLGU } from './olay.js?v=2';
+import { ortam, park, bank, tramvay } from './ortam.js?v=2';
+import { esya, KIR, MAV, YES, ALT, BEY, AHS, AHS2, AHS3, TAS, TAS2 } from './esya.js?v=2';
+import { yardim, Hat, yonel } from './yardim.js?v=2';
+import { talim } from './yaris.js?v=2';
+import { TARAF } from './tribun.js?v=2';
+import { KXM, N1, N2, SPY } from './hipodrom.js?v=2';
 const SY = [34, 32, 36];
 export function yasamKur(ctx) {
   const { K, C, EF, TR, SG, PHONE, az } = ctx, OB = [], KAR = [], BY = [];                     // OB: süreli eşya öbekleri, KAR: her karede çağrılacaklar [t0, t1, f]
