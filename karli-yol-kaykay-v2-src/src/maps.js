@@ -348,7 +348,9 @@ const FV = {
 };
 
 export const MAPS = { no: NO, iz: IZ, h3: H3, fv: FV };
-export const CHOICE = new URLSearchParams(location.search).get('h'); // null: nothing chosen yet
+const CLOSED = ['fv'], // being rebuilt: not offered, and its address leads to the map choice (&yapim opens it all the same). The same list stands in build.mjs
+  ask = new URLSearchParams(location.search);
+export const CHOICE = CLOSED.includes(ask.get('h')) && !ask.has('yapim') ? null : ask.get('h'); // null: nothing chosen yet
 export const M = MAPS[CHOICE] || NO;
 export const LIT = !!M.lit, // drawn in light from the start, under a filmed sky (both Icelandic maps)
   IS_IZ = M.id === 'iz',

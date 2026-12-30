@@ -72,7 +72,8 @@ export function makeUI() {
     choose() {
       for (const id of Object.keys(MAPS)) {
         const t = parseFloat(store.get(bestKey(id))) || (id === 'no' && parseFloat(store.get('best'))) || null;
-        $('b-' + id).dataset.best = t ? num(t) : '';
+        const e = $('b-' + id); // a closed map has no card
+        if (e) e.dataset.best = t ? num(t) : '';
       }
       paint();
       ui.show('maps');

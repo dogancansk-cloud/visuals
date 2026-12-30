@@ -1,4 +1,6 @@
-# Karlı Yol 2 (kaykay, dört harita)
+# Karlı Yol 2 (kaykay, üç harita + yeniden yapılan Aurland)
+
+**Aurland (`?h=fv`) 30 Aralık 2026'dan beri kapalı:** Doğancan görüntüsünü yetersiz buldu, harita yol fotoğraflarından yeniden yapılıyor. Kart sayfadan çıkarıldı, adresi harita seçmeye gider; `?h=fv&yapim` yine açar. Açmak için: `src/maps.js` `CLOSED`, `page.html`'deki `KAPALI` parçası, `build.mjs` (açıklama metni ve `dataset.h`).
 
 Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ikinci sürümü. Yayın klasörü: `../karli-yol-kaykay-v2/` (elle düzenlenmez).
 İlk sürüm `../karli-yol-kaykay/` adresinde olduğu gibi duruyor.
