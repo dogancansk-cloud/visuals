@@ -12,7 +12,7 @@ const SATIR = ['yaris', 'ahir', 'sure', 'nasil', 'ayar'];
 const CSS = `
 #mn{--b:min(1vh,.56vw);--k:var(--b);position:fixed;inset:0;z-index:8;font-family:Spectral,Georgia,serif;color:#f6ecd2;user-select:none;-webkit-user-select:none;opacity:0;pointer-events:none;transition:opacity .45s;overflow:hidden;--sol:max(calc(8*var(--b)),calc(env(safe-area-inset-left) + 5*var(--b)));--bos:max(0px,calc(100vh - 100*var(--k)))}
 #mn.gor{opacity:1;pointer-events:auto}
-#mn.tel{--b:min(1.16vh,.56vw);--k:min(1.10vh,.505vw);--bos:max(0px,calc(100vh - 91*var(--k)))}
+#mn.tel{--b:min(1.16vh,.56vw);--k:min(1.10vh,.505vw);--bos:max(0px,calc(100vh - 91*var(--k)));--cz:max(0px,calc(env(safe-area-inset-bottom) - 3*var(--k) - .2*var(--bos)))}      /* cz: iPhone'un alt çizgisi için pay */
 #mn svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;display:block}
 #mn button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #mn button:focus{outline:none}#mn button:focus-visible{outline:2px solid #fff3cc;outline-offset:3px}
@@ -55,8 +55,8 @@ const CSS = `
 #mn.tel .ana nav button{padding-top:calc(2.3*var(--b));padding-bottom:calc(2.3*var(--b))}#mn.tel .ana nav{top:calc(31.5*var(--b) + .4*var(--bos))}
 #mn.tel .kr{top:calc(11.5*var(--k) + .4*var(--bos));gap:calc(1.6*var(--k))}#mn.tel .kr button{width:calc(25.5*var(--k));padding-top:calc(3.2*var(--k))}#mn.tel .kr .s{width:calc(32*var(--k));padding-top:0}
 #mn.tel .kr b{font-size:calc(2.5*var(--k));letter-spacing:.05em}#mn.tel .kr small{font-size:calc(2.35*var(--k))}#mn.tel .kr .s b{font-size:calc(3.2*var(--k))}#mn.tel .kr .s small{font-size:calc(2.7*var(--k))}
-#mn.tel .hz{bottom:calc(17.8*var(--k) + .3*var(--bos));gap:calc(4.4*var(--k))}#mn.tel .hz div{font-size:calc(2.3*var(--k));letter-spacing:.1em}#mn.tel .hz span{margin-top:calc(1.1*var(--k))}#mn.tel .hz u{width:calc(1.7*var(--k));height:calc(1.7*var(--k))}
-#mn.tel .alt{bottom:calc(3*var(--k) + .2*var(--bos))}#mn.tel .et{font-size:calc(2.3*var(--k));letter-spacing:.18em}#mn.tel .tk{height:calc(7.4*var(--k));gap:calc(2.6*var(--k))}#mn.tel .tk button{position:relative;width:calc(6.2*var(--k));height:calc(6.2*var(--k))}
+#mn.tel .hz{bottom:calc(17.8*var(--k) + .3*var(--bos) + .7*var(--cz));gap:calc(4.4*var(--k))}#mn.tel .hz div{font-size:calc(2.3*var(--k));letter-spacing:.1em}#mn.tel .hz span{margin-top:calc(1.1*var(--k))}#mn.tel .hz u{width:calc(1.7*var(--k));height:calc(1.7*var(--k))}
+#mn.tel .alt{bottom:calc(3*var(--k) + .2*var(--bos) + var(--cz))}#mn.tel .et{font-size:calc(2.3*var(--k));letter-spacing:.18em}#mn.tel .tk{height:calc(7.4*var(--k));gap:calc(2.6*var(--k))}#mn.tel .tk button{position:relative;width:calc(6.2*var(--k));height:calc(6.2*var(--k))}
 #mn.tel .alt .sg{height:calc(7.4*var(--k))}#mn.tel .alt .sg button{min-width:calc(9.4*var(--k));font-size:calc(3*var(--k))}#mn .kt .x:after,#mn.tel .tk button:after{content:'';position:absolute;inset:calc(-1.4*var(--b))}
 /* küçük kartlar */
 #mn .pnl{position:absolute;inset:0;display:none;place-items:center;background:rgba(18,10,5,.55)}#mn .pnl.gor{display:grid}

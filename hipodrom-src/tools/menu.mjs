@@ -7,7 +7,8 @@ const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--u
 const bitir = `(()=>{const H=__H,y=H.yaris;y.oto=true;let n=0;while(y.B[0].durum==='yaris'&&n++<400){if(y.B[0].tur>=y.turlar-1&&y.B[0].s>560)break;H.ileri(1)}y.oto=false;return y.B[0].durum+' '+y.B[0].tur+' '+y.B[0].s.toFixed(0)})()`;
 const KAY = "JSON.parse(localStorage.getItem('hipodrom'))", ANA = "document.querySelector('#mn .ana').classList.contains('gor')", AHIR = "document.querySelector('#mn .ahir').classList.contains('gor')", ACIK = "document.getElementById('mn').classList.contains('gor')";
 async function sayfa(o, tel) {
-  const c = await b.newContext(o), p = await c.newPage(), hata = []; p.on('console', m => { if (m.type() === 'error') hata.push(m.text().slice(0, 200)); }); p.on('pageerror', e => hata.push(e.message));
+  const c = await b.newContext(o); await c.route(/gc\.zgo\.at|goatcounter\.com/, r => r.abort());      // deneme ziyaret sayılmasın
+  const p = await c.newPage(), hata = []; p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) hata.push(m.text().slice(0, 200)); }); p.on('pageerror', e => hata.push(e.message));
   await p.goto(URL_); await p.waitForFunction('window.__H&&__H.hazir', null, { timeout: 90000 }); await p.waitForTimeout(1600);
   const J = s => p.evaluate(s), bas = async s => { if (tel) await p.tap(s); else await p.click(s); }, bk = ms => p.waitForTimeout(ms), sat = n => `#mn nav button:nth-child(${n})`, cek = n => p.screenshot({ path: path.join(TEST, 'ma-' + (tel ? 't' : 'm') + n + '.png') });
   console.log(tel ? 'TELEFON' : 'MASAÜSTÜ');

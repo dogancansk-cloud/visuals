@@ -19,6 +19,7 @@ const CSS = `
 @media (max-aspect-ratio:3/4){#ar .ust{flex-wrap:wrap;max-width:58vw}#ar .dizi{flex-basis:100%;margin-left:0;padding:.9vh 0 0 .4vh}}
 #ar .hrt{position:absolute;top:15.5vh;left:calc(max(3vh,env(safe-area-inset-left)) - .4vh);height:47vh;width:calc(47vh*${ORAN.toFixed(4)});opacity:0;transition:opacity .6s}
 #ar .hrt canvas{position:absolute;inset:0;width:100%;height:100%}
+#ar.dk .hrt{height:42vh;width:calc(42vh*${ORAN.toFixed(4)})}
 #ar .sure{position:absolute;top:3.6vh;right:max(3.6vh,env(safe-area-inset-right));font-size:3.6vh;font-weight:600;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .6s;text-align:right}
 #ar .sure small{display:block;font-size:2.1vh;letter-spacing:.18em;opacity:.9;margin-top:.3vh}
 #ar .alt{position:absolute;left:50%;bottom:4.2vh;transform:translateX(-50%);width:min(44vh,70vw);opacity:0;transition:opacity .6s}
