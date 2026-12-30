@@ -19,8 +19,8 @@ SAYFA = {
  'istanbul1786/index.html': ('İstanbul 1786 · 3D Osmanlı İstanbul’u · Ottoman Istanbul 3D', '3D map of Ottoman Istanbul in 1786.', 'harita', IST),
  'istanbul_1786_3d.html': ('İstanbul 1786, ilk sürüm · Ayasofya ve Atmeydanı 3D', 'Hagia Sophia and the Hippodrome area in 1786, in 3D.', 'harita', IST),
  'istanbul-zaman/index.html': (None, '3D map of Istanbul through 8,500 years of history.', 'harita', IST),
- 'hipodrom-sahne/index.html': (None, 'The Hippodrome of Constantinople year by year: drag a time slider from AD 196 to today and watch it being built, burned, dismantled and rebuilt.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
- 'hipodrom-zaman/index.html': (None, 'The Hippodrome of Constantinople, today Sultanahmet Square, in 21 animated 3D scenes.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
+ 'hipodrom-sahne/index.html': (None, 'The Hippodrome of Constantinople, today Sultanahmet Square, in 21 animated 3D scenes.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
+ 'hipodrom-zaman/index.html': (None, 'The Hippodrome of Constantinople year by year: drag a time slider from AD 196 to today and watch it being built, burned, dismantled and rebuilt.', 'harita', Y('Sultanahmet Meydanı (Hipodrom)', 'Hippodrome of Constantinople')),
  'efes/index.html': ('Efes 3D · 5000 yılın haritası · Ephesus 3D through 5000 years', '3D map of Ephesus from 3000 BC to today.', 'harita', {'@type': 'Place', 'name': 'Efes', 'alternateName': 'Ephesus', 'address': 'Selçuk, İzmir'}),
  'dolmabahce/index.html': ('Dolmabahçe Sarayı 3D · Dolmabahçe Palace 3D Model', 'Explore Dolmabahçe Palace in 3D.', 'model', Y('Dolmabahçe Sarayı', 'Dolmabahçe Palace')),
  'topkapi/index.html': ('Topkapı Sarayı 3D · Topkapi Palace 3D Model', 'Explore Topkapi Palace and its Harem in 3D.', 'model', Y('Topkapı Sarayı', 'Topkapi Palace')),
@@ -48,9 +48,6 @@ SAYFA = {
  'buz-rc-yarisi/index.html': (None, 'Race tiny RC cars on a frozen mountain lake, on desktop and phone.', 'oyun', None),
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
-# 30.12.2026: iki Hipodrom sayfasının adresleri yer değiştirdi (Doğancan: "Linkler aynı kalsın ama projeler yer değiştirsin").
-# hipodrom-sahne/ adresinde "Hipodrom yıl yıl", hipodrom-zaman/ adresinde "Tarih boyunca Hipodrom" açılır; sayaçtaki adlar projeyle kalır.
-SAYAC = {'hipodrom-sahne/index.html': 'hipodrom-zaman', 'hipodrom-zaman/index.html': 'hipodrom-sahne'}
 # Aramada çıkmayacak eski / deneme sayfaları
 KAPALI = ['bogaz_filosu_yeni.html', 'istanbul_1786_3d_v4.9.html', 'test/1786_kuzey_3d.html', 'bot_office.html', 'bot_office_pixel.html', 'karli-yol-kaykay/index.html']
 
@@ -64,7 +61,7 @@ def hakkinda(s, f):
     s = re.sub(r'<!-- hakkinda -->.*?<!-- /hakkinda -->\n?', '', s, flags=re.S)
     if f not in HAKKINDA: return s
     a, b, t, e = (html.escape(x, quote=False) for x in HAKKINDA[f])
-    h = 'h2' if '<h1' in s else 'h1'; kok = '../' * f.count('/'); ad = SAYAC.get(f) or re.sub(r'/index\.html$|\.html$', '', f).split('/')[-1]
+    h = 'h2' if '<h1' in s else 'h1'; kok = '../' * f.count('/'); ad = re.sub(r'/index\.html$|\.html$', '', f).split('/')[-1]
     k = (f'<!-- hakkinda --><link rel="stylesheet" href="{kok}hakkinda.css?v={HV}"><details id="dsk-hk" data-ad="{ad}" data-baslik="{html.escape(HAKKINDA[f][0])}">'
          f'<summary><i class="t">Hakkında</i><i class="e">About</i></summary><div class="k"><button class="x" type="button" aria-label="Kapat / Close">×</button>'
          f'<section lang="tr"><{h}>{a}</{h}><p>{t}</p></section><section lang="en"><h2>{b}</h2><p>{e}</p></section>'

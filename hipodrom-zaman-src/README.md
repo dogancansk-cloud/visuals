@@ -1,19 +1,8 @@
 # Hipodrom yıl yıl — kaynak
 
-Adres: `https://dogancansk.com/visuals/hipodrom-sahne/` (sayfa `../hipodrom-sahne/index.html`). Kod ve veri: `../hipodrom-zaman/src` ve `data`. `src/` altındaki JS dosyaları elle yazılır (derleme yok; bir dosya değişince bütün `?v=` işaretleri birlikte artırılır, şimdi `?v=3`); `data/` dosyaları ilk sürümünkinin aynısıdır (`../hipodrom-sahne-src/tools/` üretir); yalnız `cevre.binz` ve `cevre.json` `tools/kiyi_ek.py` ile değişir: 1786 kıyı çizgisi eklenir, taş döşemeli alanlarda (forum, Mese, ilk Ayasofya'nın avlusu) arazi döşemenin altına oturtulur (`tools/doseme.json`), büyük yapıların ve avluların içine düşen evler ile ağaçlar listelenir (`tools/cakisma.json` → `cak`; o yapı ayaktayken çizilmezler).
+Yayın klasörü: `../hipodrom-zaman/`. `src/` altındaki JS dosyaları elle yazılır (derleme yok); `data/` dosyaları ilk sürümünkinin aynısıdır (`../hipodrom-sahne-src/tools/` üretir); yalnız `cevre.binz` ve `cevre.json` `tools/kiyi_ek.py` ile değişir: 1786 kıyı çizgisi eklenir, taş döşemeli alanlarda (forum, Mese, ilk Ayasofya'nın avlusu) arazi döşemenin altına oturtulur (`tools/doseme.json`), büyük yapıların ve avluların içine düşen evler ile ağaçlar listelenir (`tools/cakisma.json` → `cak`; o yapı ayaktayken çizilmezler).
 
-> **Adres ile klasör çaprazdır (30.12.2026).** Doğancan: *"Linkler aynı kalsın ama projeler yer değiştirsin."* İki Hipodrom sayfasının adresleri yer değiştirdi, klasörler yerinde kaldı: yalnız iki `index.html` öteki projenin klasörüne bakar.
->
-> | Adres | Açılan proje | Kod ve veri | Notlar |
-> |---|---|---|---|
-> | `/visuals/hipodrom-sahne/` | Hipodrom yıl yıl | `hipodrom-zaman/src`, `data` | `hipodrom-zaman-src/` |
-> | `/visuals/hipodrom-zaman/` | Tarih boyunca Hipodrom (21 sahne) | `hipodrom-sahne/src`, `data` | `hipodrom-sahne-src/` |
->
-> Sayaç adları (`/visuals/<klasör>/`, `kart-<klasör>`, `hakkinda-<klasör>`) ve `og/k`, `og/kart` görselleri projeyle kalır. `seo-src/seo.py: SAYAC` bunu bilir. Veri yolu koda bağlıdır (`VERI`), sayfanın adresine değil.
-
-"Tarih boyunca İstanbul" haritasında Hipodrom'a tıklayınca bu sayfa `?yil=<yıl>&zaman=<yıl>&dil=<dil>` ile o yılda açılır; `zaman` varsa geri düğmesi o haritaya aynı yılda döner (`arayuz.js: geriYaz`).
-
-**İki ayrı sayfa:** "Tarih boyunca Hipodrom" = 21 durak ve kısa filmler (klasörü `hipodrom-sahne/`). Bu sayfa = serbest zaman çubuğu, timelapse (klasörü `hipodrom-zaman/`). Doğancan'ın isteği: *"ikisi ayrı ayrı olsun gerekirse. karışmasın. farklı stiller çünkü."* Birinde yapılan değişiklik ötekine taşınmaz; ortak dosya yoktur (three.js dışında).
+**İki ayrı sayfa:** `hipodrom-sahne/` = "Tarih boyunca Hipodrom", 21 durak ve kısa filmler. `hipodrom-zaman/` = bu sayfa: serbest zaman çubuğu, timelapse. Doğancan'ın isteği: *"ikisi ayrı ayrı olsun gerekirse. karışmasın. farklı stiller çünkü."* Birinde yapılan değişiklik ötekine taşınmaz; ortak dosya yoktur (three.js dışında).
 
 ## Ne yapar
 
