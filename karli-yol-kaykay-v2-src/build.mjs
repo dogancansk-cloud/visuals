@@ -31,7 +31,6 @@ const fill = (o) =>
     .replace('<!--GOIZ-->', o.goiz || '')
     .replace('<!--GONO-->', o.gono || '')
     .replace('<!--GOH3-->', o.goh3 || '')
-    .replace(/<!--KAPALI.*?KAPALI-->/s, '') // a map being rebuilt: its card stays out (page.html), its address leads to the map choice (src/maps.js CLOSED)
     .replace('<!--GOFV-->', o.gofv || '')
     .replace('<!--LIC-->', o.lic || '')
     .replace('<!--TAB-->', o.tab || '')
@@ -45,7 +44,7 @@ if (!SITE) {
       fill({ scripts: `<script>window.__dbgMode=+new URLSearchParams(location.search).get('dbg')</script><script src="out/game.js"></script>` }),
   );
   const A = {};
-  for (const f of files) if (!f.startsWith('tel/')) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
+  for (const f of files) if (!f.startsWith('tel/') && !f.startsWith('fv/')) A[real(f)] = fs.readFileSync(`${AS}/${f}`).toString('base64');
   const inner = fill({ scripts: `<script>window.__A=${JSON.stringify(A)}</script>\n<script>${js}</script>` });
   fs.mkdirSync('out/parcali', { recursive: true });
   const parts = [{}, {}],
@@ -79,7 +78,7 @@ if (!SITE) {
   if (OPEN) fs.copyFileSync('out/giris.js', SITE + '/giris.js');
   const url = 'https://dogancansk.com/visuals/karli-yol-kaykay-v2/',
     d =
-      'Karlı dağ yollarında 3B kaykay oyunu: bilgisayarda klavyeyle, telefonda dokunarak. Üç harita: Norveç Hemsedal, alçak güneşli İzlanda Vatnaleið ve deniz kıyısındaki Batı Fiyortları. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.',
+      'Karlı dağ yollarında 3B kaykay oyunu: bilgisayarda klavyeyle, telefonda dokunarak. Dört harita: Norveç Hemsedal, alçak güneşli İzlanda Vatnaleið, deniz kıyısındaki Batı Fiyortları ve Norveç Aurland’ın tünelli, firketeli inişi. Asfalt tutar, kar kaydırır. Türkçe ve İngilizce.',
     t = 'Karlı Yol 2 · Snow Road 2';
   const head = `<!doctype html>
 <html lang="tr">
@@ -105,7 +104,7 @@ if (!SITE) {
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Karlı Yol 2">
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script>document.documentElement.dataset.h=(q=>q.get("h")==="fv"&&!q.has("yapim")?"":q.get("h")||"")(new URLSearchParams(location.search))</script>
+<script>document.documentElement.dataset.h=new URLSearchParams(location.search).get("h")||""</script>
 `;
   const kv = (n) => `${n}?v=${ver(fs.readFileSync(`${SITE}/${n}`))}`,
     poster = `<style>:root{--kapak:url(${kv('kapak-no.jpg')}) center/max(100vw,240vh) auto;--alt:linear-gradient(transparent 45%,rgba(22,34,46,.55))}html[data-h=iz]{--kapak:url(${kv('kapak-iz.jpg')}) center/max(100vw,240vh) auto}html[data-h=h3]{--kapak:url(${kv('kapak-h3.jpg')}) center/max(100vw,240vh) auto}html[data-h=fv]{--kapak:url(${kv('kapak-fv.jpg')}) center/max(100vw,240vh) auto}html[data-h=""] #load{visibility:hidden}#load{color:var(--ink);background:linear-gradient(90deg,rgba(22,34,46,.62),rgba(22,34,46,.20) 46%,transparent 66%),var(--alt),var(--kapak) #8fb4da}#load.out{background:var(--alt),var(--kapak)}#load .vback{position:absolute;left:max(4vw,16px);top:max(24px,env(safe-area-inset-top,0px))}#load .track{background:rgba(244,248,252,.35)}#maps{background:linear-gradient(rgba(22,34,46,.50),rgba(22,34,46,.74)),url(${kv('kapak-iz.jpg')}) center/cover #7f9cba}.map .shot.iz{background-image:url(${kv('kapak-iz.jpg')})}.map .shot.no{background-image:url(${kv('kapak-no.jpg')})}.map .shot.h3{background-image:url(${kv('kapak-h3.jpg')})}.map .shot.fv{background-image:url(${kv('kapak-fv.jpg')})}@media(hover:none) and (pointer:coarse){:root{--kapak:url(${kv('kapak-no-tel.jpg')}) center/auto 100%}html[data-h=iz]{--kapak:url(${kv('kapak-iz-tel.jpg')}) center/auto 100%}html[data-h=h3]{--kapak:url(${kv('kapak-h3-tel.jpg')}) center/auto 100%}html[data-h=fv]{--kapak:url(${kv('kapak-fv-tel.jpg')}) center/auto 100%}#load{background-color:#16222e}#maps{background:linear-gradient(rgba(22,34,46,.50),rgba(22,34,46,.74)),url(${kv('kapak-iz-tel.jpg')}) center/cover #16222e}.map .shot.iz{background-image:url(${kv('kapak-iz-tel.jpg')})}.map .shot.no{background-image:url(${kv('kapak-no-tel.jpg')})}.map .shot.h3{background-image:url(${kv('kapak-h3-tel.jpg')})}.map .shot.fv{background-image:url(${kv('kapak-fv-tel.jpg')})}}</style>\n`; // (phones: Safari paints its bar in the colour of what lies behind the picture)

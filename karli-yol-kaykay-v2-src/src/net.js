@@ -1,6 +1,6 @@
 // The leaderboard's other end. Reading takes nothing but an address; whoever writes signs in first (signin.js, fetched only then).
 // ?net=local: a make-believe board inside this browser, with the same rules, to try everything out without a server.
-import { M } from './maps.js';
+import { KEY } from './maps.js';
 import { RULES } from './game.js';
 import { PHONE } from './device.js';
 import { store } from './util.js';
@@ -14,7 +14,7 @@ export const CONFIG = {
     databaseURL: 'https://bogaz-taksi-bda1d-default-rtdb.europe-west1.firebasedatabase.app',
   },
   LOCAL = new URLSearchParams(location.search).get('net') === 'local';
-const HERE = `${RULES}/${M.id}`,
+const HERE = `${RULES}/${KEY}`,
   LONG = 9000; // milliseconds to wait for an answer
 export const TOP = 50; // so many lines the board shows
 export const online = LOCAL || !!window.__N; // the single-file version of the game has no board

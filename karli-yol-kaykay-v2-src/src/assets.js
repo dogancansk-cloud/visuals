@@ -2,7 +2,8 @@
 import { M } from './maps.js';
 import { PHONE } from './device.js';
 // phones: the same skater with fewer points, and pictures no finer than their screen can show (assets/tel/, half the download)
-const SMALL = /^(sk\.json|sk\.gz|A_(alb|nor)\.jpg|(no|h3)\/bitki\.webp|h3\/(yol|yan|rnk)\d\d\.webp)$/,
+const SMALL = /^(sk\.json|sk\.gz|A_(alb|nor)\.jpg|(no|h3)\/bitki\.webp|h3\/(yol|yan|rnk)\d\d\.webp|fv\/(uz|yer)\/\d+\.avif)$/,
+  LATER = /^(tel\/)?fv\/(uz|yer)\//, // fetched while riding (fv.js)
   small = (n) => PHONE && SMALL.test(n),
   pick = (n) => (small(n) ? 'tel/' + n : n),
   inl = () => window.__A,
@@ -13,7 +14,7 @@ function other(n) {
     q = tel ? n.slice(4) : n;
   return (q.includes('/') && !q.startsWith('ses/') && !q.startsWith(M.dir)) || tel !== small(q);
 }
-const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp' })[n.split('.').pop()] || 'application/octet-stream';
+const mime = (n) => ({ jpg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' })[n.split('.').pop()] || 'application/octet-stream';
 function b64(s) {
   const b = atob(s),
     n = b.length,
@@ -48,7 +49,7 @@ async function get(n, onBytes) {
 export async function preload(cb) {
   const F = window.__F;
   if (!F) return;
-  const names = Object.keys(F).filter((n) => !other(n)),
+  const names = Object.keys(F).filter((n) => !other(n) && !LATER.test(n)),
     all = names.reduce((s, n) => s + F[n].size, 0);
   let have = 0;
   const q = names.sort((a, b) => F[b].size - F[a].size);

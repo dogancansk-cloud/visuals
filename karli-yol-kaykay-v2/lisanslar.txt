@@ -67,26 +67,26 @@ Road surface, hillside, shore, far shore, cliffs and sky: from the owner's own v
 
 AURLAND HARİTASI / AURLAND MAP (Fv50, Vassbygdevatnet inişi / the descent to Vassbygdevatnet)
 
-Yolun çizgisi, genişliği, tüneller, tünel lambaları ve korkuluklar: Statens vegvesen, Nasjonal vegdatabank (NVDB).
-Yol yüzeyi, kaya, ot ve yosun dokuları, renkler: Statens vegvesen yol fotoğrafları (Vegbilder), 26 Mart 2025.
-İkisi de: Norsk lisens for offentlige data (NLOD) 2.0 · https://data.norge.no/nlod/no/2.0
+Yol, yamaçlar, tünel duvarları, levhalar, dağlar ve gökyüzü: Statens vegvesen 360 derece yol fotoğrafları (Vegbilder), 26 Mart 2025.
+Fotoğraflar değiştirildi: yol ve tünel duvarları yere ve duvara açıldı, uzak görüntü arazinin üstüne giydirildi, çekim aracı,
+korkuluklar, levhalar ve gri gizlilik lekeleri çıkarılıp dolduruldu, renk ve ışık eşitlendi.
+Tüneller, tünel lambaları ve korkuluk yerleri: Statens vegvesen, Nasjonal vegdatabank (NVDB).
+Hepsi: Norsk lisens for offentlige data (NLOD) 2.0 · https://data.norge.no/nlod/no/2.0
 Inneholder data under norsk lisens for offentlige data (NLOD) tilgjengeliggjort av Statens vegvesen.
-Road line, width, tunnels, tunnel lamps and guard rails: Statens vegvesen, National Road Database (NVDB).
-Road surface, rock, grass and moss textures, colours: Statens vegvesen road pictures (Vegbilder), 26 March 2025.
-Both: Norwegian Licence for Open Government Data (NLOD) 2.0. Contains data under the Norwegian licence for
+Road, slopes, tunnel walls, signs, mountains and sky: Statens vegvesen 360-degree road pictures (Vegbilder), 26 March 2025.
+The pictures were changed: road and tunnel walls laid out as surfaces, the far view bent over the terrain; the camera car,
+guard rails, signs and grey privacy patches taken out and filled; colour and light evened out.
+Tunnels, tunnel lamps and guard rail places: Statens vegvesen, National Road Database (NVDB).
+All: Norwegian Licence for Open Government Data (NLOD) 2.0. Contains data under the Norwegian licence for
 Open Government data (NLOD) distributed by Statens vegvesen.
 https://nvdb.atlas.vegvesen.no · https://vegbilder.atlas.vegvesen.no (Aralık 2026'da indirildi / downloaded December 2026)
-Dokular fotoğraflardan kesilip döşenecek hâle getirildi; fotoğrafların kendisi oyunda yok.
-The textures were cut from the pictures and made to tile; the pictures themselves are not in the game.
 
 Arazi yüksekliği, ağaçların yeri ve boyu: © Kartverket, lazer taramasından yükseklik modelleri (hoydedata.no: DTM 1 m,
 DOM 1 m, DTM 10 m), Creative Commons Atıf 4.0 (CC BY 4.0)
 https://hoydedata.no · https://creativecommons.org/licenses/by/4.0/deed.tr
 Terrain height, the trees' places and heights: © Kartverket, height models from laser scanning (hoydedata.no), CC BY 4.0.
-Yükseklik verisi oyun için basitleştirildi (yolun yanında 2 m, çevresinde 8 m, uzakta 40 m aralık).
-The height data was simplified for the game (2 m beside the road, 8 m around it, 40 m far off).
-
-Huş ağaçlarının resimleri oyun için hesaplandı. / The pictures of the birches were computed for the game.
+Yükseklik verisinden fotoğraflardaki her noktanın uzaklığı hesaplandı.
+The height data was used to work out how far everything in the pictures is.
 
 BÜTÜN HARİTALAR İÇİN / ALL MAPS
 

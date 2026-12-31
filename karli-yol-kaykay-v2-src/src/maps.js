@@ -291,9 +291,10 @@ const H3 = {
 // Norway, Fv50 above Vassbygdevatnet (Aurland): the real road, 6.9 km down through four hairpins and five tunnels (fv.js)
 const FV = {
   id: 'fv',
+  key: 'h4', // its times and rooms: the first Aurland (another route, 6.9 km) had 'fv'
   dir: 'fv/',
   LIMIT: 600,
-  START: 116,
+  START: 2132,
   FINISH: 7040,
   JOINS: [],
   menu: [4640, 0.6],
@@ -334,7 +335,8 @@ const FV = {
   gustHud: () => false,
   snowy: () => 0,
   ghost: [0.12, 0.42, 1.9, 1],
-  cam: [0.8, 0.4, 60],
+  cam: [0.45, 0.36, 58],
+  shutter: 1 / 240,
   ghostRate: 5, // a ride here takes five to ten minutes: noted five times a second it is as small as a minute on the other maps noted ten times
   hold: [8.4, 3.0], // metres a second squared the wheels hold sideways in a bend: on dry tar, on ice (game.js)
   // what the display calls the place: from each of these metres on, the name under it (A to E are the tunnels)
@@ -348,11 +350,10 @@ const FV = {
 };
 
 export const MAPS = { no: NO, iz: IZ, h3: H3, fv: FV };
-const CLOSED = ['fv'], // being rebuilt: not offered, and its address leads to the map choice (&yapim opens it all the same). The same list stands in build.mjs
-  ask = new URLSearchParams(location.search);
-export const CHOICE = CLOSED.includes(ask.get('h')) && !ask.has('yapim') ? null : ask.get('h'); // null: nothing chosen yet
+export const CHOICE = new URLSearchParams(location.search).get('h'); // null: nothing chosen yet
 export const M = MAPS[CHOICE] || NO;
 export const LIT = !!M.lit, // drawn in light from the start, under a filmed sky (both Icelandic maps)
   IS_IZ = M.id === 'iz',
   IS_H3 = M.id === 'h3',
-  IS_FV = M.id === 'fv';
+  IS_FV = M.id === 'fv',
+  KEY = M.key || M.id; // the name its times, its best and its rooms are kept under

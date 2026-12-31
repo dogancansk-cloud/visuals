@@ -1,6 +1,4 @@
-# Karlı Yol 2 (kaykay, üç harita + yeniden yapılan Aurland)
-
-**Aurland (`?h=fv`) 30 Aralık 2026'dan beri kapalı:** Doğancan görüntüsünü yetersiz buldu, harita yol fotoğraflarından yeniden yapılıyor. Kart sayfadan çıkarıldı, adresi harita seçmeye gider; `?h=fv&yapim` yine açar. Açmak için: `src/maps.js` `CLOSED`, `page.html`'deki `KAPALI` parçası, `build.mjs` (açıklama metni ve `dataset.h`).
+# Karlı Yol 2 (kaykay, dört harita)
 
 Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ikinci sürümü. Yayın klasörü: `../karli-yol-kaykay-v2/` (elle düzenlenmez).
 İlk sürüm `../karli-yol-kaykay/` adresinde olduğu gibi duruyor.
@@ -8,7 +6,7 @@ Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ik
 - `?h=no` → Norveç, Rv52 Hemsedal (ilk sürümün haritası, yeni çizim hattında)
 - `?h=iz` → İzlanda, 56 numaralı yol Vatnaleið (alçak güneş, yerden esen kar)
 - `?h=h3` → İzlanda, Batı Fiyortları, 60 numaralı yol, Fossá (altın otlar, deniz; arazinin rengi doğrudan videodan)
-- `?h=fv` → Norveç, Aurland, Fv50: dağdan Vassbygdevatnet'e inen eski yol (6,9 km, dört firkete, beş tünel). Filmden değil, yol kaydından ve lazer arazisinden kurulu tek parça dünya (aşağıda "Aurland haritası")
+- `?h=fv` → Norveç, Aurland, Fv50: dağdan Vassbygdevatnet'e inen eski yol (4,9 km, 418 m iniş, dört firkete, beş tünel). Yolun kendi 360 derece fotoğraflarından kurulu (aşağıda "Aurland haritası")
 - parametresiz → harita seçme ekranı
 
 ## Derleme
@@ -40,7 +38,7 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/render.js` | Kare kurulumu: HDR, yerden esen kar (üç haritada aynı hesap: yola paralel ince bir katmanda rüzgârla akan tüyler, yarı boyda çizilip derinliğe göre yerine oturtulur), karelerin toplanması, parıltı, ton eşleme. İzlanda haritalarında ışıktan ekrana geçiş telefonun kendi HDR→SDR çevirisinin aynısıdır (`ootf`, altı film karesinde %1 içinde) |
 | `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır. Aynı göğün iki bulanık küçük resmi kaykaycıyı aydınlatır (`uIrr`: hangi yöne bakan kumaş ne kadar ışık alır, `uGls`: parlak yüzeylerdeki yansıma) |
 | `src/world.js` | Yolun ve arazinin geometrisi, yola verilen eğim (aşağıda "Eğim"), tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
-| `src/fv.js` | Aurland haritasının bütün dünyası: araziyi kameranın çevresinde iç içe kare ızgaralarla çizer (yükseklikler üç dokudan: yol yanında 2 m, çevrede 8 m, uzakta 40 m), yolun kendi şeridi ve şevleri, tüneller (patlatılmış kaya, ağızlarda beton halka ve kaya yüzü, kayıttaki yerlerinde lambalar), korkuluklar, huş ağaçları; tünelde pozlamanın açılması |
+| `src/fv.js` | Aurland haritasının bütün dünyası, yolun gerçek fotoğraflarından: uzak görüntü (her 10 metrede bir fotoğraf, arazinin uzaklıklarına göre bükülür, biri ötekine karışır), yol ve kenarı (yere serilmiş fotoğraflar), tünel duvarları (ışığı alınmış fotoğraflar, lambalar aydınlatır), korkuluk, levha ve direkler gerçek cisim; tünelde gözün karanlığa alışması. Fotoğraflar sürerken birkaç yüz metre önden iner |
 | `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), güneş yolu, direk ve taş gölgeleri. İki karlı haritada yolun parlaklığı filmden gelir: koyu asfalttan beyaz ize kadar her ton, yol kenarındaki karın ışığına oranla (`seen`) |
 | `src/coast.js` | Batı Fiyortları: yol ve arazi doğrudan videonun kareleridir. Parlaklık (`yolNN`, `yanNN`) ve renk (`yrnNN`, `rnkNN`) ayrı dosyalarda; asfaltın ve karın ince dokusu da filmden (`inceNN`). Karşı kıyı (`uzak`), yolun sonundaki kayalık (`ucurum`), deniz (fiyort boyunca yürüyen dalgalar, filmdeki göğün yansıması, durgun su lekeleri, kıyıda sığlık ve köpük; kıyıya uzaklık haritası açılışta arazi modelinden hesaplanır) |
 | `src/coastside.js` | Batı Fiyortları'nın yol kenarı: videodaki yerlerinde sarı dikmeler, elektrik hattı, Fossá çiftliği (kulübe, çit, evler), sırttaki kayalar |
@@ -68,7 +66,7 @@ Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `w
 
 **Eğim.** Filmdeki yollar düz ya da hafif yokuş yukarı; oyunda her yol baştan sona aşağı iner (haritaya göre %5,5–9). `maps.js`'teki `LIFT` her sahne için istenen eğimi verir (`net`: tek sayı ya da yol boyunca `[metre, eğim]` noktaları). `world.js` yolun her sırası için gereken yükseltmeyi hesaplar ve z'ye bağlı bir polinoma oturtur; yolun yakınındaki arazi bu kadar yükselir, yana doğru (`r0`–`r1` metre) söner, uzak dağlar ve deniz yerinde kalır. Batı Fiyortları'nda kıyı çizgisi oynamaz (`sea`): yol ile deniz arasındaki yamaç yüksekliği paylaşır. Aynı toplam ekran kartında `glsl.js` içindeki `liftAt`'tir; ikisi birlikte değişir. Adresin sonuna `&egim=0.05` yazınca başka bir eğim denenir, `&egim=0` filmdeki haliyle gösterir. Hız eğime bağlıdır (`game.js`, `GRADE`): eğim değişirse deneme sürücüleriyle süreler yeniden ölçülür ve `RULES` artar.
 
-**Aurland haritası (`fv`).** Öteki haritalar filme alınmış bir yol şeridinin çevresine kurulu; bu harita gerçek dünyanın tek parçası (x doğu, z güney, y deniz seviyesinden metre): yol kendi üstüne döndüğü (firketeler, dağın içinde dönen tüneller) için şerit mantığı işlemez. Yolun çizgisi, genişliği, tünelleri, tünel lambaları ve korkulukları Norveç yol kaydından (NVDB), arazi ve ağaçların yeri Kartverket'in lazer yükseklik modelinden, yüzeyler ve renkler yol idaresinin 26 Mart 2025 fotoğraflarından (kış sonu: kar yalnız tepelerde, yolda buz ve kar artıkları). Veriler `assets/fv/world.json` + `arazi.bin` (gzip); dokular `asfalt/kaya/ot/yosun.jpg`, `agac.webp`. `fv.js` arazinin yol yatağını kendisi açar (yarma en çok 2,4:1, dolgu 1,3:1), tünel ağzında yarmadan dağa geçişi ayrı bir kaya yüzüyle kapatır. Sürüş 5–6 dakika sürer: hayalet saniyede 5 kez yazılır (`ghostRate`). Süre tablosu ve canlı yarış bu haritada da açık: Firebase kuralında `fv` var (en kısa geçerli süre 270 sn; sürüş uzun olduğu için hayalet en çok 30.000 karakter). **Keskin viraj uyarısı:** sayaç altındaki turuncu etiket, o hızla alınamayacak virajdan önce yönünü ve alınabileceği hızı gösterir; tahta dışa kaymaya başlayınca kırmızıya döner (`game.js` `G.bend`, `G.over`; `ui.js`). Kendi kendine sürüş (`#demo`) virajlardan önce fren yapar: 346 sn, düşüşsüz.
+**Aurland haritası (`fv`).** Öteki haritalar filme alınmış bir yol şeridinin çevresine kurulu; bu harita gerçek dünyanın tek parçası (x doğu, z güney, y deniz seviyesinden metre), çünkü yol kendi üstüne döner. Kaynak: Norveç yol idaresinin 26 Mart 2025 tarihli 360 derece yol fotoğrafları (NLOD 2.0), yol kaydı (NVDB) ve Kartverket'in 1 metrelik lazer arazisi. Üç katman çizilir: *uzak* (`assets/fv/uz/`, 207 fotoğraf, 3072×1456), *yakın* (`assets/fv/yer/`, 42 yol karesi, 51 m'lik) ve *tünel* (aynı klasörde 60 kare). Uzak fotoğraflardan çekim aracı, korkuluk, levha, direk ve gri gizlilik lekeleri silindi; korkuluklar hesapla, 46 levha ve direk fotoğraftan kesilip (`nesne.avif`) kendi yerine kondu. Uzaklıklar, yol çizgisi, tutuş, lambalar `yol.bin` (gzip) içinde, dizini `yol.json`. Tünel çıkışından hemen önce içeriden çekilmiş iki fotoğraf (90 ve 206) çıkışın gerçek eğik kenarını taşır. Sürüş 4–5 dakika; süre tablosunda anahtarı `h4` (eski `fv` süreleri başka yola aitti).
 
 **Rüzgâr uyarısı.** Sayaç altındaki küçük etiket sert esintiden 1,6 sn önce yanıp sönerek çıkar, eserken mavi kalır; ok rüzgârın estiği yönü gösterir (yukarısı ileri). Hangi yerde gösterileceği `maps.js` `gustHud`.
 
@@ -86,6 +84,6 @@ Ses dosyalarının hazırlanışı (kayıtların kesilmesi, hesaplanan sesler, �
 
 Batı Fiyortları'nın telefon dosyaları (`assets/tel/h3/`) büyüklerin yarı boyudur.
 
-Aurland haritasının veri hazırlığı (yol kaydından rota, lazer arazisinin pişirilmesi, fotoğraflardan dokular) da bu depoda değil; arşivi `Developer/karli-yol-kaykay/fv50-atolyesi.zip`.
+Aurland haritasının veri hazırlığı (rota, fotoğrafların kesin yerleri, uzaklıklar, yol ve tünel kareleri) da bu depoda değil; arşivi `Developer/karli-yol-kaykay/fv50-atolyesi.zip`.
 
 Veri hazırlığı (videodan yol şeridi ve gökyüzü, arazi, güneş gölgesi) bu depoda değil; arşivi `Developer/karli-yol-kaykay/` klasöründeki zip dosyalarında.

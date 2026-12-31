@@ -1,7 +1,7 @@
 // The leaderboard and the opponent: whom he rides against, the name he goes by, where his time stands, and the link that challenges a friend.
 import { T, LANG, num } from './dil.js';
 import { store } from './util.js';
-import { M, MAPS } from './maps.js';
+import { M, MAPS, KEY } from './maps.js';
 import { RULES } from './game.js';
 import { pack, unpack } from './ghost.js';
 import { net, online } from './net.js';
@@ -26,13 +26,13 @@ export function makeBoard({ ui, against, begin }) {
   // his best ride on this map under the present rules: { t (ms), d (falls), k (the packed ride), s (the name it was sent under, '' not yet) }
   const mine = () => {
       try {
-        const o = JSON.parse(store.get('kayit.' + M.id) || 'null');
+        const o = JSON.parse(store.get('kayit.' + KEY) || 'null');
         return o && o.v === RULES && o.t > 0 && o.k ? o : null;
       } catch {
         return null;
       }
     },
-    keep = (o) => store.set('kayit.' + M.id, JSON.stringify({ v: RULES, ...o })),
+    keep = (o) => store.set('kayit.' + KEY, JSON.stringify({ v: RULES, ...o })),
     name = () => store.get('ad') || '';
 
   // ---------------------------------------------------------------- the opponent

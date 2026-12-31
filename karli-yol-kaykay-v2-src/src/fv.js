@@ -1,10 +1,12 @@
-// Fv50, the old road from the mountain down to Vassbygdevatnet (Aurland, Norway): one continuous piece of the real world instead of a filmed strip.
-// The road's line, its width, the tunnels, their lamps and the guard rails come from the road register (NVDB), the land from the laser height model (Kartverket),
-// colours and surfaces from the road authority's own pictures of 26 March 2025 (Statens vegvesen). World: x east, z south, y metres above the sea.
-// The road turns back on itself (hairpins, spiral tunnels), so nothing here follows the road's strip: the land is a set of square grids around the camera, each twice as coarse
-// as the one inside it (heights read from three textures: 2 m near the road, 8 m around it, 40 m out to 16 km); the road, the tunnels and the rails are meshes of their own.
+// Fv50, the old road from the mountain down to Vassbygdevatnet (Aurland, Norway), made out of the road authority's own 360-degree pictures of 26 March 2025 (Statens vegvesen).
+// Three layers, the farther ones drawn first:
+//   far   every ten metres one real picture of the road ahead, bent over the shape of the land (laser heights, Kartverket): from there it is the photograph itself, in between it shifts as the land does,
+//         and one picture melts into the next. Everything beyond the verge is this: trees, rock, mountains, lake, sky
+//   near  the road, its verges and the foot of the rock as ground one can stand on: the same pictures laid out flat, 51 m to a sheet; it thins out into the far picture sideways and ahead
+//   tube  the tunnels: their real walls the same way, without the light they were taken in; the lamps under the roof light them
+// The pictures are fetched while riding, a few hundred metres ahead. World: x east, z south, y metres above the sea. Everything is prepared in the workshop (fv2/, see README).
 import * as THREE from 'three';
-import { json, buf } from './assets.js';
+import { json, buf, bitmap } from './assets.js';
 import { M } from './maps.js';
 import { COMMON, IGN } from './glsl.js';
 import { PHONE } from './device.js';
@@ -15,31 +17,37 @@ const lerpA = (a, x) => {
     t = Math.min(Math.max(x - i, 0), 1);
   return a[i] + (a[i + 1] - a[i]) * t;
 };
-const val = (x) => ({ value: x });
-export const TUBE = { wall: 0.6, spring: 2.3, crown: 4.7, lamp: 4.15 }; // the tunnels: metres from the tar's edge to the rock, where the arch begins, its top, how high the lamps hang
-const DAY = 14; // metres of tunnel in which daylight falls to a third
+const val = (x) => ({ value: x }),
+  V3 = THREE.Vector3;
+const DAY = 3.6, // metres of tunnel in which daylight falls to a third
+  MIX = [0.35, 0.9], // where on the way from one picture to the next it changes over: late, the one behind has everything in it that comes past
+  LEAD = '.045', // the most a tree is led, in shares of a picture's width
+  AXIS = 1.7, // the tunnels' shape is measured round a line this high above the tar
+  SEE = PHONE ? [38, 58] : [52, 80]; // metres ahead at which the ground one can stand on gives way to the far picture
 
 export async function loadFv() {
-  const m = await json(M.dir + 'world.json'),
-    raw = await new Response(new Blob([await buf(M.dir + 'arazi.bin')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
-    arr = (name, T = Float32Array) => new T(raw, m.a[name][0], m.a[name][1]),
-    [px, pz, th, yr, half, bank] = ['px', 'pz', 'th', 'yr', 'half', 'bank'].map((k) => arr(k)),
+  const m = await json(M.dir + 'yol.json'),
+    raw = await new Response(new Blob([await buf(M.dir + 'yol.bin')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
+    arr = (name) => {
+      const [at, n, t] = m.a[name];
+      return new { f4: Float32Array, u1: Uint8Array, u2: Uint16Array, i2: Int16Array }[t](raw, at, n);
+    },
+    [px, pz, th, yr, eL, eR, bank] = ['px', 'pz', 'th', 'yr', 'eL', 'eR', 'bank'].map(arr),
     n = m.n,
     L = n - 1,
     [gn, gc, gs, gw] = m.grip,
-    grip = arr('grip', Uint8Array),
+    grip = arr('grip'),
+    lamps = arr('lamps'),
+    lampH = arr('lampH'), // how high each hangs above the tar
     inT = new Uint8Array(n),
     depth = new Float32Array(n); // metres to the nearest mouth, inside a tunnel
-  for (const t of m.tun)
-    for (let i = Math.ceil(t.s0); i <= Math.min(L, Math.floor(t.s1)); i++) {
+  for (const [a, b] of m.tun)
+    for (let i = Math.ceil(a); i <= Math.min(L, Math.floor(b)); i++) {
       inT[i] = 1;
-      depth[i] = Math.min(t.s0 > 1 ? i - t.s0 : 1e4, t.s1 - i);
+      depth[i] = Math.min(i - a, b - i);
     }
-  const edges = (s) => {
-    const h = lerpA(half, s);
-    return [-h, h];
-  };
-  // ice and grit on the tar, 0..1
+  const edges = (s) => [lerpA(eL, s), lerpA(eR, s)];
+  // snow, ice and grit on the tar, 0..1
   const snowAt = (s, d) => {
     const x = clamp(s / gs, 0, gn - 1.001),
       y = ((d + gw) / (2 * gw)) * gc - 0.5;
@@ -64,17 +72,7 @@ export async function loadFv() {
     yr,
     cam: null,
     warp: null,
-    liftU: {
-      on: 0,
-      zf: 0,
-      sc: 1,
-      zr: [0, 1],
-      a: [0, 0, 0, 0],
-      b: [0, 0, 0, 0],
-      x: [0, 0, 0, 0],
-      w: [0, 1, 0, 0],
-      h: 0,
-    },
+    liftU: { on: 0, zf: 0, sc: 1, zr: [0, 1], a: [0, 0, 0, 0], b: [0, 0, 0, 0], x: [0, 0, 0, 0], w: [0, 1, 0, 0], h: 0 },
     lift: () => 0,
     warpZ: (z) => z,
     sunAt: () => 1,
@@ -82,39 +80,21 @@ export async function loadFv() {
     bank: () => 0,
   };
   S.path = (s) => {
-    if (s > L) {
-      // past its end the road runs straight on
-      const e = s - L;
-      return {
-        x: px[L] + Math.sin(th[L]) * e,
-        z: pz[L] - Math.cos(th[L]) * e,
-        th: th[L],
-        y: yr[L] + (yr[L] - yr[L - 1]) * e,
-      };
-    }
-    const x = Math.max(s, 0);
-    return {
-      x: lerpA(px, x),
-      z: lerpA(pz, x),
-      th: lerpA(th, x),
-      y: lerpA(yr, x),
-    };
+    const x = clamp(s, 0, L);
+    return { x: lerpA(px, x), z: lerpA(pz, x), th: lerpA(th, x), y: lerpA(yr, x) };
   };
   S.kappa = (s) => (lerpA(th, s + 3) - lerpA(th, s - 3)) / 6;
-  // the road's own surface: it leans into its bends; beyond the tar a hand's width down onto the gravel
-  S.at = (s, d = 0, h = 0, out = new THREE.Vector3()) => {
+  // the road's own surface: it leans into its bends
+  S.at = (s, d = 0, h = 0, out = new V3()) => {
     const p = S.path(s),
-      sc = clamp(s, 0, L),
-      hw = lerpA(half, sc),
-      o = Math.abs(d) - hw;
-    return out.set(p.x + d * Math.cos(p.th), p.y + lerpA(bank, sc) * clamp(d, -hw - 0.9, hw + 0.9) - (o > 0 ? 0.06 * smooth(0, 0.9, o) : 0) + h, p.z + d * Math.sin(p.th));
+      sc = clamp(s, 0, L);
+    return out.set(p.x + d * Math.cos(p.th), p.y + lerpA(bank, sc) * clamp(d, lerpA(eL, sc) - 0.6, lerpA(eR, sc) + 0.6) + h, p.z + d * Math.sin(p.th));
   };
   S.fall = (s) => (lerpA(yr, clamp(s - 2, 0, L)) - lerpA(yr, clamp(s + 2, 0, L))) / 4;
-  const lamps = arr('lamps');
   // how much daylight reaches a place on the road (1 in the open), and the light of the tunnel's lamps on a level surface a metre above the tar there
   const dayAt = (s) => {
     const i = clamp(Math.round(s), 0, L);
-    return inT[i] ? Math.exp(-depth[i] / DAY) : 1;
+    return inT[i] ? 0.8 * Math.exp(-depth[i] / DAY) + 0.05 * Math.exp(-depth[i] / 22) + 0.15 * Math.exp(-depth[i] * 2) : 1;
   };
   const lampAt = (s) => {
     let e = 0;
@@ -122,880 +102,704 @@ export async function loadFv() {
       const a = lamps[k] - s;
       if (a < -40) continue;
       if (a > 40) break;
-      const h = TUBE.lamp - 1,
+      const h = lampH[k] - 1,
         r2 = a * a + h * h + 0.6;
       e += ((h / Math.sqrt(r2)) * 0.85 + 0.15) / r2;
     }
     return e;
   };
+  return { meta: m, scenes: [S], edges, edge: null, tongueField: null, snowAt, half: 3, extra: null, fv: { m, arr, raw, inT, depth, lamps, lampH, L, dayAt, lampAt } };
+}
+
+// ---------------------------------------------------------------- pictures that come and go: a few places on the graphics card, filled again and again
+function makeShelf(gl, w, h, n, mips, aniso) {
+  const g = gl.getContext(),
+    T = g.TEXTURE_2D,
+    levels = mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1,
+    STRIPS = PHONE ? 2 : 4,
+    sharp = g.getExtension('EXT_texture_filter_anisotropic');
+  const slots = Array.from({ length: n }, () => {
+    const id = g.createTexture();
+    gl.state.bindTexture(T, id);
+    g.texStorage2D(T, levels, g.RGBA8, w, h);
+    g.texParameteri(T, g.TEXTURE_MIN_FILTER, mips ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR);
+    g.texParameteri(T, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(T, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(T, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    if (mips && sharp) g.texParameterf(T, sharp.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+    return { id, tex: new THREE.ExternalTexture(id), name: null, ready: false, todo: [], since: 0 };
+  });
+  let busy = 0,
+    clock = 0;
+  async function fill(q, name) {
+    q.name = name;
+    q.ready = false;
+    q.todo = [];
+    busy++;
+    try {
+      const b = await bitmap(name),
+        part = [];
+      for (let i = 0; i < STRIPS; i++) {
+        const y0 = Math.round((b.height * i) / STRIPS),
+          y1 = Math.round((b.height * (i + 1)) / STRIPS);
+        part.push([y0, await createImageBitmap(b, 0, y0, b.width, y1 - y0)]);
+      }
+      b.close();
+      if (q.name === name) q.todo = part;
+    } catch {
+      if (q.name === name) q.name = null; // a dropped connection: asked for again as long as it is wanted
+    }
+    busy--;
+  }
   return {
-    meta: m,
-    scenes: [S],
-    edges,
-    edge: null,
-    tongueField: null,
-    snowAt,
-    half: 3,
-    extra: null,
-    fv: { m, arr, raw, inT, depth, half, bank, lamps, L, dayAt, lampAt },
+    slots,
+    // names, the most needed first: whatever is missing is fetched into the place of something no longer wanted
+    want(names) {
+      clock++;
+      for (const x of names) {
+        const q = slots.find((s) => s.name === x);
+        if (q) q.since = clock;
+      }
+      for (const x of names) {
+        if (busy >= 2) break;
+        if (slots.some((s) => s.name === x)) continue;
+        const free = slots.filter((s) => s.since !== clock).sort((a, b) => a.since - b.since)[0];
+        if (!free) break;
+        free.since = clock;
+        fill(free, x);
+      }
+    },
+    get: (name) => slots.find((q) => q.name === name && q.ready) || null,
+    // one strip of one picture a frame goes to the card: nobody notices
+    tick(all) {
+      do {
+        const q = slots.find((s) => s.todo.length);
+        if (!q) return;
+        const [y, b] = q.todo.shift();
+        gl.state.bindTexture(T, q.id);
+        g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        g.texSubImage2D(T, 0, 0, y, g.RGBA, g.UNSIGNED_BYTE, b);
+        b.close();
+        if (!q.todo.length) {
+          if (mips) g.generateMipmap(T);
+          q.ready = true;
+        }
+      } while (all);
+    },
+    async wait(names) {
+      for (;;) {
+        this.want(names);
+        this.tick(true);
+        if (names.every((x) => this.get(x))) return;
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    },
   };
+}
+
+// all sheets once more, small (128 x 256 each, eight to a row of one picture): what a tunnel shows until its own sheet has come, and far down the bore
+export async function smallSheets(gl, n) {
+  const w = 128,
+    h = 256,
+    g = gl.getContext(),
+    A = g.TEXTURE_2D_ARRAY,
+    b = await bitmap(M.dir + 'kucuk.avif'),
+    id = g.createTexture();
+  const part = await Promise.all(Array.from({ length: n }, (_, i) => createImageBitmap(b, (i % 8) * w, Math.floor(i / 8) * h, w, h)));
+  b.close();
+  gl.state.bindTexture(A, id);
+  g.texStorage3D(A, 9, g.RGBA8, w, h, n);
+  g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+  part.forEach((p, i) => {
+    g.texSubImage3D(A, 0, 0, 0, i, w, h, 1, g.RGBA, g.UNSIGNED_BYTE, p);
+    p.close();
+  });
+  g.generateMipmap(A);
+  for (const [k, v] of [
+    [g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR],
+    [g.TEXTURE_MAG_FILTER, g.LINEAR],
+    [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
+    [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
+  ])
+    g.texParameteri(A, k, v);
+  return new THREE.ExternalTexture(id);
 }
 
 // ---------------------------------------------------------------- shaders
-const GRID = /* glsl */ `
-uniform sampler2D tHn, tHm, tHf, tCo; uniform vec4 uGn, uGm, uGf;   // the three height grids: x, z of their first sample and samples per metre
-float fetch(sampler2D t, ivec2 i) { return texelFetch(t, clamp(i, ivec2(0), textureSize(t, 0) - 1), 0).r; }
-float bil(sampler2D t, vec2 g) { vec2 fl = floor(g), f = g - fl; ivec2 i = ivec2(fl); return mix(mix(fetch(t, i), fetch(t, i + ivec2(1, 0)), f.x), mix(fetch(t, i + ivec2(0, 1)), fetch(t, i + ivec2(1, 1)), f.x), f.y); }
-float inside(sampler2D t, vec2 g, float band) { vec2 s = vec2(textureSize(t, 0)) - 1.; return clamp(min(min(g.x, g.y), min(s.x - g.x, s.y - g.y)) / band, 0., 1.); }
-`;
-const LAND_VS =
+const FAR_VS =
   COMMON +
-  GRID +
   /* glsl */ `
-uniform vec4 uLv;      // this grid: metres per cell, x and z of its middle, half its cells
-uniform vec4 uIn;      // the finer grid inside it: x0, z0, x1, z1
-uniform vec2 uMorph;
-varying vec3 vW; varying vec4 vCo;
+attribute vec2 aUv, aIj; uniform sampler2D tDist, tFlow; uniform vec3 uAt; uniform vec2 uTurn, uCell; uniform vec4 uLead; varying vec2 vUv; varying vec3 vW;
+// how the pictures are laid out: finest straight ahead, coarser to the sides and up (workshop: demir.py)
+vec3 dirOf(vec2 p) {
+  float t = 2. * p.x - 1., g = abs(t) * 67.022, az = radians(sign(t) * (g < 35. ? g : 35. + 25. * (exp((g - 35.) / 25.) - 1.))), h = (1. - p.y) * 63.3528 - 23.5551,
+    el = radians(h > 24. ? 24. + 15. * (exp((h - 24.) / 15.) - 1.) : h < -14. ? -14. - 10. * (exp((-14. - h) / 10.) - 1.) : h);
+  return vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el)); }
 void main() {
-  vec2 ij = position.xz; float c = uLv.x; vec2 p = uLv.yz + (ij - uLv.w) * c;
-  // towards its rim every second point slides onto its neighbour: there the grid is the coarser one around it, and no gap opens between them
-  vec2 q = abs(p - uCam.xz) / (uLv.w * c); float mo = smoothstep(uMorph.x, uMorph.y, max(q.x, q.y));
-  p -= fract(ij * .5) * 2. * c * mo;
-  float y = bil(tHf, (p - uGf.xy) * uGf.z);
-  vec2 gm = (p - uGm.xy) * uGm.z; float wm = inside(tHm, gm, 10.);
-  vec4 co = vec4(60., 0., -30., 0.);   // metres to the tar's edge | the road above the land | metres past a tunnel's mouth (before it: negative) | the cut's extra width there
-  if (wm > 0.) {
-    y = mix(y, bil(tHm, gm), wm);
-    vec2 gn = (p - uGn.xy) * uGn.z; float wn = inside(tHn, gn, 12.);
-    if (wn > 0.) {
-      float hn = bil(tHn, gn); y = mix(y, hn, wn);
-      // the road's bed: under the tar the land lies just below it; beside it a cut may rise and a fill may fall away only so steeply. In a tunnel the mountain is left alone
-      vec2 fl = floor(gn), f = gn - fl; ivec2 i = ivec2(fl), mx = textureSize(tCo, 0) - 1;
-      co = mix(mix(texelFetch(tCo, clamp(i, ivec2(0), mx), 0), texelFetch(tCo, clamp(i + ivec2(1, 0), ivec2(0), mx), 0), f.x),
-               mix(texelFetch(tCo, clamp(i + ivec2(0, 1), ivec2(0), mx), 0), texelFetch(tCo, clamp(i + ivec2(1, 1), ivec2(0), mx), 0), f.x), f.y);
-      float ry = hn + co.g, sink = .35 + distance(vec3(p.x, ry, p.y), uCam) * .0012, open = (1. - smoothstep(.6, 2.6, co.b)) * wn;
-      float lo = ry - sink - max(co.r - .9, 0.) * 1.3, hi = ry - sink + max(co.r - 1. - co.a, 0.) * 2.4;
-      y = mix(y, clamp(y, lo, hi), open);
-      y -= 1.1 * smoothstep(5.6, 3.3, co.r) * open;      // the road's own mesh carries the banks beside it (smooth along the road); the grid stays just under them
-      co.g = ry;
-    }
-  }
-  if (uIn.z > uIn.x && p.x > uIn.x && p.x < uIn.z && p.y > uIn.y && p.y < uIn.w) y -= 400.;   // where the finer grid lies, this one dives out of sight
-  vW = vec3(p.x, y, p.y); vCo = co;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
+  vUv = aUv; float r = exp2(texelFetch(tDist, ivec2(aIj + uCell + .5), 0).r);
+  vec2 q = aUv; if (uLead.z > 0.) q += (texture(tFlow, (uLead.xy + clamp(aUv * vec2(FW, FH), vec2(.5), vec2(FW, FH) - .5)) / vec2(textureSize(tFlow, 0))).rg * 255. - 128.) / 127. * ${LEAD} * uLead.z;   // trees and poles, led towards where the other picture has them
+  vec3 a = dirOf(q), d = vec3(a.x * uTurn.x + a.z * uTurn.y, a.y, a.x * uTurn.y - a.z * uTurn.x);
+  vW = uAt + d * r; if (aIj.y > GHF - 1.5) vW.y -= 3.;   // the lowest edge hangs down like a skirt: no gap at the foot of a wall close by
+  vec4 e = viewMatrix * vec4(vW, 1.); gl_Position = projectionMatrix * vec4(e.xyz * 1.09 + normalize(e.xyz) * 2.2, 1.);   // farther than it is: whatever can be stood on wins
 }`;
-// what all surfaces of this map share: light in the open and in the tunnels
-const LIGHT = /* glsl */ `
-uniform vec3 uLampC;
-// alb: a surface's own colour as the camera would show it under the open sky; day: how much of the sky's light reaches it; lamps: the tunnel's light on it
-vec3 shade(vec3 alb, vec3 n, float ao, float day, vec3 lamps) { return lin(alb * domeLight(n, ao)) * day + lin(alb) * lamps; }
-vec3 lamp(vec3 p, vec3 n, vec3 l) { vec3 L = l - p; float r2 = dot(L, L) + .6; return uLampC * ((max(dot(n, L) * inversesqrt(r2) * .7 + .3, 0.) * .8 + .2) / r2); }
-vec3 air(vec3 c, vec3 wp, float open) { return open > 0. ? mix(c, FIN(c, wp, distance(wp, uCam)), open) : c; }
-// the ground just beside the road: grit by the tar, then whatever lies beyond. e: metres from the tar's edge
-vec3 vergeCol(vec2 p, float e, vec3 beyond) { float a = fbm(p * .13 + .11), b = fbm(p * .9); return mix(mix(vec3(.33, .31, .285), vec3(.41, .39, .36), a) * (.85 + .3 * b), beyond, smoothstep(.9, 2.2, e)); }
-// a surface on steep land: laid on from the side it faces, not smeared down from above
-vec3 slate(sampler2D t, vec3 w, vec3 an, float D, float n1, float n2) {
-  // from near its cleft faces, from far its great slabs: both laid on from the side the rock faces. The fine picture is gone before its repeating shows
-  float wx = an.x / (an.x + an.z + 1e-4);
-  vec3 rk = mix(texture(t, w.xy * .21).rgb, texture(t, w.zy * .21).rgb, wx), rkF = mix(vec3(.2, .19, .172), mix(texture(t, w.xy * .043 + .3).rgb, texture(t, w.zy * .043 + .3).rgb, wx), .55);
-  return mix(rkF, rk, smoothstep(110., 25., D) * .8) * (.95 + .5 * n1) * mix(vec3(1.), vec3(1.25, 1.22, 1.2), smoothstep(.5, .8, n2));
-}
-vec3 tri(sampler2D t, vec3 w, vec3 an, float s) { float wy = smoothstep(.5, .78, an.y); vec3 top = texture(t, w.xz * s).rgb; if (wy > .999) return top; return mix(mix(texture(t, w.xy * s).rgb, texture(t, w.zy * s).rgb, an.x / (an.x + an.z + 1e-4)), top, wy); }
-`;
-const LAND_FS =
+const FAR_FS =
   COMMON +
-  GRID +
-  LIGHT +
   /* glsl */ `
-uniform sampler2D tNn, tNm, tNf, tKaya, tYosun, tOt; uniform float uLake;
-varying vec3 vW; varying vec4 vCo;
+uniform sampler2D tFar; uniform vec3 uGain; uniform float uMix, uRing[64]; uniform mat4 uHole; uniform float uHoleOn; varying vec2 vUv; varying vec3 vW;
 void main() {
-  float e = vCo.r, ry = vCo.g, tn = smoothstep(.6, 2.6, vCo.b);
-  if (vCo.b > -.25 && e < 1.5 && vW.y < ry + 5.3) discard;      // a tunnel and its mouth: the tube is its own mesh
-  vec2 p = vW.xz; float D = distance(vW, uCam);
-  // the land's shape, how tall the wood on it stands, how far the road is
-  vec2 gf = (p - uGf.xy) * uGf.z, gm = (p - uGm.xy) * uGm.z, gn = (p - uGn.xy) * uGn.z;
-  vec4 l = texture(tNf, (gf + .5) / vec2(textureSize(tNf, 0))); l.b = 0.; l.a = 1.;
-  float wm = inside(tHm, gm, 10.), wn = inside(tHn, gn, 12.);
-  if (wm > 0.) l = mix(l, texture(tNm, (gm + .5) / vec2(textureSize(tNm, 0))), wm);
-  if (wn > 0.) l = mix(l, texture(tNn, (gn + .5) / vec2(textureSize(tNn, 0))), wn);
-  vec2 nxz = l.xy * 2. - 1.; vec3 n = vec3(nxz.x, sqrt(max(1. - dot(nxz, nxz), .01)), nxz.y);
-  vec3 ng = normalize(cross(dFdy(vW), dFdx(vW))); if (ng.y < 0.) ng = -ng;
-  n = normalize(mix(n, ng, smoothstep(14., 5., e) * smoothstep(.82, .55, ng.y)));
-  float wood = l.b * 63.75, road = l.a * 255.;                   // metres
-  // grain
-  float n1 = fbm(p * .0031), n2 = fbm(p * .021 + .37), n3 = fbm(p * .13 + .11), n4 = D < 90. ? fbm(p * .9) : .5;
-  float steep = smoothstep(.76, .56, n.y + (n2 - .5) * .22 + (n3 - .5) * .12);
-  // small unevenness of the ground; on a steep face it would be drawn out into stripes down the slope: there the rock's own picture gives the relief
-  vec3 nd = normalize(n + vec3(n3 - .5, 0., fbm(p * .13 + .61) - .5) * (.5 * smoothstep(400., 20., D) * (1. - .9 * steep)));
-  // late winter, as the road pictures show it: last year's grass, moss on the ledges, leaves under the birches, slate where it is too steep for anything to hold
-  float near = smoothstep(260., 60., D);
-  vec3 an = abs(n), ot = tri(tOt, vW, an, .23), yo = tri(tYosun, vW + 1.7, an, .19);
-  vec3 otF = tri(tOt, vW + 16., an, .031), yoF = tri(tYosun, vW, an, .027);                 // the same surfaces from far off: their patches, not their blades
-  ot = mix(otF, ot, near * .7) * (.86 + .28 * n2); yo = mix(yoF, yo, near * .7) * (.9 + .2 * n1);
-  vec3 c = mix(ot, yo, smoothstep(.40, .62, n1 * .45 + n3 * .55 + steep * .15));
-  c = mix(c, c * vec3(.80, .74, .70), smoothstep(2., 6., wood) * .6);
-  vec3 sl = slate(tKaya, vW, an, D, n1, n2);
-  c = mix(c, sl, steep); nd = normalize(nd + (sl - .22) * (1.1 * steep));
-  // woods nobody stands close to are their own grey-brown haze of twigs
-  float far = smoothstep(2.5, 7., wood) * smoothstep(110., 150., road) * (1. - steep * .6);
-  c = mix(c, mix(vec3(.235, .195, .185), vec3(.29, .245, .23), n3) * (.85 + .3 * n2), far * .8);
-  // snow: on the heights, and what the plough left beside the road
-  float snow = smoothstep(880., 1120., vW.y + (n1 - .5) * 420. + (n2 - .5) * 130.) * smoothstep(.45, .7, n.y + n3 * .15);
-  float left = 0.;   // what the plough left: old, grey with grit
-  // the roadside: gravel and grit
-  c = mix(c, vergeCol(p, e, c), 1. - tn);
-  c = mix(c, vec3(.78, .80, .82) * (.8 + .35 * n4), left * (.55 + .45 * n4));
-  c = mix(c, vec3(.90, .92, .95), snow);
-  vec3 col = shade(c, nd, 1., 1., vec3(0.));
-  if (vW.y < uLake + .12 && n.y > .995) {
-    // the lake: the sky lies on it, and it darkens where one looks down into it
-    vec3 v = normalize(vW - uCam); float fr = pow(1. - max(-v.y, 0.), 5.);
-    float up = max(-v.y, .02) + (n3 - .5) * .02;      // how steeply the mirrored ray climbs
-    vec3 sky = lin(textureLod(uPano, panoUV(vec3(v.x, up, v.z)), 0.).rgb);
-    // the mountains across the water stand in it, dark; only a steep look down finds the sky
-    vec3 hills = lin(mix(vec3(.15, .15, .145), vec3(.22, .205, .19), fbm(vec2(atan(v.z, v.x) * 5., up * 8.)))), mirror = mix(hills, sky, smoothstep(.2, .42, up));
-    col = mix(lin(vec3(.085, .115, .125)), mirror, .06 + .94 * fr);
+  if (uHoleOn > .5) { // the way into the mountain: an opening of the tunnel's own shape
+    vec3 a = (uHole * vec4(uCam, 1.)).xyz, b = (uHole * vec4(vW, 1.)).xyz;
+    if (a.z < 0. && b.z > a.z * .4) { vec2 p = a.xy + (b.xy - a.xy) * (-a.z / (b.z - a.z)); float f = (atan(p.x, p.y) / (2. * PI) + .5) * 64. - .5; int i = int(floor(f)); float r = mix(uRing[(i + 64) & 63], uRing[(i + 1) & 63], fract(f)); if (length(p) < r - .05) discard; }
   }
-  gl_FragColor = vec4(air(col, vW, 1.), 1.);
+  gl_FragColor = vec4(lin(texture(tFar, vUv).rgb * uGain), uMix);
 }`;
-// the road: tar, its worn lines, grit along the edges, ice where water runs over it; gravel beside it
-const ROAD_VS =
+const NEAR_VS =
   COMMON +
   /* glsl */ `
-attribute vec3 aSD; attribute vec2 aT; attribute vec3 aL0, aL1;
-varying vec3 vW, vSD, vL0, vL1; varying vec2 vT;
-void main() { vW = position; vSD = aSD; vT = aT; vL0 = aL0; vL1 = aL1; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
-const ROAD_FS =
+attribute vec2 aUv; attribute float aFade; varying vec2 vUv; varying vec3 vW; varying float vFade;
+void main() { vUv = aUv; vFade = aFade; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const NEAR_FS =
   COMMON +
-  LIGHT +
   /* glsl */ `
-uniform sampler2D tGrip, tTar, tOt, tYosun, tKaya; uniform vec2 uGrip;   // rows of the ice map per metre of road, metres it spans across
-varying vec3 vW, vSD, vL0, vL1; varying vec2 vT;
+uniform sampler2D tSheet, tGrain; uniform vec2 uSee; uniform vec3 uGain; varying vec2 vUv; varying vec3 vW; varying float vFade;
 void main() {
-  float s = vSD.x, d = vSD.y, hw = vSD.z, o = abs(d) - hw, D = distance(vW, uCam), day = vT.x, tun = vT.y;
-  vec2 q = vec2(d, s);
-  float n1 = fbm(q * vec2(.11, .017)), n2 = fbm(q * vec2(.9, .13) + .3), n3 = D < 60. ? fbm(q * 3.1) : .5, n4 = D < 25. ? N2(q * 17.).g : .5;
-  // tar: paler where the wheels run, darker patches, a fine grain
-  float wheel = exp(-pow((abs(abs(d) - hw * .46) ) / .42, 2.)) ;
-  vec3 c = mix(vec3(.305, .315, .31), vec3(.395, .405, .395), wheel * .6 + (n1 - .5) * .5);
-  c *= .88 + .16 * n2 + .12 * (n3 - .5) + .16 * (n4 - .5);
-  c *= mix(1., texture(tTar, q * vec2(.5, .125)).r * 2., smoothstep(90., 10., D));
-  // the edge lines: short strokes, worn
-  float lw = fwidth(d) * .75, line = smoothstep(.065 + lw, .065 - lw, abs(abs(d) - (hw - .48))) * step(fract(s / 5.7), .58) * (1. - tun * .35);
-  c = mix(c, vec3(.74, .74, .72) * (.8 + .3 * n3), line * (.55 + .4 * n2));
-  // grit and ice
-  float g = texture(tGrip, vec2((d / uGrip.y) * .5 + .5, (s * uGrip.x + .5) / float(textureSize(tGrip, 0).y))).r * smoothstep(.45, .1, o), grit = smoothstep(.12, .34, g) * (1. - smoothstep(.42, .6, g)), gi = g + (n2 - .5) * .22 + (n3 - .5) * .2 + (n4 - .5) * .1, ice = smoothstep(.45, .8, gi), crust = smoothstep(.66, .95, gi + (n2 - .5) * .2);
-  c = mix(c, vec3(.47, .44, .40) * (.8 + .4 * n4), grit * (.55 + .45 * n3));
-  c = mix(c, vec3(.33, .30, .27) * (.8 + .4 * n3), tun * smoothstep(-.5, .1, o) * .8);     // in the tunnels dust lies along the walls
-  // beside the tar: gravel
-  vec3 n = normalize(vec3((n3 - .5) * .12, 1., (n4 - .5) * .12));
-  if (o > -.36 && tun < .5) {
-    // the shoulder: pale grit by the tar; then the bank, clothed as the land around it: grass and moss, slate where it is cut steep, here and there what the plough left
-    vec2 p = vW.xz; float m1 = fbm(p * .0031), m2 = fbm(p * .021 + .37), m3 = fbm(p * .13 + .11);
-    vec3 ng = normalize(cross(dFdy(vW), dFdx(vW))); if (ng.y < 0.) ng = -ng; vec3 an = abs(ng);
-    float steep = smoothstep(.80, .58, ng.y + (m2 - .5) * .2 + (m3 - .5) * .12) * smoothstep(.9, 1.4, o);
-    vec3 ot = tri(tOt, vW, an, .23) * (.86 + .28 * m2), yo = tri(tYosun, vW + 1.7, an, .19) * (.9 + .2 * m1);
-    vec3 land = mix(ot, yo, smoothstep(.40, .62, m1 * .45 + m3 * .55 + steep * .15));
-    land = mix(land, slate(tKaya, vW, an, D, m1, m2), steep);
-    vec3 sh = mix(mix(vec3(.40, .385, .36), vec3(.50, .49, .47), n3) * (.82 + .36 * n4), mix(vergeCol(p, o, land), land, steep), smoothstep(.15, .85, o));
-    float left = smoothstep(.66, .74, m2 * .5 + m3 * .5 + smoothstep(650., 250., vW.y) * -.1) * smoothstep(3.2, 1.6, o) * smoothstep(.9, 1.4, o) * (1. - steep) * smoothstep(.7, .9, ng.y);
-    sh = mix(sh, vec3(.78, .80, .82) * (.8 + .35 * n4), left * (.55 + .45 * n4));
-    float w = smoothstep(-.34, -.20 + (n3 - .5) * .1, o); c = mix(c, sh, w);
-    n = normalize(mix(n, ng + vec3(m3 - .5, 0., fbm(p * .13 + .61) - .5) * .4, smoothstep(.9, 1.5, o)));
-  }
-  vec3 lamps = tun > 0. ? lamp(vW, n, vL0) + lamp(vW, n, vL1) : vec3(0.);
-  // ice: milky, blue in its depth, and the sky lies on it
-  vec3 v = normalize(vW - uCam); float fr = pow(1. - max(-v.y, 0.), 4.);
-  c = mix(c, c * vec3(.55, .57, .62), smoothstep(.24, .46, gi) * (1. - ice));                                  // around it the tar is wet and dark
-  vec3 ic = mix(c * .55 + vec3(.16, .19, .22), mix(vec3(.50, .56, .62), vec3(.66, .71, .76), n2), smoothstep(.15, .75, ice));   // thin, the tar shows through; thick, grey and blue
-  ic = mix(ic, mix(vec3(.62, .63, .63), vec3(.80, .83, .86), smoothstep(.3, .7, n2 * .5 + n3 * .5)) * (.9 + .2 * n4), crust * .9);                                        // old snow frozen onto its middle
-  c = mix(c, ic, smoothstep(0., .3, ice));
-  vec3 col = shade(c, n, 1., day, lamps);
-  vec3 sky = lin(textureLod(uPano, panoUV(vec3(v.x, max(-v.y, .03), v.z)), 0.).rgb) * day;
-  col = mix(col, sky, fr * (.10 + .55 * ice * (1. - .85 * crust)) * step(o, 0.));
-  gl_FragColor = vec4(air(col, vW, smoothstep(.25, 1., day)), 1.);
+  float D = distance(vW, uCam), a = vFade * smoothstep(uSee.y, uSee.x, D); if (a < .004) discard;
+  vec3 c = texture(tSheet, vUv).rgb;
+  float k = smoothstep(16., 3., D); if (k > 0.) c *= 1. + (texture(tGrain, vW.xz * .25).r - .5) * k * 1.1;   // the grit of the tar, finer than the pictures show it
+  gl_FragColor = vec4(lin(c * uGain), a);
 }`;
-// tunnels: blasted rock, a concrete ring at each mouth, lamps under the roof
 const TUBE_VS =
   COMMON +
   /* glsl */ `
-attribute vec3 aSD; attribute vec2 aT; attribute vec3 aL0, aL1;
-varying vec3 vW, vN, vSD, vL0, vL1; varying vec2 vT;
-void main() { vW = position; vN = normal; vSD = aSD; vT = aT; vL0 = aL0; vL1 = aL1; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+attribute vec2 aUv; attribute vec3 aSide, aL0, aL1; varying vec2 vUv; varying vec3 vW, vN, vS; flat varying vec3 vL0, vL1;   // the lamps before and behind: the same for a whole strip of wall
+void main() { vUv = aUv; vS = aSide; vL0 = aL0; vL1 = aL1; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const TUBE_FS =
   COMMON +
-  LIGHT +
+  IGN +
   /* glsl */ `
-uniform sampler2D tRock;
-varying vec3 vW, vN, vSD, vL0, vL1; varying vec2 vT;
+uniform sampler2D tSheet, tGrain; uniform highp sampler2DArray tSmall; uniform float uK, uFull; uniform vec3 uLampC; varying vec2 vUv; varying vec3 vW, vN, vS; flat varying vec3 vL0, vL1;   // vS: daylight here, how rough (0 tar .. 1 rock), -
+vec3 sheet(vec2 p) { vec3 lo = texture(tSmall, vec3(p, uK)).rgb; return uFull > 0. ? mix(lo, texture(tSheet, p).rgb, uFull) : lo; }
+vec3 lamp(vec3 p, vec3 n, vec3 l) { vec3 L = l - p; float r2 = dot(L, L) + .5; return uLampC * ((max(dot(n, L) * inversesqrt(r2) * .8 + .2, 0.) * .85 + .15) / r2); }
 void main() {
-  float s = vSD.x, u = vSD.y, D = distance(vW, uCam), day = vT.x, kind = vT.y;   // u: metres round the ring; kind 0 rock, 1 concrete, 2 a lamp
-  vec2 q = vec2(s, u);
-  if (kind > 1.5) { gl_FragColor = vec4(uLampC * 16., 0.); return; }
-  float n1 = fbm(q * .045), n2 = fbm(q * .31 + .2), n3 = D < 50. ? fbm(q * 1.7) : .5;
-  if (kind < -.5) {
-    // the rock a mouth is cut into: the slate of the land around it
-    vec3 nf = normalize(vN), rk = slate(tRock, vW, abs(nf), D, fbm(vW.xz * .0031), fbm(vW.xz * .021 + .37));
-    vec3 nn = normalize(nf + (vec3(n2, n3, fbm(q * .31 + .7)) - .5) * .7 + (rk - .2) * .6);
-    gl_FragColor = vec4(air(shade(rk, nn, 1., 1., vec3(0.)), vW, 1.), 0.); return;
-  }
-  vec3 tex = texture(tRock, q * .2).rgb;
-  vec3 rock = tex * mix(vec3(1.5), vec3(2.3), smoothstep(.3, .75, n1 * .45 + n2 * .55)) * (.85 + .3 * n3);   // dustier and paler than the slate outside
-  rock = mix(rock, vec3(.30, .26, .22), smoothstep(.55, .8, fbm(q * vec2(.6, .05) + .7)) * .5);                       // where water runs down, the rock rusts
-  vec3 conc = vec3(.50, .50, .49) * (.86 + .2 * n2 + .1 * n3) * mix(1., .78, smoothstep(.6, .8, fbm(q * vec2(.05, .9))));
-  vec3 c = mix(rock, conc, sat(kind));
-  vec3 n = normalize(vN + (vec3(n2, n3, fbm(q * .31 + .7)) - .5) * (kind > .5 ? .12 : .9) + (tex - .2) * (kind > .5 ? 0. : .9));
-  vec3 col = shade(c, n, 1., day * (.55 + .45 * sat(kind)), lamp(vW, n, vL0) + lamp(vW, n, vL1));
-  gl_FragColor = vec4(air(col, vW, smoothstep(.6, 1., day) * sat(kind)), 0.);
+  vec3 n = normalize(vN), v = vW - uCam; float D = length(v); vec3 c = sheet(vUv);
+  // the stone's relief out of its own light and dark
+  vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float h = dot(c, vec3(.33)), hx = dot(sheet(vUv + ux * 1.5), vec3(.33)) - h, hy = dot(sheet(vUv + uy * 1.5), vec3(.33)) - h;
+  vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); vec3 g = sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-6); float gl = length(g) * .10 * vS.y; if (gl > 0.) n = normalize(n - g * (.10 * vS.y) / (1. + gl * .8));
+  float k = smoothstep(16., 3., D); if (k > 0. && vS.y < .5) c *= 1. + (texture(tGrain, vW.xz * .25).r - .5) * k * 1.1;
+  vec3 l = lamp(vW, n, vL0) + lamp(vW, n, vL1); float day = vS.x;
+  gl_FragColor = vec4(lin(c) * (l + uLampC * .0035 + vec3(.96, .99, 1.03) * (day * mix(.5, 1.02, n.y * .5 + .5))), 1.);
 }`;
 
-// the birches: each a picture that turns to face the camera
-const TREE_VS =
+// guard rails: weathered zinc under a white sky; aKind 0 the beam, 1 a post
+const RAIL_VS =
   COMMON +
   /* glsl */ `
-attribute vec4 aI, aJ; attribute vec2 aK;   // foot and height | its picture (x, y, w, h) | width, a number of its own
-varying vec2 vUv; varying vec3 vW; varying float vFade, vTone;
-void main() {
-  vec3 to = uCam - aI.xyz; float D = length(to.xz); vec2 f = to.xz / max(D, .01), r = vec2(f.y, -f.x); vec2 q = vec2(position.x * aK.x, position.y * aI.w);
-  q.x += (sin(uTime * 1.3 + aK.y * 40.) * .6 + sin(uTime * 3.1 + aK.y * 90.) * .4) * .004 * q.y * q.y / max(aI.w, 1.) * 8.;
-  vec3 w = aI.xyz + vec3(r.x * q.x, q.y, r.y * q.x);
-  vW = w; float u = fract(aK.y * 7.3) < .5 ? position.x + .5 : .5 - position.x; vUv = aJ.xy + vec2(u, 1. - position.y) * aJ.zw; vFade = smoothstep(1.5, 4., D); vTone = .78 + .3 * fract(aK.y * 13.1);
-  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-const TREE_FS =
-  COMMON +
-  IGN +
-  LIGHT +
-  /* glsl */ `
-uniform sampler2D tTree; uniform float uBias, uFrame; varying vec2 vUv; varying vec3 vW; varying float vFade, vTone;
-void main() { vec4 t = texture(tTree, vUv, uBias); if (t.a * vFade <= ign(gl_FragCoord.xy + uFrame * 5.588) * .98 + .01) discard;
-  vec3 c = lin(t.rgb * vTone * .8); gl_FragColor = vec4(air(c, vW, 1.), 0.); }`;
-
-// guard rails: zinc-grey steel, weathered posts
+attribute vec3 aSd; varying vec3 vW, vN, vS; void main() { vS = aSd; vN = normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const RAIL_FS =
   COMMON +
-  LIGHT +
   /* glsl */ `
-varying vec3 vW, vN, vSD, vL0, vL1; varying vec2 vT;
+varying vec3 vW, vN, vS; // vS: metres along, metres above the ground, kind
 void main() {
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-  float post = vT.y, g = fbm(vec2(vSD.x * .7, vSD.y * 9.));
-  vec3 c = mix(vec3(.50, .52, .53) * (.86 + .28 * g) * (.82 + .3 * smoothstep(-.2, .7, n.y)), vec3(.27, .235, .20) * (.8 + .4 * g), post);
-  gl_FragColor = vec4(air(shade(c, n, 1., 1., vec3(0.)), vW, 1.), 0.);
+  vec3 v = normalize(vW - uCam), n = normalize(vN); if (dot(n, v) > 0.) n = -n;
+  float up = n.y * .5 + .5, g = fbm(vec2(vS.x * .31, vS.y * 2.3)), f = fbm(vec2(vS.x * .021 + .4, vS.y * .4)), D = distance(vW, uCam);
+  vec3 r = reflect(v, n); float sky = smoothstep(-.12, .30, r.y);   // it mirrors the sky softly: a bright line along the top of each fold
+  vec3 c = vS.z < .5 ? vec3(.355, .385, .400) * (.42 + .72 * up) + vec3(.40, .43, .45) * (sky * (.22 + .5 * pow(1. - abs(dot(n, v)), 3.))) : vec3(.205, .190, .170) * (.5 + .7 * up);
+  c *= .80 + .24 * g + .16 * f; if (vS.z < .5) c = mix(c, c * vec3(.80, .74, .66), smoothstep(.56, .80, g * .6 + f * .4) * .5);
+  float seam = abs(fract(vS.x / 4.) - .5) * 4.; if (vS.z < .5) c *= 1. - .35 * smoothstep(.022, .006, abs(seam - .06)) * smoothstep(40., 12., D);   // four-metre lengths, lapped and bolted
+  gl_FragColor = vec4(lin(c), 1.);
 }`;
+const BEAM = [
+  [0, 0.44],
+  [0.045, 0.462],
+  [0.08, 0.495],
+  [0.08, 0.53],
+  [0.028, 0.565],
+  [0.008, 0.595],
+  [0.028, 0.625],
+  [0.08, 0.66],
+  [0.08, 0.695],
+  [0.045, 0.728],
+  [0, 0.75],
+]; // its shape, seen along it: metres towards the road, metres up
 
-// ---------------------------------------------------------------- the world
-// a number 0..1 for two whole numbers, the same every time
-const hash = (a, b) => {
-  let h = (a * 374761393 + b * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-};
-const vnoise = (x, y) => {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    u = x - i,
-    v = y - j,
-    a = u * u * (3 - 2 * u),
-    b = v * v * (3 - 2 * v);
-  return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b;
-};
-
-export function makeFv(W, U, { tar, rock, moss, grass, trees }) {
-  const { m, arr, raw, inT, depth, half, bank, lamps, L } = W.fv,
-    S = W.scenes[0],
-    group = new THREE.Group(),
-    { near, mid, far } = m,
-    v3 = new THREE.Vector3(),
-    v4 = new THREE.Vector3();
-  // ---- heights, and what the shaders need to know about the land
-  const hN = Float32Array.from(arr('hn', Uint16Array), (v) => v * 0.02),
-    hM = Float32Array.from(arr('hm', Uint16Array), (v) => v * 0.02),
-    hF = Float32Array.from(arr('hf', Uint16Array), (v) => v * 0.04),
-    cN = arr('cn', Uint8Array),
-    cM = arr('cm', Uint8Array),
-    NW = near.w,
-    NH = near.h,
-    st = near.st;
-  const ftex = (data, w, h) => {
-    const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.FloatType);
-    t.minFilter = t.magFilter = THREE.NearestFilter;
-    t.needsUpdate = true;
-    return t;
-  };
-  // where the road is, for every 8 m of the land near it: metres to the nearest stretch under the open sky (woods beyond the trees that are really drawn are painted onto the land)
-  const RW = Math.ceil(NW / 4),
-    RH = Math.ceil(NH / 4),
-    roadD = new Float32Array(RW * RH).fill(255);
-  for (let s = 0; s <= L; s += 6) {
-    if (inT[s] && depth[s] > 20) continue;
-    const gx = (px(s) - near.x0) / (st * 4),
-      gz = (pz(s) - near.z0) / (st * 4);
-    for (let j = Math.max(0, Math.floor(gz) - 21); j <= Math.min(RH - 1, Math.ceil(gz) + 21); j++)
-      for (let i = Math.max(0, Math.floor(gx) - 21); i <= Math.min(RW - 1, Math.ceil(gx) + 21); i++) {
-        const d = Math.hypot(i - gx, j - gz) * st * 4,
-          o = j * RW + i;
-        if (d < roadD[o]) roadD[o] = d;
-      }
-  }
-  function px(s) {
-    return lerpA(S.px, s);
-  }
-  function pz(s) {
-    return lerpA(S.pz, s);
-  }
-  // normal (x, z), height of the wood, distance to the road
-  const ntex = (h, w, hgt, step, can, road) => {
-    const d = new Uint8Array(w * hgt * 4);
-    for (let j = 0; j < hgt; j++)
-      for (let i = 0; i < w; i++) {
-        const o = j * w + i,
-          hx = (h[j * w + Math.min(i + 1, w - 1)] - h[j * w + Math.max(i - 1, 0)]) / (2 * step),
-          hz = (h[Math.min(j + 1, hgt - 1) * w + i] - h[Math.max(j - 1, 0) * w + i]) / (2 * step),
-          k = 1 / Math.hypot(hx, 1, hz);
-        d[o * 4] = Math.round((-hx * k * 0.5 + 0.5) * 255);
-        d[o * 4 + 1] = Math.round((-hz * k * 0.5 + 0.5) * 255);
-        d[o * 4 + 2] = can ? can[o] : 0;
-        d[o * 4 + 3] = road ? road(i, j) : 255;
-      }
-    const t = new THREE.DataTexture(d, w, hgt, THREE.RGBAFormat, THREE.UnsignedByteType);
-    t.minFilter = t.magFilter = THREE.LinearFilter;
-    t.needsUpdate = true;
-    return t;
-  };
-  const roadNear = (i, j) => {
-    const x = Math.min(i / 4, RW - 1.001),
-      y = Math.min(j / 4, RH - 1.001),
-      a = x | 0,
-      b = y | 0,
-      u = x - a,
-      v = y - b;
-    return Math.min(255, (roadD[b * RW + a] * (1 - u) + roadD[b * RW + a + 1] * u) * (1 - v) + (roadD[(b + 1) * RW + a] * (1 - u) + roadD[(b + 1) * RW + a + 1] * u) * v);
-  };
-  // ---- the road's bed in the land: for every 2 m near the road, metres to the tar's edge, how far the road lies above the land, and whether it is a tunnel's
-  const E = new Float32Array(NW * NH).fill(60),
-    RY = new Float32Array(NW * NH),
-    TT = new Float32Array(NW * NH).fill(-30), // metres past a tunnel's mouth (the face of its concrete ring); before it, negative
-    WD = new Float32Array(NW * NH), // by a tunnel's mouth the cut is wider: the concrete ring stands in it
-    cost = new Float32Array(NW * NH).fill(1e9),
-    R = 26,
-    rc = Math.ceil(R / st);
-  // the tunnels as they are built here: from the face of one mouth's ring to the other's, a step outside the register's own ends
-  const TUN = m.tun.map((t) => ({ a: Math.max(0, Math.ceil(t.s0) - (t.s0 > 1 ? 1 : 0)), b: Math.min(L, Math.floor(t.s1) + 1), t })),
-    faceT = (s) => {
-      let out = -30;
-      for (const { a, b } of TUN) {
-        if (s >= a && s <= b) return Math.min(a > 0 ? s - a : 1e4, b - s, 60);
-        out = Math.max(out, -Math.min(a > 0 ? Math.abs(s - a) : 1e4, Math.abs(s - b)));
-      }
-      return out;
+function rails(W, S, U) {
+  const { m, arr } = W.fv,
+    q = arr('rails'),
+    pos = [],
+    sd = [],
+    ix = [],
+    v = new V3(),
+    N = BEAM.length;
+  for (const [at, n, side] of m.rails) {
+    const len = q[(at + n - 1) * 2] - q[at * 2];
+    let base = 0;
+    const line = (s) => {
+      const x = clamp(s - q[at * 2], 0, len),
+        i = Math.min(Math.floor(x), n - 2);
+      return q[(at + i) * 2 + 1] + (q[(at + i + 1) * 2 + 1] - q[(at + i) * 2 + 1]) * Math.min(x - i, 1);
     };
-  for (let q = 0; q <= L * 2; q++) {
-    const s = q / 2,
-      T = faceT(s),
-      up = 5 * smooth(3.5, 30, T); // of two stretches of road, a place belongs to the one at its own height: an open road to the land it lies on, a tunnel to the hill above it. At a mouth the two are one road: there the nearer wins
-    if (T > 41) continue; // deep inside, the mountain above is none of the road's business
-    const wide = clamp((12 - Math.abs(T)) / 8, 0, 1);
-    const p = S.path(s),
-      cs = Math.cos(p.th),
-      sn = Math.sin(p.th),
-      hw = lerpA(half, s),
-      bk = lerpA(bank, s),
-      gx = (p.x - near.x0) / st,
-      gz = (p.z - near.z0) / st;
-    for (let j = Math.max(0, Math.floor(gz) - rc); j <= Math.min(NH - 1, Math.ceil(gz) + rc); j++)
-      for (let i = Math.max(0, Math.floor(gx) - rc); i <= Math.min(NW - 1, Math.ceil(gx) + rc); i++) {
-        const dx = (i - gx) * st,
-          dz = (j - gz) * st,
-          dist = Math.hypot(dx, dz);
-        if (dist > R) continue;
-        const o = j * NW + i,
-          ry = p.y + bk * clamp(dx * cs + dz * sn, -hw - 0.9, hw + 0.9),
-          c = dist + 1.5 * Math.abs(hN[o] - ry - up);
-        if (c < cost[o]) {
-          cost[o] = c;
-          E[o] = dist - hw;
-          RY[o] = ry - hN[o];
-          TT[o] = T;
-          WD[o] = wide;
+    for (let j = 0; j <= len; j++) {
+      const s = q[at * 2] + j,
+        d = line(s),
+        end = Math.min(j, len - j),
+        sink = -0.62 * (1 - smooth(0, 3.2, end)); // the ends run down into the ground
+      const cur = pos.length / 3;
+      for (const [u, h] of BEAM) {
+        S.at(s, d - side * u, h + sink, v);
+        pos.push(v.x, v.y, v.z);
+        sd.push(s, h, 0);
+      }
+      if (j) for (let k = 0; k < N - 1; k++) ix.push(base + k, cur + k, base + k + 1, base + k + 1, cur + k, cur + k + 1);
+      base = cur;
+      if (j % 4 === 2 && end > 1.5) {
+        // a post behind the beam
+        const w = 0.045,
+          t = 0.05,
+          d0 = d + side * 0.012,
+          d1 = d + side * (0.012 + 2 * t),
+          P = (a, b, h) => {
+            S.at(s + a, b, h, v);
+            pos.push(v.x, v.y, v.z);
+            sd.push(s, h, 1);
+            return pos.length / 3 - 1;
+          };
+        for (const [a, b] of [
+          [
+            [-w, d0],
+            [w, d0],
+          ],
+          [
+            [w, d0],
+            [w, d1],
+          ],
+          [
+            [w, d1],
+            [-w, d1],
+          ],
+          [
+            [-w, d1],
+            [-w, d0],
+          ],
+        ]) {
+          const k = [P(...a, -0.5), P(...b, -0.5), P(...b, 0.72 + sink), P(...a, 0.72 + sink)];
+          ix.push(k[0], k[1], k[2], k[0], k[2], k[3]);
         }
       }
+    }
   }
-  const co16 = new Uint16Array(NW * NH * 4),
-    hf = THREE.DataUtils.toHalfFloat;
-  for (let o = 0; o < NW * NH; o++) {
-    co16[o * 4] = hf(clamp(E[o], -8, 60));
-    co16[o * 4 + 1] = hf(clamp(RY[o], -200, 200));
-    co16[o * 4 + 2] = hf(TT[o]);
-    co16[o * 4 + 3] = hf(WD[o]);
-  }
-  const tCo = new THREE.DataTexture(co16, NW, NH, THREE.RGBAFormat, THREE.HalfFloatType);
-  tCo.minFilter = tCo.magFilter = THREE.NearestFilter;
-  tCo.needsUpdate = true;
-  // the land as the game's own code needs it (trees, rails): the same sum the graphics card does
-  const bil = (a, w, h, gx, gz) => {
-    const x = clamp(gx, 0, w - 1.001),
-      y = clamp(gz, 0, h - 1.001),
-      i = x | 0,
-      j = y | 0,
-      u = x - i,
-      v = y - j;
-    return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v;
-  };
-  // cut: the road's bed is cut into the land here whatever stands above (the banks right beside a tunnel's mouth)
-  const groundAt = (x, z, cut = false) => {
-    const gx = (x - near.x0) / st,
-      gz = (z - near.z0) / st,
-      hn = bil(hN, NW, NH, gx, gz),
-      e = bil(E, NW, NH, gx, gz),
-      ry = hn + bil(RY, NW, NH, gx, gz),
-      open = cut ? 1 : 1 - smooth(0.6, 2.6, bil(TT, NW, NH, gx, gz));
-    return hn + (clamp(hn, ry - 0.35 - Math.max(e - 0.9, 0) * 1.3, ry - 0.35 + Math.max(e - 1 - bil(WD, NW, NH, gx, gz), 0) * 2.4) - hn) * open;
-  };
-  const landAt = (x, z) => bil(hN, NW, NH, (x - near.x0) / st, (z - near.z0) / st); // the land as the laser saw it
-  const shared = {
-    ...U,
-    tHn: val(ftex(hN, NW, NH)),
-    tHm: val(ftex(hM, mid.w, mid.h)),
-    tHf: val(ftex(hF, far.w, far.h)),
-    tCo: val(tCo),
-    uGn: val(new THREE.Vector4(near.x0, near.z0, 1 / near.st, 0)),
-    uGm: val(new THREE.Vector4(mid.x0, mid.z0, 1 / mid.st, 0)),
-    uGf: val(new THREE.Vector4(far.x0, far.z0, 1 / far.st, 0)),
-    tNn: val(ntex(hN, NW, NH, st, cN, roadNear)),
-    tNm: val(ntex(hM, mid.w, mid.h, mid.st, cM)),
-    tNf: val(ntex(hF, far.w, far.h, far.st)),
-    uLake: val(m.lake),
-    tKaya: val(rock),
-    tYosun: val(moss),
-    tOt: val(grass),
-    uLampC: val(new THREE.Vector3(0.86, 0.93, 1.0).multiplyScalar(0.95)),
-  };
-  // ---- the land: square grids around the camera, each twice as coarse as the one inside it
-  const N = PHONE ? 64 : 128,
-    c0 = PHONE ? 2 : 1,
-    NL = PHONE ? 8 : 9,
-    grid = new THREE.BufferGeometry();
-  {
-    const pos = new Float32Array((N + 1) * (N + 1) * 3),
-      idx = new Uint32Array(N * N * 6);
-    for (let j = 0, o = 0; j <= N; j++) for (let i = 0; i <= N; i++, o += 3) ((pos[o] = i), (pos[o + 2] = j));
-    for (let j = 0, o = 0; j < N; j++)
-      for (let i = 0; i < N; i++, o += 6) {
-        const a = j * (N + 1) + i,
-          b = a + N + 1;
-        idx.set([a, b + 1, a + 1, a, b, b + 1], o);
-      }
-    grid.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    grid.setIndex(new THREE.BufferAttribute(idx, 1));
-  }
-  const levels = [];
-  for (let l = 0; l < NL; l++) {
-    const u = {
-        ...shared,
-        uLv: val(new THREE.Vector4()),
-        uIn: val(new THREE.Vector4(0, 0, -1, -1)),
-        uMorph: val(new THREE.Vector2(N > 100 ? 0.72 : 0.66, N > 100 ? 0.92 : 0.86)),
+  const o = [S.px[Math.round(m.near[0].s0)], S.yr[Math.round(m.near[0].s0)], S.pz[Math.round(m.near[0].s0)]],
+    P = new Float32Array(pos.length);
+  for (let i = 0; i < P.length; i++) P[i] = pos[i] - o[i % 3];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('aSd', new THREE.BufferAttribute(new Float32Array(sd), 3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: RAIL_VS, fragmentShader: RAIL_FS, side: THREE.DoubleSide, uniforms: { ...U } }));
+  mesh.position.set(...o);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -4;
+  return mesh;
+}
+
+// signs and power poles beside the road: cut out of the pictures along their outlines and set up where they stand (the far pictures are without them)
+const THING_VS =
+  COMMON +
+  /* glsl */ `
+attribute vec2 aUv; attribute vec3 aGain; varying vec2 vUv; varying vec3 vG; void main() { vUv = aUv; vG = aGain; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
+const THING_FS =
+  COMMON +
+  /* glsl */ `
+uniform sampler2D tThings; varying vec2 vUv; varying vec3 vG; void main() { gl_FragColor = vec4(lin(texture(tThings, vUv).rgb * vG), 1.); }`;
+function things(W, U, tex) {
+  const { m, arr } = W.fv,
+    g = new THREE.BufferGeometry(),
+    uv = Float32Array.from(arr('thU'), (x) => x / 65535);
+  g.setAttribute('position', new THREE.BufferAttribute(arr('thV'), 3));
+  g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('aGain', new THREE.BufferAttribute(arr('thG'), 3));
+  g.setIndex(new THREE.BufferAttribute(arr('thI'), 1));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: THING_VS, fragmentShader: THING_FS, side: THREE.DoubleSide, uniforms: { ...U, tThings: val(tex) } }));
+  mesh.position.set(...m.thO);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -4;
+  return mesh;
+}
+
+// what hangs and stands in the tunnels: lamps under the roof, the ladder the cables lie on, black and white posts beside the tar. aSd: x, y on the thing (metres), kind: 0 steel box, 1 the lamp's glass, 2 ladder, 3 post, 4 cable
+const PROP_VS =
+  COMMON +
+  /* glsl */ `
+attribute vec3 aSd, aL0, aL1; attribute float aDay; varying vec3 vW, vN, vS; flat varying vec3 vL0, vL1; varying float vD;
+void main() { vS = aSd; vN = normal; vL0 = aL0; vL1 = aL1; vD = aDay; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vL0 += modelMatrix[3].xyz; vL1 += modelMatrix[3].xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const PROP_FS =
+  COMMON +
+  /* glsl */ `
+uniform vec3 uLampC; varying vec3 vW, vN, vS; flat varying vec3 vL0, vL1; varying float vD;
+vec3 lamp(vec3 p, vec3 n, vec3 l) { vec3 L = l - p; float r2 = dot(L, L) + .25; return uLampC * (max(dot(n, L) * inversesqrt(r2), 0.) * .7 + .3) / r2; }
+void main() {
+  if (vS.z > .5 && vS.z < 1.5) { gl_FragColor = vec4(uLampC * 1.5, 1.); return; }
+  vec3 v = normalize(vW - uCam), n = normalize(vN), c = vec3(.30, .31, .31); if (dot(n, v) > 0.) n = -n;
+  if (vS.z > 1.5 && vS.z < 2.5) { float r = abs(fract(vS.x * 4.) - .5); if (abs(vS.y) < .125 && r > .09 && abs(vS.y + .05) > .035) discard; if (abs(vS.y + .05) <= .035 && r > .09) c = vec3(.05); }
+  else if (vS.z > 2.5 && vS.z < 3.5) { float b = step(.5, fract(vS.y * 3.1 + vS.x * 4. + .1)); c = mix(vec3(.05), vec3(.86), b); }
+  else if (vS.z > 3.5) c = vec3(.04);
+  vec3 l = lamp(vW, n, vL0) + lamp(vW, n, vL1) + uLampC * .004; gl_FragColor = vec4(lin(c) * (l + vec3(.95, .98, 1.03) * vD * .8), 1.);
+}`;
+function furniture(W, S, U, uLampC, lampOf) {
+  const { m, lamps, lampH } = W.fv,
+    pos = [],
+    sd = [],
+    l0 = [],
+    l1 = [],
+    dy = [],
+    ix = [],
+    v = new V3(),
+    o = S.at((m.tun[0][0] + m.tun[4][1]) / 2, 0, 0, new V3()),
+    P = (s, d, h, a, b, k) => {
+      S.at(s, d, h, v);
+      const [p, q] = lampOf(s);
+      pos.push(v.x - o.x, v.y - o.y, v.z - o.z);
+      sd.push(a, b, k);
+      l0.push(p.x - o.x, p.y - o.y, p.z - o.z);
+      l1.push(q.x - o.x, q.y - o.y, q.z - o.z);
+      dy.push(W.fv.dayAt(s));
+      return pos.length / 3 - 1;
+    },
+    quad = (a, b, c, d) => ix.push(a, b, c, a, c, d),
+    // a box: middle (s, d, h), half sizes; under: what its underside is
+    box = (s, d, h, a, b, c, k, under = k) => {
+      const q = (x, y, z, kk) => P(s + x * a, d + y * b, h + z * c, x * a, z * c, kk);
+      for (const [f, kk] of [
+        [[[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]], under],
+        [[[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], k],
+        [[[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], k],
+        [[[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]], k],
+        [[[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]], k],
+        [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], k],
+      ])
+        quad(...f.map((e) => q(...e, kk)));
+    };
+  for (let i = 0; i < lamps.length; i++) box(lamps[i], 0, lampH[i] + 0.07, 0.3, 0.13, 0.06, 0, 1);
+  m.tun.forEach(([a, b], t) => {
+    const roof = (s) => {
+        let i = 0;
+        while (i < lamps.length - 1 && lamps[i + 1] <= s) i++;
+        const j = Math.min(i + 1, lamps.length - 1),
+          f = clamp((s - lamps[i]) / Math.max(1, lamps[j] - lamps[i]), 0, 1);
+        return lampH[i] + (lampH[j] - lampH[i]) * f + 0.16;
       },
-      mesh = new THREE.Mesh(
-        grid,
-        new THREE.ShaderMaterial({
-          vertexShader: LAND_VS,
-          fragmentShader: LAND_FS,
-          uniforms: u,
-        }),
-      );
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 0.1 + l * 0.01; // from the finest out: what lies under a finer grid is never shaded
-    levels.push({ c: c0 << l, u });
-    group.add(mesh);
+      ladder = t === 0 || t === 2 || t === 3,
+      w = ladder ? 0.16 : 0.018;
+    let p = null;
+    for (let s = a + 1.5; s < b - 1; s += 2) {
+      const h = roof(s) + (ladder ? 0.05 : 0.03 * Math.cos(s * 1.57)),
+        d = ladder ? 0.2 : 0.16,
+        q = [P(s, d - w, h, s, -w, ladder ? 2 : 4), P(s, d + w, h, s, w, ladder ? 2 : 4)];
+      if (p) quad(p[0], q[0], q[1], p[1]);
+      p = q;
+    }
+    for (let s = a + 6, k = 0; s < b - 3; s += 12.5, k++) {
+      // now left, now right: a flat post turned towards whoever comes
+      const [l, r] = W.edges(s),
+        d = k & 1 ? r + 0.42 : l - 0.42;
+      quad(P(s, d - 0.06, 0, -0.06, 0, 3), P(s, d + 0.06, 0, 0.06, 0, 3), P(s, d + 0.06, 0.98, 0.06, 0.98, 3), P(s, d - 0.06, 0.98, -0.06, 0.98, 3));
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  for (const [k, a, n] of [
+    ['position', pos, 3],
+    ['aSd', sd, 3],
+    ['aL0', l0, 3],
+    ['aL1', l1, 3],
+    ['aDay', dy, 1],
+  ])
+    g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: PROP_VS, fragmentShader: PROP_FS, side: THREE.DoubleSide, uniforms: { ...U, uLampC } }));
+  mesh.position.copy(o);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -4;
+  return mesh;
+}
+
+export function makeFv(gl, W, U, { grain, small, signs, aniso }) {
+  const { m, arr, lamps, lampH } = W.fv,
+    S = W.scenes[0],
+    group = new THREE.Group(),
+    lampC = new V3(1.0, 0.97, 0.88).multiplyScalar(0.95),
+    none = new V3(0, -9999, 0);
+  // ---- the far pictures
+  const A = m.far.map((a, k) => ({ ...a, k })).sort((a, b) => a.s - b.s), // [{ s, x, y, z, th, k: its number among the files and tables }]
+    [GW, GH] = m.farGrid,
+    dist = (() => {
+      // ten pictures to a row
+      const q = arr('dist'),
+        rows = Math.ceil(A.length / 10),
+        f = new Float32Array(GW * 10 * GH * rows);
+      m.far.forEach((_, k) => {
+        for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) f[(Math.floor(k / 10) * GH + j) * GW * 10 + (k % 10) * GW + i] = q[(k * GH + j) * GW + i] / 256;
+      });
+      const t = new THREE.DataTexture(f, GW * 10, GH * rows, THREE.RedFormat, THREE.FloatType);
+      t.internalFormat = 'R32F';
+      t.needsUpdate = true;
+      return t;
+    })(),
+    [FW, FH] = m.flowGrid,
+    flow = (() => {
+      // two tables under each other: the way to the next picture, and to the one before
+      const q = arr('flow'),
+        rows = Math.ceil(A.length / 10),
+        f = new Uint8Array(FW * 10 * FH * rows * 2 * 2);
+      m.far.forEach((_, k) => {
+        for (let r = 0; r < 2; r++)
+          for (let j = 0; j < FH; j++) f.set(q.subarray(((k * 2 + r) * FH + j) * FW * 2, ((k * 2 + r) * FH + j + 1) * FW * 2), ((r * rows * FH + Math.floor(k / 10) * FH + j) * FW * 10 + (k % 10) * FW) * 2);
+      });
+      const t = new THREE.DataTexture(f, FW * 10, FH * rows * 2, THREE.RGFormat, THREE.UnsignedByteType);
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      return t;
+    })(),
+    FAR = PHONE ? 4 : 5, // pictures on the card at once; two more stay: those of the start, for whoever begins again
+    NEAR = PHONE ? 6 : 9,
+    farShelf = makeShelf(gl, m.farSize[PHONE ? 1 : 0][0], m.farSize[PHONE ? 1 : 0][1], FAR + 2, false, 1),
+    nearShelf = makeShelf(gl, m.nearSize[PHONE ? 1 : 0][0], m.nearSize[PHONE ? 1 : 0][1], NEAR + 2, true, aniso),
+    farName = (i) => `${M.dir}uz/${String(A[i].k).padStart(3, '0')}.avif`,
+    nearName = (i) => `${M.dir}yer/${String(i).padStart(3, '0')}.avif`;
+  const farGeo = new THREE.BufferGeometry();
+  {
+    const P = new Float32Array(GW * GH * 3), // (only so that there is one)
+      Q = new Float32Array(GW * GH * 2),
+      I = new Float32Array(GW * GH * 2),
+      ix = [];
+    for (let j = 0; j < GH; j++)
+      for (let i = 0; i < GW; i++) {
+        const k = j * GW + i;
+        Q.set([(i + 0.5) / GW, (j + 0.5) / GH], k * 2);
+        I.set([i, j], k * 2);
+        if (i < GW - 1 && j < GH - 1) ix.push(k, k + GW, k + 1, k + 1, k + GW, k + GW + 1);
+      }
+    farGeo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    farGeo.setAttribute('aUv', new THREE.BufferAttribute(Q, 2));
+    farGeo.setAttribute('aIj', new THREE.BufferAttribute(I, 2));
+    farGeo.setIndex(ix);
   }
-  // ---- lamps: for every metre of road the one before and the one after
-  const lampPos = Array.from(lamps, (s) => S.at(s, 0, TUBE.lamp, new THREE.Vector3())),
-    none = new THREE.Vector3(0, -1e5, 0),
+  const hole = { uHole: val(new THREE.Matrix4()), uHoleOn: val(0), uRing: val(new Array(64).fill(3)) },
+    farMesh = [0, 1].map((b) => {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: FAR_VS.replaceAll('GHF', GH + '.').replaceAll('FW', FW + '.').replaceAll('FH', FH + '.'),
+        fragmentShader: FAR_FS,
+        side: THREE.DoubleSide,
+        uniforms: { ...U, ...hole, tDist: val(dist), tFlow: val(flow), uLead: val(new THREE.Vector4()), tFar: val(null), uAt: val(new V3()), uTurn: val(new THREE.Vector2()), uCell: val(new THREE.Vector2()), uMix: val(1), uGain: val(new V3(1, 1, 1)) },
+      });
+      if (b) Object.assign(mat, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthFunc: THREE.AlwaysDepth, depthWrite: false });
+      const mesh = new THREE.Mesh(farGeo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -10 + b;
+      mesh.visible = false;
+      group.add(mesh);
+      return mesh;
+    });
+  // ---- the sheets of ground, and the tunnels' walls
+  const lampPos = Array.from(lamps, (s, i) => S.at(s, 0, lampH[i] - 0.06, new V3())),
     lampOf = (s) => {
       let k = 0;
       while (k < lamps.length && lamps[k] <= s) k++;
-      const a = k > 0 && inT[clamp(Math.round(lamps[k - 1]), 0, L)] && s - lamps[k - 1] < 60 ? lampPos[k - 1] : none,
-        b = k < lamps.length && lamps[k] - s < 60 ? lampPos[k] : none;
-      return [a, b];
-    },
-    dayOf = (i) => (inT[i] ? Math.exp(-depth[i] / DAY) : 1);
-  // ---- the road
-  {
-    // across the road, from the tar's edge outwards: the shoulder, then the bank as the land has it (a cut rising, a fill falling away); the last point dives under the land
-    const OFF = [0, 0.9, 1.7, 2.6, 3.6, 4.8, 6.0, 6.5],
-      C = OFF.length * 2 + 1,
-      pos = new Float32Array((L + 1) * C * 3),
-      sd = new Float32Array((L + 1) * C * 3),
-      tt = new Float32Array((L + 1) * C * 2),
-      l0 = new Float32Array((L + 1) * C * 3),
-      l1 = new Float32Array((L + 1) * C * 3),
-      idx = new Uint32Array(L * (C - 1) * 6);
-    for (let i = 0; i <= L; i++) {
-      const hw = half[i],
-        [a, b] = lampOf(i);
-      for (let c = 0; c < C; c++) {
-        const o = i * C + c,
-          k = Math.abs(c - OFF.length), // 0 the middle, 1 the tar's edge ...
-          off = k ? OFF[k - 1] : -hw,
-          d = Math.sign(c - OFF.length) * (hw + (inT[i] ? Math.min(off, TUBE.wall + 0.05 + off * 0.01) : off));
-        S.at(i, d, 0, v3);
-        if (inT[i]) {
-          if (off > 0.9) v3.y -= 0.1 * off;
-        } else if (off > 0.9) {
-          v3.y = groundAt(v3.x, v3.z, true) - (off > 6.2 ? 1.6 : 0);
-          // a cut into rock is blasted, not planed: nothing on it is flat or straight
-          const up = v3.y - S.at(i, d, 0, v4).y,
-            r = (vnoise(i * 0.31, c * 1.9) - 0.5) * 0.8 * smooth(0.8, 2.4, up) * (1 - smooth(3.6, 6, off));
-          v3.x += Math.sign(d) * Math.cos(S.th[i]) * r;
-          v3.z += Math.sign(d) * Math.sin(S.th[i]) * r;
-        }
-        pos.set([v3.x, v3.y, v3.z], o * 3);
-        sd.set([i, d, hw], o * 3);
-        tt.set([dayOf(i), inT[i] ? 1 : 0], o * 2);
-        l0.set([a.x, a.y, a.z], o * 3);
-        l1.set([b.x, b.y, b.z], o * 3);
-      }
-      if (i < L)
-        for (let c = 0; c < C - 1; c++) {
-          if (inT[i] !== inT[i + 1] && (c < OFF.length - 2 || c > OFF.length + 1)) continue; // the banks end at a tunnel's mouth: the rock face stands there
-          const p = i * C + c,
-            q = p + C;
-          idx.set([p, p + 1, q + 1, p, q + 1, q], (i * (C - 1) + c) * 6);
-        }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('aSD', new THREE.BufferAttribute(sd, 3));
-    g.setAttribute('aT', new THREE.BufferAttribute(tt, 2));
-    g.setAttribute('aL0', new THREE.BufferAttribute(l0, 3));
-    g.setAttribute('aL1', new THREE.BufferAttribute(l1, 3));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const [gn, gc, gs, gw] = m.grip,
-      tGrip = new THREE.DataTexture(arr('grip', Uint8Array), gc, gn, THREE.RedFormat, THREE.UnsignedByteType);
-    tGrip.minFilter = tGrip.magFilter = THREE.LinearFilter;
-    tGrip.needsUpdate = true;
-    const mesh = new THREE.Mesh(
-      g,
-      new THREE.ShaderMaterial({
-        vertexShader: ROAD_VS,
-        fragmentShader: ROAD_FS,
-        uniforms: {
-          ...shared,
-          tGrip: val(tGrip),
-          tTar: val(tar),
-          uGrip: val(new THREE.Vector2(1 / gs, gw)),
-        },
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -2,
-      }),
-    );
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 0.3;
-    group.add(mesh);
-  }
-  // ---- the tunnels: blasted rock, the first metres from each mouth lined with concrete; a lamp under the roof wherever the register has one
-  const tubes = [],
-    mesh5 = (o, vs, fs, uni, order) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
-      g.setAttribute('aSD', new THREE.Float32BufferAttribute(o.sd, 3));
-      g.setAttribute('aT', new THREE.Float32BufferAttribute(o.tt, 2));
-      g.setAttribute('aL0', new THREE.Float32BufferAttribute(o.l0, 3));
-      g.setAttribute('aL1', new THREE.Float32BufferAttribute(o.l1, 3));
-      g.setIndex(o.idx);
-      g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: uni, side: THREE.DoubleSide }));
-      mesh.frustumCulled = false;
-      mesh.renderOrder = order;
-      group.add(mesh);
-      return mesh;
-    },
-    bag = () => ({ pos: [], sd: [], tt: [], l0: [], l1: [], idx: [] }),
-    // a box along the road: at s, d metres right of its middle, h above it; half sizes along, across, up
-    box = (o, s, d, h, la, lc, lh, sd, tt, yaw = 0) => {
-      const p = S.path(s),
-        base = o.pos.length / 3,
-        c = S.at(s, d, h, new THREE.Vector3()),
-        th = p.th + yaw,
-        fx = Math.sin(th),
-        fz = -Math.cos(th),
-        rx = Math.cos(th),
-        rz = Math.sin(th),
-        [a, b] = lampOf(s);
-      for (let k = 0; k < 8; k++) {
-        const u = k & 1 ? la : -la,
-          v = k & 2 ? lc : -lc,
-          w = k & 4 ? lh : -lh;
-        o.pos.push(c.x + fx * u + rx * v, c.y + w, c.z + fz * u + rz * v);
-        o.sd.push(...sd);
-        o.tt.push(...tt);
-        o.l0.push(a.x, a.y, a.z);
-        o.l1.push(b.x, b.y, b.z);
-      }
-      for (const q of [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]) o.idx.push(base + q);
+      return [k > 0 && s - lamps[k - 1] < 60 ? lampPos[k - 1] : none, k < lamps.length && lamps[k] - s < 60 ? lampPos[k] : none];
     };
-  for (const t of m.tun) {
-    const a = Math.max(0, Math.ceil(t.s0) - (t.s0 > 1 ? 1 : 0)),
-      b = Math.min(L, Math.floor(t.s1) + 1),
-      K = 17,
-      o = bag();
-    for (let i = a; i <= b; i++) {
-      const p = S.path(i),
-        cs = Math.cos(p.th),
-        sn = Math.sin(p.th),
-        dep = Math.max(0, Math.min(t.s0 > 1 ? i - t.s0 : 1e4, t.s1 - i)), // metres from the mouth
-        raw = smooth(4.5, 8, dep), // the first metres are lined with concrete
-        fw = half[i] + TUBE.wall + raw * (0.12 + 0.3 * (vnoise(i * 0.07, 3.3) - 0.5)),
-        hc = TUBE.crown + raw * (0.1 + 0.45 * (vnoise(i * 0.06, 9.1) - 0.5)),
-        hs = TUBE.spring,
-        [la, lb] = lampOf(i);
-      for (let k = 0; k < K; k++) {
-        // left wall from below, over the arch, down the right wall
-        let u, v;
-        if (k < 2) ((u = -fw), (v = k ? 1.1 : -0.45));
-        else if (k > K - 3) ((u = fw), (v = k === K - 1 ? -0.45 : 1.1));
-        else {
-          const an = Math.PI * (1 - (k - 2) / (K - 5));
-          ((u = fw * Math.cos(an)), (v = hs + (hc - hs) * Math.sin(an)));
+  const xyz = arr('xyz'),
+    uvs = arr('uv'),
+    fade = arr('fade'),
+    tubeU = { uLampC: val(lampC), tSmall: val(small), tGrain: val(grain) },
+    sheets = m.near.map((c, no) => {
+      // c: { s0, s1, tube, rows, cols, at (first corner), o: [x, y, z] }
+      const n = c.rows * c.cols,
+        g = new THREE.BufferGeometry(),
+        P = new Float32Array(n * 3),
+        Q = new Float32Array(n * 2),
+        ix = [];
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 3; k++) P[i * 3 + k] = xyz[(c.at + i) * 3 + k] / 200;
+        for (let k = 0; k < 2; k++) Q[i * 2 + k] = uvs[(c.at + i) * 2 + k] / 65535;
+      }
+      for (let i = 0; i < c.rows - 1; i++)
+        for (let j = 0; j < c.cols - 1; j++) {
+          const k = i * c.cols + j;
+          if (c.tube)
+            ix.push(k, k + 1, k + c.cols, k + 1, k + c.cols + 1, k + c.cols); // seen from inside
+          else ix.push(k, k + c.cols, k + 1, k + 1, k + c.cols, k + c.cols + 1);
         }
-        // blasted rock: nothing is flat or straight
-        const rough = raw * ((vnoise(i * 0.21, k * 0.9) - 0.5) * 0.6 + (vnoise(i * 0.09 + 7, k * 0.5) - 0.5) * 0.5),
-          cy = Math.max(v - hs, 0),
-          r = Math.hypot(u, cy) || 1,
-          n = (i - a) * K + k;
-        v += (cy / r) * rough;
-        u += (u / r) * rough;
-        o.pos.push(p.x + u * cs, p.y + lerpA(bank, i) * clamp(u, -half[i] - 0.9, half[i] + 0.9) + v, p.z + u * sn);
-        o.sd.push(i, k * 0.72, 0);
-        o.tt.push(Math.exp(-dep / DAY), 1 - raw);
-        o.l0.push(la.x, la.y, la.z);
-        o.l1.push(lb.x, lb.y, lb.z);
-        if (i < b && k < K - 1) o.idx.push(n, n + K, n + K + 1, n, n + K + 1, n + 1);
-      }
-    }
-    // each mouth: the lining has a thickness, a face, and an outside (it stands free of the rock for its first steps)
-    for (const [i0, dir] of [
-      [a, 1],
-      [b, -1],
-    ]) {
-      if (i0 < 2) continue;
-      const ring = (i, grow) => {
-        const p = S.path(i),
-          cs = Math.cos(p.th),
-          sn = Math.sin(p.th),
-          fw = half[i] + TUBE.wall + grow,
-          start = o.pos.length / 3,
-          [la, lb] = lampOf(i);
-        for (let k = 0; k < K; k++) {
-          let u, v;
-          if (k < 2) ((u = -fw), (v = k ? 1.1 : -0.45));
-          else if (k > K - 3) ((u = fw), (v = k === K - 1 ? -0.45 : 1.1));
-          else {
-            const an = Math.PI * (1 - (k - 2) / (K - 5));
-            ((u = fw * Math.cos(an)), (v = TUBE.spring + (TUBE.crown + grow - TUBE.spring) * Math.sin(an)));
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('aUv', new THREE.BufferAttribute(Q, 2));
+      g.setIndex(ix);
+      let mat;
+      if (c.tube) {
+        g.computeVertexNormals();
+        const s3 = new Float32Array(n * 3),
+          l0 = new Float32Array(n * 3),
+          l1 = new Float32Array(n * 3);
+        for (let i = 0; i < c.rows; i++) {
+          const s = c.s0 + ((c.s1 - c.s0) * i) / (c.rows - 1),
+            [a, b] = lampOf(s),
+            day = W.fv.dayAt(s),
+            [t0, t1, k0, k1] = m.tun.find((t) => s >= t[0] - 0.1 && s <= t[1] + 0.1), // the tar carries on as light as it is outside, and darkens from there
+            tar = 1 + (k0 - 1) * Math.exp((t0 - s) / 2.5) + (k1 - 1) * Math.exp((s - t1) / 2.5);
+          for (let j = 0; j < c.cols; j++) {
+            const k = (i * c.cols + j) * 3;
+            const rough = fade[c.at + i * c.cols + j] / 255;
+            s3.set([day * (tar + (1 - tar) * rough), rough, 0], k);
+            l0.set([a.x - c.o[0], a.y - c.o[1], a.z - c.o[2]], k);
+            l1.set([b.x - c.o[0], b.y - c.o[1], b.z - c.o[2]], k);
           }
-          o.pos.push(p.x + u * cs, p.y + lerpA(bank, i) * clamp(u, -half[i] - 0.9, half[i] + 0.9) + v, p.z + u * sn);
-          o.sd.push(i, k * 0.72, 0);
-          o.tt.push(1, 1);
-          o.l0.push(la.x, la.y, la.z);
-          o.l1.push(lb.x, lb.y, lb.z);
         }
-        return start;
-      };
-      const face = [ring(i0, 0), ring(i0, 0.42)]; // the face of the ring
-      for (let k = 0; k < K - 1; k++) o.idx.push(face[0] + k, face[1] + k, face[1] + k + 1, face[0] + k, face[1] + k + 1, face[0] + k + 1);
-      let prev = ring(i0, 0.42);
-      for (let j = 1; j <= 9; j++) {
-        const cur = ring(i0 + dir * j, 0.42);
-        for (let k = 0; k < K - 1; k++) o.idx.push(prev + k, cur + k, cur + k + 1, prev + k, cur + k + 1, prev + k + 1);
-        prev = cur;
-      }
-    }
-    // the rock each mouth is cut into: from the cut's own profile at the ring up to the hillside a few steps behind it, leaning back; the ring stands in its opening
-    for (const [i0, dir] of [
-      [a, 1],
-      [b, -1],
-    ]) {
-      if (i0 < 2) continue;
-      const p = S.path(i0),
-        cs = Math.cos(p.th),
-        sn = Math.sin(p.th),
-        fx = Math.sin(p.th) * dir, // into the mountain
-        fz = -Math.cos(p.th) * dir,
-        hw = half[i0],
-        ro = hw + TUBE.wall + 0.42,
-        bk = lerpA(bank, i0),
-        us = [],
-        NV = 6,
-        [la, lb] = lampOf(i0);
-      for (let k = 0; k <= 16; k++) us.push([-ro + (2 * ro * k) / 16, 1]);
-      for (const side of [-1, 1]) {
-        us.push([side * ro, 0]);
-        for (const off of [1.7, 2.6, 3.6, 4.8, 6]) us.push([side * (hw + off), 0]);
-        for (let e = 7; e <= 20; e++) us.push([side * (hw + e), 0]);
-      }
-      us.sort((x, y) => x[0] - y[0] || (x[0] < 0 ? x[1] - y[1] : y[1] - x[1]));
-      const base = o.pos.length / 3,
-        tall = us.map(([u, ring]) => {
-          const x = p.x + u * cs,
-            z = p.z + u * sn,
-            cutY = groundAt(x, z, true),
-            w = ring ? 1 : smooth(0.15, 1.5, landAt(x, z) - cutY), // where the cut does not bite, there is no face
-            bot = ring ? p.y + bk * clamp(u, -hw - 0.9, hw + 0.9) + TUBE.spring + (TUBE.crown + 0.42 - TUBE.spring) * Math.sqrt(Math.max(0, 1 - (u / ro) ** 2)) : cutY,
-            top = Math.max(bot, bot + (landAt(x + fx * 2.8, z + fz * 2.8) - bot) * w),
-            h = top - bot;
-          for (let k = 0; k <= NV; k++) {
-            const f = k / NV,
-              y = bot + h * f,
-              back = 1.4 * f * smooth(0, 2, h) - (vnoise(u * 0.4 + i0 * 0.37, y * 0.4) - 0.5) * 0.8 * Math.sin(Math.PI * f) * smooth(0.5, 3, h);
-            o.pos.push(x + fx * back, y, z + fz * back);
-            o.sd.push(i0, u, 0);
-            o.tt.push(1, -1);
-            o.l0.push(la.x, la.y, la.z);
-            o.l1.push(lb.x, lb.y, lb.z);
-          }
-          return h;
+        for (const [k, v] of [
+          ['aSide', s3],
+          ['aL0', l0],
+          ['aL1', l1],
+        ])
+          g.setAttribute(k, new THREE.BufferAttribute(v, 3));
+        mat = new THREE.ShaderMaterial({
+          vertexShader: TUBE_VS.replace('vL0 = aL0; vL1 = aL1;', 'vL0 = aL0 + modelMatrix[3].xyz; vL1 = aL1 + modelMatrix[3].xyz;'),
+          fragmentShader: TUBE_FS,
+          side: THREE.FrontSide,
+          uniforms: { ...U, ...tubeU, tSheet: val(null), uK: val(c.small), uFull: val(0) },
         });
-      for (let j = 0; j < us.length - 1; j++) {
-        if (tall[j] < 0.02 && tall[j + 1] < 0.02) continue;
-        for (let k = 0; k < NV; k++) {
-          const A = base + j * (NV + 1) + k,
-            B = A + NV + 1;
-          if (dir > 0) o.idx.push(A, B, B + 1, A, B + 1, A + 1);
-          else o.idx.push(A, B + 1, B, A, A + 1, B + 1);
-        }
+      } else {
+        const f = new Float32Array(n);
+        for (let i = 0; i < n; i++) f[i] = fade[c.at + i] / 255;
+        g.setAttribute('aFade', new THREE.BufferAttribute(f, 1));
+        mat = new THREE.ShaderMaterial({
+          vertexShader: NEAR_VS,
+          fragmentShader: NEAR_FS,
+          side: THREE.DoubleSide,
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.SrcAlphaFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor,
+          uniforms: { ...U, tSheet: val(null), tGrain: val(grain), uSee: val(new THREE.Vector2(...SEE)), uGain: val(new V3(1, 1, 1)) },
+        });
       }
-    }
-    for (const s of lamps) if (s > t.s0 + 1 && s < t.s1 - 1) box(o, s, 0, TUBE.lamp + 0.16, 0.55, 0.09, 0.05, [s, 0, 0], [0, 2]);
-    const at = [];
-    for (let i = a; i <= b; i += 40) at.push(S.px[i], S.pz[i]);
-    at.push(S.px[b], S.pz[b]);
-    tubes.push({ mesh: mesh5(o, TUBE_VS, TUBE_FS, { ...shared, tRock: val(rock) }, 0.05), a, b, at });
-  }
-  // ---- guard rails: a steel beam on wooden posts, where the register has them
-  {
-    const o = bag();
-    for (const [at, n] of m.rails) {
-      const q = new Float32Array(raw, at, n * 2),
-        prof = [
-          [0, 0.47],
-          [-0.07, 0.55],
-          [-0.02, 0.62],
-          [-0.07, 0.69],
-          [0, 0.77],
-        ]; // the beam's shape, seen along it: metres towards the road, metres up
-      let rows = 0,
-        base = 0;
-      for (let j = 0; j < n; j++) {
-        const s = q[j * 2],
-          d = q[j * 2 + 1];
-        if (inT[clamp(Math.round(s), 0, L)]) {
-          rows = 0; // nothing in the tunnels
-          continue;
-        }
-        if (Math.abs(d) > half[clamp(Math.round(s), 0, L)] + 2.6) {
-          rows = 0; // a rail the register has somewhere else (a side road, a bridge below)
-          continue;
-        }
-        if (j && Math.abs(s - q[j * 2 - 2]) > 6) rows = 0; // a gap: a new length of rail
-        const cur = o.pos.length / 3;
-        const side = Math.sign(d),
-          [la, lb] = lampOf(s);
-        for (const [u, v] of prof) {
-          S.at(s, d - side * u, v, v3);
-          o.pos.push(v3.x, v3.y, v3.z);
-          o.sd.push(s, v, 0);
-          o.tt.push(1, 0);
-          o.l0.push(la.x, la.y, la.z);
-          o.l1.push(lb.x, lb.y, lb.z);
-        }
-        if (rows) for (let k = 0; k < 4; k++) o.idx.push(base + k, cur + k, cur + k + 1, base + k, cur + k + 1, base + k + 1);
-        base = cur;
-        rows++;
-        if (j % 2 === 0) box(o, s, d + side * 0.07, 0.3, 0.06, 0.06, 0.42, [s, 0, 0], [1, 1]);
-      }
-    }
-    mesh5(o, TUBE_VS, RAIL_FS, shared, 0.4);
-  }
-  // ---- the birches the laser saw, within reach of the road
-  const uFrame = val(0);
-  {
-    const T = arr('trees'),
-      n = T.length / 4,
-      aI = new Float32Array(n * 4),
-      aJ = new Float32Array(n * 4),
-      aK = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) {
-      const x = T[i * 4],
-        z = T[i * 4 + 2],
-        r = hash(i, 17),
-        h = Math.min(T[i * 4 + 3], 21) * (0.92 + 0.3 * hash(i, 5)), // the laser sees the top twigs only now and then
-        kind = r < 0.05 ? 7 : h < 4.5 ? 5 : h < 8.5 ? [3, 4, 6, 4][(r * 97) & 3] : [0, 1, 2, 6][(r * 131) & 3],
-        fill = [0.95, 0.9, 0.86, 0.7, 0.62, 0.42, 0.8, 0.74][kind], // how much of its cell the tree takes
-        H = h / fill;
-      aI.set([x, groundAt(x, z) - 0.12, z, H], i * 4);
-      aJ.set([(kind & 3) / 4, kind >> 2 ? 0.5 : 0, 0.25, 0.5], i * 4);
-      aK.set([H * 0.5, hash(i, 3)], i * 2);
-    }
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
-    g.setAttribute('aI', new THREE.InstancedBufferAttribute(aI, 4));
-    g.setAttribute('aJ', new THREE.InstancedBufferAttribute(aJ, 4));
-    g.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 2));
-    g.instanceCount = n;
-    const mesh = new THREE.Mesh(
-      g,
-      new THREE.ShaderMaterial({ vertexShader: TREE_VS, fragmentShader: TREE_FS, uniforms: { ...shared, tTree: val(trees), uFrame }, side: THREE.DoubleSide }),
-    );
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 0.5;
-    group.add(mesh);
-  }
-  // ---- what changes with the camera
-  let expo = 1;
-  const dim = new THREE.Vector3(1, 1, 1);
-  return {
-    scenes: [
-      {
-        group,
-        mats: [],
-        update() {},
-      },
-    ],
-    groundAt,
-    // cam: the camera as it stands this frame; s: where the rider is. Returns how much the "film" must be opened up (tunnels) and the light on the rider
-    late(cam, s, v, dt) {
-      const x = cam.position.x,
-        z = cam.position.z;
-      levels.forEach((q, l) => {
-        const k = 2 * q.c;
-        q.u.uLv.value.set(q.c, Math.floor(x / k) * k, Math.floor(z / k) * k, N / 2);
-        if (l) {
-          const f = levels[l - 1].u.uLv.value,
-            r = (N / 2) * f.x;
-          q.u.uIn.value.set(f.y - r, f.z - r, f.y + r, f.z + r);
-        }
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.position.set(...c.o);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = c.tube ? -5 : -6;
+      mesh.visible = false;
+      group.add(mesh);
+      return { ...c, no, mesh, full: 0 };
+    });
+  // behind everything: the tone of the rock, where a picture taken just outside a tunnel does not reach round the corner of its mouth
+  const back = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: COMMON + 'void main() { gl_FragColor = vec4(lin(vec3(.25, .22, .19)), 1.); }', depthTest: false, depthWrite: false, uniforms: { ...U } }),
+  );
+  back.frustumCulled = false;
+  back.renderOrder = -20;
+  group.add(back);
+  group.add(rails(W, S, U), things(W, U, signs), furniture(W, S, U, tubeU.uLampC, lampOf));
+  // ---- the mouths: where the open road goes into the mountain
+  const mouths = m.mouths.map((q) => {
+    // q: { s, ring: how far the rock is round the axis, 64 ways }
+    const o = S.at(q.s, 0, AXIS, new V3()),
+      a = S.at(q.s - 0.5, 0, AXIS, new V3()),
+      f = o.clone().sub(a).normalize(),
+      r = new V3(Math.cos(S.path(q.s).th), 0, Math.sin(S.path(q.s).th)),
+      u = r.clone().cross(f).normalize(),
+      mat = new THREE.Matrix4().makeBasis(r, u, f).setPosition(o).invert();
+    return { s: q.s, ring: q.ring, mat };
+  });
+
+  // ---- which pictures the eye needs from s on
+  const pair = (s) => {
+      // the last picture taken before s, the next one, and how far the way between them is gone
+      let i = 0;
+      while (i < A.length - 1 && A[i + 1].s <= s) i++;
+      if (s <= A[0].s || i === A.length - 1) return [i, i, 0];
+      const gap = A[i + 1].s - A[i].s;
+      if (gap > 45) return s - A[i].s > 12 || W.fv.inT[Math.round(s)] ? [i + 1, i + 1, 0] : [i, i, 0]; // a tunnel lies between
+      return [i, i + 1, smooth(MIX[0], MIX[1], (s - A[i].s) / gap)];
+    },
+    needs = (s) => {
+      const [i, j] = pair(s),
+        far = [...new Set([i, j, i + 1, i + 2, i + 3])].filter((k) => k < A.length).slice(0, FAR),
+        near = sheets.filter((c) => c.s1 > s - 12 && c.s0 < s + (PHONE ? 110 : 190)).slice(0, NEAR);
+      return [far.map(farName), near.map((c) => nearName(c.no))];
+    },
+    atStart = needs(M.START - 5).map((a) => a.slice(0, 2));
+  // the bright end of a tunnel already fills part of the view before one is there
+  const glare = (s) => {
+    const t = m.tun.find(([a, b]) => s > a && s < b);
+    return t ? 16 / ((t[1] - s) ** 2 + 60) : 0;
+  };
+  let expo = 1,
+    shown = null;
+  const dim = new V3(1, 1, 1),
+    late = (cam, s, v, dt, sc = s) => {
+      farShelf.tick();
+      nearShelf.tick();
+      const [fw, nw] = needs(sc);
+      farShelf.want([...fw, ...atStart[0]]);
+      nearShelf.want([...nw, ...atStart[1]]);
+      // the far picture: if the one that belongs here has not come yet, the last one stays
+      let [i, j, t] = pair(sc);
+      if (!farShelf.get(farName(i))) [i, t] = farShelf.get(farName(j)) ? [j, 0] : [shown ?? i, 0];
+      else if (!farShelf.get(farName(j))) t = 0;
+      if (t > 0.995) [i, t] = [j, 0];
+      shown = i;
+      [
+        [i, 1],
+        [j, t],
+      ].forEach(([k, w], b) => {
+        const q = farShelf.get(farName(k)),
+          mesh = farMesh[b],
+          u = mesh.material.uniforms,
+          a = A[k];
+        mesh.visible = !!q && w > 0.004;
+        if (!mesh.visible) return;
+        u.tFar.value = q.tex;
+        u.uAt.value.set(a.x, a.y, a.z);
+        u.uTurn.value.set(Math.cos(a.th), Math.sin(a.th));
+        u.uCell.value.set((a.k % 10) * GW, Math.floor(a.k / 10) * GH);
+        u.uMix.value = w;
+        u.uLead.value.set((a.k % 10) * FW, (b * Math.ceil(A.length / 10) + Math.floor(a.k / 10)) * FH, i === j ? 0 : b ? 1 - t : t, 0);
+        u.uGain.value.fromArray(a.g);
       });
-      for (const t of tubes) {
-        let near = 1e9;
-        for (let k = 0; k < t.at.length; k += 2) near = Math.min(near, Math.hypot(t.at[k] - x, t.at[k + 1] - z));
-        t.mesh.visible = near < 1500;
+      const q = mouths.find((x) => x.s > sc - 1 && x.s < sc + 420);
+      hole.uHoleOn.value = q ? 1 : 0;
+      if (q) {
+        hole.uHole.value.copy(q.mat);
+        hole.uRing.value = q.ring;
       }
-      uFrame.value = (uFrame.value + 1) % 1024;
+      for (const c of sheets) {
+        const near = c.s1 > sc - 14 && c.s0 < sc + (c.tube ? 700 : SEE[1] + 6);
+        c.mesh.visible = near;
+        if (!near) continue;
+        const p = nearShelf.get(nearName(c.no)),
+          u = c.mesh.material.uniforms;
+        c.full = p ? Math.min(1, c.full + dt * 3 + (dt ? 0 : 1)) : 0;
+        if (c.tube) u.uFull.value = c.full;
+        else c.mesh.visible = !!p;
+        u.tSheet.value = p?.tex || null;
+      }
       // the eye in the dark: slowly wider, at the mouth quickly narrow again
       const day = W.fv.dayAt(s - 3 + v * 0.35),
-        want = 1 / clamp(day + 0.12, 0.12, 1);
+        want = 1 / clamp(day + 0.042 + glare(s), 0.042, 1);
       expo += (want - expo) * Math.min(1, dt * (want > expo ? 1.1 : 2.6));
       const here = W.fv.dayAt(s),
-        lp = W.fv.lampAt(s),
-        c = shared.uLampC.value;
-      dim.set(here + c.x * lp * 1.6, here + c.y * lp * 1.6, here + c.z * lp * 1.6);
+        lp = W.fv.lampAt(s);
+      dim.set(here + lampC.x * lp * 1.6, here + lampC.y * lp * 1.6, here + lampC.z * lp * 1.6);
       return { expo, dim };
+    };
+  return {
+    scenes: [{ group, mats: [], update() {} }],
+    late,
+    // the first pictures have to be there before anything is shown
+    async ready(s) {
+      const [a, b] = needs(s);
+      await farShelf.wait(a.slice(0, 2));
+      await nearShelf.wait(b.slice(0, 2));
     },
+    shelves: [farShelf, nearShelf],
+    sheets,
+    farMesh,
   };
 }

@@ -21,7 +21,7 @@ const TX = {
   h3_name: ['İzlanda · Batı Fiyortları', 'Iceland · Westfjords'],
   h3_info: ['60 numaralı yol · 1,8 km · altın otlar, deniz kıyısı', 'Road 60 · 1.8 km · golden grass beside the sea'],
   fv_name: ['Norveç · Aurland, Fv50', 'Norway · Aurland, Fv50'],
-  fv_info: ['Vassbygdevatnet inişi · 6,9 km · dört firkete, beş tünel', 'The descent to Vassbygdevatnet · 6.9 km · four hairpins, five tunnels'],
+  fv_info: ['Vassbygdevatnet inişi · 4,9 km · dört firkete, beş tünel', 'The descent to Vassbygdevatnet · 4.9 km · four hairpins, five tunnels'],
   no_lead: [
     'Bitişe en kısa sürede ulaş. Gri asfalt tutar ve hızlandırır, beyaz kar kaydırır.',
     'Reach the finish as fast as you can. Grey asphalt grips and is fast, white snow slides.',
@@ -76,8 +76,8 @@ const TX = {
     'Road, sky and light come from a video of road 56 on Snæfellsnes. Terrain: ArcticDEM (Polar Geospatial Center), Mapzen terrain tiles. Road and power line: © OpenStreetMap contributors. Human model: Microsoft Rocketbox (MIT).',
   ],
   fv_credit: [
-    'Yol çizgisi, tüneller, lambalar ve korkuluklar: Statens vegvesen, NVDB (NLOD 2.0). Yüzeyler ve renkler: Statens vegvesen yol fotoğrafları, 26 Mart 2025 (NLOD 2.0). Arazi: Kartverket lazer yükseklik modeli (CC BY 4.0). İnsan modeli: Microsoft Rocketbox (MIT).',
-    'Road line, tunnels, lamps and guard rails: Statens vegvesen, NVDB (NLOD 2.0). Surfaces and colours: Statens vegvesen road pictures, 26 March 2025 (NLOD 2.0). Terrain: Kartverket laser height model (CC BY 4.0). Human model: Microsoft Rocketbox (MIT).',
+    'Yol, tüneller ve bütün manzara: Statens vegvesen’in 26 Mart 2025 tarihli 360 derece yol fotoğraflarından işlendi (NLOD 2.0); korkuluklar ve lambalar: NVDB (NLOD 2.0). Arazi: Kartverket lazer yükseklik modeli (CC BY 4.0). İnsan modeli: Microsoft Rocketbox (MIT).',
+    'Road, tunnels and the whole landscape: made from Statens vegvesen’s 360-degree road pictures of 26 March 2025, modified (NLOD 2.0); guard rails and lamps: NVDB (NLOD 2.0). Terrain: Kartverket laser height model (CC BY 4.0). Human model: Microsoft Rocketbox (MIT).',
   ],
   h3_credit: [
     'Yol, yamaç, deniz ve gökyüzü, 60 numaralı yolda Fossá çiftliğinin önünden geçen bir videodan. Arazi: ArcticDEM (Polar Geospatial Center). Yol ve binalar: © OpenStreetMap katkıcıları. İnsan modeli: Microsoft Rocketbox (MIT).',
