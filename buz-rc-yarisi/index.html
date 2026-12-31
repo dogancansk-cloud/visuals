@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b2a30">
-<meta name="description" content="Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan, müzik yarışa göre akıyor.">
+<meta name="description" content="Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan, müzik yarışa göre akıyor. Race tiny RC cars on a frozen mountain lake, on desktop and phone.">
 <link rel="canonical" href="https://dogancansk.com/visuals/buz-rc-yarisi/">
 <meta property="og:title" content="Buzda RC yarışı · RC Ice Racing">
 <meta property="og:description" content="Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan, müzik yarışa göre akıyor.">
@@ -23,6 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="Buzda RC">
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <title>Buzda RC yarışı · RC Ice Racing</title>
+<!-- seo --><script type="application/ld+json">{"@context":"https://schema.org","name":"Buzda RC yarışı","url":"https://dogancansk.com/visuals/buz-rc-yarisi/","description":"Donmuş bir dağ gölünde minik RC araçlarla üç turluk yarış: bilgisayarda klavyeyle, telefonda dokunarak. Dört araç: buggy, arazi 4x4, canavar kamyonet, ralli. Saydam buz kaydırır, buzlu beyaz yüzey biraz tutar; yolda bir buz rampası ve suya düşmeden geçilmesi gereken kırık buz alanı var. Sesler gerçek kayıtlardan, müzik yarışa göre akıyor. Race tiny RC cars on a frozen mountain lake, on desktop and phone.","author":{"@id":"https://dogancansk.com/#dogancan","@type":"Person","name":"Doğancan Işık","url":"https://dogancansk.com/"},"isAccessibleForFree":true,"image":"https://dogancansk.com/visuals/buz-rc-yarisi/og.jpg","@type":["VideoGame","WebApplication"],"applicationCategory":"GameApplication","operatingSystem":"Web","gamePlatform":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script><!-- /seo -->
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -66,16 +67,28 @@ button:hover{filter:brightness(1.12)}
 .kucuk{font-size:14px;color:var(--dim);margin:12px 0 0}
 #cubukdis{height:6px;border-radius:3px;background:rgba(216,239,242,.16);overflow:hidden;margin:14px 0 8px}
 #cubuk{height:100%;width:0;background:var(--ink)}
-#hud .sol,#hud .sag{position:absolute;top:max(14px,env(safe-area-inset-top,0px));font-family:"Barlow Condensed",Barlow,sans-serif;background:rgba(8,30,36,.58);border:1px solid var(--line);border-radius:12px;padding:8px 14px 9px}
-#hud .sol{left:max(5vw,16px,env(safe-area-inset-left,0px))}
-#hud .sag{right:max(5vw,16px,env(safe-area-inset-right,0px));text-align:right}
+#hud .kol{position:absolute;top:max(14px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:9px;pointer-events:none}
+#kolsol{left:max(5vw,16px,env(safe-area-inset-left,0px));align-items:flex-start}
+#kolsag{right:max(5vw,16px,env(safe-area-inset-right,0px));align-items:flex-end}
+#hud .sol,#hud .sag{font-family:"Barlow Condensed",Barlow,sans-serif;background:rgba(8,30,36,.58);border:1px solid var(--line);border-radius:12px;padding:8px 14px 9px}
+#hud .sag{text-align:right}
+/* yönlendirme: mini harita ve yol oku (src/yon.js) */
+#harita{position:relative;flex:none;height:clamp(130px,25vh,226px);aspect-ratio:.7;background:rgba(8,30,36,.68);border:1px solid var(--line);border-radius:12px;pointer-events:none}
+#harita canvas{position:absolute;inset:0;width:100%;height:100%}
+#harita svg{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;overflow:visible}
+#harita path{fill:var(--hot);stroke:#fff;stroke-width:2;stroke-linejoin:round}#harita .g{stroke:rgba(4,20,26,.75);stroke-width:5}
+#yol{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:168px;padding:7px 8px 8px;background:rgba(8,30,36,.68);border:1px solid var(--line);border-radius:12px;text-align:center;font:600 21px/1.1 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#yol canvas{display:block;width:100%;height:80px;margin-bottom:4px}
+#yol div{white-space:nowrap}
+#hud.bitti #harita,#hud.bitti #yol{display:none}
 #tur{font-weight:600;font-size:20px}
 #turs{font-weight:700;font-size:clamp(34px,6vw,50px);line-height:1;font-variant-numeric:tabular-nums}
 #top,#eniyi{font-size:16px;color:#dcebee;font-variant-numeric:tabular-nums}
 #hiz{font-weight:700;font-size:clamp(40px,7vw,60px);line-height:1;font-variant-numeric:tabular-nums}
 .birim{font-size:16px;color:#dcebee}
-#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:600 clamp(20px,3.4vw,30px)/1.2 "Barlow Condensed",Barlow,sans-serif;background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:8px 18px;white-space:nowrap}
-#say{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:700 clamp(84px,18vw,170px)/1 "Barlow Condensed",Barlow,sans-serif;text-shadow:0 4px 30px rgba(4,22,28,.6)}
+#msg{position:absolute;left:50%;top:max(22%,150px);transform:translateX(-50%);font:600 clamp(20px,3.4vw,30px)/1.2 "Barlow Condensed",Barlow,sans-serif;background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:8px 18px;white-space:nowrap}
+#msg[data-r=iyi]{color:#8df2c6}#msg[data-r=kotu]{color:#ffb38f}
+#say{position:absolute;left:50%;top:max(34%,232px);transform:translate(-50%,-50%);font:700 clamp(84px,18vw,170px)/1 "Barlow Condensed",Barlow,sans-serif;text-shadow:0 4px 30px rgba(4,22,28,.6)}
 .orta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 32px));background:var(--plate);border:1px solid var(--line);border-radius:14px;padding:22px 24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #sons{font:700 clamp(52px,11vw,80px)/1 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
 #sont{list-style:none;margin:12px 0;padding:0;display:grid;gap:3px;font:500 19px/1.3 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:pre}
@@ -83,17 +96,18 @@ button:hover{filter:brightness(1.12)}
 h2{font:600 22px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:0 0 4px;color:var(--dim)}
 #hata{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);background:#3a1410;color:#ffe3d9;border:1px solid #a6452f;border-radius:8px;padding:6px 12px;font-size:13px;z-index:9}
 .kucuk:empty{display:none}
-@media(max-width:560px){.pano dl{display:none}.pano .giris{display:none}.sec button{font-size:15px}}
+@media(max-width:560px){#yol{top:calc(max(14px,env(safe-area-inset-top,0px)) + 118px);left:calc(max(5vw,16px) + 102px);transform:none;width:clamp(92px,calc(100vw - 2*max(5vw,16px) - 222px),128px);padding:5px 5px 6px;font-size:18px}#yol canvas{height:58px;margin-bottom:3px}#yol span{display:block}#yol .m{min-height:1.1em}#harita{height:132px}#msg{top:calc(max(14px,env(safe-area-inset-top,0px)) + 284px)}#say{top:49%}.pano dl{display:none}.pano .giris{display:none}.sec button{font-size:15px}}
+@media(max-width:359px){#yol{top:calc(max(14px,env(safe-area-inset-top,0px)) + 142px);font-size:17px}#say{top:57%}}
 @media(max-height:700px){.pano{padding:14px 18px}.pano .giris{display:none}dl{font-size:14px;margin-bottom:10px;gap:2px 14px}h1{font-size:30px}.guc{margin-bottom:8px}.renk{margin-bottom:10px}}
 /* dokunmatik kumanda: html.touch varken görünür (telefonda baştan, başka cihazda ilk dokunuşla) */
-#hud .sol,#hud .sag,#msg,#say{pointer-events:none}
+#hud .sol,#hud .sag,#msg,#say{pointer-events:none}#hud .ust{pointer-events:auto}
 .dokun,.dokunb,#dk,.ust{display:none}
 html.touch .dokun{display:block}html.touch .dokunb{display:inline-block}.dokuns{display:none}html.touch .dokuns{display:inline}html.touch #dk{display:block}html.touch .ust{display:flex}
 html.touch .pano dl,html.touch .tus{display:none}
 html.touch .sesd span{display:none}html.touch .sesd{min-width:46px;padding:0 10px}
 html.touch body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 #dk{position:absolute;inset:0;touch-action:none}
-.dky{position:absolute;left:calc(max(5vw,20px,env(safe-area-inset-left,0px)) + 76px);top:calc(100% - max(54px,env(safe-area-inset-bottom,0px) + 44px));width:152px;height:54px;margin:-27px 0 0 -76px;border-radius:27px;border:2px solid rgba(238,246,248,.34);background:rgba(8,30,36,.30);pointer-events:none;opacity:.7}
+.dky{--e:clamp(88px,calc(100vw - 232px),152px);position:absolute;left:calc(max(5vw,20px,env(safe-area-inset-left,0px)) + var(--e)/2);top:calc(100% - max(54px,env(safe-area-inset-bottom,0px) + 44px));width:var(--e);height:54px;margin:-27px 0 0 calc(var(--e)/-2);border-radius:27px;border:2px solid rgba(238,246,248,.34);background:rgba(8,30,36,.30);pointer-events:none;opacity:.7}
 .dky.tut{opacity:1}
 .dky b{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(238,246,248,.82);box-shadow:0 2px 10px rgba(4,22,28,.4)}
 .dky::before,.dky::after{content:"";position:absolute;top:50%;margin-top:-7px;border:7px solid transparent}
@@ -105,11 +119,11 @@ html.touch body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 #dkgaz.bas{background:rgba(255,106,43,.95);border-color:#fff;color:#1a0a02}
 #dkfren{right:calc(max(5vw,20px,env(safe-area-inset-right,0px)) + 112px);bottom:max(16px,env(safe-area-inset-bottom,0px));width:74px;height:74px}
 #dkel{right:calc(max(5vw,20px,env(safe-area-inset-right,0px)) + 16px);bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 112px);width:66px;height:66px;font-size:14px}
-html.ters .dky{left:calc(100% - max(5vw,20px,env(safe-area-inset-right,0px)) - 76px)}
+html.ters .dky{left:calc(100% - max(5vw,20px,env(safe-area-inset-right,0px)) - var(--e)/2)}
 html.ters #dkgaz{right:auto;left:max(5vw,20px,env(safe-area-inset-left,0px))}
 html.ters #dkfren{right:auto;left:calc(max(5vw,20px,env(safe-area-inset-left,0px)) + 112px)}
 html.ters #dkel{right:auto;left:calc(max(5vw,20px,env(safe-area-inset-left,0px)) + 16px)}
-.ust{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top,0px));transform:translateX(-50%);gap:10px}
+.ust{gap:9px}
 .ust button{min-height:44px;width:50px;padding:0;border-radius:12px;background:rgba(8,30,36,.58)}
 .ust svg{width:22px;height:22px;display:block;margin:auto}
 #cevir{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:rgba(8,30,36,.92);font:700 30px/1.2 "Barlow Condensed",Barlow,sans-serif;text-align:center}
@@ -129,10 +143,14 @@ h1{font-size:24px;margin-bottom:5px}
 button{min-height:40px;font-size:16px;padding:0 13px}button.ana{font-size:18px}
 .kucuk{font-size:12px;margin-top:6px}
 h2{font-size:18px}#sons{font-size:40px}#sont{font-size:15px;margin:6px 0}#sond{margin-bottom:10px!important}
-#hud .sol,#hud .sag{top:max(8px,env(safe-area-inset-top,0px));padding:5px 10px 6px;border-radius:10px}
+#hud .kol{top:max(8px,env(safe-area-inset-top,0px));gap:7px}
+#hud .sol,#hud .sag{padding:5px 10px 6px;border-radius:10px}
+html.touch #kolsag{display:grid;grid-template-columns:auto auto;gap:7px 9px;justify-items:end;align-items:start}
+html.touch #kolsag .ust{grid-area:1/1}html.touch #kolsag .sag{grid-area:1/2}html.touch #kolsag #harita{grid-area:2/1/3/3}
+#harita{height:clamp(84px,calc(100vh - 208px),140px);height:clamp(84px,calc(100dvh - 208px),140px);border-radius:10px}
+#yol{top:max(8px,env(safe-area-inset-top,0px));width:122px;padding:5px 6px 5px;border-radius:10px;font-size:16px}#yol canvas{height:52px;margin-bottom:2px}
 #tur{font-size:15px}#turs{font-size:28px}#top,#eniyi{font-size:13px}#hiz{font-size:34px}.birim{font-size:13px}
-.ust{top:max(8px,env(safe-area-inset-top,0px))}
-#msg{top:62px;font-size:18px;padding:5px 12px}#say{font-size:84px;top:46%}
+#msg{top:98px;font-size:18px;padding:5px 12px}#say{font-size:84px;top:46%}
 .orta{padding:14px 18px}
 }
 @media(max-height:520px) and (min-aspect-ratio:1/1) and (max-width:760px){.sec button{font-size:14px;padding:0 2px}.sira button{font-size:15px}}
@@ -146,12 +164,12 @@ h2{font-size:18px}#sons{font-size:40px}#sont{font-size:15px;margin:6px 0}#sond{m
 <div class="sec" id="araclar" role="radiogroup" aria-label="Araç"></div><div id="aracad"></div><div class="guc" id="guc"></div><div class="sec renk" id="renkler" role="radiogroup" aria-label="Renk"></div>
 <dl><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>gaz, fren ve geri</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>direksiyon; burada araç seçer</dd><dt><kbd>Boşluk</kbd></dt><dd>el freni</dd><dt><kbd>R</kbd> <kbd>P</kbd></dt><dd>piste dön, duraklat</dd><dt><kbd>M</kbd> <kbd>N</kbd></dt><dd>ses, müzik</dd></dl>
 <div class="sira"><button class="ana" id="basla">Başla</button><button id="ses" class="sesd" data-l="2" aria-label="Ses: açık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.6v4.8h3.4l4.6 4V5.6l-4.6 4z"/><path class="d1" d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path class="d2" d="M17.8 6.8a7.6 7.6 0 0 1 0 10.4"/><path class="d0" d="M16 9.6l4.8 4.8m0-4.8L16 14.4"/></svg><span>Ses: açık</span></button><button id="muz" class="sesd" data-l="2" aria-label="Müzik: açık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="d3" d="M9 17V6.2L18.6 4v10.6"/><ellipse class="d3" fill="currentColor" cx="6.7" cy="17.2" rx="2.3" ry="1.9"/><ellipse class="d3" fill="currentColor" cx="16.3" cy="14.8" rx="2.3" ry="1.9"/><path class="d0" d="M4 4l16 16"/></svg><span>Müzik: açık</span></button><button id="yon" class="dokunb">Yön: solda</button><button id="tam" class="dokunb" hidden>Tam ekran</button></div><div class="kucuk dokun">Bir yarı direksiyon: değdiğin yerden kaydır. Öbür yarı gaz ve fren.</div><div class="kucuk" id="rekor"></div><div class="kucuk">Müzik: Black Diamond, Joth · <a href="lisanslar.txt" target="_blank" rel="noopener">ses kaynakları</a></div></div></div>
-<div class="kat" id="hud" hidden><div id="dk" aria-hidden="true"><div class="dky"><b></b></div><div class="dkb" id="dkel">El freni</div><div class="dkb" id="dkfren">Fren</div><div class="dkb" id="dkgaz">Gaz</div></div><div class="sol"><div id="tur">Tur 1/3</div><div id="turs">0,00</div><div id="top">0,00</div><div id="eniyi"></div></div><div class="sag"><div id="hiz">0</div><div class="birim">km/sa</div></div><div class="ust"><button type="button" id="dkdur" aria-label="Duraklat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg></button><button type="button" id="dkdon" aria-label="Piste dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button></div><div id="msg" hidden></div><div id="say" hidden>3</div></div>
+<div class="kat" id="hud" hidden><div id="dk" aria-hidden="true"><div class="dky"><b></b></div><div class="dkb" id="dkel">El freni</div><div class="dkb" id="dkfren">Fren</div><div class="dkb" id="dkgaz">Gaz</div></div><div class="kol" id="kolsol"><div class="sol"><div id="tur">Tur 1/3</div><div id="turs">0,00</div><div id="top">0,00</div><div id="eniyi"></div></div><div id="harita" aria-hidden="true"><canvas></canvas><svg viewBox="-13 -13 26 26"><path class="g" d="M0-10 7.4 8 0 4.4-7.4 8z"/><path d="M0-10 7.4 8 0 4.4-7.4 8z"/></svg></div></div><div id="yol" aria-hidden="true"><canvas></canvas><div><span></span><span class="m"></span></div></div><div class="kol" id="kolsag"><div class="sag"><div id="hiz">0</div><div class="birim">km/sa</div></div><div class="ust"><button type="button" id="dkdur" aria-label="Duraklat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg></button><button type="button" id="dkdon" aria-label="Piste dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button></div></div><div id="msg" hidden></div><div id="say" hidden>3</div></div>
 <div class="kat" id="son" hidden><div class="pano"><h2>Yarış bitti</h2><div id="sons">0,00</div><div class="kucuk" id="sonr" style="margin-top:4px"></div><ol id="sont"></ol><p class="kucuk" id="sond" style="margin:0 0 16px"></p><div class="sira"><button class="ana" id="tekrar">Tekrar sür</button><button id="menuye">Başa dön</button></div></div></div>
 <div class="kat" id="dur" hidden><div class="orta"><h2>Duraklatıldı</h2><p class="kucuk" style="margin:0 0 14px"><span class="tus">Devam etmek için P'ye bas ya da Devam'a tıkla.</span><span class="dokuns">Devam etmek için Devam'a dokun.</span></p><div class="sira"><button class="ana" id="devam">Devam</button><button id="menuye2">Başa dön</button><button id="ses2" class="sesd" data-l="2" aria-label="Ses: açık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.6v4.8h3.4l4.6 4V5.6l-4.6 4z"/><path class="d1" d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path class="d2" d="M17.8 6.8a7.6 7.6 0 0 1 0 10.4"/><path class="d0" d="M16 9.6l4.8 4.8m0-4.8L16 14.4"/></svg><span>Ses: açık</span></button><button id="muz2" class="sesd" data-l="2" aria-label="Müzik: açık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="d3" d="M9 17V6.2L18.6 4v10.6"/><ellipse class="d3" fill="currentColor" cx="6.7" cy="17.2" rx="2.3" ry="1.9"/><ellipse class="d3" fill="currentColor" cx="16.3" cy="14.8" rx="2.3" ry="1.9"/><path class="d0" d="M4 4l16 16"/></svg><span>Müzik: açık</span></button><button id="yon2" class="dokunb">Yön: solda</button></div></div></div>
 <div id="cevir" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="20" y="6" width="24" height="42" rx="4" opacity=".4"/><rect x="6" y="34" width="42" height="24" rx="4"/><path d="M50 12a16 16 0 0 1 9 14"/><path d="M60 19l-1 7-7-2"/></svg><div>Telefonu yan çevir</div><small>Oyun yatay ekranda daha rahat oynanır.</small><button type="button" id="dikoyna">Dik oyna</button></div>
 <div id="hata" hidden></div>
-<script>window.BUZ_V='68567ae1';window.BUZ_BOY=8699827;window.BUZ_ARAC={"buggy":[2239044,585164],"arazi":[3095784,708454],"canavar":[2466740,626724],"ralli":[2420360,628714]}</script>
-<script src="oyun.js?v=68567ae1" onerror="document.getElementById('yuzde').textContent='Oyun dosyası yüklenemedi; sayfayı yenile.'"></script>
+<script>window.BUZ_V='61e0dfcf';window.BUZ_BOY=8699827;window.BUZ_ARAC={"buggy":[2239044,585164],"arazi":[3095784,708454],"canavar":[2466740,626724],"ralli":[2420360,628714]}</script>
+<script src="oyun.js?v=61e0dfcf" onerror="document.getElementById('yuzde').textContent='Oyun dosyası yüklenemedi; sayfayı yenile.'"></script>
 </body>
 </html>
