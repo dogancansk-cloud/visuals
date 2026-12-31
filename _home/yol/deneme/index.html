@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>deneme</title><pre id=o></pre><script>
+const o=document.getElementById('o'),L=s=>o.textContent+=s+'\n\n';
+const g=async(n,u,i)=>{try{const r=await fetch(u,i);const t=await r.text();L(n+' '+r.status+' '+t.length+' '+t.slice(0,900));return t}catch(e){L(n+' FAIL '+e)}};
+(async()=>{
+const p=await g('lol point','https://api.adsb.lol/v2/point/41.2/28.5/60');
+let ac=[];try{ac=JSON.parse(p).ac.filter(a=>/^(THY|PGT|TKJ)/.test(a.flight||'')).slice(0,25)}catch(e){}
+const pl=ac.map(a=>({callsign:a.flight.trim(),lat:a.lat,lng:a.lon}));
+const r=await g('lol routeset','https://api.adsb.lol/api/0/routeset',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({planes:pl})});
+try{L(JSON.parse(r).map(x=>x.callsign+' '+x._airport_codes_iata+' '+x.plausible).join('\n'))}catch(e){L('parse '+e)}
+await g('lol call','https://api.adsb.lol/v2/callsign/THY1');
+if(pl[0])await g('adsbdb','https://api.adsbdb.com/v0/callsign/'+pl[0].callsign);
+await g('live','https://api.airplanes.live/v2/callsign/THY1');
+L('DONE')})()</script>
