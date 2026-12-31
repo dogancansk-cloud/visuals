@@ -80,7 +80,7 @@ function fly(){
     var off=f.state==='iptal',landed=!off&&(f.state==='indi'||n>=a),air=!off&&!landed&&n>=d;
     var late=Math.round((Date.parse(f.arr2||f.arr)-Date.parse(f.arr))/6e4),wait=Math.round((d-Date.parse(f.dep))/6e4);
     var g=off?0:landed?1:air?Math.min(.97,Math.max(.03,(n-d)/(a-d))):0;
-    var st=off?'İptal edildi':landed?(f.state==='indi'?'İndi':'Plana göre indi'):air?'Yolda':wait>=15?'Kalkışı gecikti':'Kalkışı bekliyor';
+    var st=off?'İptal edildi':landed?(f.state==='indi'?'İndi':'Plana göre indi'):air?(f.state==='kalktı'?'Yolda':'Plana göre yolda'):wait>=15?'Kalkışı gecikti':'Kalkışı bekliyor';
     if(off)m='Uçuşu iptal edildi: '+r;
     else if(landed){p=f.to;m=(f.state==='indi'?'Uçağı indi.':'Plana göre uçağı indi.')+' İniş saati '+hm(a)+' (Türkiye saati).'}
     else if(air){p='Uçakta';m=f.from+' – '+f.to+' uçuşunda. İnişe '+dur(a-n)+' kaldı.'}
@@ -98,8 +98,8 @@ function fly(){
       add(c,'p','fc',air?'İnişe '+dur(a-n)+' kaldı':'Uçuş süresi '+dur(a-d));
       if(air&&f.at&&Math.abs(late)>=10)add(c,'p','fc',late>0?'Plandan '+dur(late*6e4)+' geç inecek':'Plandan '+dur(-late*6e4)+' erken inecek');
       var two=add(c,'div','f2');
-      side(two,n>=d||landed?'Kalktı':'Kalkış',f.from,f.dep,f.dep2);
-      side(two,landed?'İndi':'İniş',f.to,f.arr,f.arr2);
+      side(two,f.state==='kalktı'||f.state==='indi'?'Kalktı':'Kalkış',f.from,f.dep,f.dep2);
+      side(two,f.state==='indi'?'İndi':'İniş',f.to,f.arr,f.arr2);
     }
     add(c,'p','ff','Uçuş '+f.no+(f.gate&&!air&&!landed&&!off?', kapı '+f.gate:'')+'. '+(f.at?'Saatler havayolundan alındı: '+day(f.at)+', '+hm(Date.parse(f.at))+'.':'Planlanan saatlere göre gösteriliyor.'));
   });
