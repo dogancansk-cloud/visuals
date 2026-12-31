@@ -126,5 +126,6 @@ if __name__ == '__main__':
     for p in ('/', '/en/'): x.append(f'<url><loc>{S}{p}</loc><lastmod>{tarih("_home/index.html")}</lastmod>{alt}</url>')
     x += [f'<url><loc>{adres(f)}</loc><lastmod>{tarih(f)}</lastmod></url>' for f in SAYFA]
     x.append(f'<url><loc>{S}/agac/</loc><lastmod>{tarih("agac-src")}</lastmod></url>')  # yılbaşı ağacı: ayrı Worker'da (agac-src/OKU.md)
+    x.append(f'<url><loc>{S}/elalem/</loc><lastmod>{tarih("elalem-src")}</lastmod></url>')  # Elâlem Ne Der: ayrı Worker'da
     open('sitemap.xml', 'w', encoding='utf-8').write('\n'.join(x + ['</urlset>', '']))
-    print(len(SAYFA) + 3, 'adres')
+    print(len(SAYFA) + 4, 'adres')

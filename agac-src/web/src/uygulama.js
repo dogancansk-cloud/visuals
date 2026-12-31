@@ -26,7 +26,7 @@ const degis=async(el,m)=>{if(!el||el.dataset.m===m)return;el.dataset.m=m;if(!az&
 function tel(d,no,n=10){const w=n*36;let s='',P='';for(let i=0;i<n;i++){const x=18+i*36;P+=(i?` Q ${x-18} 17 ${x} 8`:`M ${x-18} 3 Q ${x-9} 10 ${x} 8`);}P+=` Q ${w-6} 10 ${w} 3`;
   for(let i=0;i<n;i++){const x=18+i*36,a=d[i];s+=`<g class="amp ${a===1?'yan':a===0?'son':''} ${i===no?'sim':''}" style="--r:${ALTIN[i%5]};--i:${i}" transform="translate(${x} 9)"><circle class="ha" cy="13" r="15"/><path class="go" d="M0 3.500c5 0 7.600 4.600 7.600 9.400C7.600 19 3.200 24 0 25.500-3.200 24-7.600 19-7.600 12.900-7.600 8.100-5 3.500 0 3.500z"/><rect x="-3.600" y="-1.500" width="7.200" height="6.200" rx="1.800" class="du"/><path d="M-3 11c.3-2 1.200-3.200 2.200-3.700" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".85"/></g>`;}
   return `<svg class="tel" viewBox="0 0 ${w} 46" aria-hidden="true"><path class="ip" d="${P}"/>${s}</svg>`;}
-const asanAlt=()=>`<div class="iki">${dug('cevapG',IK.liste+t.r_goster,'cam')}${dug('kutu',IK.skor+t.z_kutu,'cam')}</div>${dug('kendi',t.z_kendi,'yazi')}`;
+const asanAlt=()=>`<div class="iki">${dug('cevapG',IK.liste+t.r_goster,'cam')}${dug('kutu',IK.skor+t.z_kutu,'cam')}</div><div class="ciftyazi">${dug('kendi',t.z_kendi,'yazi')}<a class="yazi" id="oyunlar" href="https://dogancansk.com/visuals/?b=oyunlar&ref=agac">${t.z_oyun}</a></div>`;
 const isikSatir=m=>`<div class="odul">${tel([1,1,1,1,1],-1,HEDEF)}<span>${kac(m)}</span></div>`;
 // ---- skor tablosu: puana gore, esitlikte once asan ustte; esit puan ayni sira
 const skorlar=a=>[...a.s].sort((x,y)=>y.puan-x.puan||x.i-y.i).map((s,k,A)=>({...s,sira:A.findIndex(z=>z.puan===s.puan)+1}));
@@ -190,6 +190,7 @@ const EY={
  skx(){skKapat();},skcev(b){const k=$('#kk'),o=k.classList.toggle('don');k.querySelector('.on').inert=o;k.querySelector('.ar').inert=!o;vuus(.09);b.querySelector('span').textContent=o?t.c_on:SK.yaz?t.c_not:t.c_oku;if(o&&$('#not'))setTimeout(()=>$('#not')&&$('#not').focus({preventScroll:true}),az?0:420);},
  yeniden(){ac(D.id,D.k);},gkapat(){const d=$('#gorsel');d.close?d.close():d.removeAttribute('open');},gpaylas(b){return mesgul(b,async()=>{const f=new File([G.bl],'yilbasi-agacim.png',{type:'image/png'}),q={files:[f]};if(navigator.canShare&&navigator.canShare(q)){try{await navigator.share(q);}catch(e){if(e.name!=='AbortError')EY.gindir();}}else EY.gindir();});},gindir(){const a=document.createElement('a');a.href=G.u;a.download='yilbasi-agacim.png';a.click();}
 };
+document.addEventListener('click',e=>{if(e.target.closest('#oyunlar'))sayac('agac-oyunlar','Yılbaşı ağacı: Başka oyunlar');});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.closest('[inert]')&&EY[b.dataset.e])EY[b.dataset.e](b,e);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sk').hidden)skKapat();});
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#fyz'))yzTemiz();});

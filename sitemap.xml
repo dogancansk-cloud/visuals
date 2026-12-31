@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-<url><loc>https://dogancansk.com/</loc><lastmod>2026-12-30</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
-<url><loc>https://dogancansk.com/en/</loc><lastmod>2026-12-30</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
+<url><loc>https://dogancansk.com/</loc><lastmod>2026-12-31</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
+<url><loc>https://dogancansk.com/en/</loc><lastmod>2026-12-31</lastmod><xhtml:link rel="alternate" hreflang="tr" href="https://dogancansk.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://dogancansk.com/en/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://dogancansk.com/"/></url>
 <url><loc>https://dogancansk.com/visuals/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/istanbul3d-v2/</loc><lastmod>2026-12-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/istanbul3d/</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/istanbul3d/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/istanbul1453/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/istanbul1786/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/istanbul_1786_3d</loc><lastmod>2026-12-27</lastmod></url>
@@ -12,7 +12,7 @@
 <url><loc>https://dogancansk.com/visuals/hipodrom-sahne/</loc><lastmod>2026-12-30</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/hipodrom-zaman/</loc><lastmod>2026-12-30</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/efes/</loc><lastmod>2026-12-27</lastmod></url>
-<url><loc>https://dogancansk.com/visuals/dolmabahce/</loc><lastmod>2026-12-27</lastmod></url>
+<url><loc>https://dogancansk.com/visuals/dolmabahce/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/topkapi/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/sultanahmet/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/sultanahmet-insaat/</loc><lastmod>2026-12-27</lastmod></url>
@@ -36,5 +36,6 @@
 <url><loc>https://dogancansk.com/visuals/fenerli-kadin/</loc><lastmod>2026-12-27</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/karli-yol-kaykay-v2/</loc><lastmod>2026-12-31</lastmod></url>
 <url><loc>https://dogancansk.com/visuals/buz-rc-yarisi/</loc><lastmod>2026-12-31</lastmod></url>
-<url><loc>https://dogancansk.com/agac/</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://dogancansk.com/agac/</loc><lastmod>2026-12-31</lastmod></url>
+<url><loc>https://dogancansk.com/elalem/</loc><lastmod>2026-12-30</lastmod></url>
 </urlset>
