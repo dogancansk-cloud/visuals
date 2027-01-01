@@ -14,7 +14,6 @@ const RATE = 24000, // enough for sounds without hiss, and half the memory
 let level = LEVEL[store.get('ses')] === undefined ? 'on' : store.get('ses'),
   ctx = null,
   master,
-  echo = null, // what the rock of a tunnel gives back (only on the map that has tunnels)
   ready = null, // the decoded files
   lanes = null, // the loops, once he may hear them
   single, // all single sounds in one file, and where each begins
@@ -81,7 +80,6 @@ function build(loops) {
     src.loopEnd = 0.12 + P;
     src.connect(into);
     src.start(0, 0.12 + Math.random() * P);
-    if (echo && (n === 'asfalt' || n === 'kayma' || n === 'kar' || n === 'hava')) gain.connect(echo);
     lanes[n] = { gain: gain.gain, rate: src.playbackRate, cut: cut?.frequency };
   }
 }
@@ -94,7 +92,6 @@ function hit(name, gain, rate = 1, delay = 0, side = 0) {
   s.playbackRate.value = rate;
   g.gain.value = gain;
   s.connect(g);
-  if (echo) g.connect(echo);
   s.start(ctx.currentTime + delay, shift + from, length + 0.02);
 }
 const any = (n) => Math.floor(Math.random() * n),
@@ -130,26 +127,6 @@ export const Sound = {
       lim.release.value = 0.22;
       master = node(ctx.createGain(), lim);
       master.gain.value = LEVEL[level];
-      if (M.id === 'fv') {
-        // a tunnel blasted out of rock: a few hard first returns from the walls, then a second and a half of dull rumble
-        const n = Math.floor(ctx.sampleRate * 1.6),
-          ir = ctx.createBuffer(2, n, ctx.sampleRate);
-        for (let c = 0; c < 2; c++) {
-          const d = ir.getChannelData(c);
-          let lp = 0;
-          for (let i = 0; i < n; i++) {
-            const s = i / ctx.sampleRate;
-            lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.4 * Math.min(1, s / 0.8)); // the longer it rings, the duller
-            d[i] = lp * Math.exp(-s / 0.42) * (s < 0.012 ? s / 0.012 : 1);
-          }
-          for (let k = 0; k < 3; k++) d[Math.floor(([0.017, 0.039, 0.071][k] + 0.004 * c * (k + 1)) * ctx.sampleRate)] += [0.5, 0.35, 0.23][k]; // the walls: the left one is not as far as the right
-        }
-        echo = ctx.createGain();
-        echo.gain.value = 0;
-        const conv = node(ctx.createConvolver(), master);
-        conv.buffer = ir;
-        echo.connect(conv);
-      }
       ready?.then(build).catch(() => {});
     } catch {
       ctx = null;
@@ -183,7 +160,7 @@ export const Sound = {
     } else ctx.resume();
   },
   // once per picture. wind: how windy the place is, gust: what blows just now (0..1); tuck: how folded he is; ph: where he is in a push
-  update({ on, over, v, snow, deep, wind, gust, brake, fall, push, ph, tuck, steer, slip, s, inside = 0 }) {
+  update({ on, over, v, snow, deep, wind, gust, brake, fall, push, ph, tuck, steer, slip, s }) {
     if (!lanes) return;
     if (!on) {
       if (live) Sound.quiet();
@@ -203,8 +180,7 @@ export const Sound = {
     const mark = v * 0.12 + sn * 1.2 + turn * 0.7;
     news += (clamp(Math.abs(mark - was) * 30, 0, 1) - news) * (Math.abs(mark - was) * 30 > news ? 0.12 : 0.0035);
     was = mark;
-    set(L.ruzgar.gain, (0.2 + 0.95 * blow) * rest * (1 - 0.8 * inside), 0.35); // inside: how far into a tunnel he is (0..1): the open wind stays outside, the rock answers the wheels
-    if (echo) set(echo.gain, inside * 0.5, 0.3);
+    set(L.ruzgar.gain, (0.2 + 0.95 * blow) * rest, 0.35);
     set(L.ruzgar.cut, 600 + 2600 * blow, 0.35);
     set(L.hava.gain, rush * (1 - 0.4 * tuck), 0.18);
     set(L.hava.cut, 380 + 2000 * rush * (1 - 0.45 * tuck), 0.18);

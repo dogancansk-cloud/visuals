@@ -65,32 +65,9 @@ https://www.openstreetmap.org/copyright
 Yol yüzeyi, yamaç, kıyı, karşı kıyı, kayalıklar ve gökyüzü: oyunun sahibinin kendi çektiği videodan (24 Şubat 2026).
 Road surface, hillside, shore, far shore, cliffs and sky: from the owner's own video (24 February 2026).
 
-AURLAND HARİTASI / AURLAND MAP (Fv50, Vassbygdevatnet inişi / the descent to Vassbygdevatnet)
-
-Yol, yamaçlar, tünel duvarları, levhalar, dağlar ve gökyüzü: Statens vegvesen 360 derece yol fotoğrafları (Vegbilder), 26 Mart 2025.
-Fotoğraflar değiştirildi: yol ve tünel duvarları yere ve duvara açıldı, uzak görüntü arazinin üstüne giydirildi, çekim aracı,
-korkuluklar, levhalar ve gri gizlilik lekeleri çıkarılıp dolduruldu, renk ve ışık eşitlendi.
-Tüneller, tünel lambaları ve korkuluk yerleri: Statens vegvesen, Nasjonal vegdatabank (NVDB).
-Hepsi: Norsk lisens for offentlige data (NLOD) 2.0 · https://data.norge.no/nlod/no/2.0
-Inneholder data under norsk lisens for offentlige data (NLOD) tilgjengeliggjort av Statens vegvesen.
-Road, slopes, tunnel walls, signs, mountains and sky: Statens vegvesen 360-degree road pictures (Vegbilder), 26 March 2025.
-The pictures were changed: road and tunnel walls laid out as surfaces, the far view bent over the terrain; the camera car,
-guard rails, signs and grey privacy patches taken out and filled; colour and light evened out.
-Tunnels, tunnel lamps and guard rail places: Statens vegvesen, National Road Database (NVDB).
-All: Norwegian Licence for Open Government Data (NLOD) 2.0. Contains data under the Norwegian licence for
-Open Government data (NLOD) distributed by Statens vegvesen.
-https://nvdb.atlas.vegvesen.no · https://vegbilder.atlas.vegvesen.no (Aralık 2026'da indirildi / downloaded December 2026)
-
-Arazi yüksekliği, ağaçların yeri ve boyu: © Kartverket, lazer taramasından yükseklik modelleri (hoydedata.no: DTM 1 m,
-DOM 1 m, DTM 10 m), Creative Commons Atıf 4.0 (CC BY 4.0)
-https://hoydedata.no · https://creativecommons.org/licenses/by/4.0/deed.tr
-Terrain height, the trees' places and heights: © Kartverket, height models from laser scanning (hoydedata.no), CC BY 4.0.
-Yükseklik verisinden fotoğraflardaki her noktanın uzaklığı hesaplandı.
-The height data was used to work out how far everything in the pictures is.
-
 BÜTÜN HARİTALAR İÇİN / ALL MAPS
 
-Yol çizgisi (Aurland dışında / except Aurland): © OpenStreetMap katkıcıları, ODbL 1.0
+Yol çizgisi: © OpenStreetMap katkıcıları, ODbL 1.0
 https://www.openstreetmap.org/copyright
 
 Yazı tipleri: Barlow, Barlow Condensed (Jeremy Tribby), SIL Open Font License 1.1

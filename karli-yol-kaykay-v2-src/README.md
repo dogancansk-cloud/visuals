@@ -1,4 +1,4 @@
-# Karlı Yol 2 (kaykay, dört harita)
+# Karlı Yol 2 (kaykay, üç harita)
 
 Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ikinci sürümü. Yayın klasörü: `../karli-yol-kaykay-v2/` (elle düzenlenmez).
 İlk sürüm `../karli-yol-kaykay/` adresinde olduğu gibi duruyor.
@@ -6,7 +6,6 @@ Bilgisayarda klavyeyle, telefonda iki başparmakla oynanan 3B kaykay oyununun ik
 - `?h=no` → Norveç, Rv52 Hemsedal (ilk sürümün haritası, yeni çizim hattında)
 - `?h=iz` → İzlanda, 56 numaralı yol Vatnaleið (alçak güneş, yerden esen kar)
 - `?h=h3` → İzlanda, Batı Fiyortları, 60 numaralı yol, Fossá (altın otlar, deniz; arazinin rengi doğrudan videodan)
-- `?h=fv` → Norveç, Aurland, Fv50: dağdan Vassbygdevatnet'e inen eski yol (4,9 km, 418 m iniş, dört firkete, beş tünel). Yolun kendi 360 derece fotoğraflarından kurulu (aşağıda "Aurland haritası")
 - parametresiz → harita seçme ekranı
 
 ## Derleme
@@ -18,7 +17,7 @@ ONLINE=0 npm run build   # süre tablosu ve canlı yarış kapalı sürüm
 node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 ```
 
-`game.js` ve bütün veriler adreste sürüm etiketiyle çağrılır (`?v=`). Yalnız seçilen haritanın dosyaları indirilir (`assets/no/…`, `assets/iz/…`, `assets/h3/…`, `assets/fv/…`; ortak dosyalar `assets/` altında). Telefonlar bazı dosyaların küçüğünü `assets/tel/` içinden alır.
+`game.js` ve bütün veriler adreste sürüm etiketiyle çağrılır (`?v=`). Yalnız seçilen haritanın dosyaları indirilir (`assets/no/…`, `assets/iz/…`, `assets/h3/…`; ortak dosyalar `assets/` altında). Telefonlar bazı dosyaların küçüğünü `assets/tel/` içinden alır.
 
 ## Dosyalar
 
@@ -27,7 +26,7 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `page.html` | Ekranlar ve biçim (harita seçimi, menü, süre, duraklatma, sonuç) |
 | `src/maps.js` | Haritaların ayarları: en uzun sürüş süresi, başlangıç ve bitiş, yolun eğimi (`LIFT`), ışık, rüzgârın gücü ve yönü, kar dilleri (Norveç ve Batı Fiyortları), evler |
 | `src/main.js` | Yükleme, hava, tuşlar, ana döngü; İzlanda'da alçak güneş ve kaykaycının gölgesi; yükleme hataları ve ekran kartının görüntüyü bırakması için ayrı mesajlar |
-| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr ve birazdan gelecek esintinin haberi, yokuşa bağlı hız (%7,5 eğimde ayakta en çok 77, çömelince 104 km/sa; dik yerde daha çok, yatık yerde daha az), ileri sayan süre. Yalnız Aurland haritasında viraj tutuş sınırı (`maps.js` `hold`): tekerlekler kuru asfaltta 8,4, buzda 3 m/sn² yana tutar; fazlası tahtayı dışa kaydırıp hız kestirir, iki katını aşınca düşürür; öteki haritaların kuralı ve süreleri aynı kalır |
+| `src/game.js` | Kurallar ve hareket: tutuş, kayma, düşme, yan rüzgâr ve birazdan gelecek esintinin haberi, yokuşa bağlı hız (%7,5 eğimde ayakta en çok 77, çömelince 104 km/sa; dik yerde daha çok, yatık yerde daha az), ileri sayan süre |
 | `src/ride.js` | Kaykaycının, tahtanın ve arkadaki kameranın yeri. Kamera dönüşü gecikmeyle izler: virajda içe doğru savrulur ve virajla birlikte yatar; frende, kaymada ve düşüşte yaklaşır, alçalır ve yana geçer; hızlandıkça görüş açısı 40°'den 60°'ye (Norveç'te 55°) açılır; menüde sabit durur (kapak resimleriyle aynı görüntü), geri sayımda kaykaycının arkasına iner. Ne kadar savrulacağı haritaya göre `maps.js` içindeki `cam` ile ayarlanır |
 | `src/motion.js` | Gövdenin yön tuşuna, yola ve kendi ağırlığına cevabı: önce baş, sonra omuz, kalça, tahta; dönüşün gerçek kuvvetine göre yatma, doğrulurken karşı yana yatma. Hiçbir hareket hepsi birden başlayıp bitmez (çömelirken önce dizler, sonra gövde ve eller; kalkarken önce kollar; kaymaya girerken önce el yere iner, sonra tahta döner); tuşa kısa dokunuş ağırlık kaydırmadır, tam dönüş değil; kollar omuzdan sarkar, arkadan gelir ve dış kol dönüş sürdükçe kalkar; hız artıp azaldıkça gövde sallanır, yol dizlere vurur, denge ara ara kaçıp toparlanır (karda daha sık); hızlıyken çömelmeyi bırakınca dik durup kollarını açar (rüzgârla fren); baş yolun gideceği yere bakar. Kurallara hiçbir şey geri vermez: süreler ve hayaletler etkilenmez |
 | `src/fall.js` | Düşme: ağırlık, eklem ve yer temasıyla önceden hesaplanmış sekiz düşüşten uygun olanı seçer ve okur |
@@ -38,7 +37,6 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/render.js` | Kare kurulumu: HDR, yerden esen kar (üç haritada aynı hesap: yola paralel ince bir katmanda rüzgârla akan tüyler, yarı boyda çizilip derinliğe göre yerine oturtulur), karelerin toplanması, parıltı, ton eşleme. İzlanda haritalarında ışıktan ekrana geçiş telefonun kendi HDR→SDR çevirisinin aynısıdır (`ootf`, altı film karesinde %1 içinde) |
 | `src/sky.js` | Gökyüzü: Norveç'te hesapla, İzlanda'da videodan (`gok.jpg` ayrıntı, `gok.bin` ışık); videonun görmediği kısımlar aynı gökten kaydırılmış bulut dokusuyla tamamlanır. Aynı göğün iki bulanık küçük resmi kaykaycıyı aydınlatır (`uIrr`: hangi yöne bakan kumaş ne kadar ışık alır, `uGls`: parlak yüzeylerdeki yansıma) |
 | `src/world.js` | Yolun ve arazinin geometrisi, yola verilen eğim (aşağıda "Eğim"), tutuş haritası; Norveç'te kar dilleri (İzlanda'da kar, videoda durduğu yerde durur) |
-| `src/fv.js` | Aurland haritasının bütün dünyası, yolun gerçek fotoğraflarından: uzak görüntü (her 10 metrede bir fotoğraf, arazinin uzaklıklarına göre bükülür, biri ötekine karışır), yol ve kenarı (yere serilmiş fotoğraflar), tünel duvarları (ışığı alınmış fotoğraflar, lambalar aydınlatır), korkuluk, levha ve direkler gerçek cisim; tünelde gözün karanlığa alışması. Fotoğraflar sürerken birkaç yüz metre önden iner |
 | `src/ground.js`, `src/matgen.js` | Yol ve kar yüzeyi; İzlanda'da videodan çıkarılan kar haritası (`yolNN.webp`, 24 px/m), güneş yolu, direk ve taş gölgeleri. İki karlı haritada yolun parlaklığı filmden gelir: koyu asfalttan beyaz ize kadar her ton, yol kenarındaki karın ışığına oranla (`seen`) |
 | `src/coast.js` | Batı Fiyortları: yol ve arazi doğrudan videonun kareleridir. Parlaklık (`yolNN`, `yanNN`) ve renk (`yrnNN`, `rnkNN`) ayrı dosyalarda; asfaltın ve karın ince dokusu da filmden (`inceNN`). Karşı kıyı (`uzak`), yolun sonundaki kayalık (`ucurum`), deniz (fiyort boyunca yürüyen dalgalar, filmdeki göğün yansıması, durgun su lekeleri, kıyıda sığlık ve köpük; kıyıya uzaklık haritası açılışta arazi modelinden hesaplanır) |
 | `src/coastside.js` | Batı Fiyortları'nın yol kenarı: videodaki yerlerinde sarı dikmeler, elektrik hattı, Fossá çiftliği (kulübe, çit, evler), sırttaki kayalar |
@@ -51,7 +49,7 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 | `src/quality.js` | Ekran hızına yetişecek en yüksek kaliteyi seçer; telefonun ayrı basamakları var (en küçüğü de yetmezse saniyede 30 kare); tutan ayarı harita başına hatırlar (`karliyol.kalite.<harita>`) |
 | `src/ghost.js`, `src/rival.js`, `src/board.js`, `src/net.js`, `src/signin.js`, `src/names.js` | Hayalet yarışı ve süre tablosu (Firebase Realtime Database, `ky/<kural>/<harita>/`). Okumak girişsiz, yazmak adsız girişle; Firebase'in kendi kodu (`giris.js`) yalnız süre yazılırken ya da oda açılırken iner |
 | `src/live.js`, `src/wire.js`, `src/stream.js` | Canlı yarış odaları (`ky/oda/<kod>/`, en çok dört kişi): dört harfli kod ya da `?oda=KOD` bağlantısı, sunucu saatiyle ortak kalkış, saniyede 10 konum. `?net=local` aynı tarayıcının sekmeleri arasında sunucusuz deneme |
-| `src/sound.js` | Sesler: hazır ses dosyalarını sürüşe göre karıştırır (`assets/ses/`, Batı Fiyortları'nda ayrıca `assets/h3/deniz.mp3`). Rüzgâr, asfalttaki teker sesi, adımlar ve düşüş sesleri kamu malı (CC0) gerçek kayıtlar, ötekiler hesaplanmış seslerdir; kaynakları `lisanslar.txt` içinde. Üç ses düzeyi (açık, az, kapalı; `M` tuşu), sekme gizlenince susar. Aurland'da tünele girince açık rüzgâr kısılır, teker ve düşüş sesleri kayanın yankısıyla duyulur (hesaplanmış yankı) |
+| `src/sound.js` | Sesler: hazır ses dosyalarını sürüşe göre karıştırır (`assets/ses/`, Batı Fiyortları'nda ayrıca `assets/h3/deniz.mp3`). Rüzgâr, asfalttaki teker sesi, adımlar ve düşüş sesleri kamu malı (CC0) gerçek kayıtlar, ötekiler hesaplanmış seslerdir; kaynakları `lisanslar.txt` içinde. Üç ses düzeyi (açık, az, kapalı; `M` tuşu), sekme gizlenince susar |
 
 ## Telefon
 
@@ -62,28 +60,24 @@ node build.mjs       # tek dosyalık sürüm: out/karli-yol-2.html
 - `kapak-*-tel.jpg` (1980×660) telefonun yükleme resmi: geniş ekranda da oyunun ilk karesiyle çakışır.
 - `assets/tel/sk.*` karakter değişince yeniden üretilir (`hafif.mjs`, Mac arşivindeki karakter araçlarında).
 
-Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `wind`, `windPush`; kamera `cam`; Aurland'da `hold`, yer adları `place`, hayalet sıklığı `ghostRate`), ortak fizik `src/game.js`.
+Sürüş ayarları: harita başına `src/maps.js` (`LIMIT`, `FINISH`, `LIFT`, `wind`, `windPush`; kamera `cam`), ortak fizik `src/game.js`.
 
 **Eğim.** Filmdeki yollar düz ya da hafif yokuş yukarı; oyunda her yol baştan sona aşağı iner (haritaya göre %5,5–9). `maps.js`'teki `LIFT` her sahne için istenen eğimi verir (`net`: tek sayı ya da yol boyunca `[metre, eğim]` noktaları). `world.js` yolun her sırası için gereken yükseltmeyi hesaplar ve z'ye bağlı bir polinoma oturtur; yolun yakınındaki arazi bu kadar yükselir, yana doğru (`r0`–`r1` metre) söner, uzak dağlar ve deniz yerinde kalır. Batı Fiyortları'nda kıyı çizgisi oynamaz (`sea`): yol ile deniz arasındaki yamaç yüksekliği paylaşır. Aynı toplam ekran kartında `glsl.js` içindeki `liftAt`'tir; ikisi birlikte değişir. Adresin sonuna `&egim=0.05` yazınca başka bir eğim denenir, `&egim=0` filmdeki haliyle gösterir. Hız eğime bağlıdır (`game.js`, `GRADE`): eğim değişirse deneme sürücüleriyle süreler yeniden ölçülür ve `RULES` artar.
 
-**Aurland haritası (`fv`).** Öteki haritalar filme alınmış bir yol şeridinin çevresine kurulu; bu harita gerçek dünyanın tek parçası (x doğu, z güney, y deniz seviyesinden metre), çünkü yol kendi üstüne döner. Kaynak: Norveç yol idaresinin 26 Mart 2025 tarihli 360 derece yol fotoğrafları (NLOD 2.0), yol kaydı (NVDB) ve Kartverket'in 1 metrelik lazer arazisi. Üç katman çizilir: *uzak* (`assets/fv/uz/`, 207 fotoğraf, 3072×1456), *yakın* (`assets/fv/yer/`, 42 yol karesi, 51 m'lik) ve *tünel* (aynı klasörde 60 kare). Uzak fotoğraflardan çekim aracı, korkuluk, levha, direk ve gri gizlilik lekeleri silindi; korkuluklar hesapla, 46 levha ve direk fotoğraftan kesilip (`nesne.avif`) kendi yerine kondu. Uzaklıklar, yol çizgisi, tutuş, lambalar `yol.bin` (gzip) içinde, dizini `yol.json`. Tünel çıkışından hemen önce içeriden çekilmiş iki fotoğraf (90 ve 206) çıkışın gerçek eğik kenarını taşır. Sürüş 4–5 dakika; süre tablosunda anahtarı `h4` (eski `fv` süreleri başka yola aitti).
-
 **Rüzgâr uyarısı.** Sayaç altındaki küçük etiket sert esintiden 1,6 sn önce yanıp sönerek çıkar, eserken mavi kalır; ok rüzgârın estiği yönü gösterir (yukarısı ileri). Hangi yerde gösterileceği `maps.js` `gustHud`.
 
-Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, `kapak-fv.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). Hepsi yayın klasöründe durur. Bağlantı paylaşılınca görünen resim `../og/k/karli-yol-2-2.jpg` (`og-src/kart.py` ile üretilir, resim değişince yeni dosya adı verilir), ana sayfadaki kartın resmi `../og/kart/karli-yol-2.jpg`; ikisi de aynı oyun karesinden (`og.jpg` o karenin yazısız hâli).
+Kapak resimleri (`kapak-iz.jpg`, `kapak-no.jpg`, `kapak-h3.jpg`, 2592×1080) oyunun kendi menü görüntüsüdür; yükleme ekranından oyuna geçiş bu yüzden kesintisizdir. Menü kamerası ya da ışık değişirse yeniden çekilir (adres sonuna `#demo` eklenince oyun kendi kendine sürer; ekran görüntüsü arayüz gizlenerek alınır). Hepsi yayın klasöründe durur. Bağlantı paylaşılınca görünen resim `../og/k/karli-yol-2-2.jpg` (`og-src/kart.py` ile üretilir, resim değişince yeni dosya adı verilir), ana sayfadaki kartın resmi `../og/kart/karli-yol-2.jpg`; ikisi de aynı oyun karesinden (`og.jpg` o karenin yazısız hâli).
 
-En iyi süreler tarayıcıda harita ve kural sürümü başına saklanır (`karliyol.best.3.no`, `karliyol.best.3.iz`, `karliyol.best.3.h3`, `karliyol.best.3.fv`; `src/game.js` `bestKey`): daha hızlı bir kuralla yapılmış süre yeni kuralda geçilemeyeceği için eski kuralın süresi sayılmaz (kaydı silinmez). Norveç ilk sürümdeki süreyi devralır.
+En iyi süreler tarayıcıda harita ve kural sürümü başına saklanır (`karliyol.best.3.no`, `karliyol.best.3.iz`, `karliyol.best.3.h3`; `src/game.js` `bestKey`): daha hızlı bir kuralla yapılmış süre yeni kuralda geçilemeyeceği için eski kuralın süresi sayılmaz (kaydı silinmez). Norveç ilk sürümdeki süreyi devralır.
 
 Düşmenin süre cezası `src/game.js` içindeki `FALL` (1,75 sn); kayıtlı düşüşler bu süreye göre hesaplandı.
 
-Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç Hemsedal 150, İzlanda haritaları 240, Aurland 600 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 3): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
+Sayaç sıfırdan ileri sayar, skor bitiş süresidir (kısa olan iyi). `LIMIT` yalnız en uzun sürüş süresidir (Norveç 150, İzlanda haritaları 240 sn); dolarsa sürüş bitmemiş sayılır. Sürüşü hızlandıran ya da yavaşlatan her değişiklikte `src/game.js` içindeki `RULES` bir artar (şimdi 3): farklı kuralların süreleri ve hayaletleri karşılaştırılmaz, süre tablosunda ayrı tutulur. `kural-ky.json` her kural ve harita için inanılır en kısa süreyi de içerir.
 
 **Veritabanı kuralları.** `kural-ky.json`, ortak Firebase projesinin (`bogaz-taksi-bda1d`) Realtime Database kurallarındaki `ky` bölümünün aynısıdır (son hali 30 Aralık 2026'da yayınlandı: Aurland haritası `fv`, 30.000 karakterlik hayalet ve kaos modunun ayrı tabloları `<harita>k`, en kısa süreleri sakin modla aynı). Dosyayı değiştirmek yetmez: Firebase konsolu → Realtime Database → Rules'ta yalnız `ky` bölümü yenilenir, öbür oyunların bölümlerine dokunulmaz. `RULES` artınca yeni sürümün en kısa süreleri buraya eklenir; eklenmezse tablo yine çalışır ama 20 saniyeye kadar her süreyi kabul eder.
 
 Ses dosyalarının hazırlanışı (kayıtların kesilmesi, hesaplanan sesler, ölçümler) bu depoda değil; arşivi `Developer/karli-yol-kaykay/ses-atolyesi.zip`.
 
 Batı Fiyortları'nın telefon dosyaları (`assets/tel/h3/`) büyüklerin yarı boyudur.
-
-Aurland haritasının veri hazırlığı (rota, fotoğrafların kesin yerleri, uzaklıklar, yol ve tünel kareleri) da bu depoda değil; arşivi `Developer/karli-yol-kaykay/fv50-atolyesi.zip`.
 
 Veri hazırlığı (videodan yol şeridi ve gökyüzü, arazi, güneş gölgesi) bu depoda değil; arşivi `Developer/karli-yol-kaykay/` klasöründeki zip dosyalarında.

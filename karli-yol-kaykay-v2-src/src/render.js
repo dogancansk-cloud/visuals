@@ -313,10 +313,6 @@ export function makePipeline(gl, U) {
     cut() {
       reset = true;
     },
-    // k: how much wider the "film" is opened than the map's own setting (in a tunnel)
-    expose(k) {
-      fM.uniforms.uTone.value.x = M.exposure * k;
-    },
     // others: [{ scene, balls, alpha }] the other riders, drawn with the haze already on them
     // skater: { scene, mesh, parts: [{ balls (x, y, z, radius: where it is), from, count (its triangles) }], loose: the board may have left him }; shutter: seconds the "film" is exposed; sunAt: where the sun stands on the screen (0..1), or null;
     // rehearse: draw body and board apart although they are together, so that the card has done it once before the first fall

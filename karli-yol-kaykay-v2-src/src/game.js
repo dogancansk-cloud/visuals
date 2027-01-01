@@ -9,9 +9,6 @@ export const { LIMIT, START, FINISH, JOINS } = M,
   GRADE = 0.075, // the slope the top speeds below are right for: 7.5 m down in 100 m of road
   SOON = 1.6; // seconds a strong gust is announced ahead
 // where the browser keeps a map's best time: one for every set of rules, since a time ridden under faster rules could never be beaten again
-const HOLD = M.hold; // metres a second squared the wheels hold sideways: on dry tar, on ice. Only the map of the real road has it (the filmed roads hardly bend)
-// the speed a bend of this curvature can just be ridden at on dry tar
-export const bendSpeed = (k) => (HOLD ? Math.sqrt((HOLD[0] * 0.9) / (0.88 * Math.max(Math.abs(k), 1e-4))) : 99);
 export const bestKey = (id) => 'best.' + (RULES > 2 ? RULES + '.' : '') + id;
 export const sceneAt = (s) => {
   let k = 0;
@@ -44,9 +41,6 @@ const FRESH = {
   grade: GRADE,
   windV: 0,
   wob: 0,
-  over: 0,
-  bend: 0,
-  bendV: 0,
   shake: 0,
   snowT: 0,
   runT: 0,
@@ -138,31 +132,6 @@ export function makeGame(W, on) {
     G.phi += (G.steer * maxA + wobble - G.phi) * Math.min(1, dt * mix(5.2, 3.0, snow));
     G.psi += (G.phi - G.psi) * Math.min(1, dt * mix(7.5, 1.05, snow) * (0.35 + 0.65 * Math.min(1, 9 / Math.max(3, G.v))));
     G.psi -= S.kappa(G.s) * G.v * dt * mix(0.12, 0.85, snow); // the road bends away underneath
-    if (HOLD) {
-      // a real road with real bends: the wheels hold only so much. Faster than that through a bend the board runs wide and scrubs off speed; much faster, he is thrown off
-      const k = S.kappa(G.s),
-        need = G.v * G.v * Math.abs(k) * (1 - mix(0.12, 0.85, snow)), // what the bend asks of the wheels; the rest is his own steering
-        hold = mix(HOLD[0], HOLD[1], snow),
-        over = (G.over = need / hold - 1);
-      if (over > 0) {
-        G.psi -= Math.sign(k) * ((need - hold) / Math.max(G.v, 4)) * dt;
-        G.v = Math.max(0, G.v - dt * (1.5 + 5 * Math.min(over, 1.5)));
-        G.shake = Math.max(G.shake, 0.06 * Math.min(1, over));
-        if (run && Math.random() < dt * 30 * Math.min(1, over)) on.spray(1, 0);
-        if (over > 1.1 && G.v > 9) fall(-Math.sign(k));
-      }
-      // what the display warns of: the next bend he is too fast for, its side, and the speed it can be taken at
-      G.bend = 0;
-      for (let x = 6; x < Math.max(70, G.v * 4.5); x += 4) {
-        const kx = S.kappa(G.s + x),
-          vx = bendSpeed(kx);
-        if (vx < 26 && G.v * G.v > vx * vx + 2 * 4.2 * Math.max(0, x - G.v * 0.6)) {
-          G.bend = Math.sign(kx);
-          G.bendV = Math.min(vx, bendSpeed(S.kappa(G.s + x + 6)), bendSpeed(S.kappa(G.s + x + 12)));
-          break;
-        }
-      }
-    }
     // sliding sideways from snow onto grippy asphalt: a wobble, or a fall if it was too much
     const before = G.slip;
     G.slip = G.phi - G.psi;
@@ -238,17 +207,6 @@ export function makeGame(W, on) {
   const auto = { aim: 0.4, next: 0 };
   function demo() {
     K.u = 1;
-    K.d = 0;
-    if (HOLD) {
-      // brake in time for what comes: no faster than each bend ahead allows, given the room left to slow down in
-      const S = W.scenes[0];
-      let most = 99;
-      for (let x = 0; x < 150; x += 3) most = Math.min(most, Math.sqrt(bendSpeed(S.kappa(G.s + x)) ** 2 * 0.86 + 2 * 4.6 * Math.max(0, x - 6)));
-      if (G.v > most) {
-        K.u = 0;
-        K.d = 1;
-      } else if (G.v > most - 1.2) K.u = 0;
-    }
     if (G.t > auto.next) {
       auto.next = G.t + 0.25;
       const [a, b] = W.edges(G.s + G.v * 0.8);

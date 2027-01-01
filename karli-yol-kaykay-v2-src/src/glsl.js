@@ -11,7 +11,6 @@ export const COMMON =
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 uniform vec3 uCam; uniform float uTime; uniform sampler2D uNoise, uPano;
 uniform vec3 uSkyTop, uSkyMid, uSkyLow, uCloud, uLit, uShade, uNearSnow, uSun;
-uniform vec3 uDim;    // how much light reaches the riders where they are: 1 under the open sky, the lamps' in a tunnel (fv.js)
 uniform vec4 uAtm;    // x haze per metre, y squall, z blowing snow, w cloud in front of the peaks
 uniform vec4 uCl;     // x cloud top (elevation), y softness, z mottling, w height where the light starts
 uniform float uShear; uniform vec3 uWarp; // z warp: start, factor, width (factor 0 = none)

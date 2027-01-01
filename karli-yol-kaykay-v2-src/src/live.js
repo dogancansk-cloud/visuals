@@ -3,7 +3,7 @@
 //                           k/<player>: { n name, r seat (colour and place at the start), z since when, h the race he rides in, b his result "race:milliseconds:falls" (-1: not finished) }
 //                           p/<player>: where he is (stream.js)
 import { T, num } from './dil.js';
-import { M, MAPS, KEY } from './maps.js';
+import { M, MAPS } from './maps.js';
 import { store } from './util.js';
 import { LIMIT, FALL } from './game.js';
 import { online } from './net.js';
@@ -83,7 +83,7 @@ export function makeLive({ ui, askName, race, back }) {
           there = Object.entries(r?.k || {}).filter(([k]) => k !== id);
         still();
         if (!there.length || !r.b) throw 'l_none';
-        if (r.b.h !== KEY) {
+        if (r.b.h !== M.id) {
           if (!MAPS[r.b.h]) throw 'l_none';
           wire.close();
           location.search = `?h=${r.b.h}&oda=${want}${/[?&]net=local\b/.test(location.search) ? '&net=local' : ''}`; // the room rides on another map
@@ -104,7 +104,7 @@ export function makeLive({ ui, askName, race, back }) {
         if (!c) throw 'l_off';
         seen = 0;
         await soon(arrive(c));
-        await soon(wire.update(c, { b: { h: KEY, s: id, y: 0, t: 0, z: wire.stamp }, ['k/' + id]: { ...me, r: 0 } }));
+        await soon(wire.update(c, { b: { h: M.id, s: id, y: 0, t: 0, z: wire.stamp }, ['k/' + id]: { ...me, r: 0 } }));
       }
       still();
       code = c;

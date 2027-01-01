@@ -161,7 +161,6 @@ void main() {
 #else
   c = mix(c, (sky * S * 1.2 + gr * G) * .80, sn * .55);
 #endif
-  c *= uDim;
   vec4 low = before(vW); c = c * low.a + low.rgb; // the snow that streams past his feet
   if (uAir > 0.) c = FIN(c, vW, length(vW - uCam)); // anybody but the one the camera follows stands in the haze like the land around him
   oC = vec4(max(c, 0.), 1.);

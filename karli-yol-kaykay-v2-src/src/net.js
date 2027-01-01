@@ -1,6 +1,6 @@
 // The leaderboard's other end. Reading takes nothing but an address; whoever writes signs in first (signin.js, fetched only then).
 // ?net=local: a make-believe board inside this browser, with the same rules, to try everything out without a server.
-import { KEY } from './maps.js';
+import { M } from './maps.js';
 import { RULES } from './game.js';
 import { PHONE } from './device.js';
 import { store } from './util.js';
@@ -14,7 +14,7 @@ export const CONFIG = {
     databaseURL: 'https://bogaz-taksi-bda1d-default-rtdb.europe-west1.firebasedatabase.app',
   },
   LOCAL = new URLSearchParams(location.search).get('net') === 'local';
-const HERE = `${RULES}/${KEY}`,
+const HERE = `${RULES}/${M.id}`,
   LONG = 9000; // milliseconds to wait for an answer
 export const TOP = 50; // so many lines the board shows
 export const online = LOCAL || !!window.__N; // the single-file version of the game has no board
@@ -127,7 +127,7 @@ async function make(path, query, init) {
     t = tree[r]?.[m]?.t?.[u],
     g = tree[r]?.[m]?.g?.[u],
     was = old[r]?.[m]?.t?.[u];
-  if (t && (t.t !== g?.t || t.t > (was?.t ?? 6e5) || t.t < 20000 || g.k.length > 30000 || g.k.length < 200)) throw new Error('board 401');
+  if (t && (t.t !== g?.t || t.t > (was?.t ?? 6e5) || t.t < 20000 || g.k.length > 14000 || g.k.length < 200)) throw new Error('board 401');
   store.set('sahte', JSON.stringify(tree));
   return {};
 }

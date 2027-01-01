@@ -1,6 +1,6 @@
 // Everything that is not the 3D picture: screens, numbers, buttons
 import { LANG, T, num, setLang } from './dil.js';
-import { M, MAPS, CHOICE, IS_H3, IS_FV } from './maps.js';
+import { M, MAPS, CHOICE, IS_H3 } from './maps.js';
 import { store } from './util.js';
 import { bestKey } from './game.js';
 import { flip, flipped, fullscreen, standalone, thumbed } from './device.js';
@@ -15,7 +15,6 @@ export function makeUI() {
     wide = [0, 0, 0]; // how wide the names above the others' heads are
   let shown = '',
     windy = false,
-    bendSide = 1,
     windAng = null,
     loud = 'on', // on, low, off
     best = null,
@@ -71,9 +70,8 @@ export function makeUI() {
     // no map chosen yet: two cards, each with the best time ridden on it
     choose() {
       for (const id of Object.keys(MAPS)) {
-        const t = parseFloat(store.get(bestKey(MAPS[id].key || id))) || (id === 'no' && parseFloat(store.get('best'))) || null;
-        const e = $('b-' + id); // a closed map has no card
-        if (e) e.dataset.best = t ? num(t) : '';
+        const t = parseFloat(store.get(bestKey(id))) || (id === 'no' && parseFloat(store.get('best'))) || null;
+        $('b-' + id).dataset.best = t ? num(t) : '';
       }
       paint();
       ui.show('maps');
@@ -111,7 +109,7 @@ export function makeUI() {
         };
       put('time', num(t));
       put('spd', String(Math.round(h.v)));
-      put('grip', T(k === 'deep' && (IS_H3 || IS_FV) ? 'h3deep' : k === 'ice' && IS_FV ? 'fvice' : k));
+      put('grip', T(k === 'deep' && IS_H3 ? 'h3deep' : k));
       put('bu', T(h.push ? 'b_push' : 'b_tuck'));
       $('grip').className = k;
       put('where', T(h.scene));
@@ -125,17 +123,6 @@ export function makeUI() {
         if (w.className !== c) w.className = c;
         put('windt', T(g > 0.8 ? 'gust2' : 'gust'));
         if (windAng !== h.windAng) w.style.setProperty('--wa', (windAng = h.windAng) + 'deg');
-      }
-      // the real road: a sharp bend he is too fast for is announced with its side and the speed it can be taken at; it turns red while the board runs wide
-      const bd = $('bend'),
-        wide = h.over > 0.04,
-        on = !!h.bend || wide;
-      if (bd.hidden === on) bd.hidden = !on;
-      if (on) {
-        if (h.bend) bendSide = h.bend;
-        const c = (wide ? 'now' : 'soon') + (bendSide < 0 ? ' l' : '');
-        if (bd.className !== c) bd.className = c;
-        put('bendt', wide ? T('wide') : T('bend') + ' · ' + Math.max(20, Math.round(h.bendV / 5) * 5) + ' ' + T('kmh'));
       }
       $('fill').style.width = Math.min(100, Math.max(0, h.s * 100)).toFixed(1) + '%';
       // the others: their places on the line, and how far away they are in time
