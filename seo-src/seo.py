@@ -45,6 +45,7 @@ SAYFA = {
  'vapur-hatti/index.html': ('Vapur Hattı · İstanbul Boğazı vapur oyunu', 'Draw ferry lines across the Bosphorus.', 'oyun', None),
  'fenerli-kadin/index.html': (None, '', 'oyun', None),
  'karli-yol-kaykay-v2/index.html': (None, '', 'oyun', None),
+ 'bogaz-cinayetleri/index.html': ('Boğaz Cinayetleri · Bosphorus Murders', 'A murder mystery game set in Istanbul across three eras: read the evidence, crack the codes, name the killer.', 'oyun', None),
  'buz-rc-yarisi/index.html': (None, 'Race three rivals or the clock with tiny RC cars on a frozen mountain lake, on desktop and phone.', 'oyun', None),
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
