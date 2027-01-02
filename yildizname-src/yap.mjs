@@ -2,6 +2,7 @@
 import fs from 'fs'; import {build} from 'esbuild'; import {geoOrthographic,geoPath} from 'd3-geo'; import {feature} from 'topojson-client'; import CT from './src/data.mjs';
 const KARA='node_modules/world-atlas/land-110m.json', U='https://dogancansk.com/visuals/yildizname/', O='https://dogancansk.com/visuals/og/k/yildizname.jpg';
 const veri={name:'veri',setup(b){b.onResolve({filter:/^(kara|sehirler)$/},a=>({path:a.path,namespace:'v'}));b.onLoad({filter:/.*/,namespace:'v'},a=>({contents:a.path==='kara'?fs.readFileSync(KARA,'utf8'):JSON.stringify(CT),loader:'json'}))}};
+fs.writeFileSync('sayac/src/sehirler.json',JSON.stringify(CT.map(c=>c[0]))); // sayaç yalnız bu adları kabul eder
 const r=await build({entryPoints:['src/ui.js'],bundle:true,minify:true,format:'iife',target:'es2021',charset:'utf8',write:false,plugins:[veri]}), js=r.outputFiles[0].text.replace(/<\/script/g,'<\\/script');
 const TP=JSON.parse(fs.readFileSync(KARA)), yer=geoPath(geoOrthographic().scale(130).translate([260,222]).rotate([-30,-28]).clipAngle(90).precision(.5)).digits(1)(feature(TP,TP.objects.land));
 const s=fs.readFileSync('src/sablon.html','utf8').replace('%N%',CT.length).replace('%KARA%',yer).replace('%JS%',()=>js), stil=s.match(/<style>([\s\S]*?)<\/style>/)[1], govde=s.slice(s.indexOf('</style>')+8).trim();

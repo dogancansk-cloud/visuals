@@ -1,0 +1,12 @@
+{
+  "name": "yildizname-sayac",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "dogancansk.com/visuals/yildizname/say", "zone_name": "dogancansk.com" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "yildizname", "database_id": "7ae91bfa-15c7-4a72-85f1-3cdcae8cddd3" }],
+  "ratelimits": [{ "name": "SINIR", "namespace_id": "7201", "simple": { "limit": 60, "period": 60 } }],
+  // istek kayıtları (log) bilerek kapalı: IP ve saat hiçbir yerde tutulmaz
+  "observability": { "enabled": false }
+}
