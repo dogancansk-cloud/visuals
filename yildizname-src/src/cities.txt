@@ -1,0 +1,324 @@
+İstanbul|Istanbul|TR|dts|b|3|İki kıtanın arasında, akıntının bile iki yöne birden aktığı eşik.
+İzmir|İzmir|TR|d|y|2|Akşam imbatı Kordon'a inince kimsenin acelesi kalmıyor.
+Antalya|Antalya|TR|dmt|y|2|Falezlerin altında deniz, arkasında karlı Toroslar.
+Bodrum|Bodrum|TR|dt|y|1|Beyaz duvar, mor begonvil, kalenin ardından yükselen ay.
+Trabzon|Trabzon|TR|dm|b|2|Sisin içinden önce yayla, sonra deniz beliriyor.
+Mardin|Mardin|TR|t|y|1|Taş sokaklar geceleyin Mezopotamya ovasına denize bakar gibi bakıyor.
+Eskişehir|Eskişehir|TR|t|k|2|Porsuk'un iki yakasında hep genç kalan bir bozkır şehri.
+Çanakkale|Çanakkale|TR|dt|b|1|Boğazın rüzgârı burada bin yıllık hikâyeler taşıyor.
+Fethiye|Fethiye|TR|dm|y|1|Kaya mezarlarının altında, koyları birbirinden saklanan bir liman.
+Atina|Athens|GR|dt|y|3|Her sokağın ucunda, tepede aydınlatılmış bir Akropolis.
+Selanik|Thessaloníki|GR|dt|y|2|Beyaz Kule'den rıhtım boyunca uzayan, tanıdık bir akşamüstü.
+Hanya|Chania|GR|dt|y|1|Venedik limanının ucunda, yüzyıllardır bekleyen bir fener.
+Rodos|Ródos|GR|dt|y|1|Şövalyelerin surları içinde ağır ağır dönen bir güneş saati.
+Yanya|Ioánnina|GR|dmt|b|1|Gölün üstüne sis inince minareler suya değiyor.
+Sofya|Sofia|BG|mt|k|2|Vitoşa Dağı, caddelerin sonunda bir bekçi gibi duruyor.
+Filibe|Plovdiv|BG|t|b|1|Yedi tepenin arasında hâlâ konser verilen bir Roma tiyatrosu.
+Varna|Varna|BG|d|b|2|Karadeniz'in en eski altınları bu kıyıda bulundu.
+Bükreş|Bucharest|RO|t|k|3|Geniş bulvarların arkasında yaprak döken eski konaklar.
+Braşov|Braşov|RO|mt|k|1|Karpatların eteğinde, kuleleri ormana karışan bir ortaçağ şehri.
+Cluj-Napoca|Cluj-Napoca|RO|t|k|2|Üniversite avlularından taşan müzik, tepelere kadar duyuluyor.
+Köstence|Constanţa|RO|dt|b|2|Ovidius sürgününü bu rıhtımda, Karadeniz'e bakarak yazdı.
+Belgrad|Belgrade|RS|ts|b|3|Tuna ile Sava kalenin dibinde buluşup yollarına birlikte devam ediyor.
+Novi Sad|Novi Sad|RS|t|k|2|Tuna'nın üstünde, yelkovanı saati gösteren ters bir kule saati.
+Üsküp|Skopje|MK|mt|b|2|Taş Köprü'nün bir ucu çarşıya, öbür ucu yarına çıkıyor.
+Ohri|Ohrid|MK|dmt|b|1|Avrupa'nın en eski göllerinden birinin kıyısında sessiz kiliseler.
+Priştine|Pristina|XK|m|k|2|Kafelerinde herkesin genç, her cümlenin yarım kaldığı başkent.
+Saraybosna|Sarajevo|BA|mt|k|2|Ezanla çan sesi aynı vadide birbirini bekliyor.
+Mostar|Mostar|BA|mt|y|1|Köprü suya eğiliyor, su köprüye dönüp bakıyor.
+Zagreb|Zagreb|HR|t|k|2|Yukarı Şehir'in gaz lambaları hâlâ elle yakılıyor.
+Split|Split|HR|dmt|y|2|Bir imparatorun sarayının içinde bugün çamaşırlar kuruyor.
+Dubrovnik|Dubrovnik|HR|dt|y|1|Surların üstünde yürürken bir yanın deniz, bir yanın kiremit.
+Ljubljana|Ljubljana|SI|mt|k|1|Ejderhaların beklediği köprünün altından yeşil bir nehir geçiyor.
+Kotor|Kotor|ME|dmt|b|1|Dağların denize diz çöktüğü, fiyort gibi bir körfez.
+Tiran|Tirana|AL|m|y|2|Gri binaların bir sabah rengârenk uyandığı başkent.
+Berat|Berat|AL|mt|b|1|Bin pencere aynı yamaçtan nehre bakıyor.
+Budapeşte|Budapest|HU|ts|k|3|Gece olunca Tuna, köprülerin ışığını ikiye katlıyor.
+Pécs|Pécs|HU|t|k|1|Kubbesi Osmanlı'dan kalma, avlusu incir ağaçlı bir şehir.
+Viyana|Vienna|AT|t|k|3|Kahvehanelerinde zaman ücretsiz, gazete tahta çıtada.
+Salzburg|Salzburg|AT|mt|k|1|Kalenin altında, çan seslerinin notaya döndüğü vadi.
+Innsbruck|Innsbruck|AT|mt|k|2|Caddenin ucunda sokak değil, doğrudan Alpler var.
+Graz|Graz|AT|t|k|2|Saat kulesinin akrebiyle yelkovanı yer değiştirmiş.
+Prag|Prague|CZ|t|k|3|Altı yüz yıllık gök saati hâlâ her saat başı kapısını açıyor.
+Brno|Brno|CZ|t|k|2|Katedralin öğle çanı burada saat on birde çalıyor.
+Bratislava|Bratislava|SK|t|k|2|Kaleden bakınca aynı anda üç ülke görünüyor.
+Krakov|Kraków|PL|t|k|2|Her saat başı kuleden çalan boru, hep aynı notada yarım kalıyor.
+Varşova|Warsaw|PL|ts|k|3|Yerle bir olup kendini tablolara bakarak yeniden kuran şehir.
+Gdansk|Gdańsk|PL|dt|k|2|Kehribar, bu limana Baltık'ın dibinden geliyor.
+Wroclaw|Wrocław|PL|t|k|2|Yüzlerce bronz cüce, kaldırımlarda seni izliyor.
+Berlin|Berlin|DE|ts|k|3|Kimsenin kim olduğunu sormadığı, herkesin yeniden başladığı şehir.
+Hamburg|Hamburg|DE|ds|k|3|Venedik'ten çok köprü, sisin içinden gelen gemi düdükleri.
+Münih|Munich|DE|mt|k|3|Açık havada ufukta birden Alpler beliriyor.
+Köln|Cologne|DE|t|k|3|Katedralin kuleleri altı yüz yılda tamamlandı, acele eden olmadı.
+Leipzig|Leipzig|DE|t|k|2|Bach'ın yıllarca yönettiği koro hâlâ aynı kilisede söylüyor.
+Dresden|Dresden|DE|t|k|2|Kubbesi, eski taşlarıyla yeni taşlarını aynı yüzde taşıyor.
+Freiburg|Freiburg|DE|mt|k|1|Kaldırım boyunca akan incecik derelere basan, buralı biriyle evlenirmiş.
+Heidelberg|Heidelberg|DE|mt|k|1|Filozoflar Yolu'ndan bakınca nehir ve kale tek cümle.
+Zürih|Zürich|CH|dmt|k|2|Göl o kadar berrak ki şehir iki kez görünüyor.
+Cenevre|Genève|CH|dms|k|2|Gölün ortasından göğe yazılan yüz kırk metrelik su.
+Bern|Bern|CH|mt|k|1|Aare Nehri, eski şehri üç yanından kucaklıyor.
+Luzern|Luzern|CH|dmt|k|1|Ahşap köprünün tavanında yüzyıllık resimler, altında kuğular.
+Lugano|Lugano|CH|dm|b|1|Palmiyelerin arkasında karlı zirveler, İtalyanca bir İsviçre.
+Milano|Milan|IT|ts|b|3|Katedralin çatısında, heykellerin arasında yürünüyor.
+Roma|Rome|IT|t|y|3|Çeşmeler gece de akıyor, şehir hiç tam uyumuyor.
+Floransa|Florence|IT|t|b|2|Arno'nun üstünde güneş batarken bütün şehir altına dönüyor.
+Venedik|Venice|IT|dt|b|2|Haritanın işe yaramadığı, kaybolmanın yol sayıldığı şehir.
+Napoli|Naples|IT|dmt|y|3|Yanardağın gölgesinde kimse yarını bugünden konuşmuyor.
+Bologna|Bologna|IT|t|b|2|Kırk kilometrelik revaklar altında yağmur sana hiç değmiyor.
+Torino|Turin|IT|mt|b|2|Alplerin önünde, çikolata ve sır kokan kraliyet şehri.
+Trieste|Trieste|IT|dt|b|1|Bora rüzgârı esince kahve fincanları bile fısıldaşıyor.
+Palermo|Palermo|IT|dmt|y|2|Arap kubbesi, Norman mozaiği ve limon kokusu aynı avluda.
+Lecce|Lecce|IT|t|y|1|Bal rengi taş burada dantel gibi işleniyor.
+Cagliari|Cagliari|IT|dt|y|1|Şehrin lagününde pembe flamingolar yaşıyor.
+Verona|Verona|IT|t|b|1|İki bin yıllık arenada yaz geceleri opera söyleniyor.
+Cenova|Genoa|IT|dmt|b|2|Dar geçitlerin sonunda hep bir anda açılan deniz.
+Valletta|Valletta|MT|dt|y|1|Renkli cumbalar, bal rengi taş ve her yönde deniz.
+Paris|Paris|FR|ts|b|3|Her akşam, saat başı, şehrin üstünde beş dakikalık bir ışıltı.
+Lyon|Lyon|FR|t|b|2|İki nehir arasında, avludan avluya açılan gizli geçitler.
+Marsilya|Marseille|FR|dmt|y|3|Yirmi altı asırdır gemi bekleyen eski bir liman.
+Nice|Nice|FR|dm|y|2|Ressamların ışığı için geldiği, adını maviden alan kıyı.
+Bordeaux|Bordeaux|FR|t|b|2|Meydanın ince suyu, bütün cepheleri göğe çeviriyor.
+Strazburg|Strasbourg|FR|t|k|2|Katedralin gök saati her gün bir tören gibi kuruluyor.
+Toulouse|Toulouse|FR|t|y|2|Pembe tuğlası gün batımında şehre ikinci adını veriyor.
+Annecy|Annecy|FR|dmt|k|1|Alplerin eteğinde, içinden kanallar geçen cam gibi bir göl.
+Montpellier|Montpellier|FR|dt|y|2|Nüfusunun yarısı genç, akşamları tamamı sokakta.
+Nantes|Nantes|FR|t|b|2|Jules Verne'in şehrinde on iki metrelik mekanik bir fil geziyor.
+Barselona|Barcelona|ES|dmts|y|3|Yüz yılı aşkındır bitmeyen bir bazilika, hâlâ göğe uzuyor.
+Madrid|Madrid|ES|ts|y|3|“Madrid'den göğe” der buralılar; arada başka durak yokmuş.
+Sevilla|Sevilla|ES|t|y|2|Baharda bütün şehir portakal çiçeği kokuyor.
+Granada|Granada|ES|mt|y|1|Elhamra'nın duvarlarında su sesiyle yazılmış şiirler.
+Valensiya|Valencia|ES|dt|y|2|Her mart dev heykeller yapılır ve bir gecede yakılır.
+Malaga|Málaga|ES|dmt|y|2|Picasso'nun doğduğu evle deniz arasında birkaç sokak.
+Bilbao|Bilbao|ES|mt|b|2|Titanyum bir balık, paslı bir limanı yeniden doğurdu.
+San Sebastián|San Sebastián|ES|dm|b|1|Körfezi istiridye kabuğu gibi açılan, sofrası uzun şehir.
+Kurtuba|Córdoba|ES|t|y|1|Sekiz yüz elli altı sütunun arasında ses kendini arıyor.
+Palma|Palma|ES|dmt|y|2|Katedralin gülü, sabah güneşini denize düşürüyor.
+Las Palmas|Las Palmas de Gran Canaria|ES|d|y|2|Dört mevsimin tek bir bahara anlaştığı ada.
+Cádiz|Cádiz|ES|dt|y|1|Üç yanı okyanus, üç bin yıldır uyanık.
+Lizbon|Lisbon|PT|dt|y|3|Sarı tramvay yokuşu çıkarken okyanus bir an görünüp kayboluyor.
+Porto|Porto|PT|dt|b|2|Nehir okyanusa karışmadan önce köprünün altında duraksıyor.
+Funchal|Funchal|PT|dm|b|1|Okyanusun ortasında, yamaçları bahçe olan ebedi bahar adası.
+Faro|Faro|PT|dt|y|1|Lagünün ardında, leyleklerin kulelere yuva yaptığı kıyı.
+Coimbra|Coimbra|PT|t|b|1|Siyah pelerinli öğrenciler gece fadosunu alkışsız dinliyor.
+Londra|London|GB|ts|b|3|Greenwich'te bir çizgi var, dünyanın saati oradan başlıyor.
+Edinburgh|Edinburgh|GB|dmt|k|2|Sönmüş bir yanardağın üstünde kale, altında kat kat sokaklar.
+Manchester|Manchester|GB|s|b|3|Tuğla fabrikaların içinden çıkan müzik dünyayı dolaştı.
+Bristol|Bristol|GB|dt|b|2|Duvarları konuşan, göğünde balonlar gezen liman.
+Brighton|Brighton|GB|d|b|2|Çakıl taşlı sahilde her dalga bir alkış gibi kırılıyor.
+Glasgow|Glasgow|GB|t|k|3|Yağmurun altında en sıcak sohbetler burada kuruluyor.
+Oxford|Oxford|GB|t|b|1|Kuleleri rüya görür derler, kütüphaneleri uyumaz.
+Cardiff|Cardiff|GB|dt|b|2|Şehrin tam ortasında bir kale, bayrağında kızıl bir ejderha.
+Dublin|Dublin|IE|dt|b|3|Her kapının rengi ayrı, arkasında bir hikâyeci.
+Galway|Galway|IE|dt|b|1|Atlantik'in rüzgârı kemanla aynı tonda esiyor.
+Cork|Cork|IE|dt|b|2|Nehrin iki kolu arasında, adaya kurulmuş inatçı bir şehir.
+Amsterdam|Amsterdam|NL|dt|b|3|Evler kanala hafifçe eğiliyor, sanki suyu dinliyor.
+Rotterdam|Rotterdam|NL|ds|b|3|Küllerinden eskisini değil, geleceği kuran liman.
+Utrecht|Utrecht|NL|t|b|2|Kanalın kendisi alçakta, kafeler suyla aynı hizada.
+Lahey|The Hague|NL|d|b|2|Kuzey Denizi'ne yürüyerek varılan sakin bir başkent havası.
+Maastricht|Maastricht|NL|t|b|1|Kitapçısı, yedi yüz yıllık bir kilisenin içinde.
+Brüksel|Brussels|BE|t|b|3|Büyük Meydan'ın altın cepheleri yağmurda daha çok parlıyor.
+Gent|Gent|BE|t|b|2|Üç kulesi tek bakışa sığan, geceleri ışıkla yazılan şehir.
+Anvers|Antwerpen|BE|dt|b|2|Elmaslar burada yontuluyor, tren garı saraya benziyor.
+Brugge|Brugge|BE|t|b|1|Kuğular kanalda yüzyıllardır aynı turu atıyor.
+Lüksemburg|Luxembourg|LU|t|k|2|Uçurumun iki yakasını köprüler ve sessizlik bağlıyor.
+Kopenhag|Copenhagen|DK|dt|k|3|Kışın karanlığını mumla yenen, bisikletli bir liman.
+Aarhus|Århus|DK|dt|k|2|Çatısında gökkuşağının içinde yürünen bir müze var.
+Stockholm|Stockholm|SE|dt|k|3|On dört adaya bölünmüş, suyla yeniden birleşmiş.
+Göteborg|Göteborg|SE|d|k|2|Takımadaların başladığı yerde, tarçınlı bir öğleden sonra.
+Malmö|Malmö|SE|ds|k|2|Denizin üstünden ve altından geçen bir köprüyle komşusuna bağlı.
+Uppsala|Uppsala|SE|t|k|1|Linnaeus'un çiçekleri tek tek adlandırdığı bahçe burada.
+Oslo|Oslo|NO|dms|k|2|Opera binasının çatısı, fiyordun içine inen bir yamaç.
+Bergen|Bergen|NO|dmt|k|1|Yedi dağın arasında, yağmuru şarkı sayan ahşap liman.
+Tromsø|Tromsø|NO|dm|k|1|Kış gecelerinde gökyüzü yeşil bir perde gibi dalgalanıyor.
+Trondheim|Trondheim|NO|dt|k|2|Kuzeyin en büyük ortaçağ katedraline hacılar hâlâ yürüyerek geliyor.
+Helsinki|Helsinki|FI|dt|k|2|Saunadan buzlu denize, oradan sessizliğe giden kısa yol.
+Turku|Turku|FI|dt|k|1|Takımadalar burada o kadar çok ki deniz ada sanıyor kendini.
+Rovaniemi|Rovaniemi|FI|m|k|1|Kutup çizgisi şehrin hemen kuzeyinden geçiyor.
+Reykjavik|Reykjavík|IS|dm|k|1|Yeraltı sıcak, gökyüzü yeşil, kalabalık hep başka yerde.
+Akureyri|Akureyri|IS|dm|k|1|Kırmızı trafik ışıkları burada kalp şeklinde yanıyor.
+Tallinn|Tallinn|EE|dt|k|2|Surların içinde ortaçağ, dışında yarının yazılımı.
+Tartu|Tartu|EE|t|k|1|Gözlemevinin eski teleskobu hâlâ aynı göğe dönük.
+Riga|Riga|LV|dt|k|2|Cephelerdeki taş yüzler, geçenleri tek tek tanıyor.
+Vilnius|Vilnius|LT|t|k|2|Kendi anayasası olan bir ressamlar mahallesi var.
+Kaunas|Kaunas|LT|t|k|1|İki nehir burada buluşuyor, kale tam o köşede bekliyor.
+Lefkoşa|Nicosia|CY|t|y|2|On bir burçlu surları, yukarıdan bakınca bir yıldıza benziyor.
+Girne|Kyrenia|CY|dmt|y|1|At nalı limanın yanındaki kalede iki bin üç yüz yıllık bir gemi uyuyor.
+Limasol|Limassol|CY|ds|y|2|Bütün kıyı boyu tuz, portakal ve geç biten geceler.
+Moskova|Moscow|RU|ts|k|3|Yerin altındaki istasyonlar, yerin üstündeki saraylarla yarışıyor.
+St. Petersburg|Saint Petersburg|RU|dt|k|3|Yazın güneş batmayı unutuyor, köprüler gece göğe açılıyor.
+Kazan|Kazan|RU|t|k|2|Kremlin'in içinde minare ile çan kulesi yan yana.
+Tiflis|Tbilisi|GE|mt|b|2|Kükürtlü hamamların buharı, oymalı balkonlara yükseliyor.
+Batum|Batumi|GE|dms|b|2|Palmiyelerle karlı dağların aynı kareye girdiği sahil.
+Bakü|Baku|AZ|dts|b|3|Eski surların üstünde yükselen üç alev, Hazar'a yansıyor.
+Şeki|Sheki|AZ|mt|b|1|Tek çivi çakılmadan örülmüş renkli cam pencereler.
+Erivan|Yerevan|AM|mt|k|2|Pembe taştan bir şehir, karşısında Ağrı'nın karlı başı.
+Almatı|Almaty|KZ|m|k|3|Elma bahçelerinin ardında birden yükselen Tanrı Dağları.
+Astana|Astana|KZ|s|k|2|Bozkırın ortasında, yazın geceleri çadır gibi parlayan başkent.
+Bişkek|Bishkek|KG|m|k|2|Kavakların gölgesinden, dört binlik zirvelere bakan sokaklar.
+Taşkent|Tashkent|UZ|t|y|3|Metronun her durağı başka bir rüyanın salonu.
+Semerkant|Samarkand|UZ|t|y|2|Uluğ Bey yıldızları burada tek tek saydı, taşa yazdı.
+Buhara|Bukhara|UZ|t|y|1|Kervanlar geceleyin minarenin ateşini yıldız sanırmış.
+Ulan Batur|Ulaanbaatar|MN|m|k|2|Şehrin bittiği yerde at sesi ve sonsuz gökyüzü.
+Dubai|Dubai|AE|ds|y|3|Çölün kenarında, bulutların üstüne taşan kuleler.
+Abu Dabi|Abu Dhabi|AE|ds|y|2|Beyaz caminin mermeri ayın evresine göre ışık değiştiriyor.
+Doha|Doha|QA|ds|y|2|Ahşap tekneler, cam kulelerin önünden sessizce geçiyor.
+Maskat|Muscat|OM|dm|y|1|Çıplak dağlarla deniz arasında, tütsü kokan beyaz bir şerit.
+Medine|Medina|SA|t|y|2|Gölgelikler sabah açılıyor, akşam çiçek gibi kapanıyor.
+Cidde|Jeddah|SA|dt|y|3|Mercan taşından evler, ahşap cumbalarıyla denizi dinliyor.
+Amman|Amman|JO|t|y|3|Yedi tepeden on dokuza çıkmış, bal rengi bir şehir.
+Akabe|Aqaba|JO|dm|y|1|Dört ülkenin ışıkları aynı körfezde yanıyor.
+Kahire|Cairo|EG|t|y|3|Bin minarenin ardında, çölün başladığı yerde üç üçgen.
+İskenderiye|Alexandria|EG|dt|y|3|Kaybolan kütüphanenin rüzgârı hâlâ kordonda esiyor.
+Luksor|Luxor|EG|t|y|1|Balonlar şafakta krallar vadisinin üstüne yükseliyor.
+Tunus|Tunis|TN|dt|y|2|Medinenin çivili kapıları yıldız biçiminde işlenmiş.
+Marakeş|Marrakesh|MA|mt|y|3|Akşam olunca meydan, dumanlı bir masal anlatıcısına dönüşüyor.
+Fes|Fes|MA|t|y|2|Dokuz bin dar sokak, hepsi bir avluya çıkıyor.
+Essaouira|Essaouira|MA|dt|b|1|Rüzgârın hiç susmadığı, kapıları mavi bir okyanus kalesi.
+Kazablanka|Casablanca|MA|ds|b|3|Okyanusun üstüne kurulu caminin minaresi geceleri kıbleye ışık tutuyor.
+Tanca|Tangier|MA|dt|b|2|Bir pencereden Akdeniz, ötekinden Atlantik görünüyor.
+Şafşavan|Chefchaouen|MA|mt|b|1|Dağların arasında, tamamı gökyüzüne boyanmış bir kasaba.
+Dakar|Dakar|SN|d|y|3|Afrika'nın en batı ucunda, davulun nabızla karıştığı sahil.
+Akra|Accra|GH|d|y|3|Müziğin sokağa değil, sokağın müziğe kurulduğu kıyı.
+Lagos|Lagos|NG|ds|y|3|Lagünün üstünde, hiç durmayan bir enerji alanı.
+Addis Ababa|Addis Ababa|ET|m|b|3|Saatin ve takvimin kendine göre işlediği yüksek başkent.
+Nairobi|Nairobi|KE|s|b|3|Gökdelenlerin önünde zürafalar yürüyor.
+Mombasa|Mombasa|KE|dt|y|2|Karanfil, tuz ve eski bir kaleden okunan ezan.
+Zanzibar|Zanzibar|TZ|dt|y|1|Oymalı kapıların ardında karanfil, önünde turkuaz.
+Kigali|Kigali|RW|m|b|2|Bin tepeli ülkenin, sokakları pırıl pırıl başkenti.
+Windhoek|Windhoek|NA|m|b|1|Ülkesi, dünyanın en karanlık gökyüzlerinden birini saklıyor.
+Cape Town|Cape Town|ZA|dms|b|3|Bulut, düz dağın üstüne masa örtüsü gibi seriliyor.
+Johannesburg|Johannesburg|ZA|s|b|3|Altının üstüne kurulmuş, milyonlarca ağaçlı şehir.
+Durban|Durban|ZA|d|y|2|Hint Okyanusu'nun ılık dalgası, baharatlı bir sahil.
+Antananarivo|Antananarivo|MG|mt|b|2|Merdivenlerle tırmanan, pirinç tarlalarıyla çevrili şehir.
+Port Louis|Port Louis|MU|dm|y|1|Sivri dağların önünde, dört dilde selam veren liman.
+Victoria|Victoria|SC|dm|y|1|Dünyanın en küçük başkentlerinden biri, granitin gölgesinde.
+Mumbai|Mumbai|IN|ds|y|3|Akşamları kıyı şeridi, kraliçenin kolyesi gibi yanıyor.
+Yeni Delhi|New Delhi|IN|t|y|3|Dev taş gözlemevi, üç asırdır güneşin saatini tutuyor.
+Jaipur|Jaipur|IN|t|y|3|Pembe şehrin ortasında dünyanın en büyük güneş saati.
+Udaipur|Udaipur|IN|dmt|y|1|Gölün ortasında yüzüyormuş gibi duran beyaz bir saray.
+Varanasi|Varanasi|IN|t|y|2|Her gece nehre bırakılan ışıklar, yıldızlara karışıyor.
+Bengaluru|Bengaluru|IN|s|b|3|Parkların içinde kod yazan, akşamüstü yağmurlu şehir.
+Koçi|Kochi|IN|dt|y|2|Dev balık ağları gün batımında suya eğiliyor.
+Pondicherry|Puducherry|IN|dt|y|1|Hardal sarısı duvarlar, begonvil ve Bengal Körfezi.
+Kolombo|Colombo|LK|ds|y|2|Tren, okyanusun kıyısından sıyrılarak geçiyor.
+Galle|Galle|LK|dt|y|1|Kale surlarında akşam yürüyüşü, altında Hint Okyanusu.
+Kandy|Kandy|LK|dmt|b|1|Gölün kıyısında davulla uyanan kutsal bir tepe şehri.
+Katmandu|Kathmandu|NP|mt|b|3|Dua bayrakları rüzgâra yazı yazıyor, arkada Himalayalar.
+Pokhara|Pokhara|NP|dm|b|1|Annapurna, sabahları gölün içine iniyor.
+Thimphu|Thimphu|BT|mt|k|1|Trafik lambası olmayan, mutluluğu ölçen başkent.
+Male|Male|MV|d|y|2|Dünyanın en alçak ülkesi, denize en yakın gökyüzü.
+Bangkok|Bangkok|TH|ts|y|3|Tapınağın porselenleri şafakta nehre göz kırpıyor.
+Chiang Mai|Chiang Mai|TH|mt|y|2|Kasımda binlerce fener aynı anda göğe bırakılıyor.
+Phuket|Phuket|TH|d|y|2|Kireç taşı kayalar yeşil denizden masal gibi çıkıyor.
+Singapur|Singapore|SG|ds|y|3|Çelik ağaçların her gece ışıkla nefes aldığı ada.
+Kuala Lumpur|Kuala Lumpur|MY|s|y|3|İkiz kulelerin arasında, bulut hizasında bir köprü.
+Penang|George Town|MY|dt|y|2|Duvar resimleriyle dükkân evlerin arasında en iyi sofralar.
+Cakarta|Jakarta|ID|s|y|3|Otuz milyonu aşan bir uğultu, içinde saklı eski limanlar.
+Ubud|Ubud|ID|mt|y|1|Pirinç terasları suyu dualarla paylaşıyor.
+Yogyakarta|Yogyakarta|ID|mt|y|2|Dumanı tüten bir yanardağın eteğinde gölge oyunları.
+Manila|Manila|PH|dts|y|3|Gün batımı körfezde her akşam bir tören.
+Cebu|Cebu City|PH|d|y|2|Adaların ortasında, balina köpekbalıklarına komşu şehir.
+Hanoi|Hanoi|VN|t|y|3|Kılıcı geri alan kaplumbağanın gölü, şehrin tam ortasında.
+Da Nang|Da Nang|VN|dms|y|2|Hafta sonu geceleri köprüdeki ejderha ateş üflüyor.
+Hoi An|Hội An|VN|dt|y|1|Dolunayda elektrikler kısılıyor, fenerler yanıyor.
+Ho Chi Minh|Ho Chi Minh City|VN|s|y|3|Milyonlarca motosiklet, tek bir nehir gibi akıyor.
+Phnom Penh|Phnom Penh|KH|t|y|3|Yılda iki kez yön değiştiren bir nehrin kıyısında.
+Siem Reap|Siem Reap|KH|t|y|1|Ekinoksta güneş, Angkor'un orta kulesinin tam üstünden doğuyor.
+Luang Prabang|Luang Prabang|LA|mt|y|1|Şafakta turuncu cübbeler sessizce sokaktan geçiyor.
+Hong Kong|Hong Kong|HK|dms|y|3|Gökdelenlerin arkasından birden orman başlıyor.
+Makao|Macau|MO|dts|y|2|Yalnız cephesi kalmış bir kilise, merdivenlerin üstünde.
+Taipei|Taipei|TW|ms|y|3|Gece pazarının buharı bambu biçimli kuleye yükseliyor.
+Tainan|Tainan|TW|t|y|2|Tapınakların arasında, ağaçların yuttuğu eski depolar.
+Şanghay|Shanghai|CN|ts|b|3|Nehrin bir yakası geçen yüzyıl, öbürü gelecek.
+Pekin|Beijing|CN|ts|k|3|Yasak Şehir, kutup yıldızının yerdeki karşılığı diye kuruldu.
+Chengdu|Chengdu|CN|t|b|3|Çay bahçelerinde öğleden sonra hiç bitmiyor.
+Hangzhou|Hangzhou|CN|dt|b|3|Batı Gölü'nde dolunay üç taş fenere bölünüyor.
+Xi'an|Xi'an|CN|t|k|3|İpek Yolu'nun başladığı surların üstünde bisikletle geziliyor.
+Kunming|Kunming|CN|dm|b|2|Adı sonsuz bahar, kışı martılarla geçiyor.
+Lhasa|Lhasa|CN|mt|k|1|Gökyüzüne bu kadar yakın çok az şehir var.
+Seul|Seoul|KR|mts|k|3|Saray kapılarının arkasında cam kuleler, hepsinin üstünde dağlar.
+Busan|Busan|KR|dms|b|3|Yamaçtaki renkli evler denize tribün gibi dizilmiş.
+Jeju|Jeju City|KR|dm|b|1|Nefesini tutan kadınlar hâlâ denizin dibinden ekmek çıkarıyor.
+Tokyo|Tokyo|JP|s|b|3|Açık günlerde gökdelenlerin arasından Fuji bakıyor.
+Kyoto|Kyoto|JP|mt|b|2|Binlerce kırmızı kapı dağın içine doğru yürüyor.
+Osaka|Osaka|JP|ts|b|3|Karnını doyurmadan kimseyi bırakmayan neon şehir.
+Sapporo|Sapporo|JP|m|k|2|Kışın bütün meydan kardan saraylara dönüşüyor.
+Fukuoka|Fukuoka|JP|d|b|2|Nehir boyu küçük tezgâhlarda yabancılar dost oluyor.
+Kanazawa|Kanazawa|JP|dt|b|1|Altın varağın şehri, bahçesi her mevsim başka.
+Naha|Naha|JP|dt|y|1|Uzun yaşayanların adasında, aceleye yer yok.
+Nara|Nara-shi|JP|mt|b|1|Geyikler selam veriyor, dev çan akşamı haber ediyor.
+Sidney|Sydney|AU|ds|b|3|Yelkenleri hiç inmeyen bir opera, dünyanın en mavi limanı.
+Melbourne|Melbourne|AU|ds|b|3|Ara sokaklarında kahve, bir günde dört mevsim.
+Brisbane|Brisbane|AU|s|y|2|Nehir şehri dolana dolana geziyor, kimse acele etmiyor.
+Perth|Perth|AU|ds|y|2|En yakın büyük şehre saatlerce uzak, ufka çok yakın.
+Adelaide|Adelaide|AU|dt|y|2|Baştan sona parkla çevrili, akşamı bağlarda biten şehir.
+Hobart|Hobart|AU|dm|k|1|Güney ışıklarının göründüğü, dünyanın ucunda bir liman.
+Cairns|Cairns|AU|dm|y|1|Yağmur ormanı ile mercan resifi arasında tek bir yol.
+Auckland|Auckland|NZ|dms|b|2|Elli kadar yanardağ konisinin arasına serilmiş yelkenliler.
+Wellington|Wellington|NZ|dm|b|2|Dünyanın en güneydeki başkenti, rüzgârla konuşuyor.
+Queenstown|Queenstown|NZ|dm|k|1|Göl nefes alıp veriyor: suyu yarım saatte bir yükselip iniyor.
+Christchurch|Christchurch|NZ|t|k|2|Depremden sonra kartondan bir katedralle yeniden başladı.
+Suva|Suva|FJ|dm|y|1|Yeni günün dünyada ilk uğradığı adalardan biri.
+Papeete|Papeete|PF|dm|y|1|Vanilya, siyah inci ve ufukta Moorea'nın dişleri.
+Honolulu|Honolulu|US|dms|y|2|Sönmüş bir kraterin altında, dalganın dilini bilen şehir.
+Los Angeles|Los Angeles|US|dms|y|3|Gözlemevinden bakınca şehir, yere inmiş bir takımyıldız.
+San Francisco|San Francisco|US|dms|b|3|Sisin adı bile var, kırmızı köprüyü her akşam yutuyor.
+San Diego|San Diego|US|ds|y|2|Foklar sahile uzanıyor, hava her gün aynı iyi haber.
+Seattle|Seattle|US|dms|b|3|Yağmurun ardında, açıldığı gün nefes kesen bir dağ.
+Portland|Portland|US|m|b|2|Dünyanın en büyük kitapçılarından biri, bir blok boyunca.
+Denver|Denver|US|ms|k|3|Denizden tam bir mil yukarıda, Kayalık Dağlar'a karşı.
+Santa Fe|Santa Fe|US|mt|k|1|Kerpiç duvarlara vuran ışık için ressamlar kaldı burada.
+Austin|Austin|US|s|y|3|Alacakaranlıkta köprünün altından bir milyon yarasa havalanıyor.
+New Orleans|New Orleans|US|t|y|2|Cenazesi bile cazla kalkan, geceleri nemli bir büyü.
+Savannah|Savannah|US|t|y|1|Meşelerden sarkan gri yosun, meydanları perde gibi örtüyor.
+Miami|Miami|US|ds|y|3|Pastel cepheler, neon ve gece yarısı ılık deniz.
+Nashville|Nashville|US|s|y|3|Her barın köşesinde, henüz ünlü olmamış bir şarkı.
+Chicago|Chicago|US|ds|k|3|Yılda iki kez güneş, tam caddelerin ortasından batıyor.
+New York|New York City|US|ds|k|3|Dışarıda ne aradığını bilmeyenin bile onu bulduğu ada.
+Boston|Boston|US|dts|k|3|Kırmızı tuğlalı bir çizgiyi izleyince tarih açılıyor.
+Philadelphia|Philadelphia|US|ts|k|3|Çatlamış bir çanın hâlâ en çok dinlendiği şehir.
+Washington|Washington|US|t|b|3|Baharda havuzun çevresi kiraz çiçeğine teslim.
+Charleston|Charleston|US|dt|y|1|Gökkuşağı rengi evler, tuzlu bataklıkta batan güneş.
+Anchorage|Anchorage|US|dm|k|2|Geyik caddeden geçiyor, yazın gece neredeyse hiç gelmiyor.
+Vancouver|Vancouver|CA|dms|b|3|Sabah kayak, öğleden sonra okyanus, arada orman.
+Toronto|Toronto|CA|ds|k|3|Yüzden fazla dilin aynı tramvaya bindiği şehir.
+Montreal|Montréal|CA|ts|k|3|Kışın yeraltına inen, yazın sokağa taşan iki dilli şehir.
+Québec|Québec|CA|dt|k|1|Meksika'nın kuzeyinde surları hâlâ ayakta duran tek şehir.
+Halifax|Halifax|CA|dt|k|2|Her gün öğlen kaleden bir top atılıyor, saatler ona ayarlı.
+Calgary|Calgary|CA|ms|k|2|Kışın ortasında sıcak bir rüzgâr inip karı bir günde eritiyor.
+Victoria (Kanada)|Victoria|CA|dt|b|1|Şubatta çiçekleri sayan, çay saatli bir ada.
+Meksiko|Mexico City|MX|ts|b|3|Gölün üstüne kurulmuş, altında hâlâ tapınak çıkan şehir.
+Oaxaca|Oaxaca|MX|mt|b|1|Ölülerin çiçekten yollarla eve çağrıldığı vadi.
+Guanajuato|Guanajuato|MX|mt|b|1|Trafiği yerin altında, renkleri yamaçta.
+Mérida|Mérida|MX|t|y|2|Beyaz şehrin çevresinde, yeraltına açılan kutsal kuyular.
+Guadalajara|Guadalajara|MX|t|b|3|Trompetin ve ağavenin memleketi, akşamları meydanda.
+San Miguel de Allende|San Miguel de Allende|MX|t|b|1|Pembe kuleleri, kartpostaldan bakan bir taş ustasının işi.
+Havana|Havana|CU|dt|y|2|Dalga rıhtımı aşıyor, müzik hiç geri çekilmiyor.
+San Juan|San Juan|PR|dt|y|2|Mavi taşlı sokaklar okyanusa bakan surlara çıkıyor.
+Santo Domingo|Santo Domingo|DO|dt|y|3|Yeni dünyanın ilk katedrali, ilk sokağı burada.
+Antigua|Antigua Guatemala|GT|mt|b|1|Üç yanardağ, biri hâlâ dumanlı, sokak ucunda bekliyor.
+San José|San José|CR|m|b|2|Bulut ormanlarının eteğinde, iki okyanusun arasında.
+Panama|Panamá|PA|dts|y|3|Gemiler bir okyanustan girip ötekinden çıkıyor.
+Cartagena|Cartagena|CO|dt|y|2|Surların içinde begonvil, García Márquez'in sıcak öğleleri.
+Medellín|Medellín|CO|m|b|3|Teleferikler mahalleleri birbirine, şehri geleceğe bağladı.
+Bogota|Bogotá|CO|mts|b|3|Pazar günleri caddeler arabalara kapanıp bisiklete açılıyor.
+Quito|Quito|EC|mt|b|2|Ekvator'un yanı başında, gölgenin yok olduğu öğleler.
+Cuenca|Cuenca|EC|mt|b|1|Mavi kubbeleri, dört nehri ve sakin bir yüksekliği var.
+Lima|Lima|PE|dt|b|3|Uçurumun kıyısında sis, sofrada okyanus.
+Cusco|Cusco|PE|mt|b|1|Pumanın gövdesi biçiminde kurulmuş, göğün göbeği.
+Arequipa|Arequipa|PE|mt|b|2|Beyaz yanardağ taşından manastırlar, üstünde Misti.
+La Paz|La Paz|BO|mt|k|2|Toplu taşıması teleferik, tavanı yıldız.
+Santiago|Santiago|CL|ms|b|3|And Dağları günbatımında pembe bir duvara dönüşüyor.
+Valparaíso|Valparaíso|CL|dmt|b|2|Neruda'nın evi, tepeden denize yazılmış bir dize gibi.
+Buenos Aires|Buenos Aires|AR|ts|b|3|Tango burada dans değil, yarım kalmış bir konuşma.
+Mendoza|Mendoza|AR|mt|b|2|Ağaçlarını And karıyla sulayan bağ şehri.
+Bariloche|San Carlos de Bariloche|AR|dm|k|1|Patagonya'nın gölleri, çikolata dükkânlarının arkasında.
+Ushuaia|Ushuaia|AR|dm|k|1|Tabelada yazdığı gibi: dünyanın sonu, her şeyin başı.
+Montevideo|Montevideo|UY|dt|b|2|Elinde mate, yüzü denize dönük sakin bir başkent.
+Colonia|Colonia del Sacramento|UY|dt|b|1|Arnavut kaldırımlı sokak, doğrudan gün batımına iniyor.
+Rio de Janeiro|Rio de Janeiro|BR|dms|y|3|Dağların denize dans ederek indiği körfez.
+São Paulo|São Paulo|BR|s|b|3|Ufku betondan bir orman, içi dünyanın bütün mutfakları.
+Salvador|Salvador|BR|dt|y|3|Davul sesi, pastel yokuşlardan denize yuvarlanıyor.
+Florianópolis|Florianópolis|BR|d|b|2|Kırktan fazla plajı olan, yarısı köy yarısı şehir bir ada.
+Recife|Recife|BR|dt|y|2|Nehirlerin, köprülerin ve resiflerin arasında bir Venedik.
+Brasília|Brasília|BR|s|b|2|Yukarıdan bakınca bir uçak: gökyüzü için çizilmiş başkent.

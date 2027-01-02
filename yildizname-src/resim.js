@@ -1,0 +1,5 @@
+// Kapak görselleri: gerçek bir hesap sonucuyla küre. window.kapak(w,h,cx,cy,r) bir tuval ekler.
+import {feature} from 'topojson-client'; import * as K from './src/core.js'; import {ciz,cizgiler} from './src/kure.js'; import TOPO from 'kara'; import CT from 'sehirler';
+window.kapak=(w,h,cx,cy,r,gun,cev)=>{const s=K.hesapla(CT,Date.UTC(...gun),cev),T=s.top,A=T[0],c=document.createElement('canvas');c.width=w;c.height=h;c.style.display='block';document.body.append(c);const y=c.getContext('2d');const f=document.createElement('canvas');f.width=w;f.height=h;
+ ciz(f.getContext('2d'),{w,h,cx,cy,r,kara:feature(TOPO,TOPO.objects.land),zaman:900,ac:10,halka:0,rot:[A.c[2]-6,Math.max(-50,Math.min(50,A.c[3]*.86))],N:s.N,hat:cizgiler(s.N,s.ng),vurgu:[{p:A.bn.p,a:A.bn.a,renk:'mercan',ana:1},...T.slice(1).map(t=>({p:t.bn.p,a:t.bn.a,renk:'turkuaz'}))],pin:[{lon:A.c[2],lat:A.c[3],ad:A.c[0],tip:'ana'},...T.slice(1).map(t=>({lon:t.c[2],lat:t.c[3],ad:t.c[0],tip:'y'}))]});
+ y.fillStyle='#1b2b94';y.fillRect(0,0,w,h);y.drawImage(f,0,0);return T.map(t=>t.c[0]).join(', ')};

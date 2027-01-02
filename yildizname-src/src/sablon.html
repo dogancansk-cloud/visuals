@@ -1,0 +1,83 @@
+<title>Yıldızname 2027</title>
+<meta name="claude:search" content="Türkçe bir gökyüzü oyunu. Doğum tarihini girip beş soruyu yanıtlayan kişi, 2027'de yaşayacağı şehri, uzak duracağı şehri ve üç yedek şehri dönen bir dünya küresi üzerinde görür, sonucu story görseli olarak kaydeder. Lapis mavisi zemin, fildişi kıtalar, mercan çizgiler. Astrokartografi, yıldızname, burç, şehir testi.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--lapis:#1b2b94;--koyu:#101a66;--gece:#0c1450;--fil:#f6efdd;--fil2:#c9d0f6;--mercan:#ff6b47;--turkuaz:#35c9c1;--yol:max(5vw,18px)}
+*{box-sizing:border-box;min-width:0}html{height:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100%;background:var(--lapis);color:var(--fil);font:400 17px/1.55 'Albert Sans',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.ad{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--turkuaz);outline-offset:3px}
+header{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px max(var(--yol),env(safe-area-inset-right,0px)) 10px max(var(--yol),env(safe-area-inset-left,0px))}
+.marka{display:flex;align-items:center;gap:10px;font:22px/1 Marcellus,Georgia,serif;color:var(--fil);background:none;border:0;padding:6px 0;min-height:44px}.marka svg{width:24px;height:24px;color:var(--mercan)}
+header a{color:var(--fil2);text-underline-offset:4px;padding:10px 0}
+#uyg{display:flex;flex-direction:column;min-height:calc(100svh - 70px)}
+#gok{position:relative;flex:1 1 auto;min-height:310px;height:42svh;overflow:hidden}
+#gok canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#gok canvas:active{cursor:grabbing}
+#not{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;color:var(--fil);pointer-events:none}#not span{background:rgba(16,26,102,.82);padding:5px 12px;border-radius:99px}
+#pano{padding:8px max(var(--yol),env(safe-area-inset-right,0px)) 18px max(var(--yol),env(safe-area-inset-left,0px))}
+#uyg[data-adim=sonuc] #gok{order:-1;flex:none;height:min(108vw,58svh);min-height:340px}
+h1{font-size:clamp(35px,8.6vw,49px)}h2:focus{outline:none}.alt{color:var(--fil2);margin-top:12px;max-width:46ch}
+form{margin-top:20px;display:grid;gap:12px}
+.cark{position:relative;display:grid;grid-template-columns:3fr 4.4fr 3.6fr;row-gap:5px}.bas{display:grid;grid-column:1/-1;grid-template-columns:subgrid;text-align:center;font-size:14px;color:var(--fil2)}
+.cark::before,.cark::after{content:"";position:absolute;left:0;right:0;bottom:0;height:138px;border-radius:16px;background:var(--koyu);border:1.5px solid #5f78ea}.cark::after{bottom:46px;left:7px;right:7px;height:46px;border:0;border-radius:11px;background:#2a3fb4}
+.tek{position:relative;z-index:1;height:138px;padding-block:46px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;text-align:center;border-radius:16px;cursor:grab;-webkit-mask-image:linear-gradient(transparent,#000 36%,#000 64%,transparent);mask-image:linear-gradient(transparent,#000 36%,#000 64%,transparent)}.tek::-webkit-scrollbar{display:none}.tek:active{cursor:grabbing}
+.tek div{height:46px;font:20px/46px Marcellus,Georgia,serif;color:#9fb0f4;scroll-snap-align:center;user-select:none;-webkit-user-select:none}.tek .on{color:var(--fil);font-size:25px}
+.kutu{display:grid;gap:5px;font-size:14px;color:var(--fil2)}
+select,input{width:100%;height:52px;border-radius:12px;border:1.5px solid #5f78ea;background:var(--koyu);color:var(--fil);font-size:17px;padding:0 12px}input::placeholder{color:#97a5ec}
+select{appearance:none;padding-right:28px;background:var(--koyu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f6efdd' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ana{min-height:56px;border:0;border-radius:99px;background:var(--mercan);color:#1a0d3c;font-weight:600;font-size:18px;padding:0 26px}
+.duz{background:none;border:0;color:var(--fil);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--turkuaz);min-height:44px;padding:0;text-align:left}
+.hata{color:#ffc2b2;font-weight:500}
+.adimlar{display:flex;gap:7px;align-items:center;margin-bottom:16px}.adimlar i{height:5px;flex:1;border-radius:9px;background:#3f56c8}.adimlar i.ok{background:var(--mercan)}
+.soru h2{font-size:clamp(29px,7.4vw,42px)}.sec{display:grid;gap:9px;margin-top:18px}
+.sec button{display:grid;text-align:left;gap:1px;background:var(--koyu);border:1.5px solid #4b63d6;border-radius:16px;padding:11px 17px;min-height:58px;transition:background .15s,border-color .15s}.sec button[aria-pressed=true]{background:#23379f;border-color:var(--mercan)}
+.sec b{font-weight:600}.sec span{color:var(--fil2);font-size:15px}
+.pencere{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pencere button,.pencere button[aria-pressed=true]{background:none;border:0;padding:0;text-align:center;gap:7px;justify-items:center;align-content:start}.pencere svg{width:100%;max-width:150px;height:auto;border-radius:50% 50% 8px 8px/34% 34% 5px 5px}.pencere button[aria-pressed=true] svg .cer{stroke:var(--mercan)}.pencere b{font-size:15px;line-height:1.25}
+.oku{min-height:150px;display:grid;align-content:center;gap:16px}.oku h2{font-size:clamp(28px,7vw,40px)}
+.sonuc .kim{font-size:18px;color:var(--fil2)}.sonuc .ad{font-size:clamp(54px,16.5vw,92px);line-height:1;margin:2px 0 8px;overflow-wrap:break-word}.sonuc .ad.uzun{font-size:clamp(38px,10.6vw,62px)}
+.yer{color:var(--turkuaz);font-weight:600}.soz{font:clamp(21px,5.4vw,26px)/1.32 Marcellus,Georgia,serif;margin:16px 0 22px}
+.satir{display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;padding:14px 0;border-top:1px solid #4257c4}.satir svg,.g{width:42px;height:42px;border-radius:50%;background:var(--fil);color:var(--koyu);padding:8px}.satir.m svg{background:var(--mercan)}.satir b{display:block;font-weight:600}.satir p{color:#dfe4fb}
+.dugme{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:20px 0 30px}
+.kac{background:var(--mercan);color:#1a0d3c;border-radius:22px;padding:20px 20px 18px;display:grid;gap:6px}.kac h3{font-size:clamp(34px,9vw,46px)}.kac small{font-size:15px;font-weight:600}.kac button{color:inherit;text-decoration-color:#1a0d3c;justify-self:start;padding:0}
+.yedek{margin-top:32px}.yedek>h3,.sema>h3{font-size:28px;margin-bottom:8px}
+.yedek button{display:grid;width:100%;text-align:left;gap:3px;background:none;border:0;border-top:1px solid #4257c4;padding:15px 0}.yedek button .ad{font-size:29px}.yedek span{color:#dfe4fb}.yedek small{font-size:15px;color:var(--turkuaz);font-weight:500}
+.sema{margin-top:32px}.sema ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.sema li{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:15.5px;line-height:1.25}.sema svg{flex:none;width:30px;height:30px;padding:5px;border-radius:50%;background:var(--koyu);color:var(--fil)}.sema em{font-style:normal;color:var(--fil2);display:block;font-size:14px}.sema p{color:var(--fil2);font-size:15px;margin-top:8px}
+#nasil{background:var(--turkuaz);color:#0c1450;padding-block:clamp(36px,5vw,68px);padding-left:max(var(--yol),env(safe-area-inset-left,0px));padding-right:max(var(--yol),env(safe-area-inset-right,0px))}
+#nasil>div{max-width:1160px;margin:auto;display:grid;gap:26px}#nasil h2{font-size:clamp(31px,6vw,46px)}#nasil svg{width:100%;height:auto;display:block}#nasil ol{margin:0;padding:0;list-style:none;display:grid;gap:18px}#nasil h3{font-size:23px;margin-bottom:4px}#nasil p{max-width:60ch}
+footer{background:var(--gece);color:var(--fil2);font-size:15px;padding:24px max(var(--yol),env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(var(--yol),env(safe-area-inset-left,0px))}footer a{color:var(--fil)}
+#kart{position:fixed;inset:0;z-index:9;background:#0a1046;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#kart img{max-width:100%;max-height:100%;height:100%;object-fit:contain;border-radius:16px}#kart>div{display:grid;gap:6px;width:min(100%,420px);text-align:center}#kart .alt2{display:flex;justify-content:center;gap:22px}#kart p{font-size:15px;color:var(--fil2)}
+@media(hover:hover){.ana:hover{background:#ff8060}.sec:not(.pencere) button:hover{background:#23379f;border-color:var(--mercan)}.pencere button:hover svg .cer{stroke:var(--mercan)}.yedek button:hover .ad{color:var(--turkuaz)}}
+@media(min-width:900px){#uyg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start}#gok,#uyg[data-adim=sonuc] #gok{order:2;position:sticky;top:0;height:calc(100svh - 70px);min-height:520px}#pano{padding-right:12px;max-width:640px;justify-self:end;width:100%;padding-top:clamp(20px,8vh,90px);padding-bottom:60px}#uyg[data-adim=sonuc] #pano{padding-top:24px}.sonuc .ad{font-size:clamp(64px,7.4vw,104px)}.sonuc .ad.uzun{font-size:clamp(44px,4.8vw,66px)}#nasil>div{grid-template-columns:1fr 1.15fr;align-items:center;column-gap:60px}}
+@media(max-width:370px){.marka{font-size:20px}header{gap:8px}header a{font-size:15px;white-space:nowrap}.pencere{grid-template-columns:repeat(2,minmax(0,1fr))}.pencere svg{max-width:110px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<header><button class="marka" id="bas" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0l2.6 5.7L20.5 3.5l-2.2 5.9L24 12l-5.7 2.6 2.2 5.9-5.9-2.2L12 24l-2.6-5.7-5.9 2.2 2.2-5.9L0 12l5.7-2.6L3.5 3.5l5.9 2.2z"/></svg>Yıldızname</button><a href="#nasil">Nasıl hesaplıyor?</a></header>
+<main id="uyg" data-adim="giris">
+<section id="pano">
+<div><h1>Yıldızlar 2027'de seni hangi şehre çağırıyor?</h1><p class="alt">Doğduğun anın gökyüzü dünyanın üstüne çizilir. Beş soruyla birlikte %N% şehirden birini seçer, birinden de uzak tutar.</p></div>
+</section>
+<section id="gok"><canvas id="kure" role="img" aria-label="Gezegen çizgileriyle dönen dünya küresi"></canvas><p id="not"><span>Şu anki gökyüzünün dünyaya düşüşü</span></p></section>
+</main>
+<section id="nasil"><div>
+<svg viewBox="0 0 520 400" aria-label="Aynı gezegen dünyanın bir yerinde doğuyor, bir yerinde tepede, bir yerinde batıyor, bir yerinde ayakların altında" role="img"><defs><radialGradient id="ng" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#5573ee"/><stop offset=".55" stop-color="#2f48c0"/><stop offset="1" stop-color="#16237f"/></radialGradient><linearGradient id="nl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset=".55" stop-color="#efe6d2"/><stop offset="1" stop-color="#8ea3ec"/></linearGradient></defs>
+<g stroke="#0c1450" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"><path d="M130 222V58M260 90V66M390 222V58"/></g>
+<circle cx="260" cy="222" r="130" fill="url(#ng)"/><path d="%KARA%" fill="url(#nl)"/>
+<path d="M260 92a42 130 0 0 1 0 260" fill="none" stroke="#35c9c1" stroke-width="0"/><path d="M130 222h260" stroke="#ff6b47" stroke-width="3"/><path d="M260 92v260" stroke="#ff6b47" stroke-width="3"/>
+<circle cx="260" cy="34" r="25" fill="#ff6b47"/><g transform="translate(242 16) scale(1.5)" fill="none" stroke="#0c1450" stroke-width="2" stroke-linecap="round"><path d="M12 3.5a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 13.5v8M8.5 17.5h7"/></g>
+<g fill="#0c1450" stroke="#f6efdd" stroke-width="4"><circle cx="260" cy="92" r="9"/><circle cx="130" cy="222" r="9"/><circle cx="390" cy="222" r="9"/><circle cx="260" cy="352" r="9"/></g>
+<g fill="#0c1450" font-family="Albert Sans,system-ui,sans-serif" font-size="19" font-weight="600"><text x="282" y="82">Tepede</text><text x="112" y="229" text-anchor="end">Doğuyor</text><text x="408" y="229">Batıyor</text><text x="260" y="390" text-anchor="middle">Ayaklarının altında</text></g></svg>
+<div><h2>Aynı anda, dünyanın dört yanında</h2><ol style="margin-top:20px">
+<li><h3>Kırk çizgi</h3><p>Doğduğun anda her gezegen dünyanın bir yerinde doğuyor, bir yerinde batıyor, bir yerinde tam tepede duruyordu. Bu yerleri birleştirince gezegen başına dört çizgi çıkar. Şehrin, sana iyi gelen çizgilere en yakın olanlardan seçilir.</p></li>
+<li><h3>2027 payı</h3><p>Güneş her yıl, doğduğun andaki yerine geri döner. O günün gökyüzü yeni yaşının haritası sayılır ve sonuca eklenir.</p></li>
+<li><h3>Senin payın</h3><p>Deniz mi dağ mı, yaz mı kış mı: beş cevabın sonucun yaklaşık yarısını belirler. Doğum saatini bilmiyorsan öğlen on iki alınır.</p></li>
+<li><h3>Küçük bir not</h3><p>Gezegenlerin yeri gerçek hesapla bulunur, yorumu eğlence içindir. Taşınma kararını yıldızlara bırakma.</p></li></ol></div>
+</div></section>
+<footer>Doğum tarihin cihazından çıkmaz, hiçbir yere gönderilmez ve saklanmaz.</footer>
+<div id="kart" role="dialog" aria-modal="true" aria-label="Şehir kartın" hidden></div>
+<script>
+%JS%
+</script>

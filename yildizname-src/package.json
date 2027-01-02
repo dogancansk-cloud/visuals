@@ -1,0 +1,1 @@
+{"name":"yildizname","private":true,"type":"module","scripts":{"build":"node yap.mjs"},"dependencies":{"all-the-cities":"^3.1.0","d3-geo":"^3.1.2","esbuild":"^0.28.2","topojson-client":"^3.1.0","world-atlas":"^2.0.2"}}
