@@ -8,6 +8,9 @@
 ## Oyun kuralları (görüntü değişince dokunulmaz)
 `kart.ts` fizik, drift ve turbo · `ai.ts` rakipler · `trackpath.ts`, `kc/kcpath.ts`, `bg/bgpath.ts`, `sa/sapath.ts` pist çizgileri · `items.ts` kutu, simit, eşya · `input.ts` · `net.ts`, `online.ts` · `shop.ts`
 
+## Online veritabanı kuralı
+`kural-bd.json`, ortak Firebase projesinin Realtime Database kurallarındaki `bd` bölümünün aynısıdır (2 Ocak 2027'de yayınlandı). Dosyayı değiştirmek yetmez: Firebase konsolu → Realtime Database → Rules'ta yalnız `bd` bölümü yenilenir, `ky` (Karlı Yol) bölümüne dokunulmaz. `online.ts` yeni bir alan ya da yol yazmaya başlarsa kural önce genişletilmeli, yoksa yazma reddedilir; mağazadaki eski sürümler de aynı kuralı kullanır.
+
 ## Görüntü
 - `look.ts` boyalı malzeme (üç eksenli doku), köşe gölgesi, pahlı kutu, doku listesi · `post2.ts` son renk katmanı · `cells.ts` uzaklığa ve bakışa göre ayıklama, uzak sade örgüler
 - `track.ts` yol, bordür, duvar, kapı (pist başına `SKINS`) · `models.ts` kedi, martı, simitçi, vapur · `characters.ts` karakter ve kartlar · `icons.ts` simgeler (hazır basılmışları `assets/icons`)

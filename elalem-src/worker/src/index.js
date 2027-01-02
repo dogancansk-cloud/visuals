@@ -4,7 +4,7 @@ import {KATS} from '../../web/src/kat.js';
 import {kotu,linkVar} from '../../web/src/suz.js';
 import {suzgec,zeka} from './denetim.js';
 import NESNE from './nesneler.json';import YUZ from './yuzler.json';
-const KOK='/elalem',BIZIM=new Map(DAVALAR.map(d=>[d.i,d])),GUNLUK=3,GIZLE=3,SIK=['kisisel','kufur','siddet','reklam'];
+const KOK='/elalem',BIZIM=new Map(DAVALAR.map(d=>[d.i,d])),GUNLUK=3,GIZLE=3,AGOY=10,SIK=['kisisel','kufur','siddet','reklam'];
 for(let i=0;i<24;i++){kotu('Deneme s1k*k a.b.c komşu '+i+' matkap ne? Beşiktaş @li '+String.fromCharCode(97+i)+'mk');linkVar('www.a'+i);}
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...h}});
 const H=(s,neden)=>J({neden},s);
@@ -14,7 +14,10 @@ const rast=n=>{const A='abcdefghjkmnpqrstuvwxyz23456789',b=crypto.getRandomValue
 const esit=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let f=0;for(let i=0;i<a.length;i++)f|=a.charCodeAt(i)^b.charCodeAt(i);return f===0;};
 const temiz=(s,n)=>typeof s!=='string'?'':[...s.normalize('NFC').replace(/[\p{Cf}\p{Co}\p{Cs}]/gu,c=>c==='\u200d'?c:'').replace(/\p{Cc}/gu,' ').replace(/\p{M}{3,}/gu,'').replace(/\s+/g,' ').trim()].slice(0,n).join('').trim();
 const govde=async r=>{if(+(r.headers.get('content-length')||0)>8192)return null;try{const t=await r.text();if(t.length>8192)return null;const o=JSON.parse(t);return o&&typeof o==='object'&&!Array.isArray(o)?o:null;}catch(_){return null;}};
-const ip=r=>r.headers.get('cf-connecting-ip')||'yok';
+// ayni evden gelen IPv6 adresleri tek ag sayilir (ilk dort bolum)
+const ip=r=>{const a=r.headers.get('cf-connecting-ip')||'yok';if(!a.includes(':'))return a;const [s,e]=a.toLowerCase().split('::'),b=x=>(x||'').split(':').filter(Boolean),k=b(s),t=b(e);return [...k,...(e===undefined?[]:Array(Math.max(0,8-k.length-t.length)).fill('0')),...t].slice(0,4).map(x=>x.replace(/^0+(?=.)/,'')).join(':');};
+// agin geri cevrilemeyen ozeti: cerezi silip yeniden gelen ayni kisi sayilmasin diye; yalniz o dava icin gecerli
+const agoz=async(env,r,ne)=>(await ozet((env.TUZ||'')+ne+'|'+ip(r))).slice(0,20);
 const sinir=async(l,k)=>{if(!l)return true;try{return (await l.limit({key:k})).success;}catch(_){return true;}};
 const gun=()=>new Date(Date.now()+108e5).toISOString().slice(0,10); // Türkiye günü
 const say1=(env,ne)=>env.DB.prepare('INSERT INTO gun (g,ne,n) VALUES (?,?,1) ON CONFLICT(g,ne) DO UPDATE SET n=n+1').bind(gun(),ne);
@@ -53,9 +56,9 @@ async function api(r,env,ctx,yol){
   if(p==='oy'){
     if((b.t!==0&&b.t!==1)||typeof b.d!=='string')return H(400,'veri');if(!await sinir(env.OY,ip(r))||!await sinir(env.AZ,ip(r)+b.d))return H(429,'hizli');
     if(!await bul(env,b.d))return H(404,'yok');let s=200,t=b.t;
-    const e=await env.DB.prepare('INSERT INTO oy (id,kim,t,olustu) VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(b.d,kim,b.t,Date.now()).run();
+    const e=await env.DB.prepare(`INSERT INTO oy (id,kim,t,olustu,ipoz) SELECT ?1,?2,?3,?4,?5 WHERE (SELECT COUNT(*) FROM oy WHERE id=?1 AND ipoz=?5)<${AGOY} ON CONFLICT DO NOTHING`).bind(b.d,kim,b.t,Date.now(),await agoz(env,r,'oy'+gun()+b.d)).run();
     if(e.meta.changes)await env.DB.batch([env.DB.prepare(`INSERT INTO say (id,a,b) VALUES (?1,?2,?3) ON CONFLICT(id) DO UPDATE SET a=a+?2,b=b+?3`).bind(b.d,b.t?0:1,b.t),say1(env,'oy')]);
-    else{s=409;t=(await env.DB.prepare('SELECT t FROM oy WHERE id=? AND kim=?').bind(b.d,kim).first())?.t??b.t;}
+    else{const o=await env.DB.prepare('SELECT t FROM oy WHERE id=? AND kim=?').bind(b.d,kim).first();if(!o)return H(429,'ag');s=409;t=o.t;}
     const [n,q]=await Promise.all([sayi(env,b.d),tepkiler(env,b.d,kim)]);return J({say:n,t,...q},s,bas);
   }
   if(p==='tepki'){
@@ -65,7 +68,8 @@ async function api(r,env,ctx,yol){
   }
   if(p==='sikayet'){
     if(!SIK.includes(b.n)||!/^z[a-z0-9]{7}$/.test(b.d||''))return H(400,'veri');if(!await sinir(env.AZ,'s'+ip(r)))return H(429,'hizli');
-    await env.DB.prepare('INSERT INTO sikayet (id,kim,neden,olustu) VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(b.d,kim,b.n,Date.now()).run();
+    if(!await bul(env,b.d))return J({},200,bas);
+    await env.DB.prepare('INSERT INTO sikayet (id,kim,neden,olustu,ipoz) SELECT ?1,?2,?3,?4,?5 WHERE NOT EXISTS (SELECT 1 FROM sikayet WHERE id=?1 AND ipoz=?5) ON CONFLICT DO NOTHING').bind(b.d,kim,b.n,Date.now(),await agoz(env,r,'sikayet'+b.d)).run();
     await env.DB.prepare(`UPDATE dava SET durum='gizli' WHERE id=?1 AND durum='yayin' AND (SELECT COUNT(*) FROM sikayet WHERE id=?1)>=${GIZLE}`).bind(b.d).run();return J({},200,bas);
   }
   if(p==='dava'){

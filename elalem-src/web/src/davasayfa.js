@@ -31,7 +31,7 @@ export async function davaSayfa(ek,id,kat){
   let mesgul=false;const oyla=async t=>{
     if(mesgul||OY[d.i])return;mesgul=true;$$('.oyla',A).forEach(b=>b.disabled=true);
     const istek=cagir('oy',{d:d.i,t});await vur(A,d,t);const r=await istek;
-    if(!r.ok&&r.s!==409){mesgul=false;$$('.iz',A).forEach(e=>e.remove());A.classList.remove('oylandi');$$('.taraf',A).forEach(e=>e.classList.remove('secili','solgun'));$$('.oyla',A).forEach(b=>b.disabled=false);bildir(r.s===429?'Biraz yavaş, mühür ısındı. Bir dakika sonra dene.':'Oyun gitmedi. Bağlantını kontrol edip tekrar bas.');return;}
+    if(!r.ok&&r.s!==409){mesgul=false;$$('.iz',A).forEach(e=>e.remove());A.classList.remove('oylandi');$$('.taraf',A).forEach(e=>e.classList.remove('secili','solgun'));$$('.oyla',A).forEach(b=>b.disabled=false);bildir(r.s===429&&r.v&&r.v.neden==='ag'?'Bu davaya aynı internetten bugünlük yeterince oy verildi. Yarın dene.':r.s===429?'Biraz yavaş, mühür ısındı. Bir dakika sonra dene.':'Oyun gitmedi. Bağlantını kontrol edip tekrar bas.');return;}
     if(r.v.t===0||r.v.t===1)t=r.v.t;oyYaz(d.i,t);if(r.v.say)SAY.set(d.i,r.v.say);say();sonuc(A,d,t,r.v,gec,true);ucur(A,d);
   };
   $$('.oyla',A).forEach(b=>b.onclick=()=>oyla(+b.dataset.t));
