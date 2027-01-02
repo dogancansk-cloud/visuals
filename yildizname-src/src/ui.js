@@ -68,9 +68,9 @@ function okuYap(){const sure=az?400:6200,ms=dogum();son=K.hesapla(CT,ms,cev);adi
  M.OKU.forEach((s,i)=>i&&zmn.push(setTimeout(()=>{const o=$('#ok1');if(o)o.textContent=s},sure*i/M.OKU.length)));
  oku={t0:performance.now(),sure,bitti:sonucYap};$('#atla').onclick=()=>{oku=0;sonucYap()}}
 // ---- sonuç ----
-// şehir adı: iki kelimeliyse alt alta, daha uzunsa en dengeli iki satır; punto en geniş satıra göre küçülür, kelime ortadan bölünmez
+// şehir adı: küçülmeden sığıyorsa tek satır (Santa Fe), sığmıyorsa kelimelerinden en dengeli iki satır (San / Francisco); punto en geniş satıra göre küçülür, kelime ortadan bölünmez
 const olcu=(s,n)=>{x.save();x.font=`${n}px Marcellus, Georgia, serif`;const g=x.measureText(s).width;x.restore();return g};
-const ikiye=ad=>{const k=ad.split(' ');let en=[ad],g=1e9;for(let i=1;i<k.length;i++){const o=[k.slice(0,i).join(' '),k.slice(i).join(' ')],m=Math.max(...o.map(s=>olcu(s,100)));if(m<g){g=m;en=o}}return en};
+const ikiye=ad=>{if(olcu(ad,100)<540)return [ad];const k=ad.split(' ');let en=[ad],g=1e9;for(let i=1;i<k.length;i++){const o=[k.slice(0,i).join(' '),k.slice(i).join(' ')],m=Math.max(...o.map(s=>olcu(s,100)));if(m<g){g=m;en=o}}return en};
 function sigdir(){const el=$('.sonuc h2.ad');if(!el||!son)return;el.style.fontSize='';const n=parseFloat(getComputedStyle(el).fontSize),g=Math.max(...ikiye(son.top[0].c[0]).map(s=>olcu(s,n))),W=el.clientWidth-3;if(g>W)el.style.fontSize=Math.floor(n*W/g*2)/2+'px'}
 const cizAd=b=>`${K.PL[b.p]} ${M.ACI[b.a]} çizgin`;
 function burc(i){const f=t=>K.BURC[Math.floor(K.gok(t)[i].lon/30)];if(d.saat)return f(dogum());const a=f(K.utc(+d.y,+d.a,+d.g,0,0,d.yer)),b=f(K.utc(+d.y,+d.a,+d.g,23,59,d.yer));return a===b?a:`${a} ya da ${b}`}
