@@ -30,6 +30,8 @@ donmuş gölün ötmesi                      "ski_04.wav", blaukreuz · freesoun
 tekerin buzda kayması                    "Ice Skating.wav", Santi171 · freesound.org/s/655958
 dişli sesi ve direksiyon servosu         "Servo motor working", D31V228 · freesound.org/s/723999
 dağ rüzgârı                              "windy mountain plains", dwightsabeast · freesound.org/s/321412
+yağmur ormanı: kuşlar ve böcekler        kvgarlic · freesound.org/s/156826 (Blanket uygulamasının paylaştığı düzenleme)
+yağmur ormanı: akan dere                 gluckose · freesound.org/s/333987 (Blanket uygulamasının paylaştığı düzenleme)
 kara girince çıkan ses                   Kenney, Impact Sounds · kenney.nl/assets/impact-sounds
 ağır inişte gövde sesi                   Kenney, Impact Sounds · kenney.nl/assets/impact-sounds
 düğme sesleri                            Kenney, Interface Sounds · kenney.nl/assets/interface-sounds
