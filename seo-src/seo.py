@@ -47,7 +47,7 @@ SAYFA = {
  'karli-yol-kaykay-v2/index.html': (None, '', 'oyun', None),
  'yildizname/index.html': ('Burcuna ve doğum gününe göre hangi şehirde yaşamalısın? · Yıldızname 2027', 'Find the city the stars pick for you in 2027: a birth sky game with 324 world cities, in Turkish.', 'oyun', None),
  'bogaz-cinayetleri/index.html': ('Boğaz Cinayetleri · Bosphorus Murders', 'A murder mystery game set in Istanbul across three eras: read the evidence, crack the codes, name the killer.', 'oyun', None),
- 'buz-rc-yarisi/index.html': (None, 'Race three rivals or the clock with tiny RC cars on a frozen mountain lake, plus early desert, rainforest and village road tracks, on desktop and phone.', 'oyun', None),
+ 'rc-race-atw/index.html': (None, 'Free RC car racing game in your browser: race three rivals or the clock on ice, desert, rainforest and village tracks.', 'oyun', None),  # eski adres buz-rc-yarisi/ buraya yönlendirir
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
 # Başlığı adıyla başlamayan sayfaların adı
