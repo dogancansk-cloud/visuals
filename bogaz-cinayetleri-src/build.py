@@ -37,6 +37,7 @@ BAS = f'''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="Boğaz Cinayetleri">
 <script data-goatcounter="https://dogancansk.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <title>Boğaz Cinayetleri · Bosphorus Murders</title>
+<style>html{{-webkit-text-size-adjust:100%}}[hidden]{{display:none!important}}img{{max-width:100%}}</style>
 '''
 s = BAS + (K / 'bas.html').read_text(encoding='utf-8').rstrip() + '\n</head>\n<body>\n' \
     + (K / 'govde.html').read_text(encoding='utf-8').rstrip() + '\n</body>\n</html>\n'
