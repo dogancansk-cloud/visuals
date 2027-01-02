@@ -45,11 +45,13 @@ SAYFA = {
  'vapur-hatti/index.html': ('Vapur Hattı · İstanbul Boğazı vapur oyunu', 'Draw ferry lines across the Bosphorus.', 'oyun', None),
  'fenerli-kadin/index.html': (None, '', 'oyun', None),
  'karli-yol-kaykay-v2/index.html': (None, '', 'oyun', None),
- 'yildizname/index.html': ('Yıldızname 2027 · Hangi şehirde yaşamalısın?', 'Find the city the stars pick for you in 2027: a birth sky game with 324 world cities, in Turkish.', 'oyun', None),
+ 'yildizname/index.html': ('Burcuna ve doğum gününe göre hangi şehirde yaşamalısın? · Yıldızname 2027', 'Find the city the stars pick for you in 2027: a birth sky game with 324 world cities, in Turkish.', 'oyun', None),
  'bogaz-cinayetleri/index.html': ('Boğaz Cinayetleri · Bosphorus Murders', 'A murder mystery game set in Istanbul across three eras: read the evidence, crack the codes, name the killer.', 'oyun', None),
  'buz-rc-yarisi/index.html': (None, 'Race three rivals or the clock with tiny RC cars on a frozen mountain lake, plus early desert, rainforest and village road tracks, on desktop and phone.', 'oyun', None),
 }
 KAYNAK = {'bosphorus-drift/index.html': 'bosphorus-drift-src/index.html', 'yerebatan/index.html': 'yerebatan-src/index.html', 'istanbul3d-drive/index.html': 'istanbul3d-drive-src/index.html'}
+# Başlığı adıyla başlamayan sayfaların adı
+AD = {'yildizname/index.html': 'Yıldızname 2027'}
 # Aramada çıkmayacak eski / deneme sayfaları
 KAPALI = ['bogaz_filosu_yeni.html', 'istanbul_1786_3d_v4.9.html', 'test/1786_kuzey_3d.html', 'bot_office.html', 'bot_office_pixel.html', 'karli-yol-kaykay/index.html']
 
@@ -92,7 +94,7 @@ def yaz(f, bilgi, u, kaynak=None):
     if konu and tur in ('harita', 'model') and '<meta name="robots" content="noindex">' in s:
         s = re.sub(r'<meta name="robots" content="noindex">\n?', '', s)
     s = re.sub(r'\n?<!-- seo -->.*?<!-- /seo -->', '', s, flags=re.S)
-    ad = tit.split(' · ')[0]
+    ad = AD.get(f) or tit.split(' · ')[0]
     o = {'@context': 'https://schema.org', 'name': ad, 'url': u, 'description': d, 'author': KISI | {'@type': 'Person', 'name': 'Doğancan Işık', 'url': S + '/'}, 'isAccessibleForFree': True}
     if img: o['image'] = img
     if tur == 'oyun':
