@@ -41,6 +41,7 @@ select{appearance:none;padding-right:28px;background:var(--koyu) url("data:image
 .yer{color:var(--turkuaz);font-weight:600}.soz{font:clamp(21px,5.4vw,26px)/1.32 Marcellus,Georgia,serif;margin:16px 0 22px}
 .satir{display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;padding:14px 0;border-top:1px solid #4257c4}.satir svg,.g{width:42px;height:42px;border-radius:50%;background:var(--fil);color:var(--koyu);padding:8px}.satir.m svg{background:var(--mercan)}.satir b{display:block;font-weight:600}.satir p{color:#dfe4fb}
 .dugme{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:20px 0 30px}
+.merak{border-top:1px solid #4257c4;padding:16px 0 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}.merak span{color:var(--fil2);font-size:15px}.merak div{display:flex;gap:8px;align-items:center}.merak button:not(.duz){min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid #5f78ea;background:var(--koyu);font-weight:500}.merak .duz{padding:0 8px}
 .kac{background:var(--mercan);color:#1a0d3c;border-radius:22px;padding:20px 20px 18px;display:grid;gap:6px}.kac h3{font-size:clamp(34px,9vw,46px)}.kac small{font-size:15px;font-weight:600}.kac button{color:inherit;text-decoration-color:#1a0d3c;justify-self:start;padding:0}
 .yedek{margin-top:32px}.yedek>h3,.sema>h3{font-size:28px;margin-bottom:8px}
 .yedek button{display:grid;width:100%;text-align:left;gap:3px;background:none;border:0;border-top:1px solid #4257c4;padding:15px 0}.yedek button .ad{font-size:29px}.yedek span{color:#dfe4fb}.yedek small{font-size:15px;color:var(--turkuaz);font-weight:500}
@@ -50,7 +51,7 @@ select{appearance:none;padding-right:28px;background:var(--koyu) url("data:image
 footer{background:var(--gece);color:var(--fil2);font-size:15px;padding:24px max(var(--yol),env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(var(--yol),env(safe-area-inset-left,0px))}footer a{color:var(--fil)}
 #kart{position:fixed;inset:0;z-index:9;background:#0a1046;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
 #kart img{max-width:100%;max-height:100%;height:100%;object-fit:contain;border-radius:16px}#kart>div{display:grid;gap:6px;width:min(100%,420px);text-align:center}#kart .alt2{display:flex;justify-content:center;gap:22px}#kart p{font-size:15px;color:var(--fil2)}
-@media(hover:hover){.ana:hover{background:#ff8060}.sec:not(.pencere) button:hover{background:#23379f;border-color:var(--mercan)}.pencere button:hover svg .cer{stroke:var(--mercan)}.yedek button:hover .ad{color:var(--turkuaz)}}
+@media(hover:hover){.ana:hover{background:#ff8060}.sec:not(.pencere) button:hover{background:#23379f;border-color:var(--mercan)}.pencere button:hover svg .cer{stroke:var(--mercan)}.merak button:not(.duz):hover{border-color:var(--mercan)}.yedek button:hover .ad{color:var(--turkuaz)}}
 @media(min-width:900px){#uyg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start}#gok,#uyg[data-adim=sonuc] #gok{order:2;position:sticky;top:0;height:calc(100svh - 70px);min-height:520px}#pano{padding-right:12px;max-width:640px;justify-self:end;width:100%;padding-top:clamp(20px,8vh,90px);padding-bottom:60px}#uyg[data-adim=sonuc] #pano{padding-top:24px}.sonuc .ad{font-size:clamp(64px,7.4vw,104px)}.sonuc .ad.uzun{font-size:clamp(44px,4.8vw,66px)}#nasil>div{grid-template-columns:1fr 1.15fr;align-items:center;column-gap:60px}}
 @media(max-width:370px){.marka{font-size:20px}header{gap:8px}header a{font-size:15px;white-space:nowrap}.pencere{grid-template-columns:repeat(2,minmax(0,1fr))}.pencere svg{max-width:110px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -76,7 +77,7 @@ footer{background:var(--gece);color:var(--fil2);font-size:15px;padding:24px max(
 <li><h3>Senin payın</h3><p>Deniz mi dağ mı, yaz mı kış mı: beş cevabın sonucun yaklaşık yarısını belirler. Doğum saatini bilmiyorsan öğlen on iki alınır.</p></li>
 <li><h3>Küçük bir not</h3><p>Gezegenlerin yeri gerçek hesapla bulunur, yorumu eğlence içindir. Taşınma kararını yıldızlara bırakma.</p></li></ol></div>
 </div></section>
-<footer>Doğum tarihin cihazından çıkmaz, hiçbir yere gönderilmez ve saklanmaz.</footer>
+<footer>Doğum günün, doğum yılın ve çıkan şehir yalnız toplu sayım için, birbirinden ayrı ve kim olduğun bilinmeden sayılır. Doğum saatin ve ülken cihazından çıkmaz.</footer>
 <div id="kart" role="dialog" aria-modal="true" aria-label="Şehir kartın" hidden></div>
 <script>
 %JS%

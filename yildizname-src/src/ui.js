@@ -6,6 +6,9 @@ const KARA=feature(TOPO,TOPO.objects.land), uyg=$('#uyg'), pano=$('#pano'), cv=$
 const gl=(i,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${GL[i]}"/></svg>`;
 const sayi=n=>Math.round(n).toLocaleString('tr-TR'), yuv=n=>n<30?'hemen üstünden':`${sayi(Math.round(n/10)*10)} km ötesinden`;
 let d={ad:'',g:'',a:'',y:'',saat:'',yer:'Europe/Istanbul'}, cev={}, adim=0, son=null, oku=0, zmn=[];
+// ---- toplu sayım ---- gün, yıl ve şehir sunucuda ayrı sayaçlara eklenir (sayac/), kişi kaydı yoktur; çarka hiç dokunulmadıysa tarih sayılmaz
+const SAYAC='/visuals/yildizname/say', sayildi=new Set(); let merak=true;
+const say=o=>{if(location.hostname==='dogancansk.com')fetch(SAYAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})};
 // ---- küre ----
 const simdi=Date.now(), S0=K.gok(simdi); let v={rot:[32,24],halka:0,N:S0,hat:cizgiler(S0,K.gmst(simdi)),ac:10,vurgu:[],pin:[]}, hed=null, hiz=.0045, e={cx:0,cy:0,r:0}, W=0,H=0,dp=1,kirli=1,gorunur=true,tut=null;
 const hedefE=()=>{const a=uyg.dataset.adim,gen=innerWidth>=900;if(gen){const r=Math.min(W,H)/2/1.44;return{cx:W/2,cy:H/2,r}}if(a==='sonuc'){const r=Math.min(W/2.86,(H-16)/2.86);return{cx:W/2,cy:H/2,r}}const r=Math.min(W*.47,300);return{cx:W/2,cy:r*1.47+6,r}};
@@ -35,7 +38,7 @@ function girisYap(){for(const z of zmn)clearTimeout(z);zmn=[];oku=0;son=null;adi
  const SY=46,gunSay=()=>new Date(Date.UTC(d.y,d.a,0)).getUTCDate(),tek={};
  for(const el of document.querySelectorAll('.tek')){const k=el.dataset.k,l=C[k][1],ilk=l[0][0],it=[...el.children];let sx,yz,yazi='',tt=null,oy=0;
   const goster=n=>{it.forEach((q,i)=>q.classList.toggle('on',i===n));el.setAttribute('aria-valuenow',ilk+n);el.setAttribute('aria-valuetext',l[n][1])},sin=n=>Math.max(0,Math.min(l.length-1,n));
-  const gitt=tek[k]=(n,y=true)=>{n=sin(n);d[k]=ilk+n;goster(n);el.scrollTo({top:n*SY,behavior:y&&!az?'smooth':'instant'})},el2=()=>{d.dok=true;$('#hata').hidden=true};gitt(d[k]-ilk,false);
+  const gitt=tek[k]=(n,y=true)=>{n=sin(n);d[k]=ilk+n;goster(n);el.scrollTo({top:n*SY,behavior:y&&!az?'smooth':'instant'})},el2=()=>{d.dok=d.el=true;$('#hata').hidden=true};gitt(d[k]-ilk,false);
   el.onscroll=()=>{const n=sin(Math.round(el.scrollTop/SY));d[k]=ilk+n;goster(n);clearTimeout(sx);sx=setTimeout(()=>{if(!tt&&d.g>gunSay())tek.g(gunSay()-1)},220)};
   el.onwheel=el2;el.onpointerdown=q=>{el2();oy=0;if(q.pointerType==='mouse'&&!q.button){tt={y:q.clientY,s:el.scrollTop};el.setPointerCapture(q.pointerId)}};
   el.onpointermove=q=>{if(!tt)return;const f=q.clientY-tt.y;if(Math.abs(f)>4)oy=1;if(oy){el.style.scrollSnapType='none';el.scrollTop=tt.s-f}};
@@ -77,10 +80,13 @@ function sonucYap(){for(const z of zmn)clearTimeout(z);zmn=[];const T=son.top,A=
  <div class="satir">${gl(yl?A.bs.p:0)}<div><b>Yeni yaşın ${g.getUTCDate()} ${M.AY[g.getUTCMonth()]} 2027'de başlıyor</b><p>${yl?M.YIL[A.bs.p]:M.YIL_YOK}</p></div></div>
  ${tut.length?`<div class="satir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Senin istediklerin</b><p>${tut.join(', ')}</p></div></div>`:''}
  <div class="dugme"><button class="ana" type="button" id="kartac">Şehir kartımı yap</button><button class="duz" type="button" id="bastan">Baştan başla</button></div>
+ ${merak&&d.el?`<div class="merak" id="merak"><p id="mrk">Merak ettik. <span>İsteğe bağlı, yalnız burcunla birlikte sayılır.</span></p><div role="group" aria-labelledby="mrk"><button type="button" data-m="k">Kadın</button><button type="button" data-m="e">Erkek</button><button class="duz" type="button" data-m="">Geç</button></div></div>`:''}
  ${k?`<div class="kac"><small>2027'de uzak dur</small><h3>${esc(k.c[0])}</h3><p><b style="font-weight:600">${yn(k,k.bb)}.</b> ${M.KOTU[k.bb.p][k.bb.a]}</p><button class="duz" type="button" data-git="k">Haritada gör</button></div>`:''}
  <div class="yedek"><h3>Kapısı aralık üç şehir</h3>${T.slice(1).map((t,i)=>`<button type="button" data-git="${i+1}"><span class="ad">${esc(t.c[0])}</span><small>${esc(t.c[1])}, ${K.PL[t.bn.p]} ${M.ACI[t.bn.a]} çizgisi</small><span>${esc(t.c[7])}</span></button>`).join('')}</div>
  <div class="sema"><h3>Doğduğun anın gökyüzü</h3><ul>${K.PL.map((p,i)=>`<li>${gl(i)}<span>${p}<em>${burc(i)}</em></span></li>`).join('')}</ul>${d.saat?'':'<p>Doğum saatin olmadığı için öğlen on iki alındı. Saatini bulursan çizgiler, belki şehir de değişir.</p>'}</div></div>`;
  pano.querySelectorAll('[data-git]').forEach(b=>b.onclick=()=>{const t=b.dataset.git==='k'?k:T[b.dataset.git];git(t.c[2],t.c[3]);if(innerWidth<900)scrollTo({top:0,behavior:az?'auto':'smooth'})});
+ const tr=[d.g,d.a,d.y].join('.');say(d.el&&!sayildi.has(tr)?{s:c[0],g:+d.g,a:+d.a,y:+d.y}:{s:c[0]});sayildi.add(tr);
+ if(merak&&d.el)$('#merak').onclick=q=>{const b=q.target.closest('button');if(!b)return;merak=false;const m=$('#merak');if(!b.dataset.m){m.remove();return}say({c:b.dataset.m,b:K.BURC[Math.floor(K.gok(dogum())[0].lon/30)]});m.innerHTML='<p role="status">Teşekkürler, sayıldı.</p>'};
  $('#bastan').onclick=()=>{girisYap();scrollTo(0,0)};$('#kartac').onclick=kartAc;adimYap('sonuc');scrollTo(0,0);git(c[2],c[3],2200);pano.querySelector('h2').focus({preventScroll:true})}
 // ---- şehir kartı ----
 async function kartCiz(){const c=document.createElement('canvas'),w=c.width=1080,h=c.height=1920,y=c.getContext('2d');try{await Promise.all([document.fonts.load('60px Marcellus','Şğıİ'),document.fonts.load('40px "Albert Sans"','Şğıİ')])}catch{}
