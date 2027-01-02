@@ -79,7 +79,7 @@ function sonucYap(){for(const z of zmn)clearTimeout(z);zmn=[];const T=son.top,A=
  v.pin=[...(k?[{lon:k.c[2],lat:k.c[3],ad:k.c[0],tip:'kac'}]:[]),...T.slice(1).map(t=>({lon:t.c[2],lat:t.c[3],ad:t.c[0],tip:'y'})),{lon:c[2],lat:c[3],ad:c[0],tip:'ana'}].reverse();
  const tut=['pencere','iklim','tempo','yol'].filter((q,i)=>A.t[i]===1&&M.TUTAN[q][cev[q]]).map(q=>M.TUTAN[q][cev[q]]),yl=A.bs.v>.3&&A.bs.km<700,g=new Date(Date.UTC(2027,d.a-1,d.g)),uz=A.uz<60?'belki zaten oradasın':`İstanbul'dan ${sayi(Math.round(A.uz/10)*10)} km`;
  const yn=(t,b)=>`${cizAd(b)} ${yuv(b.km)} geçiyor`;
- pano.innerHTML=`<div class="sonuc"><p class="kim">2027 için yıldızların cevabı</p><h2 class="ad" tabindex="-1">${ikiye(c[0]).map(esc).join(' <br>')}</h2><p class="yer">${esc(c[1])}, ${uz}</p><p class="soz">${esc(c[7])}</p>
+ pano.innerHTML=`<div class="sonuc"><p class="kim">2027 için yıldızların cevabı</p><h2 class="ad" tabindex="-1">${ikiye(c[0]).map(esc).join(' <br>')}</h2><button class="asagi" type="button" id="asagi" aria-label="Aşağı kaydır, devamı var"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5"/></svg></button><p class="yer">${esc(c[1])}, ${uz}</p><p class="soz">${esc(c[7])}</p>
  <div class="satir m">${gl(A.bn.p)}<div><b>${yn(A,A.bn)}</b><p>${M.IYI[A.bn.p][A.bn.a]}</p></div></div>
  <div class="satir">${gl(yl?A.bs.p:0)}<div><b>Yeni yaşın ${g.getUTCDate()} ${M.AY[g.getUTCMonth()]} 2027'de başlıyor</b><p>${yl?M.YIL[A.bs.p]:M.YIL_YOK}</p></div></div>
  ${tut.length?`<div class="satir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Senin istediklerin</b><p>${tut.join(', ')}</p></div></div>`:''}
@@ -91,7 +91,7 @@ function sonucYap(){for(const z of zmn)clearTimeout(z);zmn=[];const T=son.top,A=
  pano.querySelectorAll('[data-git]').forEach(b=>b.onclick=()=>{const t=b.dataset.git==='k'?k:T[b.dataset.git];git(t.c[2],t.c[3]);if(innerWidth<900)scrollTo({top:0,behavior:az?'auto':'smooth'})});
  const tr=[d.g,d.a,d.y].join('.');say(d.el&&!sayildi.has(tr)?{s:c[0],g:+d.g,a:+d.a,y:+d.y}:{s:c[0]});sayildi.add(tr);
  if(merak&&d.el)$('#merak').onclick=q=>{const b=q.target.closest('button');if(!b)return;merak=false;const m=$('#merak');if(!b.dataset.m){m.remove();return}say({c:b.dataset.m,b:K.BURC[Math.floor(K.gok(dogum())[0].lon/30)]});m.innerHTML='<p role="status">Teşekkürler, sayıldı.</p>'};
- $('#bastan').onclick=()=>{girisYap();scrollTo(0,0)};$('#kartac').onclick=kartAc;adimYap('sonuc');sigdir();scrollTo(0,0);git(c[2],c[3],2200);pano.querySelector('h2').focus({preventScroll:true})}
+ $('#bastan').onclick=()=>{girisYap();scrollTo(0,0)};$('#kartac').onclick=kartAc;$('#asagi').onclick=()=>scrollTo({top:scrollY+pano.querySelector('.satir').getBoundingClientRect().top-10,behavior:az?'auto':'smooth'});adimYap('sonuc');sigdir();scrollTo(0,0);git(c[2],c[3],2200);pano.querySelector('h2').focus({preventScroll:true})}
 // ---- şehir kartı ----
 async function kartCiz(){const c=document.createElement('canvas'),w=c.width=1080,h=c.height=1920,y=c.getContext('2d');try{await Promise.all([document.fonts.load('60px Marcellus','Şğıİ'),document.fonts.load('40px "Albert Sans"','Şğıİ')])}catch{}
  const A=son.top[0],q=A.c,f=document.createElement('canvas');f.width=1080;f.height=1180;
